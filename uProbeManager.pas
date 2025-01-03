@@ -1121,17 +1121,9 @@ begin
   for I := 0 to aPA_ProbenanalysenListe.Count - 1
   do begin
     mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
-    if fProbeData.LadePA_MD_PAU(IntToStr(mProbenAnalysePA_Ptr.PI),
-                                mProbenAnalysePA_Ptr.AnalyseAsInt,
-                                mProbenAnalysePA_Ptr.ULfd)
-    then begin
-      fProbeData.qrPA_MD.First;
-      while not fProbeData.qrPA_MD.Eof
-      do begin
-        //fProbeData.!!!!!!!!!! LoeschePA_ID(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
-        fProbeData.qrPA_MD.Next;
-      end;//while
-    end;//if
+    fProbeData.LoescheSafePAPIAnalyse_PI_Analyse_Ulfd(IntToStr(mProbenAnalysePA_Ptr.PI),
+                                                      mProbenAnalysePA_Ptr.AnalyseAsInt,
+                                                      mProbenAnalysePA_Ptr.ULfd)
   end;//for
 
  fProbeData.qrPA_MD.Close;

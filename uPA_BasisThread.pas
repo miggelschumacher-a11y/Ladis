@@ -12,6 +12,9 @@ type
     fLock: TCriticalSection;
     fProbeManager: TProbeManager;
     fProbenAnalysePA_ThreadDataList: TProbenAnalysePA_ThreadDataList;
+  protected
+    procedure ExecutePrim; override;
+    procedure DoAction(aProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData); virtual; abstract;
   public
     constructor Create;
     destructor Destroy; override;
@@ -24,7 +27,7 @@ type
 
 implementation
 
-uses Typen;
+uses Typen, uPA_Thread, uPA_DelThread;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPA_BasisThread ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -32,6 +35,7 @@ uses Typen;
 constructor TPA_BasisThread.Create;
 begin
   inherited Create;
+//  fWorking := CreateEvent(nil,true,true,nil);
   fProbeManager := TProbeManager.Create();
   fProbenAnalysePA_ThreadDataList := TProbenAnalysePA_ThreadDataList.Create();
   fLock := TCriticalSection.Create();
@@ -58,6 +62,43 @@ begin
 
   if (Status = TThreadStatus.thrAngehalten)
   then ContinueWork;
+end;
+
+procedure TPA_BasisThread.ExecutePrim;
+begin
+  try
+    try
+      TPA_DelThread.StaticWorking.Acquire;
+      TPA_Thread.StaticWorking.Acquire;
+      while (ProbenAnalysePA_ThreadDataList.Count > 0)
+      do begin
+        Lock.Acquire;
+        try
+          DoAction(ProbenAnalysePA_ThreadDataList.First);
+        finally
+          ProbenAnalysePA_ThreadDataList.Remove(ProbenAnalysePA_ThreadDataList.First);
+          Lock.Release;
+        end;
+      end;//for
+
+    finally
+      TPA_Thread.StaticWorking.Release;
+      TPA_DelThread.StaticWorking.Release;
+      // Thread anhalten.
+      SuspendWork;
+
+      if Terminated
+      then begin
+        SendMessage(Application.MainFormHandle,
+                    cWaitForThreadEnd,
+                    Integer(PChar('')),
+                    1);
+      end;//if
+    end;//finally
+  except
+    on E : Exception
+    do SendMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TPA_BasisThread-> '+E.Message)),0);
+  end;
 end;
 
 

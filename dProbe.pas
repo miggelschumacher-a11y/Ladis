@@ -69,6 +69,7 @@ type
     qrProbeEx: TJvADOQuery;
     prcIU_ProbeEX: TADOStoredProc;
     prcD_ProbeEx: TADOStoredProc;
+    prcD_SafePAPIAnalyse_PAU: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -139,6 +140,7 @@ type
     function LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
+    function LoescheSafePAPIAnalyse_PI_Analyse_Ulfd(const aPI: string; aAnalyseart, aUlfd: Integer): Boolean;
     function Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
     procedure LoeschePA_ID(aID: Integer);
     procedure LoescheProbenAnalyse(aID: Integer); overload;
@@ -1072,8 +1074,6 @@ begin
   end;
 end;
 
-{{
-}
 function TProbeData.LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
@@ -1465,6 +1465,20 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.LoeschePruefDuplikate'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.LoescheSafePAPIAnalyse_PI_Analyse_Ulfd(const aPI: string; aAnalyseart, aUlfd: Integer): Boolean;
+begin
+  try
+    prcD_SafePAPIAnalyse_PAU.Parameters.Refresh;
+    prcD_SafePAPIAnalyse_PAU.Parameters.ParamByName('@AnalyseArt').Value := aAnalyseArt;
+    prcD_SafePAPIAnalyse_PAU.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcD_SafePAPIAnalyse_PAU.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_SafePAPIAnalyse_PAU.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheSafePAPIAnalyse_PI_Analyse_Ulfd'+#13#10+E.Message);
   end;
 end;
 

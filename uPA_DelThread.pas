@@ -3,53 +3,50 @@ unit uPA_DelThread;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPA_BasisThread;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  SyncObjs, uPA_BasisThread, uProbenAnalysePA;
 
 type
   TPA_DelThread = class(TPA_BasisThread)
+  private
+    class var
+      fStaticWorking: TCriticalSection;
   protected
-    procedure ExecutePrim; override;
+    procedure DoAction(aProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData); override;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    class property StaticWorking: TCriticalSection read fStaticWorking write fStaticWorking;
   end;
 
 
 implementation
 
-uses Typen;
+uses Typen, uPA_Thread;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPA_DelThread *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TPA_DelThread.ExecutePrim;
+constructor TPA_DelThread.Create;
 begin
-  try
-    try
-      while (ProbenAnalysePA_ThreadDataList.Count > 0)
-      do begin
-        Lock.Acquire;
-        try
-          ProbeManager.DelProbenAnalysenPA(ProbenAnalysePA_ThreadDataList.First.ProbenAnalysePA_Liste)
-        finally
-          ProbenAnalysePA_ThreadDataList.Remove(ProbenAnalysePA_ThreadDataList.First);
-          Lock.Release;
-        end;
-      end;//for
+  inherited Create;
+  fStaticWorking := TCriticalSection.Create;
+end;
 
-    finally
-      // Thread anhalten.
-      SuspendWork;
+destructor TPA_DelThread.Destroy;
+begin
+  FreeAndNil(fStaticWorking);
+  inherited Destroy;
+end;
 
-      if Terminated
-      then begin
-        SendMessage(Application.MainFormHandle,
-                    cWaitForThreadEnd,
-                    Integer(PChar('')),
-                    1);
-      end;//if
-    end;//finally
+procedure TPA_DelThread.DoAction(aProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData);
+begin
+ try
+    ProbeManager.DelProbenAnalysenPA(aProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste)
   except
     on E : Exception
-    do SendMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TPA_Thread-> '+E.Message)),0);
-  end;
+    do SendMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TPA_DelThread-> '+E.Message)),0);
+  end
 end;
 
 
