@@ -1,3 +1,9 @@
+{:
+Das Anlegen beziehungsweise Ändern von Daten in den Tabellen SafePA und SafePAPIAnalyse wird in den Threads aus dieser Unit gesteuert.
+Es gibt einen eigenen Thread (TPA_Thread) zum Anlegen und Ändern und einen zum Löschen (TPA_DelThread).
+Jeder dieser Threads darf nur aktiv sein, wenn der andere nicht läuft.
+Um das sicherzustellen, gibt es das Lock StaticWorking.
+}
 unit uPA_Threads;
 
 interface
@@ -16,11 +22,17 @@ type
       fStaticWorking: TCriticalSection;
   protected
     procedure ExecutePrim; override;
+    {{
+    Muss in den vererbten Klassen mit den vorgesehenen Aktionen überschrieben werden.
+    }
     procedure DoAction(aProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData); virtual; abstract;
   public
     constructor Create;
     destructor Destroy; override;
     procedure AddData(aProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData);
+    {{
+    Wird im Initialisierungs-Teil der Unit initialisiert beziehungsweise freigegeben.
+    }
     class property StaticWorking: TCriticalSection read fStaticWorking write fStaticWorking;
     property ProbeManager: TProbeManager read fProbeManager write fProbeManager;
     property Lock: TCriticalSection read fLock;
@@ -84,11 +96,14 @@ procedure TPA_BasisThread.ExecutePrim;
 begin
   try
     try
+      // Warten bis andere Threads, die Vererbungen dieser Klasse sind, ihre Arbeit beendet haben.
+      // Dann sperren und die anderen warten lassen, bis diese Routine fertig ist.
       StaticWorking.Acquire;
       while (ProbenAnalysePA_ThreadDataList.Count > 0)
       do begin
         Lock.Acquire;
         try
+          // Muss in den vererbten Klassen mit den vorgesehenen Aktionen überschrieben werden.
           DoAction(ProbenAnalysePA_ThreadDataList.First);
         finally
           ProbenAnalysePA_ThreadDataList.Remove(ProbenAnalysePA_ThreadDataList.First);
@@ -99,6 +114,7 @@ begin
     finally
       // Thread anhalten.
       SuspendWork;
+      // Sperre für andere Threads aufheben.
       StaticWorking.Release;
 
       if Terminated
