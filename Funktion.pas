@@ -114,7 +114,7 @@ uses
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
   uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
-  uPA_Thread, uPA_DelThread
+  uPA_Threads
   ;
 
 type
