@@ -528,7 +528,9 @@ var snr,zz,NeuPnr,NeuSnr,LfdNr,control,j1,j2,i,j,k,sn,zi,zb,fl : integer;
     mAnalyseSatz : AnalyseType;
     mCsmPara : TStringlist;
     mAnalysenNrListe : TStringlist;
+    mNeuPI_List: TStringList;
 begin
+  mNeuPI_List:= TStringList.Create;
   mCsmPara := TStringlist.Create;
   mSatzListe := TStringlist.Create;
   mAnalysenNrListe := TStringlist.Create;
@@ -1000,6 +1002,8 @@ begin
         Data.PILfd:=Rec.lfd;
         Data.PiDat:=NeuDat;
         SetStr('#'+Stri(k+1),Data.Charge1,Sizeof(Data.Charge1)); // eine Kennung einsetzen
+        mNeuPI_List.Add(TProbe.Static_GetPI(Data));
+
   //trace('#11a: vor Proben schreiben');
         if avkz
           then
@@ -1126,12 +1130,13 @@ begin
         begin
           //trace('#14: vor run ProbeEinPrg');
           Application.CreateForm(TProbeEin,Prg);
+          // Neue PI-Nummer in die Liste eintragen
+          TProbeEin.StaticNeuPI_List.AddStrings(mNeuPI_List);
           // Prg.MerkVereinbarungHwnd:=MerkVereinbarungHwnd;  // mitgeben, Fenster ist evtl. geöffnet
           Prg.Run(NeuPnr,
                   NeuDat,
                   LfdNr,
                   0,
-                  true, // aNeuAnlage
                   false // aProbenBegleitscheinScanned1
                   )
         end;
@@ -1142,6 +1147,7 @@ begin
     end;
     Close;
   finally
+    mNeuPI_List.Free;
     mAnalysenNrListe.Free;
     mSatzListe.Free;
     mCsmPara.Free;
@@ -1182,6 +1188,7 @@ var snr,zz,NeuPnr,NeuSnr,LfdNr,control,j1,j2,i,j,k,sn,zi,zb,fl : integer;
     mProbenListe : TProbenListe;
     mProbeManager: TProbeManager;
     mProbenAnalysenListe: TProbenAnalysenListe;
+    mNeuPI_List: TStringlist;
 begin
   mCsmPara := TStringlist.Create;
   mSatzListe := TStringlist.Create;
@@ -1190,6 +1197,7 @@ begin
   Enabled := false;
   mProbeManager := TProbeManager.Create;
   mProbenAnalysenListe:= TProbenAnalysenListe.Create;
+  mNeuPI_List:= TStringlist.Create;
   try
     mProbenListe := TProbenListe.Create();
     try
@@ -1685,8 +1693,8 @@ begin
         else
         begin
           fSeek(fProben,Rec.snr);
-          if prpUniLabModus then
-          begin
+          if prpUniLabModus
+          then begin
             Produkt.Text := Trim(prpUniLab.srcMaster.DataSet.FieldByName('Artikelnummer').AsString + ' ' +
                                  prpUniLab.srcMaster.DataSet.FieldByName('ArtikelBez').AsString);
             SetStr(Produkt.Text,Data.Produkt,Sizeof(Data.Produkt));
@@ -1696,12 +1704,13 @@ begin
                    Data.Charge1,Sizeof(Data.Charge1));
             SetStr('Artikelbezeichnung: ' + prpUniLab.srcMaster.DataSet.FieldByName('ArtikelBez').AsString,
                    Data.Charge2,Sizeof(Data.Charge2));
-          end;
+          end;//if
 
           fWrite(fProben,Data);
+          mNeuPI_List.Add(TProbe.Static_GetPI(Data));
 
-          if prpUniLabModus then
-          begin
+          if prpUniLabModus
+          then begin
             mProbeKey := GetPiKey(Data.PIDat,Data.PILfd);
             FUniLabSql.UpdateProbe(prpUniLab.grdMaster.DataSource.DataSet.FieldByName('ID').AsInteger,
                                    mProbeKey,
@@ -1827,11 +1836,12 @@ begin
           begin
             //trace('#14: vor run ProbeEinPrg');
             Application.CreateForm(TProbeEin,Prg);
+            // Neue PI-Nummer in die Liste eintragen
+            TProbeEin.StaticNeuPI_List.AddStrings(mNeuPI_List);
             Prg.Run(NeuPnr,
                     NeuDat,
                     LfdNr,
                     0,
-                    true, // aNeuAnlage
                     false // aProbenBegleitscheinScanned1
                     );
           end;
@@ -1846,6 +1856,7 @@ begin
       FreeAndNil(mProbenListe);
     end;
   finally
+    FreeAndNil(mNeuPI_List);
     FreeAndNil(mProbenAnalysenListe);
     FreeAndNil(mProbeManager);
     FreeAndNil(mEvalData);

@@ -1941,7 +1941,7 @@ var
 begin
   mRefresh := false;
   LadeProbenAnalysen(aPI,
-                     [], (* Keine PDF- oder Json-Datne laden *)
+                     [], (* Keine PDF- oder Json-Daten laden *)
                      [THoneytraceActive.htaAktiv]
                     );
 

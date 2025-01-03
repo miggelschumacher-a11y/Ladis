@@ -868,7 +868,6 @@ begin
                   Dat,
                   Lfd,
                   ArchivMonat,
-                  false, // Neuanlage
                   FProbenBegleitscheinScanModus
                   );
   finally
