@@ -415,6 +415,9 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure cmbHoneytraceModusCloseUp(Sender: TObject);
     procedure btnKeinerHoneytraceClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -494,7 +497,6 @@ type
       fSyncData: TSyncData;
       fProbeManager: TProbeManager;
       fKundeEx: TKundeEx;
-      fAnalysDB: TAnalyseDB;
       fMerkPA: Integer;
       fProbeData: TProbeData;
     class var
@@ -6339,6 +6341,11 @@ begin
   end;
 end;
 
+procedure TProbeEin.FormClose(Sender: TObject; var Action: TCloseAction);
+begin
+  JobAustragen(sender,Action);
+end;
+
 procedure TProbeEin.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   if((Data.Abgeschlossen < 1 )
@@ -6348,9 +6355,54 @@ begin
   then CanClose := LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Fenster trotzdem schliessen?'], TMsgDlgBtn.mbNo);
 end;
 
+procedure TProbeEin.FormCreate(Sender: TObject);
+begin
+  fC13Data := TC13data.create(self);
+  fNMRdata := TNMR_Data.create(self);
+  fGreenFlag := TPngImage.create;
+  fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
+  fProbeData := TProbeData.Create(nil);
+  srcProbeEx.DataSet := fProbeData.qrProbeEx;
+  srcProbeEx.DataSet.OnNewRecord := onNewRecordProbeEx;
+  fHoneytraceSammelList := TProbenAnalysenListe.Create;
+  fKundenToCsvPB := TStringListEx.create;
+  fKundenToPolleCsv := TStringListEx.create;
+  fSyncData := TSyncData.create(self);
+  fProbeManager := TProbeManager.create;
+  fKundeEx := TKundeEx.create(Main.CurrentConString);
+  fProbenAnalysenListe := TProbenAnalysenListe.create;
+  fCmpProbenAnalysenListe := TProbenAnalysenListe.create;
+  fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.create;
+  THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytraceModus.Items, cmbHoneytraceModus.Values);
+  JobEintragen(Sender);
+end;
+
 procedure TProbeEin.FormDeactivate(Sender: TObject);
 begin
   ShowHint := false;
+end;
+
+procedure TProbeEin.FormDestroy(Sender: TObject);
+begin
+  fPA_ProbenAnalyseListe.Free;
+  fProbenAnalysenListe.Free;
+  fSyncData.Free;
+  fHoneytraceSammelList.Free;
+  fKundeEx.Free;
+  fProbeManager.Free;
+  fGreenFlag.Free;
+  fKundenToCsvPB.Free;
+  fKundenToPolleCsv.Free;
+  fCmpProbenAnalysenListe.Free;
+
+  if MerkListboxNummern <> nil
+  then MerkListboxNummern.Free;
+
+  if MerkListboxUnterauftrag <> nil
+  then MerkListboxUnterauftrag.Free;
+
+  if LagerraumStl <> nil
+  then LagerraumStl.Free;
 end;
 
 procedure TProbeEin.FormShow(Sender: TObject);
@@ -6656,39 +6708,21 @@ begin
 end;
 
 procedure TProbeEin.JobAustragen(Sender: TObject; var Action: TCloseAction);
-var
-  mEvalData: TEvalData;
-  i: integer;
-  mPruefKey: string;
-  mLadisPruefSatz: PruefType;
 begin
-  fC13Data.Free;
-  fNMRdata.Free;
-  fPA_ProbenAnalyseListe.Free;
-  fProbenAnalysenListe.Free;
-  fSyncData.Free;
-  fHoneytraceSammelList.Free;
-  fKundeEx.Free;
-  fAnalysDB.Free;
-  fProbeManager.Free;
-  fGreenFlag.Free;
-  fKundenToCsvPB.Free;
-  fKundenToPolleCsv.Free;
+  if MerkVereinbarungHwnd <> 0
+  then PostMessage(MerkVereinbarungHwnd, WM_USER + 1, 11, 0);
 
-  if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
-  then srcProbeEx.DataSet.Cancel;
-  fProbeData.Free;
+  if MerkListboxNummern <> nil
+  then MerkListboxNummern.Clear;
 
-  fCmpProbenAnalysenListe.Free;
-  if MerkVereinbarungHwnd <> 0 then
-    PostMessage(MerkVereinbarungHwnd, WM_USER + 1, 11, 0);
-  if MerkListboxNummern <> nil then
-    MerkListboxNummern.Free;
-  if MerkListboxUnterauftrag <> nil then
-    MerkListboxUnterauftrag.Free;
-  if LagerraumStl <> nil then
-    LagerraumStl.Free;
+  if MerkListboxUnterauftrag <> nil
+  then MerkListboxUnterauftrag.Clear;
+
+  if LagerraumStl <> nil
+  then LagerraumStl.Clear;
+
   MerkScreenPosition(self, WFix.Probe2Koord);
+
   Application.OnHint := nil; // MerkHint;
   DelJob(NetJobNr);
   Action := caFree;
@@ -6696,31 +6730,6 @@ begin
   // MD 16.02.2012 Kundenazftragsnummer austragen
   BemerkungTextForm.Close;
   MessageAllForms(cOnRefreshMesswertInfo, []);
-
-  // mEvalData:= TEvalData.Create;
-  // try
-  // mEvalData.Probe.LadisProbe := Data;
-  // for I := 1 to Length(Data.PruefAuftrag)
-  // do begin
-  // if(Data.PruefAuftrag[i].Art <= 0)
-  // then continue;
-  //
-  // mPruefKey := TPruefsatz.StaticGetPruefKey(Data.PiDat,Data.PiLfd,i);
-  // if TPruefsatz.StaticLoadPruefsatz(mPruefKey,mLadisPruefsatz)
-  // then TEvalDB.AddPruefsatz(mLadisPruefsatz,
-  // mEvalData.PruefListe,
-  // TAktion.akKeine,
-  // Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
-  // end;//for
-  //
-  // // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-  // // und wartet auf die vollständige Abarbeitung der Nachricht.
-  // // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-  // // Sie unten (mEvalData.Free)
-  // SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-  // finally
-  // mEvalData.Free;
-  // end;
 end;
 
 procedure TProbeEin.JobEintragen(Sender: TObject);
@@ -6738,24 +6747,12 @@ begin
     dsEtikett.CreateDataSet;
     dsEtikett.Open;
   }
-  fC13Data := TC13data.create(nil);
-  fNMRdata := TNMR_Data.create(nil);
-  fGreenFlag := TPngImage.create;
-  fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
-  fProbeData := TProbeData.Create(nil);
-  fHoneytraceSammelList := TProbenAnalysenListe.Create;
-  THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytraceModus.Items, cmbHoneytraceModus.Values);
-  srcProbeEx.DataSet := fProbeData.qrProbeEx;
-  srcProbeEx.DataSet.OnNewRecord := onNewRecordProbeEx;
-  fKundenToCsvPB := TStringListEx.create;
-  fKundenToPolleCsv := TStringListEx.create;
-  fSyncData := TSyncData.create(self);
-  fProbeManager := TProbeManager.create;
-  fKundeEx := TKundeEx.create(Main.CurrentConString);
-  fAnalysDB := TAnalyseDB.create;
-  fProbenAnalysenListe := TProbenAnalysenListe.create;
-  fCmpProbenAnalysenListe := TProbenAnalysenListe.create;
-  fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.create;
+  fHoneytraceSammelList.Clear;
+  fKundenToCsvPB.Clear;
+  fKundenToPolleCsv.Clear;
+  fProbenAnalysenListe.Clear;
+  fCmpProbenAnalysenListe.clear;
+  fPA_ProbenAnalyseListe.Clear;
   CheckOnActivate := true;
   MerkHint := Application.OnHint;
   MerkListboxNummern := nil;
@@ -13301,6 +13298,9 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
+
+
 
 
 

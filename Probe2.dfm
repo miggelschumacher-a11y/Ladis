@@ -15,9 +15,10 @@
   OldCreateOrder = True
   ShowHint = True
   OnActivate = Prov
-  OnClose = JobAustragen
+  OnClose = FormClose
   OnCloseQuery = FormCloseQuery
-  OnCreate = JobEintragen
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
   OnDeactivate = FormDeactivate
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput
