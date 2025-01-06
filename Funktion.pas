@@ -20235,7 +20235,7 @@ initialization
   CoInitializeEx(nil,COINIT_MULTITHREADED);
   gProgrammStartZeitpunkt := now;
   Main.StaticGreenFlag := TPngImage.create;
-  StaticGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
+  Main.StaticGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
 
 
 //  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
