@@ -114,7 +114,7 @@ uses
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
   uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
-  uPA_Threads
+  uPA_Threads,Vcl.Imaging.pngimage
   ;
 
 type
@@ -474,6 +474,8 @@ type
     fLogUserData: TLogUserData;
     fPA_Thread: TPA_Thread;
     fPA_DelThread: TPA_DelThread;
+    class var
+      fStaticGreenFlag: TPngImage;
     class var fStaticLaborLib: integer;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
@@ -562,6 +564,7 @@ type
     property IP_Adress: string read GetIP_Adress;
     property PrognoseDB : TPrognoseDB read fPrognoseDB;
     property EvalDB: TEvalDB read fEvalDB write fEvalDB;
+    class property StaticGreenFlag: TPngImage read fStaticGreenFlag write fStaticGreenFlag;
     class property StaticLaborLib: integer read fStaticLaborLib write fStaticLaborLib;
   end;
 
@@ -20231,6 +20234,9 @@ initialization
 //  ShellExecute(Application.Handle, 'open', 'tregsvr.exe', 'C:\Windows\system32\mscomctl.ocx', nil, SW_SHOWMINIMIZED);
   CoInitializeEx(nil,COINIT_MULTITHREADED);
   gProgrammStartZeitpunkt := now;
+  Main.StaticGreenFlag := TPngImage.create;
+  StaticGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
+
 
 //  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
 //  if(TMain.StaticLaborLib <= 0)
@@ -20244,6 +20250,7 @@ finalization
 //  gPrintPDF.Free;
 //  UnregisterClass(TLaborManager);
 //  UnloadPackage(TMain.StaticLaborLib);
+  Main.StaticGreenFlag.Free;
   JclStopExceptionTracking;
   CoUnInitialize();
 

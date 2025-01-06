@@ -93,7 +93,7 @@ uses
   uProbenAnalyse, uProbenAnalysePDF, dC13, uExportCSV, uExportParameter,
   uStringlistEx, JvExStdCtrls, JvCombobox,
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
-  JvMaskEdit, Vcl.Imaging.pngimage, JvExCheckLst, JvCheckListBox, JvDataSource,
+  JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
   JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton;
 
@@ -439,7 +439,6 @@ type
       fNMRdata: TNMR_Data;
       fBarCodeID: Integer;
       fCheckCounterPA: Integer;
-      fGreenFlag: TPngImage;
       fAktuelleGridZeile: Integer;
       fHoneytraceSammelList: TProbenAnalysenListe;
     const
@@ -6113,7 +6112,7 @@ begin
     try
       if (fProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64, ARow, mSuchliste)
       and (mSuchliste.First.HoneytraceModus in [THoneytraceModus.htmCreateProduction,htmCreateTest]))
-      then ErgebnisGrid.Canvas.Draw(Rect.Left, Rect.Top, fGreenFlag);
+      then ErgebnisGrid.Canvas.Draw(Rect.Left, Rect.Top, Main.StaticGreenFlag);
     finally
       mSuchliste.Free;
     end;
@@ -6359,8 +6358,6 @@ procedure TProbeEin.FormCreate(Sender: TObject);
 begin
   fC13Data := TC13data.create(self);
   fNMRdata := TNMR_Data.create(self);
-  fGreenFlag := TPngImage.create;
-  fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
   fProbeData := TProbeData.Create(nil);
   srcProbeEx.DataSet := fProbeData.qrProbeEx;
   srcProbeEx.DataSet.OnNewRecord := onNewRecordProbeEx;
@@ -6390,7 +6387,6 @@ begin
   fHoneytraceSammelList.Free;
   fKundeEx.Free;
   fProbeManager.Free;
-  fGreenFlag.Free;
   fKundenToCsvPB.Free;
   fKundenToPolleCsv.Free;
   fCmpProbenAnalysenListe.Free;
