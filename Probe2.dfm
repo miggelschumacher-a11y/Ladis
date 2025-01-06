@@ -18,7 +18,6 @@
   OnClose = JobAustragen
   OnCloseQuery = FormCloseQuery
   OnCreate = JobEintragen
-  OnDestroy = FormDestroy
   OnDeactivate = FormDeactivate
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput

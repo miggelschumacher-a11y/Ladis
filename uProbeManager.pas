@@ -1121,9 +1121,8 @@ begin
   for I := 0 to aPA_ProbenanalysenListe.Count - 1
   do begin
     mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
-    fProbeData.LoescheSafePAPIAnalyse_PI_Analyse_Ulfd(IntToStr(mProbenAnalysePA_Ptr.PI),
-                                                      mProbenAnalysePA_Ptr.AnalyseAsInt,
-                                                      mProbenAnalysePA_Ptr.ULfd)
+    fProbeData.LoescheSafePAPIAnalyse_PI_Ulfd(IntToStr(mProbenAnalysePA_Ptr.PI),
+                                              mProbenAnalysePA_Ptr.ULfd)
   end;//for
 
  fProbeData.qrPA_MD.Close;
