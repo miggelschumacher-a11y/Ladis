@@ -62,7 +62,11 @@ end;
 procedure TBemerkungTextForm.FormClose(Sender: TObject;
   var Action: TCloseAction);
 begin
-  if not ReadOnly and not cbBlockieren.Checked then BemerkungFileSave(Data, TextFeld.Text);
+  Action := caHide;
+
+  if not ReadOnly
+  and not cbBlockieren.Checked
+  then BemerkungFileSave(Data, TextFeld.Text);
 end;
 
 procedure TBemerkungTextForm.FormCreate(Sender: TObject);
@@ -73,7 +77,9 @@ end;
 
 procedure TBemerkungTextForm.OkButtonClick(Sender: TObject);
 begin
-  if not ReadOnly and not cbBlockieren.Checked then BemerkungFileSave(Data, TextFeld.Text);
+  if not ReadOnly
+  and not cbBlockieren.Checked
+  then BemerkungFileSave(Data, TextFeld.Text);
 end;
 
 end.
