@@ -165,6 +165,7 @@ type
     procedure SetBooleanField(const aFieldName: string; aStatus: Boolean);
   protected
     procedure OnCheckVersandFormData(var Message: TMessage); message cOnCheckVersandFormData;
+    procedure RefreshVersandFormNotizen (var Message: TMessage); message cRefreshVersandFormNotizen;
     procedure OnPruefePB(var Message: TMessage); message cOnPruefePB;
   public
     constructor Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager); reintroduce;
@@ -1188,6 +1189,16 @@ var
 begin
   TMitarbeiterOrdnerData.StaticSucheOrdner(fMitarbeiternr, TOrdnerTyp.otPruefbericht, mOrdner);
   PruefeOrdner(edOutOrdner, mOrdner, vsoOut);
+end;
+
+procedure TPbVersandForm.RefreshVersandFormNotizen(var Message: TMessage);
+var
+  mFiltered: Boolean;
+begin
+  mFiltered := grdDatei.DataSource.DataSet.Filtered;
+  grdDatei.DataSource.DataSet.Filtered := false;
+  btnGenehmigt.Click();
+  grdDatei.DataSource.DataSet.Filtered := mFiltered;
 end;
 
 procedure TPbVersandForm.SetBooleanField(const aFieldName: string; aStatus: Boolean);
