@@ -310,6 +310,7 @@ var i,sn,VonJahr,BisJahr : integer;
     ky : astring;
     fs: TFilestream;
     PaketStl : TStringlist;
+    mErgebnisListe: TStringList;
 
     procedure Durchsuche(mj:TMonatJahr; var ProbenSatz:ProbenType);
     var i,j,k,pp,Konto,AnzKs : integer;
@@ -530,242 +531,247 @@ var i,sn,VonJahr,BisJahr : integer;
           then Result:= pasFertigZu; // nur fertig+zu
         end;
     begin
-      Clear(PreisArr,Sizeof(PreisArr));
-      Clear(FaktuArr,Sizeof(FaktuArr));
-      //GetKunde(FaktuSatz.KuNr,KuSatz);
-      GetKunde(ProbenSatz.KundenNummer0,KuSatz);
-      for k:=1 to MaxPruefAuftrag do
-        if (ProbenSatz.PruefAuftrag[k].Art>0) and
-           (ProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
-           (ProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
-           (ProbenSatz.PruefAuftrag[k].PBDat<=Dat)    // aber PB nur bis zum Suchdatum
-          then
-            begin
-              b:=false;
-              j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[k].PaNr);
-              if j>0
-                then
-                  begin
-                    fSeek(fFaktu,j);
-                    fRead(fFaktu,FaktuSatz);
-                    FaktuArr[k]:=FaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
-                    GetKunde(FaktuSatz.KuNr,KuSatz);
-                    if (FaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
-                       (FaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
-                      then b:=true;             // dann: mit einrechnen
-                    if b
-                      then
-                        if (FaktuSatz.KuNr<10000) or (FaktuSatz.KuNr=29900)
-                          then b:=false;
-                  end;
-              if b
-                then
-                  begin
-                    if mj=0
-                      then j:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k))
-                      else j:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
-                  end
-                else j:=0;
-              if j>0
-                then
-                  begin
-                    if mj=0
-                      then
-                        begin
-                          fSeek(fPruef,j);
-                          fRead(fPruef,PruefSatz);
-                        end
-                      else
-                        begin
-                          fSeek(fArPruef,j);
-                          fRead(fArPruef,PruefSatz);
-                        end;
-                    GetAnalyseart(ProbenSatz.PruefAuftrag[k].Art,AnSatz);
-                    PreisFix:=0;
-                    for j:=1 to MaxPruefItems do
-                      if (AnSatz.Teil[j].FixListeNr>0) and
-                         (PruefSatz.Messwert[j].FixListItem>0)
+        Clear(PreisArr,Sizeof(PreisArr));
+        Clear(FaktuArr,Sizeof(FaktuArr));
+        //GetKunde(FaktuSatz.KuNr,KuSatz);
+        GetKunde(ProbenSatz.KundenNummer0,KuSatz);
+        for k:=1 to MaxPruefAuftrag do
+          if (ProbenSatz.PruefAuftrag[k].Art>0) and
+             (ProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
+             (ProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
+             (ProbenSatz.PruefAuftrag[k].PBDat<=Dat)    // aber PB nur bis zum Suchdatum
+            then
+              begin
+                b:=false;
+                j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[k].PaNr);
+                if j>0
+                  then
+                    begin
+                      fSeek(fFaktu,j);
+                      fRead(fFaktu,FaktuSatz);
+                      FaktuArr[k]:=FaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
+                      GetKunde(FaktuSatz.KuNr,KuSatz);
+                      if (FaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
+                         (FaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
+                        then b:=true;             // dann: mit einrechnen
+                      if b
                         then
-                              begin
-                                calls.OpenParaFix(AnSatz.Teil[j].FixListeNr,fs);
-                                calls.LoadParaFix(PruefSatz.Messwert[j].FixListItem,ParaFix,fs);
-                                fs.Free;
-                                if ParaFix.Preis>0
-                                  then PreisFix:=PreisFix+ParaFix.Preis;
-                              end;
-                    pp:=1;  // 20.03.2024 Preiskategorie auswerten
-                    if KuSatz.PreisKategorie in [1..4] then pp:=KuSatz.PreisKategorie;
-                    if AnSatz.VkPreis[pp]=0 then pp:=1;
-                    PreisFix:=PreisFix+Val64(Rdms(AnSatz.VkPreis[pp]));
-                    PreisArr[k].Preis:=PreisFix;
-                    PreisArr[k].PaketNr:=0;
-                    {if PreisFix<>0
-                      then} PreisArr[k].Belegt:=true; // nur Preisbelegte Datensätze nehmen?
-                    if TestFlag  // 01.02.2022 offene PAs suchen
-                      then
-                        begin
-                          st:='PI'+calls.GetPiKey(ProbenSatz.PIDat,ProbenSatz.PILfd)+';'+
-                              Stri(ProbenSatz.PruefAuftrag[k].Art)+';'+
-                              'PA'+Stri(ProbenSatz.PruefAuftrag[k].PaNr)+';'+
-                              'PB'+calls.GetPiKey(ProbenSatz.PruefAuftrag[k].PBDat,ProbenSatz.PruefAuftrag[k].PBDat)+';'+
-                              'FA'+Stri(FaktuSatz.PaNr)+';'+
-                              'PADat'+DatumStri(FaktuSatz.PaDat)+';'+
-                              'Rg'+Stri(FaktuSatz.RechNr)+';'+
-                              'RgDat'+DatumStri(FaktuSatz.FaktuDat)+';'+
-                              'RgArt'+Stri(FaktuSatz.RechArt)+';'+
-                              'Preis'+Rdm64k(PreisFix)+';'+
-                              'belegt '+Stri(Ord(PreisArr[k].Belegt));
-                          trace(st);
-                        end;
-                  end;
-            end;
-      // 25.10.2017 bisher alles aufgebaut und Preise ausgerechnet, jetzt Pakete suchen
-      PaketeSuchen; // bei erkennbaren Paketen überschreibt der Paketpreis den Analysenpreis im Array
-
-      // 25.10.2017 jetzt denselben Postenteil durchgehen und die Auswertung schreiben
-      for k:=1 to MaxPruefAuftrag do
-        if PreisArr[k].Belegt=true
-          then  // dieser Posten muss eingerechnet werden
-            begin
-              FaktuSatz:=FaktuArr[k];  // wurde oben gemerkt, Optimierung
-              //j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[k].PaNr);
-              //if j>0
-              if FaktuSatz.PaNr>0
-                then
-                  begin
-                    //fSeek(fFaktu,j);
-                    //fRead(fFaktu,FaktuSatz);  wurde eben schon aus dem Speicher belegt
-                    PreisFix:=PreisArr[k].Preis;
-                    if mj=0
-                      then
-                        begin
-                          j:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
-                          fSeek(fPruef,j);
-                          fRead(fPruef,PruefSatz);
-                        end
-                      else
-                        begin
-                          j:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
-                          fSeek(fArPruef,j);
-                          fRead(fArPruef,PruefSatz);
-                        end;
-                    GetAnalyseart(ProbenSatz.PruefAuftrag[k].Art,AnSatz);
-
-                    if (PreisFix>0) or (PaketArr[k].PaketNr>0) // PreisArr[k].Belegt   //ist oben schon geprüft worden
-                      then
-                        begin
-                          j:=StrukturVz.ReadStr(ProbenSatz.StrukturKey);
-                          ReadDatenSatz(fStruktur,j,StrukturSatz);
-                          GetKunde(FaktuSatz.KuNr,KuSatz);
-                          if KuSatz.Mwstkz>0
-                            then
-                              begin
-                                Konto:=StrukturSatz.KontoInland;
-                                if Length(Strip(KuSatz.LandKz))>0
-                                  then
-                                    if Ups(Copy(Strip(KuSatz.LandKz),1,3))<>'DEU'
-                                      then Konto:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                              end
-                            else
-                              if Length(Strip(KuSatz.UmstId))>0
-                                then Konto:=StrukturSatz.KontoEgAusland
-                                else Konto:=StrukturSatz.KontoSoAusland;
-                          Clear(KostArr,Sizeof(KostArr));
-                          Anzks:=0;
-                          AnteilSum:=0;
-                          for i:=1 to 5 do
-                          if (AnSatz.Kostenstellen5[i].Kostenstelle>0) and (AnSatz.Kostenstellen5[i].Anteil>0)
-                          then
-                            begin
-                              AnzKs:=AnzKs+1;
-                              KostArr[AnzKs].Kostenstelle:=AnSatz.Kostenstellen5[i].Kostenstelle;
-                              KostArr[AnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
-                              AnteilSum:=AnteilSum+KostArr[AnzKs].Anteil;
-                            end;
-                          if Anzks=0 then Anzks:=1; // Kst=Null übergeben
-                          if AnteilSum=0 then begin AnteilSum:=1; KostArr[AnzKs].Anteil:=1; end; // Faktor 1 vorgeben
-
-                          Rabatt:=0; MitRabatt:=true;
-                          if PaketArr[k].PaketNr>0
-                            then
-                              begin
-                                if PaketSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
-                                MaxRab:=PaketSatz.MaxRabatt;
-                              end
-                            else
-                              begin
-                                if AnSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
-                                MaxRab:=AnSatz.MaxRabatt;
-                              end;
-                          if MitRabatt
-                            then
-                              begin
-                                rb:=KuSatz.RabattProzent_Neu;
-                                if MaxRab>0
-                                  then if rb>MaxRab then rb:=MaxRab;
-                                if rb>0
-                                  then Rabatt:=(PreisFix*rb/100)/100;
-                              end;
-                          Rabatt:=Round(Rabatt);
-                          KostSum:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
-
-                          for i:=1 to Anzks do
+                          if (FaktuSatz.KuNr<10000) or (FaktuSatz.KuNr=29900)
+                            then b:=false;
+                    end;
+                if b
+                  then
+                    begin
+                      if mj=0
+                        then j:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k))
+                        else j:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
+                    end
+                  else j:=0;
+                if j>0
+                  then
+                    begin
+                      if mj=0
+                        then
                           begin
-                            KostArr[i].Betrag:=Val64(Rdms(Round(KostSum/100*KostArr[i].Anteil/AnteilSum)));
-                            AnteilSum:=AnteilSum-KostArr[i].Anteil;
-                            KostSum:=KostSum-KostArr[i].Betrag;
+                            fSeek(fPruef,j);
+                            fRead(fPruef,PruefSatz);
+                          end
+                        else
+                          begin
+                            fSeek(fArPruef,j);
+                            fRead(fArPruef,PruefSatz);
                           end;
-
-                          st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd)+';'+
-                              GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)+';'+
-                              Stri(FaktuSatz.PaNr)+';'+DatumStri(FaktuSatz.PaDat)+';'+
-                              DatumStri(FaktuSatz.FaktuDat)+';'+ // 17.12.2013 zum Test
-                              Stri(FaktuSatz.KuNr)+';'+Strip(KuSatz.KKuerzel)+';'+
-                              Stri(AnSatz.Nummer)+';'+Strip(AnSatz.Oberbegriff)+';'+
-                              Rdm64k(PreisFix)+';'+
-                              Rdm64k(Val64(Rdms(Rabatt)))+';'+
-                              Rdm64k(Val64(Rdms(Round(PreisFix/100-Rabatt))))+';'+
-                              Stri(Konto)+';';  // 02.12.2013 Konto und Kostenstellen hinzu
-
-                          for i:=1 to 5 // 03.03.2016 auf 5 erweitert
-                          do st:=st+Stri(KostArr[i].Kostenstelle)+';'+Rdm64k(KostArr[i].Betrag)+';';
-
-                          if PaketArr[k].PaketNr>0
-                          then st:=st+'P'+Stri(PaketArr[k].PaketNr);
-
-                          st:=st+';';  // ein weiteres Feld in dieser Excel-Liste
-                          case PruefSatz.Status of
-                           1 : st:=st+'erfasst';  // 1=fertig + offen
-                           2 : st:=st+'fertig';  // 2=fertig + zu
+                      GetAnalyseart(ProbenSatz.PruefAuftrag[k].Art,AnSatz);
+                      PreisFix:=0;
+                      for j:=1 to MaxPruefItems do
+                        if (AnSatz.Teil[j].FixListeNr>0) and
+                           (PruefSatz.Messwert[j].FixListItem>0)
+                          then
+                                begin
+                                  calls.OpenParaFix(AnSatz.Teil[j].FixListeNr,fs);
+                                  calls.LoadParaFix(PruefSatz.Messwert[j].FixListItem,ParaFix,fs);
+                                  fs.Free;
+                                  if ParaFix.Preis>0
+                                    then PreisFix:=PreisFix+ParaFix.Preis;
+                                end;
+                      pp:=1;  // 20.03.2024 Preiskategorie auswerten
+                      if KuSatz.PreisKategorie in [1..4] then pp:=KuSatz.PreisKategorie;
+                      if AnSatz.VkPreis[pp]=0 then pp:=1;
+                      PreisFix:=PreisFix+Val64(Rdms(AnSatz.VkPreis[pp]));
+                      PreisArr[k].Preis:=PreisFix;
+                      PreisArr[k].PaketNr:=0;
+                      {if PreisFix<>0
+                        then} PreisArr[k].Belegt:=true; // nur Preisbelegte Datensätze nehmen?
+                      if TestFlag  // 01.02.2022 offene PAs suchen
+                        then
+                          begin
+                            st:='PI'+calls.GetPiKey(ProbenSatz.PIDat,ProbenSatz.PILfd)+';'+
+                                Stri(ProbenSatz.PruefAuftrag[k].Art)+';'+
+                                'PA'+Stri(ProbenSatz.PruefAuftrag[k].PaNr)+';'+
+                                'PB'+calls.GetPiKey(ProbenSatz.PruefAuftrag[k].PBDat,ProbenSatz.PruefAuftrag[k].PBDat)+';'+
+                                'FA'+Stri(FaktuSatz.PaNr)+';'+
+                                'PADat'+DatumStri(FaktuSatz.PaDat)+';'+
+                                'Rg'+Stri(FaktuSatz.RechNr)+';'+
+                                'RgDat'+DatumStri(FaktuSatz.FaktuDat)+';'+
+                                'RgArt'+Stri(FaktuSatz.RechArt)+';'+
+                                'Preis'+Rdm64k(PreisFix)+';'+
+                                'belegt '+Stri(Ord(PreisArr[k].Belegt));
+                            trace(st);
                           end;
-                          st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
+                    end;
+              end;
+        // 25.10.2017 bisher alles aufgebaut und Preise ausgerechnet, jetzt Pakete suchen
+        PaketeSuchen; // bei erkennbaren Paketen überschreibt der Paketpreis den Analysenpreis im Array
 
-                          case PaStatus(FaktuSatz.PaNr) of
-                            pasNochOffenNichtFertig : st:=st+'--';
-                            pasFertigOffen : st:=st+'erfasst';
-                            pasFertigZu : st:=st+'fertig';
-                            pasAbgerechnet : st:=st+'abgerechnet';
-                            pasOffen : st:=st+'offen';
-                          end;//case
+        // 25.10.2017 jetzt denselben Postenteil durchgehen und die Auswertung schreiben
+        for k:=1 to MaxPruefAuftrag do
+          if PreisArr[k].Belegt=true
+            then  // dieser Posten muss eingerechnet werden
+              begin
+                FaktuSatz:=FaktuArr[k];  // wurde oben gemerkt, Optimierung
+                //j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[k].PaNr);
+                //if j>0
+                if FaktuSatz.PaNr>0
+                  then
+                    begin
+                      //fSeek(fFaktu,j);
+                      //fRead(fFaktu,FaktuSatz);  wurde eben schon aus dem Speicher belegt
+                      PreisFix:=PreisArr[k].Preis;
+                      if mj=0
+                        then
+                          begin
+                            j:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
+                            fSeek(fPruef,j);
+                            fRead(fPruef,PruefSatz);
+                          end
+                        else
+                          begin
+                            j:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
+                            fSeek(fArPruef,j);
+                            fRead(fArPruef,PruefSatz);
+                          end;
+                      GetAnalyseart(ProbenSatz.PruefAuftrag[k].Art,AnSatz);
 
-                          st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
-                          st:=st+#13#10;
-                          sa:=ansistring(st);
-                          PreisFix:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
+                      if (PreisFix>0) or (PaketArr[k].PaketNr>0) // PreisArr[k].Belegt   //ist oben schon geprüft worden
+                        then
+                          begin
+                            j:=StrukturVz.ReadStr(ProbenSatz.StrukturKey);
+                            ReadDatenSatz(fStruktur,j,StrukturSatz);
+                            GetKunde(FaktuSatz.KuNr,KuSatz);
+                            if KuSatz.Mwstkz>0
+                              then
+                                begin
+                                  Konto:=StrukturSatz.KontoInland;
+                                  if Length(Strip(KuSatz.LandKz))>0
+                                    then
+                                      if Ups(Copy(Strip(KuSatz.LandKz),1,3))<>'DEU'
+                                        then Konto:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+                                end
+                              else
+                                if Length(Strip(KuSatz.UmstId))>0
+                                  then Konto:=StrukturSatz.KontoEgAusland
+                                  else Konto:=StrukturSatz.KontoSoAusland;
+                            Clear(KostArr,Sizeof(KostArr));
+                            Anzks:=0;
+                            AnteilSum:=0;
+                            for i:=1 to 5 do
+                            if (AnSatz.Kostenstellen5[i].Kostenstelle>0) and (AnSatz.Kostenstellen5[i].Anteil>0)
+                            then
+                              begin
+                                AnzKs:=AnzKs+1;
+                                KostArr[AnzKs].Kostenstelle:=AnSatz.Kostenstellen5[i].Kostenstelle;
+                                KostArr[AnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
+                                AnteilSum:=AnteilSum+KostArr[AnzKs].Anteil;
+                              end;
+                            if Anzks=0 then Anzks:=1; // Kst=Null übergeben
+                            if AnteilSum=0 then begin AnteilSum:=1; KostArr[AnzKs].Anteil:=1; end; // Faktor 1 vorgeben
 
-//                          PrintXY(1,-1,GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd));
-//                          PrintXY(16,-1,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd));
-//                          PrintXY(31,-1,Stri(FaktuSatz.PaNr));
-//                          PrintXY(40,-1,Stri(FaktuSatz.KuNr));
-//                          PrintXY(48,-1,Lefts(Strip(KuSatz.KKuerzel),12));
-//                          PrintXY(61,-1,Strip(AnSatz.Kurztext));
-//                          PrintXYR(80,-1,Rdm64k(PreisFix));
+                            Rabatt:=0; MitRabatt:=true;
+                            if PaketArr[k].PaketNr>0
+                              then
+                                begin
+                                  if PaketSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
+                                  MaxRab:=PaketSatz.MaxRabatt;
+                                end
+                              else
+                                begin
+                                  if AnSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
+                                  MaxRab:=AnSatz.MaxRabatt;
+                                end;
+                            if MitRabatt
+                              then
+                                begin
+                                  rb:=KuSatz.RabattProzent_Neu;
+                                  if MaxRab>0
+                                    then if rb>MaxRab then rb:=MaxRab;
+                                  if rb>0
+                                    then Rabatt:=(PreisFix*rb/100)/100;
+                                end;
+                            Rabatt:=Round(Rabatt);
+                            KostSum:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
 
-//                          if PaketArr[k].PaketNr>0 then PrintXY(82,-1,'P');
-                          GSum:=GSum+PreisFix;
-                        end;
-                  end;
-            end;
+                            for i:=1 to Anzks do
+                            begin
+                              KostArr[i].Betrag:=Val64(Rdms(Round(KostSum/100*KostArr[i].Anteil/AnteilSum)));
+                              AnteilSum:=AnteilSum-KostArr[i].Anteil;
+                              KostSum:=KostSum-KostArr[i].Betrag;
+                            end;
+
+                            st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd)+';'+
+                                GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)+';'+
+                                Stri(FaktuSatz.PaNr)+';'+DatumStri(FaktuSatz.PaDat)+';'+
+                                DatumStri(FaktuSatz.FaktuDat)+';'+ // 17.12.2013 zum Test
+                                Stri(FaktuSatz.KuNr)+';'+Strip(KuSatz.KKuerzel)+';'+
+                                Stri(AnSatz.Nummer)+';'+Strip(AnSatz.Oberbegriff)+';'+
+                                Rdm64k(PreisFix)+';'+
+                                Rdm64k(Val64(Rdms(Rabatt)))+';'+
+                                Rdm64k(Val64(Rdms(Round(PreisFix/100-Rabatt))))+';'+
+                                Stri(Konto)+';';  // 02.12.2013 Konto und Kostenstellen hinzu
+
+                            for i:=1 to 5 // 03.03.2016 auf 5 erweitert
+                            do st:=st+Stri(KostArr[i].Kostenstelle)+';'+Rdm64k(KostArr[i].Betrag)+';';
+
+                            if PaketArr[k].PaketNr>0
+                            then st:=st+'P'+Stri(PaketArr[k].PaketNr);
+
+                            st:=st+';';  // ein weiteres Feld in dieser Excel-Liste
+                            case PruefSatz.Status of
+                             1 : st:=st+'erfasst';  // 1=fertig + offen
+                             2 : st:=st+'fertig';  // 2=fertig + zu
+                            end;
+                            st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
+
+                            case PaStatus(FaktuSatz.PaNr) of
+                              pasNochOffenNichtFertig : st:=st+'--';
+                              pasFertigOffen : st:=st+'erfasst';
+                              pasFertigZu : st:=st+'fertig';
+                              pasAbgerechnet : st:=st+'abgerechnet';
+                              pasOffen : st:=st+'offen';
+                            end;//case
+
+                            st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
+
+//                            mErgebnisListe.Clear;
+//                            mErgebnisListe.DelimitedText := st;
+
+                            st:=st+#13#10;
+                            sa:=ansistring(st);
+                            PreisFix:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
+
+
+  //                          PrintXY(1,-1,GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd));
+  //                          PrintXY(16,-1,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd));
+  //                          PrintXY(31,-1,Stri(FaktuSatz.PaNr));
+  //                          PrintXY(40,-1,Stri(FaktuSatz.KuNr));
+  //                          PrintXY(48,-1,Lefts(Strip(KuSatz.KKuerzel),12));
+  //                          PrintXY(61,-1,Strip(AnSatz.Kurztext));
+  //                          PrintXYR(80,-1,Rdm64k(PreisFix));
+
+  //                          if PaketArr[k].PaketNr>0 then PrintXY(82,-1,'P');
+                            GSum:=GSum+PreisFix;
+                          end;
+                    end;
+              end;
     end;
     procedure PaketStlAufbauen;
     var i,j,pn,sn : integer;
@@ -784,43 +790,49 @@ var i,sn,VonJahr,BisJahr : integer;
       PaketStl.Sort;  // das Laden und Aufbauen des Strings einmal vorgezogen
     end;
 begin
-  Dat:=DatumVali(FormDatum(InputBox('Abgrenzung offener Prüfberichte','Zu welchem Datum die Abgrenzung berechnen?',Datum)));
-  if Dat=0 then exit;
-  TestFlag:=false;
-  for i:=1 to ParamCount do if Ups(ParamStr(i))='/PTEST' then TestFlag:=true;
-  st:='PI-Nr;PB-Nr;PaNr;PaDat;FaktuDat;KuNr;Kunde;Analyse;Analysenart;VK-Preis;Rabatt;Endpreis;'+
-      'Konto;KoSt1;Betrag1;KoSt2;Betrag2;KoSt3;Betrag3;KoSt4;Betrag4;KoSt5;Betrag5;'+ // 03.03.2016 auf 5 KoSt erweitert
-      'Paket;'+   // 25.10.2017 erweitert
-      'PB-Status;PA-Status;'+ // 22.11.2018 erweitert
-                                  #13#10;
-  sa:=ansistring(st);
-  //Application.CreateForm(TInfotextAnzeige,Info);
-//  Info.SetMax(100,'Die Excel-Liste wird aufbereitet...');
-  PaketStl:=TStringlist.Create;
-  PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
+  mErgebnisListe := TStringList.Create;
+  try
+    mErgebnisListe.Delimiter := ';';
+    Dat:=DatumVali(FormDatum(InputBox('Abgrenzung offener Prüfberichte','Zu welchem Datum die Abgrenzung berechnen?',Datum)));
+    if Dat=0 then exit;
+    TestFlag:=false;
+    for i:=1 to ParamCount do if Ups(ParamStr(i))='/PTEST' then TestFlag:=true;
+    st:='PI-Nr;PB-Nr;PaNr;Pa Dat;FaktuDat;KuNr;Kunde;Analyse;Analysenart;VK-Preis;Rabatt;Endpreis;'+
+        'Konto;KoSt1;Betrag1;KoSt2;Betrag2;KoSt3;Betrag3;KoSt4;Betrag4;KoSt5;Betrag5;'+ // 03.03.2016 auf 5 KoSt erweitert
+        'Paket;'+   // 25.10.2017 erweitert
+        'PB-Status;PA-Status;'+ // 22.11.2018 erweitert
+                                    #13#10;
+    sa:=ansistring(st);
+    //Application.CreateForm(TInfotextAnzeige,Info);
+  //  Info.SetMax(100,'Die Excel-Liste wird aufbereitet...');
+    PaketStl:=TStringlist.Create;
+    PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
 
-  st:=DatumStri(Dat);
-  BisJahr:=Vali(Copy(st,7,4));
-  VonJahr:=BisJahr-1;
-  GSum:=0;
-  for mj:=GetMJ(1,VonJahr) to GetMJ(12,BisJahr)
-  do begin
-    OpenArchiv(mj);
-    ArProbPiVz.FirstStr(ky,sn,found);
+    st:=DatumStri(Dat);
+    BisJahr:=Vali(Copy(st,7,4));
+    VonJahr:=BisJahr-1;
+    GSum:=0;
+    for mj:=GetMJ(1,VonJahr) to GetMJ(12,BisJahr)
+    do begin
+      OpenArchiv(mj);
+      ArProbPiVz.FirstStr(ky,sn,found);
+      while found
+      do begin
+        LoadArProbe(sn,ProbenSatz);
+        Durchsuche(mj,ProbenSatz);
+        ArProbPiVz.NextStr(ky,sn,found);
+        end;   //while4
+    end; // for
+    ProbPiVz.FirstStr(ky,sn,found);
     while found
     do begin
-      LoadArProbe(sn,ProbenSatz);
-      Durchsuche(mj,ProbenSatz);
-      ArProbPiVz.NextStr(ky,sn,found);
-      end;   //while4
-  end; // for
-  ProbPiVz.FirstStr(ky,sn,found);
-  while found
-  do begin
-    LoadProbe(sn,ProbenSatz);
-    Durchsuche(0,ProbenSatz);
-    ProbPiVz.NextStr(ky,sn,found);
-  end; //while
+      LoadProbe(sn,ProbenSatz);
+      Durchsuche(0,ProbenSatz);
+      ProbPiVz.NextStr(ky,sn,found);
+    end; //while
+  finally
+    mErgebnisListe.Free;
+  end;
 end;
 
 procedure TProbeManager.AddProtokoll(const aText: string; aAllowDups: Boolean = false);
