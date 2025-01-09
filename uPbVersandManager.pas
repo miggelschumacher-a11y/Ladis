@@ -2071,7 +2071,6 @@ var
   mKunde: TKunde;
   mLadisKunde: KundenType;
   mNotizVorhanden: Boolean;
-  mFiltered: Boolean;
 begin
   mDateiNotiz:= TStringlistEx.Create;
   mVereinbarungen:= TStringlistEx.Create;
@@ -2079,8 +2078,6 @@ begin
   try
     mOrgMstID := fVersandData.mtVersandMst.FieldByName('ID').AsInteger;
     mOrgDtlID := fVersandData.mtVersandDtl.FieldByName('ID').AsInteger;
-    mFiltered := fVersandData.mtVersandDtl.Filtered;
-    fVersandData.mtVersandDtl.Filtered := false;
     fVersandData.mtVersandMst.First;
     DoInfo(procedure
            begin
@@ -2144,7 +2141,6 @@ begin
       mKunde.Free;
     end;
 
-    fVersandData.mtVersandDtl.Filtered := mFiltered;
     fVersandData.mtVersandMst.Locate('ID',mOrgMstID,[]);
     fVersandData.mtVersandDtl.Locate('ID', mOrgDtlID,[]);
 

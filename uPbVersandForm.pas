@@ -1078,29 +1078,36 @@ end;
 procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
 var
   mOrgMstID: integer;
+  mDatasetPtr1,mDatasetPtr2: TDataset;
 begin
   fPbVersandManager.PbVersandFehler.Clear;
   Enabled := false;
   try
     mOrgMstID := grdDatei.DataSource.DataSet.FieldByName('ID').AsInteger;
-    grdDatei.DataSource.DataSet.First;
+    mDatasetPtr1 := grdDatei.DataSource.DataSet;
+    grdDatei.DataSource.DataSet := nil;
+    mDatasetPtr1.First;
+    mDatasetPtr2 := grdAnalyse.DataSource.DataSet;
+    grdAnalyse.DataSource.DataSet := nil;
+    //grdDatei.DataSource.DataSet.First;
     fProgressbarData.Max := fPbVersandManager.VersandListe.Count;
     fProgressbarData.Info := 'Prüfe Genehmigungen';
     fProgressbarData.UntenText := '';
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
 
-    while not grdDatei.DataSource.DataSet.Eof
+    while not mDatasetPtr1.Eof
     do begin
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-      fPbVersandManager.PruefeDateiGenehmigungen(grdDatei.DataSource.DataSet,
-                                                 grdAnalyse.DataSource.DataSet,
+      fPbVersandManager.PruefeDateiGenehmigungen(mDatasetPtr1,
+                                                 mDatasetPtr2,
                                                  aShowFehlerForm);
-      grdDatei.DataSource.DataSet.Next;
+      mDatasetPtr1.Next;
     end;//while
-    grdDatei.DataSource.DataSet.Locate('ID',mOrgMstID,[]);
-    Application.ProcessMessages;
-
+    mDatasetPtr1.Locate('ID',mOrgMstID,[]);
     fPbVersandManager.ErmittleNotizenPerPB;
+    grdDatei.DataSource.DataSet := mDatasetPtr1;
+    grdAnalyse.DataSource.DataSet := mDatasetPtr2;
+    Application.ProcessMessages;
   finally
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
     Enabled := true;
