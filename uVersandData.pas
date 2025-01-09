@@ -233,8 +233,6 @@ var
   mMustCount: Boolean;
 begin
   mMustCount := false;
-  mtVersandMst.DisableControls;
-  mtVersandDtl.DisableControls;
 
   if not mtVersandMst.Locate('Datei',aKomplettDatei,[])
   then mtVersandMst.Insert
@@ -277,9 +275,6 @@ begin
     mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
     mtVersandMst.Post;
   end;//if
-
-  mtVersandMst.EnableControls;
-  mtVersandDtl.EnableControls;
 end;
 
 procedure TVersandData.mtVersandDtlCalcFields(DataSet: TDataSet);
