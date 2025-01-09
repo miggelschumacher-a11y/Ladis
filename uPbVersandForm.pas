@@ -165,7 +165,7 @@ type
     procedure SetBooleanField(const aFieldName: string; aStatus: Boolean);
   protected
     procedure OnCheckVersandFormData(var Message: TMessage); message cOnCheckVersandFormData;
-    procedure RefreshVersandFormNotizen (var Message: TMessage); message cRefreshVersandFormNotizen;
+    procedure RefreshVersandFormNotizen(var Message: TMessage); message cRefreshVersandFormNotizen;
     procedure OnPruefePB(var Message: TMessage); message cOnPruefePB;
   public
     constructor Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager); reintroduce;
@@ -187,7 +187,7 @@ const
   cKachelBreite = 230;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TPbVersandForm **************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPbVersandForm ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPbVersandForm.Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager);
 var
@@ -1204,7 +1204,7 @@ var
 begin
   mFiltered := grdDatei.DataSource.DataSet.Filtered;
   grdDatei.DataSource.DataSet.Filtered := false;
-  btnGenehmigt.Click();
+  PruefeGenehmigungen(false(*ShowFehlerForm*) );
   grdDatei.DataSource.DataSet.Filtered := mFiltered;
 end;
 
@@ -1282,6 +1282,7 @@ end;
 
 
 end.
+
 
 
 

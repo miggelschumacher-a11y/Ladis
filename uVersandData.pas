@@ -105,7 +105,7 @@ uses
   Vcl.Graphics,Vcl.Imaging.pngimage, Bemerkung;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TVersandData ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TVersandData *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TVersandData.AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
 var
@@ -233,6 +233,8 @@ var
   mMustCount: Boolean;
 begin
   mMustCount := false;
+  mtVersandMst.DisableControls;
+  mtVersandDtl.DisableControls;
 
   if not mtVersandMst.Locate('Datei',aKomplettDatei,[])
   then mtVersandMst.Insert
@@ -267,21 +269,6 @@ begin
   mtVersandDtl['BemerkungPbWesen'] := aBemerkungPbWesen;
   mtVersandDtl['Ulfd'] := aUlfd;
   mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
-
-//  mPng := TPngImage.Create;
-//  mImageStream := TMemoryStream.Create;
-//  try
-//    if(mtVersandDtl.FieldByName('Genehmigt').AsInteger = 1)
-//    then mPng.LoadFromFile(NormDirVz + 'icons\flag_green.png')
-//    else mPng.LoadFromFile(NormDirVz + 'icons\flag_red.png');
-//
-//    mPng.SaveToStream(mImageStream);
-//    mtVersandDtlGenehmigtImg.LoadFromStream(mImageStream);
-//  finally
-//    mImageStream.Free;
-//    mPng.Free;
-//  end;
-
   mtVersandDtl.Post;
 
   if mMustCount
@@ -290,6 +277,9 @@ begin
     mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
     mtVersandMst.Post;
   end;//if
+
+  mtVersandMst.EnableControls;
+  mtVersandDtl.EnableControls;
 end;
 
 procedure TVersandData.mtVersandDtlCalcFields(DataSet: TDataSet);
