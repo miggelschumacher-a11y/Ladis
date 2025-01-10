@@ -565,6 +565,8 @@ type
     procedure onNewRecordProbeEx(aDataset: TDataset);
     procedure DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
     procedure ResetPruefauftragGedruckt;
+    procedure SetPruefauftragGedruckt;
+    procedure CheckDruckKz;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -7256,12 +7258,13 @@ begin
   // MD 27.02.2013 Ende
 
   TraceEx('TProbeEin.Load --- istSpracheGesetzt --- Start', gTraceNummern);
-  chbSprachePB.Checked[integer(TSprache.Deutsch)] :=
-    istSpracheGesetzt(Data.PBSpracheEx, TSprache.Deutsch);
-  chbSprachePB.Checked[integer(TSprache.Englisch)] :=
-    istSpracheGesetzt(Data.PBSpracheEx, TSprache.Englisch);
+  chbSprachePB.Checked[integer(TSprache.Deutsch)] := istSpracheGesetzt(Data.PBSpracheEx, TSprache.Deutsch);
+  chbSprachePB.Checked[integer(TSprache.Englisch)] := istSpracheGesetzt(Data.PBSpracheEx, TSprache.Englisch);
   // MS 15.03.2018 Ende
   TraceEx('TProbeEin.Load --- istSpracheGesetzt --- Ende', gTraceNummern);
+
+  if (not srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').IsNull)
+  then SetPruefauftragGedruckt;
 
   // MD 13.06.2013 Beginn
   if (Data.DruckKz and 1) = 1 then
@@ -10666,7 +10669,8 @@ begin
       Drucker.Free;
     end;
 
-    Data.DruckKz := (Data.DruckKz or 2) and $7;
+//    Data.DruckKz := (Data.DruckKz or 2) and $7;
+    SetPruefauftragGedruckt;
     DoMemTablePA;
 
     SaveButtonClick(Sender);
@@ -11346,10 +11350,23 @@ end;
 procedure TProbeEin.ResetPruefauftragGedruckt;
 begin
   Data.DruckKz := Data.DruckKz and 253;
+  CheckDruckKz;
+end;
+
+procedure TProbeEin.SetPruefauftragGedruckt;
+begin
+  Data.DruckKz := (Data.DruckKz or 2) and 7;
+  CheckDruckKz;
+end;
+
+procedure TProbeEin.CheckDruckKz;
+begin
   if (Data.DruckKz and 2) = 2
   then pnlPA.Color := clgreen
   else pnlPA.Color := clRed;
 end;
+
+
 
 procedure TProbeEin.RightButtonClick(Sender: TObject);
 var
@@ -11472,8 +11489,7 @@ begin
     end;
 
   if (nr = 0) and (arnr = 0) then
-    ZurInfo(sx2(gx('2990:Es gibt keine weitere Probe vom %1 für Kunde %2'),
-      Datumstri(Data.PiDat), Stri(Data.KundenNummer0)))
+    ZurInfo(sx2(gx('2990:Es gibt keine weitere Probe vom %1 für Kunde %2'), Datumstri(Data.PiDat), Stri(Data.KundenNummer0)))
   else
   begin
     if((Data.Abgeschlossen < 1 )
