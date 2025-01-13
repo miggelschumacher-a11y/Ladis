@@ -311,7 +311,8 @@ uses
   uHoneytraceManager in 'uHoneytraceManager.pas' {/  dVorblatt in 'dVorblatt.pas' {VorblattDB: TDataModule},
   dVorblatt in 'dVorblatt.pas',
   dPDF in 'dPDF.pas',
-  dProbe in 'dProbe.pas' {ProbeData: TDataModule};
+  dProbe in 'dProbe.pas' {ProbeData: TDataModule},
+  uProbeDelThread in 'uProbeDelThread.pas';
 
 {$R *.RES}
 
