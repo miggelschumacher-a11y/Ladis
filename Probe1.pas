@@ -890,6 +890,7 @@ var i,k,sn,KuNr : integer;
     mKuSatz : KundenType;
     mPI64: int64;
     mProbe: TProbe;
+    mProbenListe: TProbenListe;
 begin
   if NetLock(fProben,snr,NetJobNr)=false
   then exit;
@@ -926,17 +927,19 @@ begin
 
     DeleteDatenSatz(fProben,snr);
     // Speicher wird, wenn es keine Probleme gibt, in TMain.DelPI freigegeben
-    mProbe:= TProbe.Create;
+    mProbe := TProbe.Create;
+    mProbenListe:= TProbenListe.Create;
     try
+      mProbenListe.Add(mProbe);
       mProbe.SatzNr := snr;
       mProbe.LadisProbe := Data;
       mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
       PostMessage(Application.MainFormHandle,
                   cDelPI,
-                  Integer(mProbe),
+                  Integer(mProbenListe),
                   0);
     except
-      mProbe.Free;
+      mProbenListe.Free;
       raise;
     end;
 
