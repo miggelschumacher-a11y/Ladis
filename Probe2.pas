@@ -616,7 +616,7 @@ uses
   uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum, uHoneytraceManager;
+  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum, uHoneytraceManager, uProbeDelThread;
 
 {$R *.DFM}
 
@@ -4816,8 +4816,13 @@ var
   I: Integer;
   mProbeData: TProbeData;
 begin
-  if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
-  then srcProbeEx.DataSet.Post;
+  TProbeDelThread.StaticExecuteLock.Acquire;
+  try
+    if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+    then srcProbeEx.DataSet.Post;
+  finally
+    TProbeDelThread.StaticExecuteLock.Release;
+  end;
 
   mProbeData:= TProbeData.Create(nil);
   try
@@ -4841,8 +4846,13 @@ begin
     mProbeData.Free;
   end;
 
-  fProbeData.LadeProbeEx(getPI_Nr);
-  srcProbeEx.DataSetEdit;
+  TProbeDelThread.StaticExecuteLock.Acquire;
+  try
+    fProbeData.LadeProbeEx(getPI_Nr);
+    srcProbeEx.DataSetEdit;
+  finally
+    TProbeDelThread.StaticExecuteLock.Release;
+  end;
 end;
 
 procedure TProbeEin.DoShowHint(Sender: TObject);
@@ -8046,10 +8056,15 @@ begin
     mEvalData.Free;
   end;
 
-  srcProbeEx.DataSetEdit;
-  srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
-  srcProbeEx.Dataset.Post;
-  srcProbeEx.DataSetEdit;
+  TProbeDelThread.StaticExecuteLock.Acquire;
+  try
+    srcProbeEx.DataSetEdit;
+    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+    srcProbeEx.Dataset.Post;
+    srcProbeEx.DataSetEdit;
+  finally
+    TProbeDelThread.StaticExecuteLock.Release;
+  end;
 
   fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
   DoMemTablePA;
@@ -9135,10 +9150,15 @@ begin
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
     DoMemTablePA;
 
-    srcProbeEx.DataSetEdit;
-    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
-    srcProbeEx.Dataset.Post;
-    srcProbeEx.DataSetEdit;
+    TProbeDelThread.StaticExecuteLock.Acquire;
+    try
+      srcProbeEx.DataSetEdit;
+      srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+      srcProbeEx.Dataset.Post;
+      srcProbeEx.DataSetEdit;
+    finally
+      TProbeDelThread.StaticExecuteLock.Release;
+    end;
 
     if (mEvalData.PruefListe.Count > 0) then
     begin
@@ -9621,9 +9641,15 @@ begin
 
       if ((Sender = PbPdfDruckButton)or (Sender = PdfDruckButton))
       then begin
-        if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
-        then srcProbeEx.Dataset.Post;
-        srcProbeEx.DataSetEdit;
+
+        TProbeDelThread.StaticExecuteLock.Acquire;
+        try
+            if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
+            then srcProbeEx.Dataset.Post;
+            srcProbeEx.DataSetEdit;
+        finally
+          TProbeDelThread.StaticExecuteLock.Release;
+        end;
 
         for i := 1 to MaxPruefAuftrag do
         begin
@@ -9653,9 +9679,14 @@ begin
         Clear(AiArr, Sizeof(AiArr));
         k := 0;
 
-        if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
-        then srcProbeEx.Dataset.Post;
-        srcProbeEx.DataSetEdit;
+        TProbeDelThread.StaticExecuteLock.Acquire;
+        try
+          if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
+          then srcProbeEx.Dataset.Post;
+          srcProbeEx.DataSetEdit;
+        finally
+          TProbeDelThread.StaticExecuteLock.Release;
+        end;
 
         for i := 1 to MaxPruefAuftrag do
         begin
@@ -11635,14 +11666,19 @@ begin
     end;
     TraceEx('TProbeEin.Run --- LoadProbe/LoadArProbe --- Ende', gTraceNummern);
 
-    fProbeData.LadeProbeEx(getPI_Nr);
-    srcProbeEx.DataSetEdit;
-    if (srcProbeEx.DataSet.State in [dsInsert])
-    then begin
-      srcProbeEx.DataSet.Post;
+    TProbeDelThread.StaticExecuteLock.Acquire;
+    try
       fProbeData.LadeProbeEx(getPI_Nr);
+      srcProbeEx.DataSetEdit;
+      if (srcProbeEx.DataSet.State in [dsInsert])
+      then begin
+        srcProbeEx.DataSet.Post;
+        fProbeData.LadeProbeEx(getPI_Nr);
+      end;
+      srcProbeEx.DataSetEdit;
+    finally
+      TProbeDelThread.StaticExecuteLock.Release;
     end;
-    srcProbeEx.DataSetEdit;
 
     if (ArchivMj = 0) and (Valr(Data.StrukturKey) = 0) and not aProbenBegleitscheinScanned
     then
@@ -12063,7 +12099,15 @@ begin
   then TProbeEin.StaticNeuPI_List.Delete(mIndex);
 
   if ((mIndex > -1) or (srcProbeEx.DataSet.FieldByName('HoneytraceModus').IsNull))
-  then srcProbeEx.DataSet['HoneytraceModus'] := fKundeEx.isHoneytrace(KuSatz.Nummer);
+  then begin
+    TProbeDelThread.StaticExecuteLock.Acquire;
+    try
+      srcProbeEx.DataSetEdit;
+      srcProbeEx.DataSet['HoneytraceModus'] := fKundeEx.isHoneytrace(KuSatz.Nummer);
+    finally
+      TProbeDelThread.StaticExecuteLock.Release;
+    end;
+  end;//if
 
   cmbHoneytraceModus.Visible :=  (fKundeEx.isHoneytrace(KuSatz.Nummer) in [htmCreateProduction, htmCreateTest])
                                or(THoneytraceModus(srcProbeEx.DataSet.FieldByName('HoneytraceModus').AsInteger) in [htmCreateProduction, htmCreateTest]);
@@ -12337,13 +12381,19 @@ begin
     fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
 
     srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
-    srcProbeEx.DataSetEdit;
-    if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
-    then begin
-      srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
-      srcProbeEx.DataSet['PI'] := getPI_Nr;
-      srcProbeEx.DataSet.Post;
+
+    TProbeDelThread.StaticExecuteLock.Acquire;
+    try
       srcProbeEx.DataSetEdit;
+      if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+      then begin
+        srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
+        srcProbeEx.DataSet['PI'] := getPI_Nr;
+        srcProbeEx.DataSet.Post;
+        srcProbeEx.DataSetEdit;
+      end;
+    finally
+      TProbeDelThread.StaticExecuteLock.Release;
     end;
   finally
     mEvalData.Free;
