@@ -11,11 +11,11 @@ uses
   System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm;
 
 type
-TPbPruefResult = (pfrKeineSuche,
-                  pfrKeineProbeGeladen,
-                  pfrFalscheProbeGeladen,
-                  pfrOk
-                 );
+  TPbPruefResult = (pfrKeineSuche,
+                    pfrKeineProbeGeladen,
+                    pfrFalscheProbeGeladen,
+                    pfrOk
+                   );
   TVorgabeTageFn = function (out aVorgabeTage : integer): Boolean of object;
   EUngueltigesDatum = class(ELadisException)
   end;

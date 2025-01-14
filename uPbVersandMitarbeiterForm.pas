@@ -61,10 +61,11 @@ var
   i : integer;
 begin
   fPbVersandManager.AbschlussMitarbeiterNr.Clear;
-  if (Grid.SelectedRows.Count = 0)then
-    fPbVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer))
+  if (Grid.SelectedRows.Count = 0)
+  then fPbVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer))
   else begin
-    for i := 0 to Grid.SelectedRows.Count-1 do begin
+    for i := 0 to Grid.SelectedRows.Count-1
+    do begin
       Grid.DataSource.DataSet.GotoBookmark(Grid.SelectedRows[i]);
       fPbVersandManager.AbschlussMitarbeiterNr.Add(Grid.DataSource.DataSet.FieldByName('Nummer').AsString);
     end;
