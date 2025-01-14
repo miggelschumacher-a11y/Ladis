@@ -4831,16 +4831,20 @@ begin
     for I := 0 to aPI_Liste.Count - 1
     do begin
       mProbeData.LadeProbeEx(aPI_Liste[i]);
+      TProbeDelThread.StaticExecuteLock.Acquire;
+      try
+        if mProbeData.qrProbeEx.IsEmpty
+        then begin
+          mProbeData.qrProbeEx.Insert;
+          mProbeData.qrProbeEx['PI'] := aPI_Liste[i];
+        end
+        else mProbeData.qrProbeEx.Edit;
 
-      if mProbeData.qrProbeEx.IsEmpty
-      then begin
-        mProbeData.qrProbeEx.Insert;
-        mProbeData.qrProbeEx['PI'] := aPI_Liste[i];
-      end
-      else mProbeData.qrProbeEx.Edit;
-
-      mProbeData.qrProbeEx['PruefauftragGedrucktAm'] := now;
-      mProbeData.qrProbeEx.Post;
+        mProbeData.qrProbeEx['PruefauftragGedrucktAm'] := now;
+        mProbeData.qrProbeEx.Post;
+      finally
+        TProbeDelThread.StaticExecuteLock.Release;
+      end:
     end;//for
   finally
     mProbeData.Free;
@@ -8322,11 +8326,16 @@ begin
     end; // if
   end; // for
 
-  if(fProbeData.qrProbeEx.IsEmpty)
-  then begin
-    fProbeData.qrProbeEx.Insert;
-    fProbeData.qrProbeEx.Post;
-    fProbeData.qrProbeEx.Edit;
+  TProbeDelThread.StaticExecuteLock.Acquire;
+  try
+    if(fProbeData.qrProbeEx.IsEmpty)
+    then begin
+      fProbeData.qrProbeEx.Insert;
+      fProbeData.qrProbeEx.Post;
+      fProbeData.qrProbeEx.Edit;
+    end;
+  finally
+    TProbeDelThread.StaticExecuteLock.Release;
   end;
 
   cmbBarCodeExit(nil);
