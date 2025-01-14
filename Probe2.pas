@@ -4844,7 +4844,7 @@ begin
         mProbeData.qrProbeEx.Post;
       finally
         TProbeDelThread.StaticExecuteLock.Release;
-      end:
+      end;
     end;//for
   finally
     mProbeData.Free;
