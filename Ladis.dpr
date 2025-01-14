@@ -312,7 +312,8 @@ uses
   dVorblatt in 'dVorblatt.pas',
   dPDF in 'dPDF.pas',
   dProbe in 'dProbe.pas' {ProbeData: TDataModule},
-  uProbeDelThread in 'uProbeDelThread.pas';
+  uProbeDelThread in 'uProbeDelThread.pas',
+  uWorkInProgress in 'uWorkInProgress.pas';
 
 {$R *.RES}
 
