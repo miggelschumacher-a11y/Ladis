@@ -1536,8 +1536,8 @@ begin
   mVersion := TVersion.Create;
   mSuchListe := TPbVersandListe.Create;
   mOrgFiltered := VersandMst.Filtered;
-  VersandMst.DisableControls;
-  VersandDtl.DisableControls;
+//  VersandMst.DisableControls;
+//  VersandDtl.DisableControls;
   try
     // "mTmpListe" für die suche sortieren
     mTmpListe.SortPI_Ulfd;
@@ -1613,8 +1613,8 @@ begin
     mVersion.Free;
     mSuchListe.Free;
     VersandMst.Filtered := mOrgFiltered;
-    VersandMst.EnableControls;
-    VersandDtl.EnableControls;
+//    VersandMst.EnableControls;
+//    VersandDtl.EnableControls;
   end;
 end;
 
