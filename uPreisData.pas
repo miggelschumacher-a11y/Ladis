@@ -385,7 +385,7 @@ end;
 procedure TPreisData.PaketPreiseUebernehmen(aInfo: TStringlistEx);
 var
   mBookmark : TBookmark;
-  mPaket : TPaket;
+  mPaket : TPaketEx;
   mLadisPaket : PaketType;
   mAnzUebernommen : integer;
 begin

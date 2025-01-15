@@ -313,7 +313,8 @@ uses
   dPDF in 'dPDF.pas',
   dProbe in 'dProbe.pas' {ProbeData: TDataModule},
   uProbeDelThread in 'uProbeDelThread.pas',
-  uWorkInProgress in 'uWorkInProgress.pas';
+  uWorkInProgress in 'uWorkInProgress.pas',
+  uKostenstelle in 'uKostenstelle.pas';
 
 {$R *.RES}
 

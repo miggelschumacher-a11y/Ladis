@@ -9,14 +9,14 @@ uses
 type
   TPaketManager = class(TObject)
   private
-    fPaketList: TPaketList;
+    fPaketList: TPaketExList;
   public
     constructor Create;
     destructor Destroy; override;
     procedure FuellePaketListeAusLadis(aNurAktivePakete: Boolean = true);
     procedure InitPreisKat4;
     class procedure StaticInitPreisKat4;
-    property PaketList: TPaketList read fPaketList;
+    property PaketList: TPaketExList read fPaketList;
   end;
 
 
@@ -31,7 +31,7 @@ uses Typen, Sonstig, Calls, uPreis, uInfoTextManager;
 constructor TPaketManager.Create;
 begin
   inherited Create;
-  fPaketList := TPaketList.Create();
+  fPaketList := TPaketExList.Create();
 end;
 
 destructor TPaketManager.Destroy;
@@ -45,7 +45,7 @@ var
   mSatzNr,mNr : integer;
   mFound : boolean;
   mLadisPaket : PaketType;
-  mPaket : TPaket;
+  mPaket : TPaketEx;
   mProgressbarData : TProgressbarHelper;
 begin
   PaketList.clear;
@@ -62,7 +62,7 @@ begin
 
       if not aNurAktivePakete
       or Boolean(mLadisPaket.Aktiv) then
-        PaketList.Add(TPaket.Create(mLadisPaket,mSatzNr));
+        PaketList.Add(TPaketEx.Create(mLadisPaket,mSatzNr));
 
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
       Application.ProcessMessages;
@@ -79,7 +79,7 @@ procedure TPaketManager.InitPreisKat4;
 var
   I: Integer;
   mLadisPaket : PaketType;
-  mPaket : TPaket;
+  mPaket : TPaketEx;
 begin
   // Parameter "false" -> Auch nicht aktive Pakete laden
   FuellePaketListeAusLadis(false);

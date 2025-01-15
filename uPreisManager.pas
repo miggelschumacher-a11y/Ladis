@@ -18,7 +18,7 @@ type
     fProgressbarData: TProgressbarHelper;
     function GetAnalysenListe: TAnalysenListe;
     function GetFixParaList: TFixParaList;
-    function GetPaketList: TPaketList;
+    function GetPaketList: TPaketExList;
     function GetPreisOrdnerDASI: string;
   public
     type
@@ -61,7 +61,7 @@ type
     {{
     Fordert keinen Speicher an, sondern zeigt nur auf Liste aus TPaketManager
     }
-    property PaketList: TPaketList read GetPaketList;
+    property PaketList: TPaketExList read GetPaketList;
     property PreisListe: TPreisListe read FPreisListe write FPreisListe;
     property PreisOrdnerDASI: string read GetPreisOrdnerDASI;
   end;
@@ -102,7 +102,7 @@ var
   mDateiname : string;
   mCsvDaten : TStringlistEx;
   mAnalyse :  TAnalyse;
-  mPaket : TPaket;
+  mPaket : TPaketEx;
   mFixPara : TFixPara;
   i : integer;
 begin
@@ -321,7 +321,7 @@ procedure TPreisManager.FuellePreisListeAusLadisPaketen(aClearPreisListe: Boolea
 var
   I: Integer;
   mPreis : TPreis;
-  mPaket : TPaket;
+  mPaket : TPaketEx;
   j: Integer;
   mPaketNrStr : string;
 begin
@@ -390,7 +390,7 @@ begin
   fPreisListe.ExtraktFixParaPreise(aFixParaPreise);
 end;
 
-function TPreisManager.GetPaketList: TPaketList;
+function TPreisManager.GetPaketList: TPaketExList;
 begin
   result := fPaketManager.PaketList;
 end;
@@ -486,7 +486,7 @@ var
   s : string;
   mKategorieText : string;
   mAnalyse :  TAnalyse;
-  mPaket : TPaket;
+  mPaket : TPaketEx;
   mFixPara : TFixPara;
   mNummer : Integer;
   mSatzNr : Integer;

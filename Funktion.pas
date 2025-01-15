@@ -594,7 +594,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA;
+  uProbenAnalysePA, uWorkInProgress;
 
 
 {$R *.DFM}
@@ -1771,8 +1771,15 @@ begin
 end;
 
 procedure TMain.AbgrenzungoffenePB1Click(Sender: TObject);
+var
+  mWorkInProgressList: TWorkInProgressList;
 begin
-  TProbeManager.StaticAbgrenzungOffenePB;
+  mWorkInProgressList:= TWorkInProgressList.Create;
+  try
+    TProbeManager.StaticDoWorkInProgress(mWorkInProgressList, now);
+  finally
+    mWorkInProgressList.Free;
+  end;
 end;
 
 procedure TMain.AktStat(st:string);    // wird aus den einzelnen Prg. aufgerufen

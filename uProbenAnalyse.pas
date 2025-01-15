@@ -130,6 +130,7 @@ type
     fJsonPfad: string;
     fHoneytraceBatch: string;
     fPDF_DB_ID: Integer;
+    fPA_Datum: TDateTime;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -224,6 +225,7 @@ type
     property JsonPfad: string read GetJsonPfad write SetJsonPfad;
     property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
     property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
+    property PA_Datum: TDateTime read fPA_Datum write fPA_Datum;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
