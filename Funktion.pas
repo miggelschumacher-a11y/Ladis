@@ -1776,7 +1776,7 @@ var
 begin
   mWorkInProgressList:= TWorkInProgressList.Create;
   try
-    TProbeManager.StaticDoWorkInProgress(mWorkInProgressList, now);
+    TWIP_Manager.StaticDoWorkInProgress(mWorkInProgressList, now);
   finally
     mWorkInProgressList.Free;
   end;

@@ -309,12 +309,7 @@ uses
   uFaktuTypeDB in 'uFaktuTypeDB.pas' {FaktuTypeData: TDataModule},
   uProbeManager in 'uProbeManager.pas',
   uHoneytraceManager in 'uHoneytraceManager.pas' {/  dVorblatt in 'dVorblatt.pas' {VorblattDB: TDataModule},
-  dVorblatt in 'dVorblatt.pas',
-  dPDF in 'dPDF.pas',
-  dProbe in 'dProbe.pas' {ProbeData: TDataModule},
-  uProbeDelThread in 'uProbeDelThread.pas',
-  uWorkInProgress in 'uWorkInProgress.pas',
-  uKostenstelle in 'uKostenstelle.pas';
+  dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule};
 
 {$R *.RES}
 
