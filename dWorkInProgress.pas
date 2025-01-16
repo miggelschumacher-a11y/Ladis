@@ -21,9 +21,9 @@ type
     D_WIP: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
   public
-    function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string): Integer;
+    function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure D_WorkInProgess(aID: Integer); overload;
-    procedure D_WorkInProgess(const aPI: string; aAnalyseNr: Integer); overload;
+    procedure D_WorkInProgess(const aPI: string; aUlfd: Integer); overload;
   end;
 
 
@@ -52,24 +52,24 @@ begin
     D_WIP.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('D_WorkInProgress'+#13#10+E.Message);
+    do raise ELadisException.Create('D_WorkInProgress -> ID'+#13#10+E.Message);
   end;
 end;
 
-procedure TWorkInProgressData.D_WorkInProgess(const aPI: string; aAnalyseNr: Integer);
+procedure TWorkInProgressData.D_WorkInProgess(const aPI: string; aUlfd: Integer);
 begin
   try
     D_WIP.Parameters.Refresh;
     D_WIP.Parameters.ParamByName('@PI').Value := aPI;
-    D_WIP.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+    D_WIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
     D_WIP.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('D_WorkInProgress'+#13#10+E.Message);
+    do raise ELadisException.Create('D_WorkInProgress -> PI + Ulfd'+#13#10+E.Message);
   end;
 end;
 
-function TWorkInProgressData.IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string): Integer;
+function TWorkInProgressData.IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
 begin
   try
     IU_WIP.Parameters.Refresh;
@@ -105,6 +105,7 @@ begin
     IU_WIP.Parameters.ParamByName('@KoSt4Betrag').Value := BcdToDouble(aKostBetrag4);
     IU_WIP.Parameters.ParamByName('@KoSt5Betrag').Value := BcdToDouble(aKostBetrag5);
     IU_WIP.Parameters.ParamByName('@Paket').Value := aPaket;
+    IU_WIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
     IU_WIP.ExecProc;
     result := IU_WIP.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -114,6 +115,7 @@ begin
 end;
 
 end.
+
 
 
 

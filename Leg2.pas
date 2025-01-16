@@ -611,6 +611,8 @@ begin
   PrgZugriff.Items.Add('285=Fehlende PA nachtragen');
   // MS 29.05.2024
   PrgZugriff.Items.Add('286=Barcode-Etikett ändern');
+  // MS 16.01.2025
+  PrgZugriff.Items.Add('287=WIP-Daten erzeugen');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

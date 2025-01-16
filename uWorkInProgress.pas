@@ -57,6 +57,7 @@ type
     fGSumBCD: TBCD;
     fPreisFixBCD: TBCD;
     fWorkInProgressData: TWorkInProgressData;
+    fWorkInProgressList: TWorkInProgressList;
     function GetGSumBCD: TBCD;
     function GetPreisFixBCD: TBCD;
     procedure SetGSum(Value: Int64);
@@ -68,15 +69,16 @@ type
     {{
     Abgrenzung offener Prüfberichte
     }
-    procedure ExtractWorkInProgress(aWorkInProgressList: TWorkInProgressList; aDatum: TDateTime; aClearList: Boolean = true);
+    procedure ExtractWorkInProgress(aDatum: TDateTime; aClearList: Boolean = true);
     {{
     Abgrenzung offener Prüfberichte
     }
-    class procedure StaticDoWorkInProgress(aWorkInProgressList: TWorkInProgressList; aDatum: TDateTime; aClearList: Boolean = true); static;
-    procedure WorkInProgessToDB(aWorkInProgressList: TWorkInProgressList);
+    class procedure StaticDoWorkInProgress(aDatum: TDateTime; aClearList: Boolean = true); static;
+    procedure WorkInProgessToDB;
     property GSumBCD: TBCD read GetGSumBCD;
     property PreisFixBCD: TBCD read GetPreisFixBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
+    property WorkInProgressList: TWorkInProgressList read fWorkInProgressList;
   end;
 
 
@@ -114,10 +116,12 @@ constructor TWIP_Manager.Create;
 begin
   inherited Create;
   fWorkInProgressData := TWorkInProgressData.Create(nil);
+  fWorkInProgressList := TWorkInProgressList.Create();
 end;
 
 destructor TWIP_Manager.Destroy;
 begin
+  FreeAndNil(fWorkInProgressList);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
 end;
@@ -125,7 +129,7 @@ end;
 {{
 Abgrenzung offener Prüfberichte
 }
-procedure TWIP_Manager.ExtractWorkInProgress(aWorkInProgressList: TWorkInProgressList; aDatum: TDateTime; aClearList: Boolean = true);
+procedure TWIP_Manager.ExtractWorkInProgress(aDatum: TDateTime; aClearList: Boolean = true);
 var i,sn,VonJahr,BisJahr : integer;
     Dat : TTag;
     found,Testflag : boolean;
@@ -143,7 +147,6 @@ var i,sn,VonJahr,BisJahr : integer;
     ky : astring;
     fs: TFilestream;
     PaketStl : TStringlist;
-    mErgebnisListe: TStringList;
     mKostenstelle: TKostenstelle;
     mWorkInProgress: TWorkInProgress;
     mInt64: int64;
@@ -560,12 +563,13 @@ var i,sn,VonJahr,BisJahr : integer;
                             end;
 
                             mWorkInProgress:= TWorkInProgress.Create;
-                            aWorkInProgressList.Add(mWorkInProgress);
+                            WorkInProgressList.Add(mWorkInProgress);
                             // PI setzen
                             TryStrToInt64(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),mInt64);
                             mWorkInProgress.PI := mInt64;
                             // PB setzen
                             TryStrToInt64(GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd),mInt64);
+                            mWorkInProgress.Ulfd := k;
                             mWorkInProgress.PB := mInt64;
                             mWorkInProgress.PA := FaktuSatz.PaNr;
                             mWorkInProgress.PA_Datum := TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat);
@@ -664,28 +668,13 @@ var i,sn,VonJahr,BisJahr : integer;
                             end;//case
 
                             st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
-
-                            mErgebnisListe.Add(st);
-                            //mErgebnisListe.Clear;
-                            //mErgebnisListe.DelimitedText := st;
-
                             st:=st+#13#10;
                             sa:=ansistring(st);
                             PreisFix:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
-
-  //                          PrintXY(1,-1,GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd));
-  //                          PrintXY(16,-1,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd));
-  //                          PrintXY(31,-1,Stri(FaktuSatz.PaNr));
-  //                          PrintXY(40,-1,Stri(FaktuSatz.KuNr));
-  //                          PrintXY(48,-1,Lefts(Strip(KuSatz.KKuerzel),12));
-  //                          PrintXY(61,-1,Strip(AnSatz.Kurztext));
-  //                          PrintXYR(80,-1,Rdm64k(PreisFix));
-
-  //                          if PaketArr[k].PaketNr>0 then PrintXY(82,-1,'P');
                             GSum:=GSum+PreisFix;
                           end;
                     end;
-              end;
+              end;//if
     end;
     procedure PaketStlAufbauen;
     var i,j,pn,sn : integer;
@@ -705,57 +694,48 @@ var i,sn,VonJahr,BisJahr : integer;
     end;
 begin
   if aClearList
-  then aWorkInProgressList.Clear;
+  then WorkInProgressList.Clear;
 
-  mErgebnisListe := TStringList.Create;
-  try
-    mErgebnisListe.Delimiter := ';';
 //    Dat:=DatumVali(FormDatum(InputBox('Abgrenzung offener Prüfberichte','Zu welchem Datum die Abgrenzung berechnen?',Datum)));
 //    if Dat=0 then exit;
-    Dat := DatumVali(FormatDateTime('dd.mm.yyyy',aDatum));
+  Dat := DatumVali(FormatDateTime('dd.mm.yyyy',aDatum));
 
-    TestFlag:=false;
-    for i:=1 to ParamCount do if Ups(ParamStr(i))='/PTEST' then TestFlag:=true;
-    st:='PI-Nr;PB-Nr;PaNr;Pa Dat;FaktuDat;KuNr;Kunde;Analyse;Analysenart;VK-Preis;Rabatt;Endpreis;'+
-        'Konto;KoSt1;Betrag1;KoSt2;Betrag2;KoSt3;Betrag3;KoSt4;Betrag4;KoSt5;Betrag5;'+ // 03.03.2016 auf 5 KoSt erweitert
-        'Paket;'+   // 25.10.2017 erweitert
-        'PB-Status;PA-Status;'; // 22.11.2018 erweitert
+  TestFlag:=false;
+  for i:=1 to ParamCount do if Ups(ParamStr(i))='/PTEST' then TestFlag:=true;
+  st:='PI-Nr;PB-Nr;PaNr;Pa Dat;FaktuDat;KuNr;Kunde;Analyse;Analysenart;VK-Preis;Rabatt;Endpreis;'+
+      'Konto;KoSt1;Betrag1;KoSt2;Betrag2;KoSt3;Betrag3;KoSt4;Betrag4;KoSt5;Betrag5;'+ // 03.03.2016 auf 5 KoSt erweitert
+      'Paket;'+   // 25.10.2017 erweitert
+      'PB-Status;PA-Status;'; // 22.11.2018 erweitert
 
-    mErgebnisListe.Add(st);
+  st := st + #13#10;
+  sa:=ansistring(st);
+  //Application.CreateForm(TInfotextAnzeige,Info);
+//  Info.SetMax(100,'Die Excel-Liste wird aufbereitet...');
+  PaketStl:=TStringlist.Create;
+  PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
 
-    st := st + #13#10;
-    sa:=ansistring(st);
-    //Application.CreateForm(TInfotextAnzeige,Info);
-  //  Info.SetMax(100,'Die Excel-Liste wird aufbereitet...');
-    PaketStl:=TStringlist.Create;
-    PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
-
-    st:=DatumStri(Dat);
-    BisJahr:=Vali(Copy(st,7,4));
-    VonJahr:=BisJahr-1;
-    GSum:=0;
-    for mj:=GetMJ(1,VonJahr) to GetMJ(12,BisJahr)
-    do begin
-      OpenArchiv(mj);
-      ArProbPiVz.FirstStr(ky,sn,found);
-      while found
-      do begin
-        LoadArProbe(sn,ProbenSatz);
-        Durchsuche(mj,ProbenSatz);
-        ArProbPiVz.NextStr(ky,sn,found);
-        end;   //while4
-    end; // for
-    ProbPiVz.FirstStr(ky,sn,found);
+  st:=DatumStri(Dat);
+  BisJahr:=Vali(Copy(st,7,4));
+  VonJahr:=BisJahr-1;
+  GSum:=0;
+  for mj:=GetMJ(1,VonJahr) to GetMJ(12,BisJahr)
+  do begin
+    OpenArchiv(mj);
+    ArProbPiVz.FirstStr(ky,sn,found);
     while found
     do begin
-      LoadProbe(sn,ProbenSatz);
-      Durchsuche(0,ProbenSatz);
-      ProbPiVz.NextStr(ky,sn,found);
-    end; //while
-    LadisSaveToFile(mErgebnisListe.Text, 'Wiplist.csv');
-  finally
-    mErgebnisListe.Free;
-  end;
+      LoadArProbe(sn,ProbenSatz);
+      Durchsuche(mj,ProbenSatz);
+      ArProbPiVz.NextStr(ky,sn,found);
+      end;   //while4
+  end; // for
+  ProbPiVz.FirstStr(ky,sn,found);
+  while found
+  do begin
+    LoadProbe(sn,ProbenSatz);
+    Durchsuche(0,ProbenSatz);
+    ProbPiVz.NextStr(ky,sn,found);
+  end; //while
 end;
 
 function TWIP_Manager.GetGSumBCD: TBCD;
@@ -778,28 +758,28 @@ end;
 {{
 Abgrenzung offener Prüfberichte
 }
-class procedure TWIP_Manager.StaticDoWorkInProgress(aWorkInProgressList: TWorkInProgressList; aDatum: TDateTime; aClearList: Boolean = true);
+class procedure TWIP_Manager.StaticDoWorkInProgress(aDatum: TDateTime; aClearList: Boolean = true);
 var
   mWIP_Manager: TWIP_Manager;
 begin
   mWIP_Manager:= TWIP_Manager.Create();
   try
-    mWIP_Manager.ExtractWorkInProgress(aWorkInProgressList, aDatum, aClearList);
-    mWIP_Manager.WorkInProgessToDB(aWorkInProgressList);
+    mWIP_Manager.ExtractWorkInProgress(aDatum, aClearList);
+    mWIP_Manager.WorkInProgessToDB();
   finally
     mWIP_Manager.Free;
   end;
 end;
 
-procedure TWIP_Manager.WorkInProgessToDB(aWorkInProgressList: TWorkInProgressList);
+procedure TWIP_Manager.WorkInProgessToDB;
 var
   I: Integer;
   mWorkInProgressPtr: TWorkInProgress;
   mPaket: string;
 begin
-  for I := 0 to aWorkInProgressList.Count - 1
+  for I := 0 to WorkInProgressList.Count - 1
   do begin
-    mWorkInProgressPtr := TWorkInProgress(aWorkInProgressList[i]);
+    mWorkInProgressPtr := TWorkInProgress(WorkInProgressList[i]);
 
     if (mWorkInProgressPtr.WIP_PaketListe.Count > 0)
     then mPaket := 'P' + IntToStr(mWorkInProgressPtr.WIP_PaketListe.First.Nummer)
@@ -831,7 +811,8 @@ begin
                                                                    ,mWorkInProgressPtr.KostenstellenList[3].Betrag
                                                                    ,mWorkInProgressPtr.KostenstellenList[4].Betrag
                                                                    ,mWorkInProgressPtr.FaktuDatum
-                                                                   ,mPaket);
+                                                                   ,mPaket
+                                                                   ,mWorkInProgressPtr.ULfd);
   end;//for
 end;
 

@@ -1771,15 +1771,9 @@ begin
 end;
 
 procedure TMain.AbgrenzungoffenePB1Click(Sender: TObject);
-var
-  mWorkInProgressList: TWorkInProgressList;
 begin
-  mWorkInProgressList:= TWorkInProgressList.Create;
-  try
-    TWIP_Manager.StaticDoWorkInProgress(mWorkInProgressList, now);
-  finally
-    mWorkInProgressList.Free;
-  end;
+  if CheckZugriffT(287)
+  then TWIP_Manager.StaticDoWorkInProgress(now);
 end;
 
 procedure TMain.AktStat(st:string);    // wird aus den einzelnen Prg. aufgerufen
