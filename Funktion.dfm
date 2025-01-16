@@ -362,7 +362,7 @@ object Main: TMain
           OnClick = FaktuDaten1Click
         end
         object AbgrenzungoffenePB1: TMenuItem
-          Caption = 'Abgrenzung offene PB'
+          Caption = 'WIP-Daten erzeugen'
           OnClick = AbgrenzungoffenePB1Click
         end
       end

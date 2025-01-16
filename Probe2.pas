@@ -4841,6 +4841,7 @@ begin
         else mProbeData.qrProbeEx.Edit;
 
         mProbeData.qrProbeEx['PruefauftragGedrucktAm'] := now;
+        mProbeData.qrProbeEx['PruefauftragGedrucktVon'] := Calls.ZugriffKomplettName;
         mProbeData.qrProbeEx.Post;
       finally
         TProbeDelThread.StaticExecuteLock.Release;
@@ -8064,6 +8065,7 @@ begin
   try
     srcProbeEx.DataSetEdit;
     srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktVon').Clear;
     srcProbeEx.Dataset.Post;
     srcProbeEx.DataSetEdit;
   finally
@@ -9163,6 +9165,7 @@ begin
     try
       srcProbeEx.DataSetEdit;
       srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+      srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktVon').Clear;
       srcProbeEx.Dataset.Post;
       srcProbeEx.DataSetEdit;
     finally
