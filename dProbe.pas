@@ -69,6 +69,7 @@ type
     qrProbeEx: TJvADOQuery;
     prcIU_ProbeEX: TADOStoredProc;
     prcD_ProbeEx: TADOStoredProc;
+    prcD_SafePAPIAnalyse_PI_Ulfd: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -139,6 +140,7 @@ type
     function LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
+    function LoescheSafePAPIAnalyse_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
     procedure LoeschePA_ID(aID: Integer);
     procedure LoescheProbenAnalyse(aID: Integer); overload;
@@ -170,6 +172,9 @@ type
     function LadePA_MD_PaNr(aPANr: integer): Boolean;
     function LadePA_MD_PA_Status(aPANr, aAktiv: integer): Boolean;
     function LadePA_MD_PI_PaNr_Ulfd(const aPI: string; aPANr, aUlfd: integer): Boolean;
+    {{
+    Lade Daten mit der PI, Analyse und Ulfd
+    }
     function LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
     function LadePA_MD_PI(const aPI: string): Boolean;
     function LadePA_MD_PI_IsActive(const aPI: string; aIsActive: Integer): Boolean;
@@ -189,9 +194,6 @@ type
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
-    {{
-    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-    }
     function LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
@@ -759,6 +761,9 @@ begin
                            );
 end;
 
+{{
+Lade Daten mit der PI, Analyse und Ulfd
+}
 function TProbeData.LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
 begin
   fSafePA_MD_Where.Clear;
@@ -1069,9 +1074,6 @@ begin
   end;
 end;
 
-{{
-Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-}
 function TProbeData.LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
@@ -1466,6 +1468,19 @@ begin
   end;
 end;
 
+function TProbeData.LoescheSafePAPIAnalyse_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  try
+    prcD_SafePAPIAnalyse_PI_Ulfd.Parameters.Refresh;
+    prcD_SafePAPIAnalyse_PI_Ulfd.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcD_SafePAPIAnalyse_PI_Ulfd.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_SafePAPIAnalyse_PI_Ulfd.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheSafePAPIAnalyse_PI_Ulfd'+#13#10+E.Message);
+  end;
+end;
+
 function TProbeData.Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
 begin
   try
@@ -1496,6 +1511,7 @@ begin
     mSql.Add(',HoneytraceBatch');
     mSql.Add(',HoneytraceModus');
     mSql.Add(',PI');
+    mSql.Add(',PruefauftragGedrucktAm');
     mSql.Add('from ProbeEx');
     mSql.Add('where 1=1');
     result := mSql.Text;
@@ -2357,251 +2373,7 @@ begin
   end;
 end;
 
-
-
-
-
-
 end.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

@@ -3,7 +3,7 @@
 			<ProjectGuid>{AFFCE908-AADC-48E2-A061-C7212DA52C83}</ProjectGuid>
 			<MainSource>Ladis.dpr</MainSource>
 			<Basis>True</Basis>
-			<Config Condition="'$(Config)'==''">Debug</Config>
+			<Config Condition="'$(Config)'==''">Release</Config>
 			<AppType>Application</AppType>
 			<FrameworkType>VCL</FrameworkType>
 			<DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
@@ -72,6 +72,7 @@
 			<Icon_MainIcon>Ladis_Icon.ico</Icon_MainIcon>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Base_Win32)'!=''">
+			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Packages\Analyse;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 			<Icon_MainIcon>Ladis_Icon.ico</Icon_MainIcon>
 			<Debugger_RunParams>/ISEB</Debugger_RunParams>
 			<DCC_Namespace>Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
@@ -87,11 +88,12 @@
 			<DCC_DebugInformation>false</DCC_DebugInformation>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_1_Win32)'!=''">
-			<VerInfo_MinorVer>2</VerInfo_MinorVer>
-			<VerInfo_MajorVer>2021</VerInfo_MajorVer>
-			<VerInfo_Release>18</VerInfo_Release>
+			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
+			<VerInfo_MinorVer>1</VerInfo_MinorVer>
+			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
+			<VerInfo_Release>14</VerInfo_Release>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2021.2.18.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2025.1.14.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2)'!=''">
@@ -105,7 +107,6 @@
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
 			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
-			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Packages\Analyse;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 			<DCC_UsePackage>AnalysePackage;$(DCC_UsePackage)</DCC_UsePackage>
 			<DCC_DebugInfoInTds>true</DCC_DebugInfoInTds>
 			<DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
@@ -116,14 +117,14 @@
 			<DCC_IOChecking>true</DCC_IOChecking>
 			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<DCC_LongStrings>true</DCC_LongStrings>
-			<VerInfo_MinorVer>12</VerInfo_MinorVer>
-			<VerInfo_MajorVer>2024</VerInfo_MajorVer>
-			<VerInfo_Release>18</VerInfo_Release>
+			<VerInfo_MinorVer>1</VerInfo_MinorVer>
+			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
+			<VerInfo_Release>8</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2024.12.18.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2025.1.8.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<ItemGroup>
@@ -738,6 +739,11 @@
 			</DCCReference>
 			<DCCReference Include="dVorblatt.pas"/>
 			<DCCReference Include="dPDF.pas"/>
+			<DCCReference Include="dProbe.pas">
+				<Form>ProbeData</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
+			<DCCReference Include="uProbeDelThread.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

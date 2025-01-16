@@ -1241,7 +1241,8 @@ begin
                                                     end,
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil, // TProbenAnalysenListe
-                                                    nil // THoleProbenAnalysePA_BemerkungDB
+                                                    nil, // THoleProbenAnalysePA_BemerkungDB
+                                                    nil // TDoPruefauftragGedrucktAm
                                                     )   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
@@ -1255,7 +1256,8 @@ begin
                                                     end,
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil, // TProbenAnalysenListe
-                                                    nil // THoleProbenAnalysePA_BemerkungDB
+                                                    nil, // THoleProbenAnalysePA_BemerkungDB
+                                                    nil // TDoPruefauftragGedrucktAm
                                                     );  // auch neue hinzufügen
                   end;
             end;

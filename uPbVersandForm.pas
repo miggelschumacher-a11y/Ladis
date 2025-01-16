@@ -165,6 +165,7 @@ type
     procedure SetBooleanField(const aFieldName: string; aStatus: Boolean);
   protected
     procedure OnCheckVersandFormData(var Message: TMessage); message cOnCheckVersandFormData;
+    procedure RefreshVersandFormNotizen(var Message: TMessage); message cRefreshVersandFormNotizen;
     procedure OnPruefePB(var Message: TMessage); message cOnPruefePB;
   public
     constructor Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager); reintroduce;
@@ -186,7 +187,7 @@ const
   cKachelBreite = 230;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TPbVersandForm **************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPbVersandForm ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPbVersandForm.Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager);
 var
@@ -1077,6 +1078,7 @@ end;
 procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
 var
   mOrgMstID: integer;
+  mDatasetPtr1,mDatasetPtr2: TDataset;
 begin
   fPbVersandManager.PbVersandFehler.Clear;
   Enabled := false;
@@ -1096,9 +1098,9 @@ begin
                                                  aShowFehlerForm);
       grdDatei.DataSource.DataSet.Next;
     end;//while
+
     grdDatei.DataSource.DataSet.Locate('ID',mOrgMstID,[]);
     Application.ProcessMessages;
-
     fPbVersandManager.ErmittleNotizenPerPB;
   finally
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
@@ -1188,6 +1190,16 @@ var
 begin
   TMitarbeiterOrdnerData.StaticSucheOrdner(fMitarbeiternr, TOrdnerTyp.otPruefbericht, mOrdner);
   PruefeOrdner(edOutOrdner, mOrdner, vsoOut);
+end;
+
+procedure TPbVersandForm.RefreshVersandFormNotizen(var Message: TMessage);
+var
+  mFiltered: Boolean;
+begin
+  mFiltered := grdDatei.DataSource.DataSet.Filtered;
+  grdDatei.DataSource.DataSet.Filtered := false;
+  PruefeGenehmigungen(false(*ShowFehlerForm*) );
+  grdDatei.DataSource.DataSet.Filtered := mFiltered;
 end;
 
 procedure TPbVersandForm.SetBooleanField(const aFieldName: string; aStatus: Boolean);

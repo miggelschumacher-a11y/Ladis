@@ -868,7 +868,6 @@ begin
                   Dat,
                   Lfd,
                   ArchivMonat,
-                  false, // Neuanlage
                   FProbenBegleitscheinScanModus
                   );
   finally
@@ -890,6 +889,8 @@ var i,k,sn,KuNr : integer;
     n1 : TTreeNode;
     mKuSatz : KundenType;
     mPI64: int64;
+    mProbe: TProbe;
+    mProbenListe: TProbenListe;
 begin
   if NetLock(fProben,snr,NetJobNr)=false
   then exit;
@@ -925,6 +926,22 @@ begin
     then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2,Data.PiDat,Data.PiLfd),snr);
 
     DeleteDatenSatz(fProben,snr);
+    // Speicher wird, wenn es keine Probleme gibt, in TMain.DelPI freigegeben
+    mProbe := TProbe.Create;
+    mProbenListe:= TProbenListe.Create;
+    try
+      mProbenListe.Add(mProbe);
+      mProbe.SatzNr := snr;
+      mProbe.LadisProbe := Data;
+      mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
+      PostMessage(Application.MainFormHandle,
+                  cDelPI,
+                  Integer(mProbenListe),
+                  0);
+    except
+      mProbenListe.Free;
+      raise;
+    end;
 
     for k:=0 to 2 do
       begin
@@ -980,7 +997,7 @@ begin
     mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
     mEvalData.MessageWin := Self.Handle;
     mEvalData.MessageType := cOnGanzePI_Geloescht;
-    TProbeData.StaticLoescheProbeEx(GetPiKey(Data.PIDat,Data.PILfd));
+//    TProbeData.StaticLoescheProbeEx(GetPiKey(Data.PIDat,Data.PILfd));
     PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     Application.ProcessMessages;
   finally
@@ -3028,7 +3045,8 @@ begin
                                                     GetPIPA_Bemerkung,
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil, // TProbenAnalysenListe
-                                                    nil // THoleProbenAnalysePA_BemerkungDB
+                                                    nil, // THoleProbenAnalysePA_BemerkungDB
+                                                    nil // TDoPruefauftragGedrucktAm
                                                     )   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
@@ -3039,7 +3057,8 @@ begin
                                                     GetPIPA_Bemerkung,
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil, // TProbenAnalysenListe
-                                                    nil // THoleProbenAnalysePA_BemerkungDB
+                                                    nil, // THoleProbenAnalysePA_BemerkungDB
+                                                    nil // TDoPruefauftragGedrucktAm
                                                     );  // auch neue hinzufügen
                     if sn<>Drucker.PrintPagenr
                       then j:=j+1;   // nur zählen, falls gedruckt

@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uUniLabCsv, TypInfo,
-  Typen, Sonstig, NetzIO, Windows, Forms, Controls, IdBaseComponent,  uProbeManager,
+  Typen, Sonstig, NetzIO, Windows, Forms, Controls, IdBaseComponent,
   IdComponent, IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase,uProbe,
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
@@ -130,7 +130,6 @@ type
     fPbVersandListe: TPbVersandListe;
     fConnection: TAdoConnection;
     fPerformanceInfoData: TPerformanceInfoData;
-    fProbeManager: TProbeManager;
     fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
     fBarcode: TBarcode;
     procedure AddProbe(aEvalData: TEvalData);
@@ -264,13 +263,11 @@ type
     procedure DoEvalProbe;
     procedure DoEvalPruefSatz;
     procedure FuelleBarcode(aBarCode: TBarcode);
-    procedure FuellePA_ProbenAnalyseListe(aQuelle, aZiel: TProbenAnalysePA_Liste);
     property EvalDataList: TEvalDataList read fEvalDataList;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property ArbeitPruefSatz: PruefType read fArbeitPruefSatz write fArbeitPruefSatz;
     property ArbeitsProbe: ProbenType read fArbeitsProbe write fArbeitsProbe;
-    property ProbeManager: TProbeManager read fProbeManager;
     property Barcode: TBarcode read fBarcode;
   end;
 
@@ -282,7 +279,7 @@ uses
 { TEvalDB }
 
 {
-**************************************************************************************************************************************************************************************************************************************************** TEvalData *****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TEvalData ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TEvalData.Create;
 begin
@@ -342,7 +339,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TEvalDataList ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TEvalDataList *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TEvalDataList.FindPI(const aPI: string; aFindList: TEvalDataList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
@@ -370,7 +367,7 @@ begin
 end;
 
 {
-********************************************************************************************************************************************************************************************************************************************** TEvalDataList.TSortPI ***********************************************************************************************************************************************************************************************************************************************
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TEvalDataList.TSortPI *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TEvalDataList.TSortPI.Compare(const aEvalData1, aEvalData2: TEvalData): Integer;
 begin
@@ -378,7 +375,7 @@ begin
 end;
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TEvalDB ******************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TEvalDB ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TEvalDB.CreateEvalDB(aMessageType: LongWord; aMessageWin: THandle; aDevMode: Boolean; const aBenutzer: string; aBenutzerNr: integer; const aOutOrdner: string);
 begin
@@ -796,14 +793,12 @@ begin
   fPruefsatzListeEx := TPruefsatzListe.Create();
   fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
-  fProbeManager := TProbeManager.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
 end;
 
 destructor TEvalDB.Destroy;
 begin
   FreeAndNil(fPA_ProbenAnalyseListe);
-  FreeAndNil(fProbeManager);
   fPerformanceInfoData.Free;
   FreeAndNil(fprcD_Pruef);
   FreeAndNil(fprcD_Probe);
@@ -1448,9 +1443,6 @@ begin
     finally
       fLock.Release;
     end;
-
-    ProbeManager.DoProbenAnalysenPA(mPA_ProbenAnalyseListe,
-                                    fBenutzernr);
   finally
     mPA_ProbenanalyseListe.Free;
   end;
@@ -1897,9 +1889,6 @@ begin
             // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecuteProbe);
-
-//             if (fArbeitsEvalData.Probe.PA_Pruefen = true)
-//            then ProbeManager.DoProbePA(fArbeitsEvalData.Probe);
           end;
 
           // Damit keine Probleme auftreten, unbedingt sperren!
@@ -1944,8 +1933,8 @@ begin
       // fEvalDataList und fPruefsatzliste sind leer.
       DoVersand();
 
-      if not Terminated
-      then DoProbenAnalysenPA();
+//    if not Terminated
+//    then DoProbenAnalysenPA();
 
       if not Terminated
       then DoBarcode();
@@ -2068,19 +2057,6 @@ begin
   then exit;
 
   fBarCode := aBarCode.Copy;
-end;
-
-procedure TEvalDB.FuellePA_ProbenAnalyseListe(aQuelle, aZiel: TProbenAnalysePA_Liste);
-var
-  i : Integer;
-begin
-  if not Assigned(aQuelle)
-  or not Assigned(aZiel)
-  then exit;
-
-  aZiel.AddRange(aQuelle.ToArray);
-//  for I := 0 to aProbenAnalysenListePA.count-1
-//  do aProbenAnalysenListePA.Add(aProbenAnalysenListePA[i].Copy);
 end;
 
 procedure TEvalDB.FuellePruefsatzliste(aQuellListe: TStringList);
@@ -2644,10 +2620,7 @@ begin
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
     FuelleVersandListe(aEvalData.PbVersandListe);
-    FuellePA_ProbenAnalyseListe(aEvalData.PA_ProbenAnalyseListe, fPA_ProbenAnalyseListe);
     FuelleBarcode(aEvalData.Barcode);
-    fProbeManager.MsgWin := aEvalData.MessageWin;
-    fProbeManager.PruefAuftragDruckPI := aEvalData.PruefAuftragDruckPI;
   finally
     fLock.Release;
   end;

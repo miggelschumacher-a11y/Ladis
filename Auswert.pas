@@ -300,8 +300,7 @@ begin
       IntToStr(xmlFixListItem);
 
   //
-  xmlResultsParameterMethod := StringReplace(xmlResultsParameterMethod, '(a)',
-    '', [rfReplaceAll, rfIgnoreCase]);
+  xmlResultsParameterMethod := StringReplace(xmlResultsParameterMethod, '(a)','', [rfReplaceAll, rfIgnoreCase]);
   //
   xmlResultsParameter := xmlResultsParameter + #13#10 + '    [[[PARAMETER ID="'
     + paramIdStr + '"]]]' + #13#10 + '      [[[PARAM]]]' +
@@ -1584,7 +1583,8 @@ var
       for i := 1 to MaxPruefItems do
         if (Length(Strip(AnSatz.LangtextD)) > 0) or
           ((AnSatz.Teil[i].FixListeNr > 0) and
-          (PSatz.Messwert[i].FixListItem > 0)) then
+          (PSatz.Messwert[i].FixListItem > 0))
+        then
           if PSatz.Messwert[i].EnAltMeth = 0 then
           begin
             if (AnSatz.Teil[i].MethodeNr > 0) and (i <= AnSatz.AnzahlWerte)
@@ -1597,41 +1597,38 @@ var
             end
             else if i <= AnSatz.AnzahlWerte then
             begin
-              getParaFix(AnSatz.Teil[i].FixListeNr,
-                PSatz.Messwert[i].FixListItem, ParaFix);
-              if MethodenStl.IndexOf(Stri(ParaFix.Methode)) < 0 then
-                MethodenStl.Add(Stri(ParaFix.Methode));
+              getParaFix(AnSatz.Teil[i].FixListeNr,PSatz.Messwert[i].FixListItem, ParaFix);
+              if MethodenStl.IndexOf(Stri(ParaFix.Methode)) < 0
+              then MethodenStl.Add(Stri(ParaFix.Methode));
               // autom. aufsteigend sortiert
             end
           end
           else
             // MD 06.11.2012 Beginn
             if (AnSatz.Teil[i].AltMethodeNr > 0) and (i <= AnSatz.AnzahlWerte)
-            then
-            begin
-              if MethodenStl.IndexOf(Stri(AnSatz.Teil[i].AltMethodeNr)) < 0 then
-                if AnSatz.Teil[i].AltMethodeNr > 0 then
-                  MethodenStl.Add(Stri(AnSatz.Teil[i].AltMethodeNr))
+            then begin
+              if (MethodenStl.IndexOf(Stri(AnSatz.Teil[i].AltMethodeNr)) < 0)
+              then begin
+                if AnSatz.Teil[i].AltMethodeNr > 0
+                then MethodenStl.Add(Stri(AnSatz.Teil[i].AltMethodeNr))
                   // autom. aufsteigend sortiert
-                else
-                  MethodenStl.Add(Stri(AnSatz.Teil[i].MethodeNr));
-            end
-            else
-            begin
-              if (AnSatz.Teil[i].FixListeNr > 0) and (i <= AnSatz.AnzahlWerte)
-              then
-              begin
-                getParaFix(AnSatz.Teil[i].FixListeNr,
-                  PSatz.Messwert[i].FixListItem, ParaFix);
-                if MethodenStl.IndexOf(Stri(ParaFix.AltMethodeNr)) < 0 then
-                  if ParaFix.AltMethodeNr > 0 then
-                    MethodenStl.Add(Stri(ParaFix.AltMethodeNr))
-                    // autom. aufsteigend sortiert
-                  else
-                    MethodenStl.Add(Stri(ParaFix.Methode));
+                else MethodenStl.Add(Stri(AnSatz.Teil[i].MethodeNr));
               end
-              else
-              begin
+            end
+            else begin
+              if (AnSatz.Teil[i].FixListeNr > 0) and (i <= AnSatz.AnzahlWerte)
+              then begin
+                getParaFix(AnSatz.Teil[i].FixListeNr,PSatz.Messwert[i].FixListItem, ParaFix);
+
+                if (MethodenStl.IndexOf(Stri(ParaFix.AltMethodeNr)) < 0)
+                then begin
+                  if ParaFix.AltMethodeNr > 0
+                  then MethodenStl.Add(Stri(ParaFix.AltMethodeNr))
+                    // autom. aufsteigend sortiert
+                  else MethodenStl.Add(Stri(ParaFix.Methode));
+                end
+              end
+              else begin
                 if i <= AnSatz.AnzahlWerte then
                 begin
                   if MethodenStl.IndexOf(Stri(AnSatz.Teil[i].MethodeNr)) < 0
@@ -1681,39 +1678,31 @@ var
 
         if (Methode.AccNac = 1) and (AnSatz.Akkreditiert = 1)
         // MD 30.12.2011 //MD 02.01.2012
-        // MS 22.04.2021 "Akkreditierung" erzwungen vom Anwender
-          and (TAkkreditierStatus(PSatz.Akkreditiert) <>
-          TAkkreditierStatus.akkNichtAkkreditiert) then
-        begin
+        // MS 22.04.2021 Akkreditierung erzwungen vom Anwender
+          and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
+        then begin
           MethodenStl[i] := MethodenStl[i] + 'a'; // acc anzeigen
-          for j := 1 to MaxPruefItems do
-          begin
+          for j := 1 to MaxPruefItems
+          do begin
             // MD 06.11.2012 Beginn
             // falls die Methode mehrmals in der Analyse vorkommt,
             if AnSatz.Teil[j].MethodeNr = Methode.Nummer
             // auch hier das "acc"- zeichen setzen
-            then
-              MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-            if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer then
-              MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            if ((AnSatz.Teil[j].AltMethodeNr = Methode.Nummer)and(PSatz.Messwert[j].EnAltMeth = 1))
+            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-            if AnSatz.Teil[j].FixListeNr > 0 then
-            begin
-              getParaFix(AnSatz.Teil[j].FixListeNr,
-                PSatz.Messwert[j].FixListItem, ParaFix);
-              if ParaFix.Methode = Methode.Nummer then
-                MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-            end;
+            if AnSatz.Teil[j].FixListeNr > 0
+            then begin
+              getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
 
-            if AnSatz.Teil[j].FixListeNr > 0 then
-            begin
-              getParaFix(AnSatz.Teil[j].FixListeNr,
-                PSatz.Messwert[j].FixListItem, ParaFix);
+              if(ParaFix.Methode = Methode.Nummer)
+              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-              if ParaFix.AltMethodeNr = Methode.Nummer then
-                MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-            end; // if
+              if ((ParaFix.AltMethodeNr = Methode.Nummer) and (PSatz.Messwert[j].EnAltMeth = 1))
+              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            end;//if
           end; // for
         end; // if
         // MD 06.11.2012 Ende
@@ -2850,22 +2839,16 @@ var
         TTitelSpalten.tspParameter]);
       if (mMaxwertExists) then
       begin
-        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(x + 10, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(x + 20, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(x + 10, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(x + 20, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end
       else
       begin
-        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(x + 11, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(x + 11, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end;
-      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,
-        TTitelSpalten.tspMethod]);
+      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
 
       RahmenXY(1, y, 81, y, 2, 0, 0);
       // y:=y+1;  // merken für Rahmenoberkante
@@ -2891,26 +2874,18 @@ var
         TTitelSpalten.tspParameter]);
       if (mMaxwertExists) then
       begin
-        PrintXYreal(26, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(41, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(48, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(57, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(26, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(41, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(48, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(57, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end
       else
       begin
-        PrintXYreal(28, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(44, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(28, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(44, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end;
-      PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,
-        TTitelSpalten.tspMethod]);
+      PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
 
       ry := y + 1;
     end;
@@ -2935,17 +2910,13 @@ var
 
       if (mMaxwertExists) then
       begin
-        PrintXYreal(54, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(37, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
+        PrintXYreal(54, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(37, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
       end
       else
-        PrintXYreal(40, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
+        PrintXYreal(40, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
 
-      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,
-        TTitelSpalten.tspMethod]);
+      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
 
       // case Sprache of
       // 1 : begin   // englisch
@@ -3077,24 +3048,17 @@ var
 
       if (mMaxwertExists) then
       begin
-        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(45, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(55, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspMethod]);
+        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(45, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(55, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
       end
       else
       begin
         // PrintXYreal(40,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspMethod]);
+        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
       end; // if
 
       RahmenXY(1, y, 81, y, 2, 0, 0);
@@ -3118,14 +3082,13 @@ var
     // MD 06.11.2012 Beginn
     if PSatz.Messwert[Zeile].FixListItem > 0 then
     begin
-      getParaFix(AnSatz.Teil[Zeile].FixListeNr,
-        PSatz.Messwert[Zeile].FixListItem, ParaFix);
+      getParaFix(AnSatz.Teil[Zeile].FixListeNr,PSatz.Messwert[Zeile].FixListItem, ParaFix);
     end;
 
     // MD 06.11.2012 Ende
-    if (PSatz.Unterauftrag = 1) and (LSatz.Partner = 0) and
-      TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer) then
-    begin
+    if (PSatz.Unterauftrag = 1) and (LSatz.Partner = 0)
+    and TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer)
+    then begin
       if Sprache = 1 then
         Result := Result + gx('749: (S)')
       else
@@ -3161,27 +3124,51 @@ var
       end;
       // XF 25.06.2017 - Beginn Ende
       //
-      for i := 0 to MethodenStl.Count - 1 do
-        if (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr) or
-          (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr) or
-          ((ValNr(MethodenStl[i]) = ParaFix.Methode) and
-          (PSatz.Messwert[Zeile].FixListItem > 0)) or
-          ((ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr) and
-          (PSatz.Messwert[Zeile].FixListItem > 0)) // MD 06.11.2012
-        then
-        begin
+      for i := 0 to MethodenStl.Count - 1
+      do begin
+//        if //
+//          (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr)
+//          or  //
+//          ((ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr)and(PSatz.Messwert[j].EnAltMeth = 1))
+//          or //
+//          ((ValNr(MethodenStl[i]) = ParaFix.Methode) and (PSatz.Messwert[Zeile].FixListItem > 0))
+//          or //
+//          (((ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr)and(PSatz.Messwert[j].EnAltMeth = 1)) and (PSatz.Messwert[Zeile].FixListItem > 0)) // MD 06.11.2012
+//        then
+
+        if // Die Haupt-Methode ist im Ergebnis-Formular für den Parameter gültig
+           // und es ist keine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Haupt-Methode aus der Stammdaten-Analyse.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 0)and(PSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr))
+          or
+           // Die Alternative-Methode ist im Ergebnis-Formular für den Parameter gesetzt
+           // und es ist keine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Alternativ-Methode aus der Stammdaten-Analyse.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 1)and(PSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr))
+          or
+           // Die Haupt-Methode ist im Ergebnis-Formular für den Parameter gültig
+           // und es ist eine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Haupt-Methode aus dem Fix-Parameter.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 0)and(PSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.Methode))
+          or
+           // Die Alternative-Methode ist im Ergebnis-Formular für den Parameter gültig
+           // und es ist eine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Alternative-Methode aus dem Fix-Parameter.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 1)and(PSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr)) // MD 06.11.2012
+        then begin
           st := MethodenStl[i];
           k := Pos('A', st);
           if k > 0 then
           begin
             k := ValNr(Copy(st, k + 1, 2));
+
             if k > 0
-            // then Result:=Result+' ('+Chr(64+k)+')';
-            then
-              Hochzahl := ' ' + Stri(k);
+            then Hochzahl := ' ' + Stri(k);
+
             break; // fertig, gefunden, entschieden
           end;
         end;
+      end;//for
     end;
   end;
   procedure DruckUnterschrift;
@@ -4634,9 +4621,7 @@ begin
                     // wurde oben abgeprüft, ob gedruckt werden soll
                     then
                     begin
-                      mExportParameter :=
-                        ClearResultsParameters(mExportParameterList, PSatz,
-                        AnSatz, KuSatz);
+                      mExportParameter := ClearResultsParameters(mExportParameterList, PSatz, AnSatz, KuSatz);
                       hx := hx + 1;
                       bn := false; // keine neue Seite anfangen
                       if ry + mx - hx + 1 + LegendeYAnz >= AnalyseEndY
@@ -11541,32 +11526,32 @@ var
         MethodenStl[i] := MethodenStl[i] + 'A' + Stri(z);
         // Unterpunkt anzeigen mit Nummer
       end;
+
       if (Methode.AccNac = 1) and (AnSatz.Akkreditiert = 1)
       // MD 30.12.2011 //MD 02.01.2012
       // MS 22.04.2021 "Nicht-Akkreditierung" erzwungen vom Anwender
-        and (TAkkreditierStatus(PSatz.Akkreditiert) <>
-        TAkkreditierStatus.akkNichtAkkreditiert) then
-      begin
+        and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
+      then begin
         MethodenStl[i] := MethodenStl[i] + 'a'; // acc anzeigen
-        for j := 1 to MaxPruefItems do
-        begin // falls die Methode mehrmals in der Analyse vorkommt,
+        for j := 1 to MaxPruefItems
+        do begin // falls die Methode mehrmals in der Analyse vorkommt,
           if AnSatz.Teil[j].MethodeNr = Methode.Nummer
           // auch hier das "acc"- zeichen setzen
-          then
-            MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-          if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer then
-            MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-          if AnSatz.Teil[j].FixListeNr > 0 then
-          begin
-            getParaFix(AnSatz.Teil[j].FixListeNr,
-              PSatz.Messwert[j].FixListItem, ParaFix);
-            if ParaFix.Methode = Methode.Nummer then
-              MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+          then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+
+          if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer
+          then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+
+          if AnSatz.Teil[j].FixListeNr > 0
+          then begin
+            getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
+            if ParaFix.Methode = Methode.Nummer
+            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
           end;
-          if AnSatz.Teil[j].FixListeNr > 0 then
-          begin
-            getParaFix(AnSatz.Teil[j].FixListeNr,
-              PSatz.Messwert[j].FixListItem, ParaFix);
+
+          if AnSatz.Teil[j].FixListeNr > 0
+          then begin
+            getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
             if ParaFix.AltMethodeNr = Methode.Nummer then
               MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
           end;

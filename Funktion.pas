@@ -113,7 +113,9 @@ uses
   uPbEmailVersand,
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
-  uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar
+  uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
+  uPA_Threads,Vcl.Imaging.pngimage ,
+  uProbeDelThread
   ;
 
 type
@@ -471,6 +473,11 @@ type
     fInfoTextListe : TInfoTextManager;
     fPbVersandManager: TPbVersandManager;
     fLogUserData: TLogUserData;
+    fPA_Thread: TPA_Thread;
+    fPA_DelThread: TPA_DelThread;
+    fProbeDelThread : TProbeDelThread;
+    class var
+      fStaticGreenFlag: TPngImage;
     class var fStaticLaborLib: integer;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
@@ -494,6 +501,9 @@ type
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
     procedure OnWaitForThreadEnd(var Msg : TMessage);message cWaitForThreadEnd;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
+    procedure ProbenAnalysePA (var Msg : TMessage);message cProbenAnalysePA;
+    procedure DelProbenAnalysePA (var Msg : TMessage);message cDelProbenAnalysePA;
+    procedure DelPI(var Msg : TMessage);message cDelPI;
     procedure OnPBfuerEineAnalyseDrucken(var Msg : TMessage);message cPBfuerEineAnalyseDrucken;
 
     procedure ShowProbe (const aPI: string;
@@ -557,6 +567,7 @@ type
     property IP_Adress: string read GetIP_Adress;
     property PrognoseDB : TPrognoseDB read fPrognoseDB;
     property EvalDB: TEvalDB read fEvalDB write fEvalDB;
+    class property StaticGreenFlag: TPngImage read fStaticGreenFlag write fStaticGreenFlag;
     class property StaticLaborLib: integer read fStaticLaborLib write fStaticLaborLib;
   end;
 
@@ -580,7 +591,8 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
+  uProbenAnalysePA;
 
 
 {$R *.DFM}
@@ -1117,7 +1129,6 @@ begin
                     mProbe.LadisProbe.PIDat,
                     mProbe.LadisProbe.PILfd,
                     mProbe.MonatJahr,
-                    false, // Neuanlage
                     false // aProbenBegleitscheinScanned1
                     );
     end;//if
@@ -1178,6 +1189,49 @@ begin
              end // <<< TShowProbePrc
              );
 end;
+
+procedure TMain.ProbenAnalysePA (var Msg : TMessage);
+var
+  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+begin
+  mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData(Msg.WParam);
+  fPA_Thread.Lock.Acquire;
+  try
+    fPA_Thread.AddData(mProbenAnalysePA_ThreadData);
+  finally
+    fPA_Thread.Lock.Release;
+    mProbenAnalysePA_ThreadData.Free;
+  end;
+end;
+
+procedure TMain.DelProbenAnalysePA (var Msg : TMessage);
+var
+  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+begin
+  mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData(Msg.WParam);
+  fPA_DelThread.Lock.Acquire;
+  try
+    fPA_DelThread.AddData(mProbenAnalysePA_ThreadData);
+  finally
+    fPA_DelThread.Lock.Release;
+    mProbenAnalysePA_ThreadData.Free;
+  end;
+end;
+
+procedure TMain.DelPI(var Msg : TMessage);
+var
+  mProbenListe: TProbenListe;
+begin
+  mProbenListe:= TProbenListe(Msg.WParam);
+  TProbeDelThread.StaticListLock.Acquire;
+  try
+    fProbeDelThread.AddProbe(mProbenListe);
+  finally
+    TProbeDelThread.StaticListLock.Release;
+    mProbenListe.Free;
+  end;
+end;
+
 
 procedure TMain.OnPBfuerEineAnalyseDrucken(var Msg : TMessage);
 begin
@@ -1404,6 +1458,9 @@ var
   mStartPrognose: Boolean;
   mStartVersandOrdner: Boolean;
   mStartAutoActionThread : Boolean;
+  mStartPA_Thread: Boolean;
+  mStartPA_DelThread: Boolean;
+  mStartProbeDelThread: Boolean;
   mEntwicklungsIni: Boolean;
   I: Integer;
 begin
@@ -1413,6 +1470,9 @@ begin
   mStartPrognose:= false;
   mStartVersandOrdner:= false;
   mStartAutoActionThread := false;
+  mStartPA_Thread := false;
+  mStartPA_DelThread := false;
+  mStartProbeDelThread := false;
 
   mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
   if(not FileExists(mFilePath))then
@@ -1430,6 +1490,24 @@ begin
         if (Screen.Forms[i] <> Application.MainForm)
         then Screen.Forms[i].Close;
       end;//for
+
+      if Assigned(fPA_Thread)
+      then begin
+        ThreadBeenden(fPA_Thread);
+        mStartPA_Thread := true;
+      end;//if
+
+      if Assigned(fPA_DelThread)
+      then begin
+        ThreadBeenden(fPA_DelThread);
+        mStartPA_DelThread := true;
+      end;//if
+
+      if Assigned(fProbeDelThread)
+      then begin
+        ThreadBeenden(fProbeDelThread);
+        mStartProbeDelThread := true;
+      end;//if
 
       if Assigned(fEvalDB)
       then begin
@@ -1589,6 +1667,15 @@ begin
     mnProduktionDB.Checked := not prpDevMode;
     mnTestDB.OnClick := mOrgHandlerSelecTestDB;
     mnProduktionDB.OnClick := mOrgHandlerSelecProduktionDB;
+
+    if(mStartPA_Thread = true)
+    then fPA_Thread := TPA_Thread.Create(Zugriff.Nummer);
+
+    if(mStartPA_DelThread = true)
+    then fPA_DelThread := TPA_DelThread.Create();
+
+    if(mStartProbeDelThread = true)
+    then fProbeDelThread := TProbeDelThread.Create();
 
     if (mStartEvalDB = true)
     then fEvalDB := TEvalDB.CreateEvalDB(cOnEvalDB_Info,
@@ -1982,7 +2069,6 @@ begin
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
   fPbVersandManager := TPbVersandManager.Create(DataDB.VersandCon,TPbVersandManager.StaticGetLocalOUT);
-
   STOP_BEFEHL := false; //XF 08.05.2015
   //
   LizenzEintrag;       // allererste Vorbelegungen aus der Programmnummer heraus
@@ -3204,7 +3290,14 @@ begin
                                              mPbOutOrdner
                                              );
 
+        if not Assigned(fPA_Thread)
+        then fPA_Thread := TPA_Thread.Create(Zugriff.Nummer);
 
+        if not Assigned(fPA_DelThread)
+        then fPA_DelThread:= TPA_DelThread.Create();
+
+        if not Assigned(fProbeDelThread)
+        then fProbeDelThread:= TProbeDelThread.Create();
       end;//if
     end;
   fFlushAll;
@@ -3740,6 +3833,15 @@ begin
 
     if Assigned(fAutoActionThread)
     then ThreadBeenden(fAutoActionThread);
+
+    if Assigned(fPA_Thread)
+    then ThreadBeenden(fPA_Thread);
+
+    if Assigned(fPA_DelThread)
+    then ThreadBeenden(fPA_DelThread);
+
+    if Assigned(fProbeDelThread)
+    then ThreadBeenden(fProbeDelThread);
   end;//finally
 
   // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.
@@ -3751,7 +3853,6 @@ end;
 procedure TMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   CanClose := true;
-
 
   if Assigned(fPbEmailVersand)
   and (fPbEmailVersand.MailList.Count > 0)
@@ -20167,6 +20268,9 @@ initialization
 //  ShellExecute(Application.Handle, 'open', 'tregsvr.exe', 'C:\Windows\system32\mscomctl.ocx', nil, SW_SHOWMINIMIZED);
   CoInitializeEx(nil,COINIT_MULTITHREADED);
   gProgrammStartZeitpunkt := now;
+  Main.StaticGreenFlag := TPngImage.create;
+  Main.StaticGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
+
 
 //  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
 //  if(TMain.StaticLaborLib <= 0)
@@ -20180,6 +20284,7 @@ finalization
 //  gPrintPDF.Free;
 //  UnregisterClass(TLaborManager);
 //  UnloadPackage(TMain.StaticLaborLib);
+  Main.StaticGreenFlag.Free;
   JclStopExceptionTracking;
   CoUnInitialize();
 

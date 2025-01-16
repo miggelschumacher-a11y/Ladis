@@ -1517,15 +1517,21 @@ procedure TPbVersandManager.DbDataToDataset(aStatus: array of TPbVersandStatus; 
 var
   mOrgFiltered: Boolean;
   mSuchListe: TPbVersandListe;
+  // Wird zum Sichern der Daten aus „fVersandData.PbVersandListe“ verwendet.
+  mTmpListe: TPbVersandListe;
   mPbVersand: TPbVersand;
   mEigeneMail, mOk: Boolean;
   mVersion: TVersion;
+  mBemerkungPI,
+  mBemerkungPB: string;
 begin
   aDateiListe.Clear;
-  // VersandListe.Clear;
   VersandDatasetDB.Filtered := false;
   fPbVersandDB.LadeVersandDaten(aStatus, TADOLockType.ltOptimistic,Zugriff.Nummer);
-
+  mTmpListe:= TPbVersandListe.Create;
+  // Daten aus „fVersandData.PbVersandListe“ in "mTmpListe" sichern
+  mTmpListe.AddRange(fVersandData.PbVersandListe);
+  // fVersandData.PbVersandListe leeren
   fVersandData.PbVersandListe.Clear;
   mVersion := TVersion.Create;
   mSuchListe := TPbVersandListe.Create;
@@ -1533,7 +1539,8 @@ begin
 //  VersandMst.DisableControls;
 //  VersandDtl.DisableControls;
   try
-    fBackupVersandList.SortDatei;
+    // "mTmpListe" für die suche sortieren
+    mTmpListe.SortPI_Ulfd;
     VersandMst.Filtered := false;
     VersandDatasetDB.First;
     while not VersandDatasetDB.Eof do
@@ -1543,6 +1550,7 @@ begin
         // Bevor das Master-Dataset des Formulars geleert wird, werden dessen Daten in die "fBackupVersandList" gespeichert.
         // Hier werden jetzt die Datensätze aus der Datenbank geladen und in das Master-Dataset des Formulars zurückgeschrieben.
         // Wenn der Anwender vorher Änderungen im Formular gemacht hat, sind diese in "fBackupVersandList" enthalten und werden entsprechend zurï¿½ckgesetzt.
+        mSuchListe.Clear;
         if fBackupVersandList.FindDatei(VersandDatasetDB.FieldByName('KomplettDatei').AsString, mSuchListe)
         then begin
           mEigeneMail := TPbVersand(mSuchListe.First).EigeneMail;
@@ -1555,6 +1563,23 @@ begin
 
         aDateiListe.Add(VersandDatasetDB.FieldByName('NurDatei').AsString);
         mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
+
+        mSuchListe.Clear;
+        // PI und Ulfd suchen
+        if mTmpListe.FindPI_Ulfd(VersandDatasetDB.FieldByName('PI').AsLargeInt,
+                                 VersandDatasetDB.FieldByName('Ulfd').AsInteger,
+                                 mSuchListe)
+        then begin
+          // TPbVersand-Element mit PI und Ulfd gefunden
+          // Bemerkungen aus TPbVersand-Element der "mTmpListe" holen
+          mBemerkungPI:= TPbVersand(mSuchListe.First).Bemerkung;
+          mBemerkungPB:= TPbVersand(mSuchListe.First).BemerkungPbWesen;
+        end else
+        begin
+          // TPbVersand-Element mit PI und Ulfd NICHT gefunden
+          mBemerkungPI:= '';
+          mBemerkungPB:= '';
+        end;//if
 
         fVersandData.PbVersandListe.Add(TPbVersand.Create(
                                             VersandDatasetDB.FieldByName('KomplettDatei').AsString,
@@ -1570,8 +1595,8 @@ begin
                                             TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger),
                                             mOk,
                                             VersandDatasetDB.FieldByName('Ulfd').AsInteger,
-                                            '', // mBemerkungPI.Text,
-                                            '', // BemerkungPbWesen
+                                            mBemerkungPI,
+                                            mBemerkungPB,
                                             0,// DbID
                                             '', // TimeStamp
                                             TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger),
@@ -1579,17 +1604,16 @@ begin
                                             0, // PaNr,
                                             '' //Portal-Notizen
                                              ));
-        mSuchListe.Clear;
       end; // if
       VersandDatasetDB.Next;
     end; // while
     fVersandData.VersandlisteToDataset;
   finally
+    mTmpListe.Free;
     mVersion.Free;
     mSuchListe.Free;
     VersandMst.Filtered := mOrgFiltered;
-
-    //    VersandMst.EnableControls;
+//    VersandMst.EnableControls;
 //    VersandDtl.EnableControls;
   end;
 end;
@@ -2102,8 +2126,6 @@ begin
                  begin
                    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData))
                  end);
-
-  //        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('Bemerkung').AsString);
 
           if mKunde.LoadKunde(fVersandData.mtVersandDtl.FieldByName('KundeNr').AsInteger)
           then begin
@@ -4059,14 +4081,13 @@ var
   mOk: Boolean;
 begin
     VersandDatasetDB.Close;
-
     SetLength(mMitarbeiterNr, Self.AbschlussMitarbeiterNr.Count);
-    for I := 0 to Self.AbschlussMitarbeiterNr.Count - 1 do
-      mMitarbeiterNr[I] := StrToInt(Self.AbschlussMitarbeiterNr[I]);
+
+    for I := 0 to Self.AbschlussMitarbeiterNr.Count - 1
+    do mMitarbeiterNr[I] := StrToInt(Self.AbschlussMitarbeiterNr[I]);
 
     // Lade alle Daten mit dem Status �aStatus� und den Mitarbeiter-Nummern im Array �mMitarbeiterNr�
     LadeVersandDaten(aStatus, TADOLockType.ltOptimistic, mMitarbeiterNr);
-
     mOk := not VersandDatasetDB.IsEmpty;
 
     if not mOk
@@ -4270,12 +4291,16 @@ var
   mOk: Boolean;
   mVersion: TVersion;
   mNotizVorhanden: Boolean;
+  mSuchList: TPbVersandListe;
+  i,mIndex: integer;
 begin
   mOk := True;
   mNotizVorhanden := false;
   mProbe := TProbe.Create();
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
+  mSuchList:= TPbVersandListe.Create;
+  VersandListe.SortPI_Ulfd;
   try
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
@@ -4319,39 +4344,13 @@ begin
                                      // TPruefeEineGenehmigungFn
                                function(aProbe: TProbe):Boolean
                                var
-                                 // mLadisProbe: ProbenType;
                                  mPI64: int64;
                                begin
                                  // Prüfen, ob die Genehmigungen im Portal geändert wurden.
-                                 //mLadisProbe := aProbe.LadisProbe;
-//                                 Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
-//                                 Das bedeutet, dass die gleichen Datensütze aus der Datenbank mehrfach geladen geladen werden müssen.
-//                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
-//                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
-//                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
-                                   { TODO -cVersand : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
-                                 //SyncData.ProbenSatzNr := aProbe.SatzNr;
-                                 //SyncData.ProbeMonatJahr:= aProbe.MonatJahr;
-//                                 TPruefsatz.StaticGetPI();
                                  TryStrToInt64(TProbe.Static_GetPI(aProbe.LadisProbe), mPI64);
                                  result :=  ProbeManager.IstGenehmigt(mPI64,
                                                                       aAnalyseDataset.FieldByname('Ulfd').AsInteger,
                                                                       aAnalyseDataset.FieldByname('PBmitVersion').AsString);
-                                 //aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
-//                                 SyncData.GenehmigungPruefAuftraege(mLadisProbe,
-//                                                                    [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
-//                                                                    true, // aResetChangeStatus
-//                                                                    aAnalyseDataset.FieldByname('Ulfd').AsInteger);
-//                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
-//                                                                           aProbe.MonatJahr,
-//                                                                           mLadisProbe,
-//                                                                           ,
-//
-//                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger
-//                                                                           );
-
-                                 //aProbe.LadisProbe := mLadisProbe;
-                                 //result := // aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,
                                mVersandCheckList,
                                      // TSucheVersandCheckFn
@@ -4373,14 +4372,6 @@ begin
                                end,
                                nil, // TSucheVersandNotizenFn
                                nil // TAfterCheckAllVersandFn
-//                               procedure(aPI: Int64; aUlfd: integer)
-//                               var
-//                                 mNotizen: string;
-//                               begin
-//                                 if not mNotizVorhanden
-//                                 and TSyncData.StaticLadeNotizenProbenAnalyse(aPI, aUlfd, mNotizen)
-//                                 then mNotizVorhanden := (Trim(mNotizen) <> '');
-//                               end
                                ) // PruefeGenehmigungen
     then mOk := false
     else mAlleGenehmigtInDatei := true;
@@ -4411,6 +4402,22 @@ begin
 
         if not mNotizVorhanden
         then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString) <> '';
+
+        mSuchList.Clear;
+        if VersandListe.FindPI_ULfd(aAnalyseDataset.FieldByname('PI').AsLargeInt,
+                                    aAnalyseDataset.FieldByname('Ulfd').AsInteger,
+                                    mSuchList)
+        then begin
+          for I := 0 to mSuchList.Count - 1
+          do begin
+            mIndex := VersandListe.IndexOf(mSuchList[i]);
+            if(mIndex > -1)
+            then begin
+              TPbVersand(VersandListe[mIndex]).Bemerkung := Trim(aAnalyseDataset.FieldByName('Bemerkung').AsString);
+              TPbVersand(VersandListe[mIndex]).BemerkungPbWesen := Trim(aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString);
+            end;//if
+          end;//for
+        end;//if
       end;//if
 
       aAnalyseDataset.Next;
@@ -4423,6 +4430,7 @@ begin
                      0,
                      0);
   finally
+    mSuchList.Free;
     mVersion.Free;
     mVersandCheckList.Free;
     mProbe.Free;
@@ -4442,7 +4450,6 @@ var
   mFehlerInfo: TStringList;
   mPbNrText: string;
   mProbe: TProbe;
-//  mAktuellerGenehmigt: Boolean;
   mAlleOk: Boolean;
   mPtrVersandCheck: TVersandCheck;
   mPtrPruefSatz: TPruefSatz;
@@ -4507,38 +4514,12 @@ begin
 
               // Jetzt prüfen, ob Notizen vorhanden sind
               // Für mPtrVersandCheck.VersandCheckListe ist kein Eintrag erforderlich.
-//              TSyncData.StaticLadeNotizenProbenAnalyse();
               if (Assigned(aSucheVersandNotizenFn))
               then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
                                           aDataset.FieldByname('Ulfd').AsLargeInt);
             end;//if
 
           end;//if
-
-//          aProbe: TProbe;
-//                                             aVersandCheck: TVersandCheck;
-//                                             const aPbNrText: string
-//
-//          for I := 0 to Length(mProbe.LadisProbe.PruefAuftrag) - 1
-//          do begin
-//            mPbNrAusPruefAuftrag := TPruefSatz.StaticGetPB(mProbe.LadisProbe.PruefAuftrag[i+1].PbDat,
-//                                                           mProbe.LadisProbe.PruefAuftrag[i+1].PbLfd);
-//            if (mPbNrAusPruefAuftrag = mPbNrText)
-//            then begin
-//            // Jetzt prüfen, ob der PB genehmigt ist.
-//              if (mProbe.LadisProbe.PruefAuftrag[i+1].Genehmigt <> 1)
-//              then begin
-//               // Der PB ist nicht genehmigt.
-//                mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
-//                mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
-//                mFehlerInfo.Add('Melden Sie sich deswegen beim zustündigen Prüfleiter!');
-//                aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
-//              end
-//              // Der PB ist genehmigt.
-//              else mPtrVersandCheck.Genehmigt := true;
-//              break;
-//            end; //if
-//          end;//for
         finally
           if(aDataset.FindField('Genehmigt') <> nil)
           then begin
@@ -5657,8 +5638,8 @@ begin
           TProbenAnalyse.StaticGetPB(mPbListe[I]);
           try
             mPruefKey := GetPruefKey(TProbe.StaticExtractPiDat(mProbe.GetPI),
-                                                               TProbe.StaticExtractPiLfd(mProbe.GetPI),
-                                                               mProbe.FindPruefAuftragPerPbNr(mPB));
+                                     TProbe.StaticExtractPiLfd(mProbe.GetPI),
+                                     mProbe.FindPruefAuftragPerPbNr(mPB));
 
             mPruefsatzGefunden := TPruefSatz.StaticLoadPruefsatz(mPruefKey, mPruefSatz);
           except
@@ -5701,8 +5682,6 @@ begin
                                              mPbUndKunde[0],// PB-Nummer mit evtl. Versions-Kennung
                                              TPbVersandStatus.pbvsAbgeschlossen,
                                              mKundeNr);
-
-
 
             mPbDateiListe := TStringList(mPbListe.Objects[I]);
             for j := 0 to mPbDateiListe.Count - 1 do
@@ -5784,9 +5763,8 @@ begin
     PruefeStatus([TPbVersandStatus.pbvsVersendet]);
   finally
     if (mFehlerListe.count > 0)
-    then begin
-      PostMessage(MsgWin, cOnShowPbVersandFehler, 0, 0);
-    end;//if
+    then PostMessage(MsgWin, cOnShowPbVersandFehler, 0, 0);
+
     mProbeDummy.Free;
     mFehlerListe.Free;
     mFehlerText.Free;
