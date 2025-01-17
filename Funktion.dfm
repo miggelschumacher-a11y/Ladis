@@ -361,6 +361,10 @@ object Main: TMain
           Caption = 'Faktu-Daten'
           OnClick = FaktuDaten1Click
         end
+        object AbgrenzungoffenePB1: TMenuItem
+          Caption = 'WIP-Daten erzeugen'
+          OnClick = AbgrenzungoffenePB1Click
+        end
       end
       object mnVorblaetter: TMenuItem
         Caption = 'Vorbl'#228'tter'

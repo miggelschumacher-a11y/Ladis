@@ -292,6 +292,7 @@ type
     FaktuDaten1: TMenuItem;
     InitKundenXML1: TMenuItem;
     DBKundeninitialsieren1: TMenuItem;
+    AbgrenzungoffenePB1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -456,6 +457,7 @@ type
     procedure FaktuDaten1Click(Sender: TObject);
     procedure InitKundenXML1Click(Sender: TObject);
     procedure DBKundeninitialsieren1Click(Sender: TObject);
+    procedure AbgrenzungoffenePB1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -592,7 +594,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA;
+  uProbenAnalysePA, uWorkInProgress;
 
 
 {$R *.DFM}
@@ -1766,6 +1768,12 @@ begin
   KeyinControl(0,control);
   if control=216 then CheckJobChange(0);
   if control>0 then begin key:=0; Checkinput(Sender,control); end;
+end;
+
+procedure TMain.AbgrenzungoffenePB1Click(Sender: TObject);
+begin
+  if CheckZugriffT(287)
+  then TWIP_Manager.StaticDoWorkInProgress(now);
 end;
 
 procedure TMain.AktStat(st:string);    // wird aus den einzelnen Prg. aufgerufen

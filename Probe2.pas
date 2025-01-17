@@ -4830,9 +4830,9 @@ begin
 
     for I := 0 to aPI_Liste.Count - 1
     do begin
-      mProbeData.LadeProbeEx(aPI_Liste[i]);
       TProbeDelThread.StaticExecuteLock.Acquire;
       try
+        mProbeData.LadeProbeEx(aPI_Liste[i]);
         if mProbeData.qrProbeEx.IsEmpty
         then begin
           mProbeData.qrProbeEx.Insert;
@@ -4841,6 +4841,7 @@ begin
         else mProbeData.qrProbeEx.Edit;
 
         mProbeData.qrProbeEx['PruefauftragGedrucktAm'] := now;
+        mProbeData.qrProbeEx['PruefauftragGedrucktVon'] := Calls.ZugriffKomplettName;
         mProbeData.qrProbeEx.Post;
       finally
         TProbeDelThread.StaticExecuteLock.Release;
@@ -8064,6 +8065,7 @@ begin
   try
     srcProbeEx.DataSetEdit;
     srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktVon').Clear;
     srcProbeEx.Dataset.Post;
     srcProbeEx.DataSetEdit;
   finally
@@ -9163,6 +9165,7 @@ begin
     try
       srcProbeEx.DataSetEdit;
       srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+      srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktVon').Clear;
       srcProbeEx.Dataset.Post;
       srcProbeEx.DataSetEdit;
     finally

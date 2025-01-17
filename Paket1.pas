@@ -76,9 +76,9 @@ type
     Anzeigeart : integer;
     ErneutAnzeigen: boolean;
     MerkSelected : integer;
-    fPaketList : TPaketList;
-    fAktivPaketList : TPaketList;
-    fInAktivPaketList : TPaketList;
+    fPaketList : TPaketExList;
+    fAktivPaketList : TPaketExList;
+    fInAktivPaketList : TPaketExList;
   public
     { Public-Deklarationen }
     Data : PaketType;
@@ -122,8 +122,8 @@ end;
 procedure TPaketAuswahl.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
-  fAktivPaketList := TPaketList.Create;
-  fInAktivPaketList := TPaketList.Create;
+  fAktivPaketList := TPaketExList.Create;
+  fInAktivPaketList := TPaketExList.Create;
   fPaketList := fAktivPaketList;
 
   MerkHint:=Application.OnHint;
@@ -421,8 +421,8 @@ begin
       TreeView.Items.AddChildObjectFirst(n1,Stri(Satz.Nummer)+' '+
                                              Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
       if(Satz.Aktiv)
-      then fAktivPaketList.Add(TPaket.Create(Satz,snr))
-      else fInAktivPaketList.Add(TPaket.Create(Satz,snr));
+      then fAktivPaketList.Add(TPaketEx.Create(Satz,snr))
+      else fInAktivPaketList.Add(TPaketEx.Create(Satz,snr));
     end;
 
   if (TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
@@ -485,8 +485,8 @@ begin
 //               ' '+Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
 
       if(Satz.Aktiv)
-      then fAktivPaketList.Add(TPaket.Create(Satz,snr))
-      else fInAktivPaketList.Add(TPaket.Create(Satz,snr));
+      then fAktivPaketList.Add(TPaketEx.Create(Satz,snr))
+      else fInAktivPaketList.Add(TPaketEx.Create(Satz,snr));
     end;
 
   if (TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)

@@ -1512,6 +1512,7 @@ begin
     mSql.Add(',HoneytraceModus');
     mSql.Add(',PI');
     mSql.Add(',PruefauftragGedrucktAm');
+    mSql.Add(',PruefauftragGedrucktVon');
     mSql.Add('from ProbeEx');
     mSql.Add('where 1=1');
     result := mSql.Text;

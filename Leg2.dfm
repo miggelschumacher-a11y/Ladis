@@ -65,10 +65,14 @@ object LegEin: TLegEin
     Top = 39
     Width = 577
     Height = 232
-    ActivePage = TabBemerk
+    ActivePage = TabSheet1
     TabOrder = 2
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label1: TLabel
         Left = 8
         Top = 35
@@ -471,6 +475,10 @@ object LegEin: TLegEin
     object tabOrdner: TTabSheet
       Caption = 'Ordner'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Panel1: TPanel
         Left = 0
         Top = 0
