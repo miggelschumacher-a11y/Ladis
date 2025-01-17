@@ -726,7 +726,7 @@ begin
       LoadArProbe(sn,ProbenSatz);
       Durchsuche(mj,ProbenSatz);
       ArProbPiVz.NextStr(ky,sn,found);
-      end;   //while4
+      end;   //while
   end; // for
   ProbPiVz.FirstStr(ky,sn,found);
   while found
