@@ -4830,9 +4830,9 @@ begin
 
     for I := 0 to aPI_Liste.Count - 1
     do begin
-      mProbeData.LadeProbeEx(aPI_Liste[i]);
       TProbeDelThread.StaticExecuteLock.Acquire;
       try
+        mProbeData.LadeProbeEx(aPI_Liste[i]);
         if mProbeData.qrProbeEx.IsEmpty
         then begin
           mProbeData.qrProbeEx.Insert;

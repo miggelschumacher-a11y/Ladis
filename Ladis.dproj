@@ -3,7 +3,7 @@
 			<ProjectGuid>{AFFCE908-AADC-48E2-A061-C7212DA52C83}</ProjectGuid>
 			<MainSource>Ladis.dpr</MainSource>
 			<Basis>True</Basis>
-			<Config Condition="'$(Config)'==''">Debug</Config>
+			<Config Condition="'$(Config)'==''">Release</Config>
 			<AppType>Application</AppType>
 			<FrameworkType>VCL</FrameworkType>
 			<DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
@@ -91,9 +91,9 @@
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<VerInfo_MinorVer>1</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
-			<VerInfo_Release>14</VerInfo_Release>
+			<VerInfo_Release>17</VerInfo_Release>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2025.1.14.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2025.1.17.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2)'!=''">

@@ -583,7 +583,6 @@ var i,sn,VonJahr,BisJahr : integer;
                             DoubleToBcd(Rabatt, mBCD);
                             mWorkInProgress.Rabatt := mBCD;
                             // Enpreis berechnen
-                            //BcdDivide(mWorkInProgress.VK_Preis, 100,mBCD);
                             BcdSubtract(mWorkInProgress.VK_Preis,mWorkInProgress.Rabatt,mBCD);
                             // Enpreis setzen
                             mWorkInProgress.Endpreis := mBCD;
