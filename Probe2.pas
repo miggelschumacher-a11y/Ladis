@@ -4820,18 +4820,13 @@ begin
   try
     if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
     then srcProbeEx.DataSet.Post;
-  finally
-    TProbeDelThread.StaticExecuteLock.Release;
-  end;
 
-  mProbeData:= TProbeData.Create(nil);
-  try
-    mProbeData.qrProbeEx.OnNewRecord := onNewRecordProbeEx;
+    mProbeData:= TProbeData.Create(nil);
+    try
+      mProbeData.qrProbeEx.OnNewRecord := onNewRecordProbeEx;
 
-    for I := 0 to aPI_Liste.Count - 1
-    do begin
-      TProbeDelThread.StaticExecuteLock.Acquire;
-      try
+      for I := 0 to aPI_Liste.Count - 1
+      do begin
         mProbeData.LadeProbeEx(aPI_Liste[i]);
         if mProbeData.qrProbeEx.IsEmpty
         then begin
@@ -4843,16 +4838,11 @@ begin
         mProbeData.qrProbeEx['PruefauftragGedrucktAm'] := now;
         mProbeData.qrProbeEx['PruefauftragGedrucktVon'] := Calls.ZugriffKomplettName;
         mProbeData.qrProbeEx.Post;
-      finally
-        TProbeDelThread.StaticExecuteLock.Release;
-      end;
-    end;//for
-  finally
-    mProbeData.Free;
-  end;
+      end;//for
+    finally
+      mProbeData.Free;
+    end;
 
-  TProbeDelThread.StaticExecuteLock.Acquire;
-  try
     fProbeData.LadeProbeEx(getPI_Nr);
     srcProbeEx.DataSetEdit;
   finally
@@ -13372,6 +13362,7 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
 
 
 
