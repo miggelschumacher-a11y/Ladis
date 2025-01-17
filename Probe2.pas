@@ -584,7 +584,7 @@ type
     }
     function PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure DruckeAI(aKusatz: KundenType; aAnSatz: AnalyseType;aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig: boolean);
-    procedure DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer);
+    procedure DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer; aKuSatz: KundenType);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -853,8 +853,7 @@ begin
         end; // if
       end; // for
     end
-    else
-      aProbenAnalysenListe.Add(TProbenAnalysePA.create(aPA, mPI64, aULfd, aAnalyseNr, aKunde.Nummer));
+    else aProbenAnalysenListe.Add(TProbenAnalysePA.create(aPA, mPI64, aULfd, aAnalyseNr, aKunde.Nummer));
   finally
     mSuchliste.Free;
   end;
@@ -4623,7 +4622,7 @@ begin
       end;
 end;
 
-procedure TProbeEin.DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer);
+procedure TProbeEin.DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer; aKuSatz: KundenType);
 var
   mPA_Bemerkung: string;
   mPI64: Int64;
@@ -4645,7 +4644,7 @@ begin
 
   fPA_ProbenAnalyseListe.AddPA_ProbenAnalyse(aPI,
                                              aULfd,
-                                             KuSatz,
+                                             aKuSatz,
                                              aPA,
                                              aAnalyseNr,
                                              mPA_Bemerkung);

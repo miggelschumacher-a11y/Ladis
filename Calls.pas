@@ -114,7 +114,8 @@ type
   TDoPA_BemerkungPrc = reference to procedure(const aPI: string;
                                                     aUlfd: integer;
                                                     aPaNr: integer;
-                                                    aAnalyseNr: integer);
+                                                    aAnalyseNr: integer;
+                                                    aKuSatz: KundenType);
   TGetPA_BemerkungFn = reference to function(const aPI: string; aPA: integer):string;
   TSaveProbenAnalysenListe = reference to procedure (uProbenAnalysenListe: TProbenAnalysenListe);
   THoleProbenAnalysePA_BemerkungDB = reference to function(aPI: int64; aULfd: integer):string;
@@ -5043,6 +5044,7 @@ var
   mSuchListe: TProbenAnalysenListe;
   mLadisProbe : ProbenType;
   mIndex: integer;
+  mKuSatz: KundenType;
 begin
   if KuNr=0 then exit;
   if PiDat=0 then exit;
@@ -5472,6 +5474,8 @@ begin
 
           if Assigned(aDoPA_BemerkungPrc)
           then begin
+            FillChar(mKuSatz,SizeOf(mKuSatz),0);
+            GetKunde(PiSatz.KundenNummer0, mKuSatz);
             for p:=1 to MaxPruefAuftrag
             do begin
               if ((PiSatz.PruefAuftrag[p].Art>0)
@@ -5481,7 +5485,8 @@ begin
                 then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
                                         p, // aUlfd
                                         PaNr,
-                                        PiSatz.PruefAuftrag[p].Art);
+                                        PiSatz.PruefAuftrag[p].Art,
+                                        mKuSatz);
               end;//if
             end;//for
           end;//if
