@@ -1518,7 +1518,7 @@ var
   mOrgFiltered: Boolean;
   mSuchListe: TPbVersandListe;
   // Wird zum Sichern der Daten aus „fVersandData.PbVersandListe“ verwendet.
-  mTmpListe: TPbVersandListe;
+  mMerkListe: TPbVersandListe;
   mPbVersand: TPbVersand;
   mEigeneMail, mOk: Boolean;
   mVersion: TVersion;
@@ -1528,9 +1528,9 @@ begin
   aDateiListe.Clear;
   VersandDatasetDB.Filtered := false;
   fPbVersandDB.LadeVersandDaten(aStatus, TADOLockType.ltOptimistic,Zugriff.Nummer);
-  mTmpListe:= TPbVersandListe.Create;
-  // Daten aus „fVersandData.PbVersandListe“ in "mTmpListe" sichern
-  mTmpListe.AddRange(fVersandData.PbVersandListe);
+  mMerkListe:= TPbVersandListe.Create;
+  // Daten aus „fVersandData.PbVersandListe“ in "mMerkListe" sichern
+  mMerkListe.AddRange(fVersandData.PbVersandListe);
   // fVersandData.PbVersandListe leeren
   fVersandData.PbVersandListe.Clear;
   mVersion := TVersion.Create;
@@ -1539,8 +1539,8 @@ begin
 //  VersandMst.DisableControls;
 //  VersandDtl.DisableControls;
   try
-    // "mTmpListe" für die suche sortieren
-    mTmpListe.SortPI_Ulfd;
+    // "mMerkListe" für die suche sortieren
+    mMerkListe.SortPI_Ulfd;
     VersandMst.Filtered := false;
     VersandDatasetDB.First;
     while not VersandDatasetDB.Eof do
@@ -1566,12 +1566,12 @@ begin
 
         mSuchListe.Clear;
         // PI und Ulfd suchen
-        if mTmpListe.FindPI_Ulfd(VersandDatasetDB.FieldByName('PI').AsLargeInt,
+        if mMerkListe.FindPI_Ulfd(VersandDatasetDB.FieldByName('PI').AsLargeInt,
                                  VersandDatasetDB.FieldByName('Ulfd').AsInteger,
                                  mSuchListe)
         then begin
           // TPbVersand-Element mit PI und Ulfd gefunden
-          // Bemerkungen aus TPbVersand-Element der "mTmpListe" holen
+          // Bemerkungen aus TPbVersand-Element der "mMerkListe" holen
           mBemerkungPI:= TPbVersand(mSuchListe.First).Bemerkung;
           mBemerkungPB:= TPbVersand(mSuchListe.First).BemerkungPbWesen;
         end else
@@ -1609,7 +1609,7 @@ begin
     end; // while
     fVersandData.VersandlisteToDataset;
   finally
-    mTmpListe.Free;
+    mMerkListe.Free;
     mVersion.Free;
     mSuchListe.Free;
     VersandMst.Filtered := mOrgFiltered;

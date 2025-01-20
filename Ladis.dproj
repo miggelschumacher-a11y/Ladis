@@ -3,7 +3,7 @@
 			<ProjectGuid>{AFFCE908-AADC-48E2-A061-C7212DA52C83}</ProjectGuid>
 			<MainSource>Ladis.dpr</MainSource>
 			<Basis>True</Basis>
-			<Config Condition="'$(Config)'==''">Release</Config>
+			<Config Condition="'$(Config)'==''">Debug</Config>
 			<AppType>Application</AppType>
 			<FrameworkType>VCL</FrameworkType>
 			<DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
@@ -1044,9 +1044,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>
