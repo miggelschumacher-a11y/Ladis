@@ -115,7 +115,7 @@ begin
   end;//if
 
   if FindFeldname(aFeldName,'Struktur')
-    // Wenn es ein Struktur- ist, wird das Feld nicht zugelassen
+    // Wenn es ein Struktur-Feld ist, wird das Feld nicht zugelassen
     // und die Kategorie kann TPollenKategorie.Normal bleiben, da sie jetzt keine weitere Rolle spielt
   then result := false
   else if FindFeldname(aFeldName,'Andere-Werte')
@@ -349,7 +349,7 @@ begin
               fVisioDB.DoPollenAuftrag( mPiStr
                                        ,mPollenauftragPiID
                                        ,mAnalyseNr
-                                       ,'Server' //aBenutzer:
+                                       ,'Server' //aBenutzer
                                        ,mID // VisioID
                                        );
 

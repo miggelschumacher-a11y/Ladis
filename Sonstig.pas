@@ -634,6 +634,7 @@ begin
     then exit;
   end; //if
 
+  // 0 oder die PcNr ist der Liste.
   Trace(st);
 end;
 
