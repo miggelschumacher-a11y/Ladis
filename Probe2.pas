@@ -1376,10 +1376,12 @@ var
   mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
   mProbenAnalysePA: TProbenAnalysePA;
 begin
-  if Data.Abgeschlossen = 1 then
-    exit;
+  if Data.Abgeschlossen = 1
+  then exit;
+
   mVon := ErgebnisGrid.Selection.Top;
   mBis := ErgebnisGrid.Selection.Bottom;
+
   if (mVon = 0) and (mBis = 0) then
   begin
     mVon := ErgebnisGrid.Row;
@@ -1387,13 +1389,14 @@ begin
   end;
 
   try
-    if not FOhneFrageLoeschen then
-    begin
+    if not FOhneFrageLoeschen
+    then begin
       WinClr(gx('2863:Prüfauftrag entfernen'));
       WinSet('Die ausgewählten Prüfaufträge aus dieser Liste wirklich entfernen ?');
       WinShowIcon(3, 3, Control);
-      if Control <> 0 then
-        exit;
+
+      if Control <> 0
+      then exit;
     end;
 
     mEvalData := TEvalData.create;
@@ -1402,13 +1405,14 @@ begin
       begin
         i := j; // ErgebnisGrid.Row;
 
-        if (i < 1) or (i > MaxPruefAuftrag) then
-          exit;
-        if Calls.CheckZugriffT(62) = false then
-          exit;
+        if (i < 1) or (i > MaxPruefAuftrag)
+        then exit;
+
+        if Calls.CheckZugriffT(62) = false
+        then exit;
+
         if (Data.PruefAuftrag[i].Art > 0) and (Data.PruefAuftrag[i].Status = 2)
-        then
-        begin
+        then begin
           // ZurInfo(gx('2862:Dieser Prüfauftrag ist bereits abgeschlossen.'));
           ZurInfo(Format('Prüfauftrag %d ist bereits abgeschlossen.', [i]));
           continue;
@@ -1488,8 +1492,7 @@ begin
         Merk := Data;
       end; // for
 
-
-
+      ResetPruefauftragGedruckt;
       TProbenTermin.StaticEvalLetztenTermin(Data);
       SaveProbe(snr, Data);
       Load;
@@ -8090,17 +8093,6 @@ begin
     mEvalData.Free;
   end;
 
-  TProbeDelThread.StaticExecuteLock.Acquire;
-  try
-    srcProbeEx.DataSetEdit;
-    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
-    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktVon').Clear;
-    srcProbeEx.Dataset.Post;
-    srcProbeEx.DataSetEdit;
-  finally
-    TProbeDelThread.StaticExecuteLock.Release;
-  end;
-
   fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
   DoMemTablePA;
   Load;
@@ -9189,17 +9181,6 @@ begin
     ResetPruefauftragGedruckt;
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
     DoMemTablePA;
-
-    TProbeDelThread.StaticExecuteLock.Acquire;
-    try
-      srcProbeEx.DataSetEdit;
-      srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
-      srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktVon').Clear;
-      srcProbeEx.Dataset.Post;
-      srcProbeEx.DataSetEdit;
-    finally
-      TProbeDelThread.StaticExecuteLock.Release;
-    end;
 
     if (mEvalData.PruefListe.Count > 0) then
     begin
@@ -11430,6 +11411,16 @@ begin
   // 253 -> Binär 1111 1101
   Data.DruckKz := Data.DruckKz and 253;
   CheckDruckKz;
+  TProbeDelThread.StaticExecuteLock.Acquire;
+  try
+    srcProbeEx.DataSetEdit;
+    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktVon').Clear;
+    srcProbeEx.Dataset.Post;
+    srcProbeEx.DataSetEdit;
+  finally
+    TProbeDelThread.StaticExecuteLock.Release;
+  end;
 end;
 
 procedure TProbeEin.RightButtonClick(Sender: TObject);
