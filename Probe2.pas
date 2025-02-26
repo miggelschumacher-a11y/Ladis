@@ -7323,7 +7323,7 @@ begin
   then pnlPGS.Color := clgreen
   else pnlPGS.Color := clRed;
 
-  CheckDruckKz();
+  CheckPruefauftragDruckKz();
 
   if (Data.DruckKz and 4) = 4
   then pnlLabel.Color := clgreen
@@ -11410,7 +11410,7 @@ begin
   // Bit 2 für Pruefauftrag-Druck auf 0 setzen
   // 253 -> Binär 1111 1101
   Data.DruckKz := Data.DruckKz and 253;
-  CheckDruckKz;
+  CheckPruefauftragDruckKz;
   TProbeDelThread.StaticExecuteLock.Acquire;
   try
     srcProbeEx.DataSetEdit;
@@ -12753,7 +12753,7 @@ end;
 procedure TProbeEin.SetPruefauftragGedruckt;
 begin
   Data.DruckKz := (Data.DruckKz or 2);
-  CheckDruckKz;
+  CheckPruefauftragDruckKz;
 end;
 
 procedure TProbeEin.SetzeTextaus1Click(Sender: TObject);
