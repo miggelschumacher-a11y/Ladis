@@ -3046,7 +3046,8 @@ begin
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil, // TProbenAnalysenListe
                                                     nil, // THoleProbenAnalysePA_BemerkungDB
-                                                    nil // TDoPruefauftragGedrucktAm
+                                                    nil, // TDoPruefauftragGedrucktAm
+                                                    TPruefauftragModus.pamDruck
                                                     )   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
@@ -3058,7 +3059,8 @@ begin
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil, // TProbenAnalysenListe
                                                     nil, // THoleProbenAnalysePA_BemerkungDB
-                                                    nil // TDoPruefauftragGedrucktAm
+                                                    nil, // TDoPruefauftragGedrucktAm
+                                                    TPruefauftragModus.pamDruck
                                                     );  // auch neue hinzufügen
                     if sn<>Drucker.PrintPagenr
                       then j:=j+1;   // nur zählen, falls gedruckt

@@ -406,12 +406,10 @@ begin
   fprcD_Probe := TADOStoredProc.Create(nil);
   fprcD_Probe.Connection := fConnection;
   fprcD_Probe.ProcedureName := 'D_Probe';
-  fprcD_Probe.Parameters.Refresh;
 
   fprcD_Pruef := TADOStoredProc.Create(nil);
   fprcD_Pruef.Connection := fConnection;
   fprcD_Pruef.ProcedureName := 'D_Pruef';
-  fprcD_Pruef.Parameters.Refresh;
 
   // Lädt eine eine Probe
   fqProbe := TAdoQuery.Create(nil);
@@ -607,134 +605,24 @@ begin
   fprcProbePruefauftrag := TADOStoredProc.Create(nil);
   fprcProbePruefauftrag.Connection := fConnection;
   fprcProbePruefauftrag.ProcedureName := 'prcImportLABPruefAuftrag';
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPULfd',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMArt',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPANr',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPBDat',ftDate,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPBLfd',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMULfd',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMStatus',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPruefErgebnis',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMAbgesendet',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMFibuAusgegeben_',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMFuerKunde',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMNachuntersuchNr',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMWennDannTabNr',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMTerminDat',ftDate,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMTerminZeit',ftTime,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMTempSnr',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMABSent',ftString,pdInput, 10, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMStatusLabor',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMFuerKundeZ1',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMFuerKundeZ2',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMGenehmigt',ftInteger,pdInput, 0, null);
-  fprcProbePruefauftrag.Parameters.CreateParameter('@PRMZusatzPB4KundNr',ftInteger,pdInput, 0, null);
   fprcProbePruefauftrag.Prepared := true;
 
   // Update einer Probe
   fprcProbe:= TADOStoredProc.Create(nil);
   fprcProbe.Connection := fConnection;
   fprcProbe.ProcedureName := 'prcImportLABProben';
-  fprcProbe.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
-  fprcProbe.Parameters.CreateParameter('@PRMPIDat',ftDate,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMPILfd',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMKundenNummer0',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMKundenNummer1',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMKundenNummer2',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMKopieNr',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMStrukturKey',ftString,pdInput, 11, null);
-  fprcProbe.Parameters.CreateParameter('@PRMAbgeschlossen',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMGesamtergebnis',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMVorlaeufigKz',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMPVDat',ftDate,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMPVLfd',ftInteger,pdInput, 0, null);
-  { TODO : Druckstufe in Reserve1 ? }
-  fprcProbe.Parameters.CreateParameter('@PRMReserve1',ftInteger,pdInput, 0, null);
-  // mUniLabSql.ADOStoredProc1.Parameters.CreateParameter('@PRMReserve1',ftInteger,pdInput, 0, PSatz.W WDDruckStufe);
-  fprcProbe.Parameters.CreateParameter('@PRMErfassKz',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMProbenEingang',ftDateTime,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMVerfallDat',ftDateTime,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMEingangPer',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMVerpackung',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMAnzahl',ftString,pdInput, 30, null);
-  fprcProbe.Parameters.CreateParameter('@PRMTemperatur',ftString,pdInput, 5, null);
-  fprcProbe.Parameters.CreateParameter('@PRMSicherung',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMSichtpruefung',ftString,pdInput, 30, null);
-  fprcProbe.Parameters.CreateParameter('@PRMInfos',ftString,pdInput, 30, null);
-  fprcProbe.Parameters.CreateParameter('@PRMProdukt',ftString,pdInput, 40, null);
-  fprcProbe.Parameters.CreateParameter('@PRMCharge1',ftString,pdInput, 75, null);
-  fprcProbe.Parameters.CreateParameter('@PRMCharge2',ftString,pdInput, 75, null);
-  fprcProbe.Parameters.CreateParameter('@PRMProbenentnahme',ftString,pdInput, 30, null);
-  fprcProbe.Parameters.CreateParameter('@PRMTerminDat',ftDate,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMTerminZeit',ftTime,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMIntFirma',ftString,pdInput, 20, null);
-  fprcProbe.Parameters.CreateParameter('@PRMIntLandKz',ftString,pdInput, 3, null);
-  fprcProbe.Parameters.CreateParameter('@PRMLagerraumKz',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMHerkunftslandKz',ftString,pdInput, 3, null);
-  fprcProbe.Parameters.CreateParameter('@PRMIntKopierGrund',ftString,pdInput, 100, null);
-  fprcProbe.Parameters.CreateParameter('@PRMPaBemerkung',ftString,pdInput, 160, null);
-  fprcProbe.Parameters.CreateParameter('@PRMSiegelnummer',ftString,pdInput, 20, null);
-  fprcProbe.Parameters.CreateParameter('@PRMProbenlagerzeit',ftInteger,pdInput, 0, null);
-  fprcProbe.Parameters.CreateParameter('@PRMHistorie',ftString,pdInput, 500, null);
-  fprcProbe.Parameters.CreateParameter('@PRMVersenderLand',ftString,pdInput, 3, null);
   fprcProbe.Prepared := true;
 
   // Update eines Pr�fsatzes
   fprcPruef := TADOStoredProc.Create(nil);
   fprcPruef.Connection := fConnection;
   fprcPruef.ProcedureName := 'prcImportLABPruef';
-  fprcPruef.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
-  fprcPruef.Parameters.CreateParameter('@PRMPIDat', ftDate, pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMPILfd',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMULfd',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMPBDat', ftDate, pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMPBLfd',ftInteger,pdInput, 0,null);
-  fprcPruef.Parameters.CreateParameter('@PRMPBKorrNr',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMPANr',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMAnalyseart',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMUnterschriftNr',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMStatus',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMGesamtErgebnis',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMAkkreditiert',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMUnterauftrag',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMUnterauftragWer',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMErfassKz',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMKundenAuftrag',ftString,pdInput, 40, null);
-  fprcPruef.Parameters.CreateParameter('@PRMErgebnisTextNrArr1',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMErgebnisTextNrArr2',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMErgebnisTextNrArr3',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMErgebnisTextNrArr4',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMErgebnisTextNrArr5',ftInteger,pdInput, 0, null);
-  fprcPruef.Parameters.CreateParameter('@PRMPBNr',ftString,pdInput, 12, null);
-  fprcPruef.Parameters.CreateParameter('@PRMMonat',ftString,pdInput, 10, null);
-  fprcPruef.Parameters.CreateParameter('@PRMSatz_Nr',ftInteger,pdInput, 0, null);
   fprcPruef.Prepared := true;
 
   // Update eines Messwertes
   fprcMesswert := TADOStoredProc.Create(nil);
   fprcMesswert.ProcedureName  := 'prcImportLABMesswert';
   fprcMesswert.Connection := fConnection;
-  fprcMesswert.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMULfd',ftInteger,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMParaNr',ftInteger,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMPANr',ftInteger,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMEingetragen',ftString,pdInput, 1, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMErgebnis',ftString,pdInput, 1, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMFixListItem',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMVarListItem',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMWerListItem',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMWert',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMMinWertGruen',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMMaxWertGruen',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMMinWertGelb',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMMaxWertGelb',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMMaxWertNn',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMMaxWertNb',ftFloat,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMEinheit',ftString,pdInput, 45, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMDP',ftInteger,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMEingetragenB',ftInteger,pdInput, 0, null);
-  fprcMesswert.Parameters.CreateParameter('@PRMAltern_Methode',ftInteger,pdInput, 0, null);
   fprcMesswert.Prepared := true;
 
   // MS 30.04.2020
@@ -1100,6 +988,7 @@ delete from MesswertEx_V where Pi = @PI;
 procedure TEvalDB.DelProbe(const aPiNr, aLoeschWer: string);
 begin
   try
+    fprcD_Probe.Parameters.Refresh;
     fprcD_Probe.Parameters.ParamByName('@PI').Value := aPiNr;
     fprcD_Probe.Parameters.ParamByName('@LoeschWer').Value := aLoeschWer;
     fprcD_Probe.ExecProc;
@@ -1184,6 +1073,7 @@ delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
 procedure TEvalDB.DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
 begin
   try
+    fprcD_Pruef.Parameters.Refresh;
     fprcD_Pruef.Parameters.ParamByName('@PI').Value := aPiNr;
     fprcD_Pruef.Parameters.ParamByName('@ULfd').Value := aLfdNr;
     fprcD_Pruef.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
@@ -1215,6 +1105,7 @@ begin
           (aPruefsatz.Messwert[i].Wert > 0) or
           (Length(Strip(aPruefsatz.BestGrenzen[i].Einheit)) > 0)) then
       begin
+        fprcMesswert.Parameters.Refresh;
         fprcMesswert.Parameters.ParamByName('@PRMPINr').Value := aPiNr;
         fprcMesswert.Parameters.ParamByName('@PRMULfd').Value := aPruefsatz.ULfd;
         fprcMesswert.Parameters.ParamByName('@PRMParaNr').Value := i;
@@ -1363,6 +1254,7 @@ begin
     SetString(strHistorie, PAnsiChar(@aProbe.Historie), 499);
     strVersenderLandKz := Strip(aProbe.VersenderLandKz);
 
+    fprcProbe.Parameters.Refresh;
     fprcProbe.Parameters.ParamByName('@PRMPINr').value := GetPI(aProbe);
     fprcProbe.Parameters.ParamByName('@PRMPIDat').value := Copy(wlPidat,7,4)+'/'+Copy(wlPidat,4,2)+'/'+Copy(wlPidat,1,2);
     fprcProbe.Parameters.ParamByName('@PRMPILfd').value := aProbe.PILfd;
@@ -1385,10 +1277,9 @@ begin
     fprcProbe.Parameters.ParamByName('@PRMErfassKz').value := aProbe.ErfassKz;
     fprcProbe.Parameters.ParamByName('@PRMProbenEingang').value := Copy(wlEingang,7,4)+'/'+Copy(wlEingang,4,2)+'/'+Copy(wlEingang,1,2);
 
-    if (Copy(wlVerfall,7,4)<>'0000')  then
-      fprcProbe.Parameters.ParamByName('@PRMVerfallDat').value := Copy(wlVerfall,7,4)+'/'+Copy(wlVerfall,4,2)+'/'+Copy(wlVerfall,1,2)
-    else
-      fprcProbe.Parameters.ParamByName('@PRMVerfallDat').value := null;
+    if (Copy(wlVerfall,7,4)<>'0000')
+    then fprcProbe.Parameters.ParamByName('@PRMVerfallDat').value := Copy(wlVerfall,7,4)+'/'+Copy(wlVerfall,4,2)+'/'+Copy(wlVerfall,1,2)
+    else fprcProbe.Parameters.ParamByName('@PRMVerfallDat').value := null;
 
     fprcProbe.Parameters.ParamByName('@PRMEingangPer').value := aProbe.EingangPer;
     fprcProbe.Parameters.ParamByName('@PRMVerpackung').value := aProbe.Verpackung;
@@ -1401,11 +1292,15 @@ begin
     fprcProbe.Parameters.ParamByName('@PRMCharge1').value := strCharge1;
     fprcProbe.Parameters.ParamByName('@PRMCharge2').value := strCharge2;
     fprcProbe.Parameters.ParamByName('@PRMProbenentnahme').value := strProbenentnahme;
-    if (Copy(wlTermin,7,4)<>'0000')  then
-      fprcProbe.Parameters.ParamByName('@PRMTerminDat').value := Copy(wlTermin,7,4)+'/'+Copy(wlTermin,4,2)+'/'+Copy(wlTermin,1,2)
-    else
-      fprcProbe.Parameters.ParamByName('@PRMTerminDat').value := null;
-    fprcProbe.Parameters.ParamByName('@PRMTerminZeit').value := aProbe.TerminZeit;
+
+    if (Copy(wlTermin,7,4)<>'0000')
+    then fprcProbe.Parameters.ParamByName('@PRMTerminDat').value := Copy(wlTermin,7,4)+'/'+Copy(wlTermin,4,2)+'/'+Copy(wlTermin,1,2)
+    else fprcProbe.Parameters.ParamByName('@PRMTerminDat').value := TConvertDatum.Static_GetMinDateTimeStr;
+
+    if(aProbe.TerminZeit > 0)
+    then fprcProbe.Parameters.ParamByName('@PRMTerminZeit').value := aProbe.TerminZeit
+    else fprcProbe.Parameters.ParamByName('@PRMTerminZeit').value := '00:00:00';
+
     fprcProbe.Parameters.ParamByName('@PRMIntFirma').value := strIntFirma;
     fprcProbe.Parameters.ParamByName('@PRMIntLandKz').value := strIntLandKz;
     fprcProbe.Parameters.ParamByName('@PRMLagerraumKz').value := aProbe.LagerraumKz;
@@ -1518,19 +1413,20 @@ begin
 
   for i := 1 to Length(aProbe.PruefAuftrag) do
   begin
-    if(aProbe.PruefAuftrag[i].Art <= 0)then
-      continue;
+    if(aProbe.PruefAuftrag[i].Art <= 0)
+    then continue;
 
+    fprcProbePruefauftrag.Parameters.Refresh;
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMPINr').Value := GetPI(aProbe);
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMPULfd').Value := i;
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMArt').Value := aProbe.Pruefauftrag[i].Art;
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMPANr').Value := aProbe.Pruefauftrag[i].PaNr;
 
     wlPvdat := DatumStri(aProbe.Pruefauftrag[i].PBDat);
-    if (Copy(wlPvdat,7,4)<>'0000') then
-      fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := Copy(wlPvdat,7,4)+'/'+Copy(wlPvdat,4,2)+'/'+Copy(wlPvdat,1,2)
-    else
-      fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := null;
+
+    if (Copy(wlPvdat,7,4)<>'0000')
+    then fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := Copy(wlPvdat,7,4)+'/'+Copy(wlPvdat,4,2)+'/'+Copy(wlPvdat,1,2)
+    else fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
 
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBLfd').Value := aProbe.Pruefauftrag[i].PBLfd;
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMULfd').Value := aProbe.Pruefauftrag[i].ULfd;
@@ -1543,12 +1439,15 @@ begin
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMWennDannTabNr').Value := aProbe.Pruefauftrag[i].WennDannTabNr;
 
     wlTermin := DatumStri(aProbe.Pruefauftrag[i].TerminDat);
-    if (Copy(wlTermin,7,4)<>'0000') then
-      fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := Copy(wlTermin,7,4)+'/'+Copy(wlTermin,4,2)+'/'+Copy(wlTermin,1,2)
-    else
-      fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := null;
 
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := aProbe.Pruefauftrag[i].TerminZeit;
+    if (Copy(wlTermin,7,4)<>'0000')
+    then fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := Copy(wlTermin,7,4)+'/'+Copy(wlTermin,4,2)+'/'+Copy(wlTermin,1,2)
+    else fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
+
+    if(aProbe.Pruefauftrag[i].TerminZeit > 0)
+    then fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := aProbe.Pruefauftrag[i].TerminZeit
+    else fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := '00:00:00';
+
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMTempSnr').Value := aProbe.Pruefauftrag[i].TempSnr;
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMABSent').Value := aProbe.Pruefauftrag[i].ABSent;
     fprcProbePruefauftrag.Parameters.ParamByName('@PRMStatusLabor').Value := aProbe.Pruefauftrag[i].StatusLabor;
@@ -1610,6 +1509,8 @@ begin
   strKundenAuftrag := Strip(aPruefsatz.KundenAuftrag);
   strPBNr := 'PB0000000000';
   strMonat := '0/0000';
+
+  fprcPruef.Parameters.Refresh;
   fprcPruef.Parameters.ParamByName('@PRMPINr').Value := strPINr;
   fprcPruef.Parameters.ParamByName('@PRMPIDat').Value := Copy(wlPidat,7,4)+'/'+Copy(wlPidat,4,2)+'/'+Copy(wlPidat,1,2);
   fprcPruef.Parameters.ParamByName('@PRMPILfd').Value := aPruefsatz.PILfd;

@@ -567,6 +567,7 @@ type
     procedure ResetPruefauftragGedruckt;
     procedure SetPruefauftragGedruckt;
     procedure CheckDruckKz;
+    procedure DoProbenAnalysePA(aProbenAnalysenListe: TProbenAnalysenListe);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -4189,7 +4190,7 @@ end;
 
 procedure TProbeEin.CheckDruckKz;
 begin
-  if (Data.DruckKz or 2) = 2
+  if (Data.DruckKz and 2) = 2
   then pnlPA.Color := clgreen
   else pnlPA.Color := clRed;
 end;
@@ -4683,7 +4684,7 @@ begin
   if Math.InRange(fCheckCounterPA, 1, 3) then
   begin
     LadisMessage(['Ein Hintergrund-Prozess muss zuerst abgeschlossen werden!',
-      'Bitte versuchen Sie es in ein paar Sekunden nochmal.']);
+                  'Bitte versuchen Sie es in ein paar Sekunden nochmal.']);
     Inc(fCheckCounterPA);
     result := false;
   end
@@ -4820,6 +4821,39 @@ begin
     if mFreeMem then
       mKundeEx.Free;
   end;
+end;
+
+procedure TProbeEin.DoProbenAnalysePA(aProbenAnalysenListe: TProbenAnalysenListe);
+var
+  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+  mProbenAnalysePtr: TProbenAnalyse;
+  i: integer;
+begin
+  mtPA.EnableControls;
+  if (fPA_ProbenAnalyseListe.Count > 0)
+  then begin
+    // Speicher-Freigabe erfolgt in Message-Procedure "TMain.ProbenAnalysePA"
+    mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
+    mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.AddRange(fPA_ProbenAnalyseListe);
+    mProbenAnalysePA_ThreadData.PruefAuftragDruckPI := getPI_Nr;
+    mProbenAnalysePA_ThreadData.MessageWin := Handle;
+
+    for i := 0 to aProbenAnalysenListe.Count - 1 do
+    begin
+      mProbenAnalysePtr := TProbenAnalyse(aProbenAnalysenListe[i]);
+
+      if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
+      then mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.SetzeAltPA(mProbenAnalysePtr.PI,
+                                                                        mProbenAnalysePtr.ULfd,
+                                                                        mProbenAnalysePtr.AltPA);
+    end; // for
+
+    fCheckCounterPA := 1;
+    PostMessage(Application.MainFormHandle,
+                cProbenAnalysePA,
+                integer(mProbenAnalysePA_ThreadData), 0);
+    ProbenAnalysenListe.SyncAltPAzuPA;
+  end;//if
 end;
 
 procedure TProbeEin.DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
@@ -7281,30 +7315,26 @@ begin
   then SetPruefauftragGedruckt;
 
   // MD 13.06.2013 Beginn
-  if (Data.DruckKz and 1) = 1 then
-    pnlPGS.Color := clgreen
-  else
-    pnlPGS.Color := clRed;
-  if (Data.DruckKz and 2) = 2 then
-    pnlPA.Color := clgreen
-  else
-    pnlPA.Color := clRed;
-  if (Data.DruckKz and 4) = 4 then
-    pnlLabel.Color := clgreen
-  else
-    pnlLabel.Color := clRed;
+
+  if (Data.DruckKz and 1) = 1
+  then pnlPGS.Color := clgreen
+  else pnlPGS.Color := clRed;
+
+  CheckDruckKz();
+
+  if (Data.DruckKz and 4) = 4
+  then pnlLabel.Color := clgreen
+  else pnlLabel.Color := clRed;
 
   // MD 13.06.2013 Ende
   // MD 27.09.2013 Beginn
-  if Data.Onhold = 1 then
-    cbOnHold.Checked := true
-  else
-    cbOnHold.Checked := false;
+  if Data.Onhold = 1
+  then cbOnHold.Checked := true
+  else cbOnHold.Checked := false;
 
-  if Data.Nachmuster = 1 then
-    cbNachmuster.Checked := true
-  else
-    cbNachmuster.Checked := false;
+  if Data.Nachmuster = 1
+  then cbNachmuster.Checked := true
+  else cbNachmuster.Checked := false;
   // MD 27.09.2013 Ende
   Sichtpruefung.Text := Strip(Data.Sichtpruefung);
   if Length(Sichtpruefung.Text) = 0 then
@@ -10636,7 +10666,7 @@ var
   mMerkListe: TProbenAnalysenListe;
   mProbenAnalysePtr: TProbenAnalyse;
   j, mIndex: Integer;
-  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+  mBeachten: integer;
 begin
   if CheckZugriffT(110) = false
   then begin
@@ -10679,30 +10709,54 @@ begin
             fRead(fFaktu, FaSatz);
 
             if FaSatz.FaktuDat > 0
-            then DruckeProbenPruefauftrag(FaSatz.PaNr,
-                                          FaSatz.KuNr,
-                                          2,
-                                          Data.PiDat,
-                                          Drucker,
-                                          DoBemerkungPA,
-                                          fProbeManager.GetPIPA_Bemerkung,
-                                          fProbeManager.SpeicherProbenAnalyse, // TSaveProbenAnalysenListe
-                                          ProbenAnalysenListe,
-                                          fProbeManager.HoleProbenAnalysePA_BemerkungDB,
-                                          DoPruefauftragGedrucktAm
-                                          ) // nur alte
-            else DruckeProbenPruefauftrag(FaSatz.PaNr,
-                                          FaSatz.KuNr,
-                                          3,
-                                          Data.PiDat,
-                                          Drucker,
-                                          DoBemerkungPA,
-                                          fProbeManager.GetPIPA_Bemerkung,
-                                          fProbeManager.SpeicherProbenAnalyse,
-                                          ProbenAnalysenListe,
-                                          fProbeManager.HoleProbenAnalysePA_BemerkungDB,
-                                          DoPruefauftragGedrucktAm
-                                          ); // auch neue hinzufügen
+            then mBeachten := 2 // nur alte
+            else mBeachten := 3;// auch neue hinzufügen
+
+            //MS 26.02.2025
+            //„DruckeProbenPruefauftrag“ wird nachfolgend zweimal aufgerufen.
+            //Dabei werden alle PI-Datensätze, die zu FaSatz.PaNr gehören, ermittelt.
+            //Beim ersten Mal wird nicht gedruckt, sondern die Daten nur gesammelt,
+            //was durch das Argument „TPruefauftragModus.pamDatensammeln“ erreicht wird.
+            //Im nächsten Schritt wird „DoProbenAnalysePA“ aufgerufen. Diese Routine startet einen Thread mit höchster Priorität,
+            //in dem die gesammelten Datensätze in die Datenbank geschrieben werden. Beim zweiten Mal wird gedruckt,
+            // was durch das Argument „TPruefauftragModus.pamDruck“ erreicht wird.
+            //Anfangs wurde das Sammeln und das Drucken in einem Aufruf von „DruckeProbenPruefauftrag“ durchgeführt
+            //und danach „DoProbenAnalysePA“ bzw. der Thread zum Schreiben der Daten in die Datenbank gestartet.
+            //Gelegentlich kam es aber dabei vor, dass der Druck in Ordnung war, aber später Ladis abstürzte,
+            // weswegen die Daten nicht in die Datenbank geschrieben wurden.
+            //Deswegen werden das Schreiben der Daten in die Datenbank und das Drucken nun getrennt ausgeführt.
+
+            // Nicht drucken, sonder nur in Liste sammeln
+            DruckeProbenPruefauftrag( FaSatz.PaNr,
+                                      FaSatz.KuNr,
+                                      mBeachten,
+                                      Data.PiDat,
+                                      Drucker,
+                                      DoBemerkungPA,
+                                      fProbeManager.GetPIPA_Bemerkung,
+                                      fProbeManager.SpeicherProbenAnalyse, // TSaveProbenAnalysenListe
+                                      ProbenAnalysenListe,
+                                      fProbeManager.HoleProbenAnalysePA_BemerkungDB,
+                                      nil, // DoPruefauftragGedrucktAm,
+                                      TPruefauftragModus.pamDatensammeln
+                                      );
+            // Gesammelte Daten in Datenbank schreiben.
+            DoProbenAnalysePA(mMerkListe);
+            // Nur drucken und nicht in Liste sammeln
+            DruckeProbenPruefauftrag( FaSatz.PaNr,
+                                      FaSatz.KuNr,
+                                      mBeachten,
+                                      Data.PiDat,
+                                      Drucker,
+                                      nil, //DoBemerkungPA,
+                                      fProbeManager.GetPIPA_Bemerkung,
+                                      nil, // fProbeManager.SpeicherProbenAnalyse, // TSaveProbenAnalysenListe
+                                      nil, // ProbenAnalysenListe,
+                                      nil, // fProbeManager.HoleProbenAnalysePA_BemerkungDB,
+                                      DoPruefauftragGedrucktAm,
+                                      TPruefauftragModus.pamDruck
+                                      );
+            SetPruefauftragGedruckt;
           end
           else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
         end; // for
@@ -10713,36 +10767,9 @@ begin
       end;
 
   //    Data.DruckKz := (Data.DruckKz or 2) and $7;
-      SetPruefauftragGedruckt;
       DoMemTablePA;
       SaveButtonClick(Sender);
       Load;
-
-      mtPA.EnableControls;
-      if (fPA_ProbenAnalyseListe.Count > 0)
-      then begin
-        // Speicher-Freigabe erfolgt in Message-Procedure "TMain.ProbenAnalysePA"
-        mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
-        mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.AddRange(fPA_ProbenAnalyseListe);
-        mProbenAnalysePA_ThreadData.PruefAuftragDruckPI := getPI_Nr;
-        mProbenAnalysePA_ThreadData.MessageWin := Handle;
-
-        for i := 0 to mMerkListe.Count - 1 do
-        begin
-          mProbenAnalysePtr := TProbenAnalyse(mMerkListe[i]);
-
-          if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
-          then mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.SetzeAltPA(mProbenAnalysePtr.PI,
-                                                                            mProbenAnalysePtr.ULfd,
-                                                                            mProbenAnalysePtr.AltPA);
-        end; // for
-
-        fCheckCounterPA := 1;
-        PostMessage(Application.MainFormHandle,
-                    cProbenAnalysePA,
-                    integer(mProbenAnalysePA_ThreadData), 0);
-        ProbenAnalysenListe.SyncAltPAzuPA;
-      end;
     finally
       mMerkListe.Free;
       Stl.Free;
@@ -10750,6 +10777,7 @@ begin
   except
     on E:Exception
     do begin
+      PiPruefauftragButton.Enabled := true;
       TraceEx('Exception in  PiProbenPruefauftragButtonClick'+#13#10+E.Message, gTraceNummern);
       raise ELadisException.Create('PiProbenPruefauftragButtonClick'+#13#10+E.Message);
     end;
@@ -11398,6 +11426,8 @@ end;
 
 procedure TProbeEin.ResetPruefauftragGedruckt;
 begin
+  // Bit 2 für Pruefauftrag-Druck auf 0 setzen
+  // 253 -> Binär 1111 1101
   Data.DruckKz := Data.DruckKz and 253;
   CheckDruckKz;
 end;
@@ -13379,6 +13409,9 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
+
+
 
 
 

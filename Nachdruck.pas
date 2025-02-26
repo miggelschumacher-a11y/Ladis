@@ -184,7 +184,8 @@ begin
                                               nil, // TSaveProbenAnalysenListe
                                               nil, // TProbenAnalysenListe
                                               nil, // THoleProbenAnalysePA_BemerkungDB
-                                              nil // TDoPruefauftragGedrucktAm
+                                              nil, // TDoPruefauftragGedrucktAm
+                                              TPruefauftragModus.pamDruck
                                               )   // nur alte
                 else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                               FaSatz.KuNr,3,
@@ -195,7 +196,8 @@ begin
                                               nil, // TSaveProbenAnalysenListe
                                               nil, // TProbenAnalysenListe
                                               nil, // THoleProbenAnalysePA_BemerkungDB
-                                              nil // TDoPruefauftragGedrucktAm
+                                              nil, // TDoPruefauftragGedrucktAm
+                                              TPruefauftragModus.pamDruck
                                               );  // auch neue hinzufügen
                Drucker.Print;
               end;
