@@ -566,7 +566,7 @@ type
     procedure DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
     procedure ResetPruefauftragGedruckt;
     procedure SetPruefauftragGedruckt;
-    procedure CheckDruckKz;
+    procedure CheckPruefauftragDruckKz;
     procedure DoProbenAnalysePA(aProbenAnalysenListe: TProbenAnalysenListe);
   public
       MerkVereinbarungHwnd: Hwnd;
@@ -4191,13 +4191,6 @@ begin
                                       ); // <- TPbVersandManager.StaticCheckBruker
 end;
 
-procedure TProbeEin.CheckDruckKz;
-begin
-  if (Data.DruckKz and 2) = 2
-  then pnlPA.Color := clgreen
-  else pnlPA.Color := clRed;
-end;
-
 procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
 var
   mPI64: Int64;
@@ -4493,6 +4486,13 @@ begin
     aZeile.Color := aHg;
     result := false;
   end;
+end;
+
+procedure TProbeEin.CheckPruefauftragDruckKz;
+begin
+  if (Data.DruckKz and 2) = 2
+  then pnlPA.Color := clgreen
+  else pnlPA.Color := clRed;
 end;
 
 function TProbeEin.CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: boolean): Boolean;
@@ -13400,6 +13400,7 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
 
 
 
