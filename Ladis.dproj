@@ -106,6 +106,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+			<Debugger_RunParams>/ISEB </Debugger_RunParams>
 			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
 			<DCC_UsePackage>AnalysePackage;$(DCC_UsePackage)</DCC_UsePackage>
@@ -118,14 +119,14 @@
 			<DCC_IOChecking>true</DCC_IOChecking>
 			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<DCC_LongStrings>true</DCC_LongStrings>
-			<VerInfo_MinorVer>2</VerInfo_MinorVer>
+			<VerInfo_MinorVer>3</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
-			<VerInfo_Release>26</VerInfo_Release>
+			<VerInfo_Release>3</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2025.2.26.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2025.3.3.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<ItemGroup>

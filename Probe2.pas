@@ -1373,7 +1373,7 @@ var
   mProbe: TProbe;
   mTempPruefEinzel: TPruefEinzel;
   mPruefSatz: TPruefsatz;
-  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+//  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
   mProbenAnalysePA: TProbenAnalysePA;
 begin
   if Data.Abgeschlossen = 1
@@ -1419,16 +1419,18 @@ begin
         end;
 
         // Speicher-Freigabe erfolgt in Message-Procedure "TMain.DelProbenAnalysePA"
-        mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
-        mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.Add(TProbenAnalysePA.Create(Data.PruefAuftrag[i].PaNr,
-                                                                                      fPI64,
-                                                                                      i, // Ulfd
-                                                                                      Data.PruefAuftrag[i].Art,
-                                                                                      KuSatz.Nummer
-                                                                                      ));
-        PostMessage(Application.MainFormHandle,
-                    cDelProbenAnalysePA,
-                    integer(mProbenAnalysePA_ThreadData), 0);
+        //mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
+//        mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.Add(TProbenAnalysePA.Create(Data.PruefAuftrag[i].PaNr,
+//                                                                                      fPI64,
+//                                                                                      i, // Ulfd
+//                                                                                      Data.PruefAuftrag[i].Art,
+//                                                                                      KuSatz.Nummer
+//                                                                                      ));
+//        PostMessage(Application.MainFormHandle,
+//                    cDelProbenAnalysePA,
+//                    integer(mProbenAnalysePA_ThreadData), 0);
+
+        fProbeData.LoescheSafePAPIAnalyse_PI_Ulfd(IntToStr(fPI64),i);
 
         Clear(Data.PruefAuftrag[i], Sizeof(Data.PruefAuftrag[i]));
         mPruefKey := GetPruefKey(Data.PiDat, Data.PiLfd, i);
@@ -4828,7 +4830,7 @@ end;
 
 procedure TProbeEin.DoProbenAnalysePA(aProbenAnalysenListe: TProbenAnalysenListe);
 var
-  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+//  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
   mProbenAnalysePtr: TProbenAnalyse;
   i: integer;
 begin
@@ -4836,25 +4838,36 @@ begin
   if (fPA_ProbenAnalyseListe.Count > 0)
   then begin
     // Speicher-Freigabe erfolgt in Message-Procedure "TMain.ProbenAnalysePA"
-    mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
-    mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.AddRange(fPA_ProbenAnalyseListe);
-    mProbenAnalysePA_ThreadData.PruefAuftragDruckPI := getPI_Nr;
-    mProbenAnalysePA_ThreadData.MessageWin := Handle;
+//    mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
+//    mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.AddRange(fPA_ProbenAnalyseListe);
+//    mProbenAnalysePA_ThreadData.PruefAuftragDruckPI := getPI_Nr;
+//    mProbenAnalysePA_ThreadData.MessageWin := Handle;
 
     for i := 0 to aProbenAnalysenListe.Count - 1 do
     begin
       mProbenAnalysePtr := TProbenAnalyse(aProbenAnalysenListe[i]);
 
       if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
-      then mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.SetzeAltPA(mProbenAnalysePtr.PI,
-                                                                        mProbenAnalysePtr.ULfd,
-                                                                        mProbenAnalysePtr.AltPA);
+      then fPA_ProbenAnalyseListe.SetzeAltPA(mProbenAnalysePtr.PI,
+                                             mProbenAnalysePtr.ULfd,
+                                             mProbenAnalysePtr.AltPA);
+
+
+//      if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
+//      then mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.SetzeAltPA(mProbenAnalysePtr.PI,
+//                                                                        mProbenAnalysePtr.ULfd,
+//                                                                        mProbenAnalysePtr.AltPA);
     end; // for
 
-    fCheckCounterPA := 1;
-    PostMessage(Application.MainFormHandle,
-                cProbenAnalysePA,
-                integer(mProbenAnalysePA_ThreadData), 0);
+    fProbeManager.DoProbenAnalysenPA(fPA_ProbenAnalyseListe,
+                                     Zugriff.Nummer,
+                                     getPI_Nr,
+                                     Handle);
+
+//    fCheckCounterPA := 1;
+//    PostMessage(Application.MainFormHandle,
+//                cProbenAnalysePA,
+//                integer(mProbenAnalysePA_ThreadData), 0);
     ProbenAnalysenListe.SyncAltPAzuPA;
   end;//if
 end;
