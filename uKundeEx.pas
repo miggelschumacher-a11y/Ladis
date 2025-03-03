@@ -48,7 +48,7 @@ type
     class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
     class procedure StaticFuellReportRequestList(aNameList: TStrings); overload; static;
     class procedure StaticFuellReportRequestList(aNameList, aValueList: TStrings); overload; static;
-    function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aID: Integer = 0): Integer;
+    function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aHoneytrace: THoneytraceModus; aID: Integer = 0): Integer;
     function isHoneytrace(aNummer: Integer): THoneytraceModus;
     function SetzeXML(aPB_XML, aPB_Auto_XML, aID: Integer): Integer;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
@@ -66,7 +66,7 @@ uses
   Funktion, TypInfo, uException;
 
 {
-*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TKundeEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
 }
 constructor TKundeEx.Create(const aConnectionString: string);
 begin
@@ -157,7 +157,7 @@ begin
   else result := THoneytraceModus.htmNoCreate;
 end;
 
-function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aID: Integer = 0): Integer;
+function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aHoneytrace: THoneytraceModus; aID: Integer = 0): Integer;
 begin
   try
     fIU_Kunde_V.Parameters.Refresh;
@@ -176,6 +176,7 @@ begin
     fIU_Kunde_V.Parameters.ParamByName('@ExportToExcel').Value := aExportToExcel;
     fIU_Kunde_V.Parameters.ParamByName('@PB_PerFTP').Value := aPB_PerFTP;
     fIU_Kunde_V.Parameters.ParamByName('@EigeneParameter').Value := aEigeneParameter;
+    fIU_Kunde_V.Parameters.ParamByName('@Honeytrace').Value := aHoneytrace;
     fIU_Kunde_V.Parameters.ParamByName('@ID').Value := aID;
     fIU_Kunde_V.ExecProc;
     result := fIU_Kunde_V.Parameters.ParamByName('@ReturnID').Value;

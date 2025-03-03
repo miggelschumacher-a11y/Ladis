@@ -41,7 +41,7 @@ type
 implementation
 
 uses
-  Typen, Sonstig, dDB;
+  Typen, Sonstig, dDB, uHoneytrace;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsKunde ****************************************************************************************************************************************************************************************************************************************************
@@ -120,6 +120,16 @@ begin
   fSelectKundeSql.Add(', sonderkz2');
   fSelectKundeSql.Add(', Vermittler');
   fSelectKundeSql.Add(', Telefax');
+  fSelectKundeSql.Add(', honeytrace');
+  fSelectKundeSql.Add(', ExportToExcel');
+  fSelectKundeSql.Add(', Probenbezeichnung1_In_PB_PDF');
+  fSelectKundeSql.Add(', PbPdfStattPi');
+  fSelectKundeSql.Add(', PreisKategorie');
+  fSelectKundeSql.Add(', KeinAi');
+  fSelectKundeSql.Add(', PB_Auto_XML');
+  fSelectKundeSql.Add(', PB_XML');
+  fSelectKundeSql.Add(', PB_PerFTP');
+  fSelectKundeSql.Add(', EigeneParameter');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
   fSelectKundeSql.Add('where SiteID = :SiteID');
 
@@ -362,7 +372,9 @@ begin
           mLadisKunde.InterCompanyKz := fqKunde.FieldByName('InterCompanyKz').AsInteger;
           mLadisKunde.Sonderkz1 := fqKunde.FieldByName('Sonderkz1').AsInteger;
 
-          mLadisKunde.RechZeit_u_koPBn := fqKunde.FieldByName('Rechnungszeit').AsInteger;
+          if Boolean(fqKunde.FieldByName('DruckPBNichtNotig').AsInteger)
+          then mLadisKunde.RechZeit_u_koPBn := mLadisKunde.RechZeit_u_koPBn + 5;
+
           mLadisKunde.FixParaPreisNr := fqKunde.FieldByName('FixParaPreisNr').AsInteger;
           mLadisKunde.KeineGedruckteRg := Boolean(fqKunde.FieldByName('KeineGedruckteRg').AsInteger);
           mLadisKunde.PBstempeln := fqKunde.FieldByName('PBstempeln').AsInteger;
@@ -374,6 +386,12 @@ begin
           mLadisKunde.sonderkz2 := fqKunde.FieldByName('sonderkz2').AsInteger;
           mLadisKunde.Vermittler := fqKunde.FieldByName('Vermittler').AsInteger;
           mLadisKunde.KeineGedruckteRg := Boolean(fqKunde.FieldByName('KeineGedruckteRg').AsInteger);
+          mLadisKunde.PB_PerFTP := Boolean(fqKunde.FieldByName('PB_PerFTP').AsInteger);
+          mLadisKunde.AutoXML := Boolean(fqKunde.FieldByName('PB_Auto_XML').AsInteger);
+          mLadisKunde.EinXML := Boolean(fqKunde.FieldByName('PB_XML').AsInteger);
+          mLadisKunde.KeinAi := Byte(fqKunde.FieldByName('KeinAI').AsInteger);
+          mLadisKunde.PbPdfStattPi := Byte(fqKunde.FieldByName('PbPdfStattPi').AsInteger);
+          mLadisKunde.Probenbezeichnung1_In_PB_PDF := Boolean(fqKunde.FieldByName('Probenbezeichnung1_In_PB_PDF').AsInteger);
 
           // Daten aus Kunden-Zusatz-Tabelle laden
           fKundeEx.LadeKundeNr(fqKunde.FieldByName('Nummer').AsInteger);
@@ -396,13 +414,14 @@ begin
                               fqKunde.FieldByName('ZusatzInfoWeglassen').AsInteger,
                               fqKunde.FieldByName('KompletterAuftragInPB').AsInteger,
                               fqKunde.FieldByName('AnalyseNameInPbDateiname').AsInteger,
-                              Integer(mLadisKunde.EinXML),
-                              Integer(mLadisKunde.AutoXML),
+                              fqKunde.FieldByName('PB_XML').AsInteger,
+                              fqKunde.FieldByName('PB_Auto_XML').AsInteger,
                               fqKunde.FieldByName('CsvExport').AsInteger,
-                              Integer(mLadisKunde.Probenbezeichnung1_In_PB_PDF),
+                              fqKunde.FieldByName('Probenbezeichnung1_In_PB_PDF').AsInteger,
                               Integer(mLadisKunde.ExportToExcel),
-                              Integer(mLadisKunde.PB_PerFTP),
+                              fqKunde.FieldByName('PB_PerFTP').AsInteger,
                               Integer(mLadisKunde.EigeneParameter),
+                              THoneytraceModus(fqKunde.FieldByName('Honeytrace').AsInteger),
                               fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger);
           // AutoUnterschriftPB
           // WirkstoffeInPB
