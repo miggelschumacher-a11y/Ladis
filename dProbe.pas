@@ -2239,9 +2239,10 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.SpeicherPA_PI_Analyse'+#13#10
-                                    +'PI'+aPI+#13#10
-                                    +'aUlfd'+IntToStr(aUlfd)+#13#10
-                                    +'aAnalyseArt'+IntToStr(aAnalyseArt)+#13#10
+                                    +'aSafePA_ID:'+IntToStr(aSafePA_ID)+#13#10
+                                    +'PI:'+aPI+#13#10
+                                    +'aUlfd:'+IntToStr(aUlfd)+#13#10
+                                    +'aAnalyseArt:'+IntToStr(aAnalyseArt)+#13#10
                                     +'aSafePAPIAnalyse_ID: '+IntToStr(aSafePAPIAnalyse_ID)+#13#10
                                     +E.Message);
 
