@@ -4,6 +4,12 @@ Es gibt einen eigenen Thread (TPA_Thread) zum Anlegen und Ändern und einen zum L
 Jeder dieser Threads darf nur aktiv sein, wenn der andere nicht läuft.
 Um das sicherzustellen, gibt es das Lock StaticWorking.
 }
+{:
+Das Anlegen beziehungsweise Ändern von Daten in den Tabellen SafePA und SafePAPIAnalyse wird in den Threads aus dieser Unit gesteuert.
+Es gibt einen eigenen Thread (TPA_Thread) zum Anlegen und Ändern und einen zum Löschen (TPA_DelThread).
+Jeder dieser Threads darf nur aktiv sein, wenn der andere nicht läuft.
+Um das sicherzustellen, gibt es das Lock StaticWorking.
+}
 unit uPA_Threads;
 
 interface
@@ -64,6 +70,12 @@ uses Typen;
 constructor TPA_BasisThread.Create;
 begin
   inherited Create;
+  Priority := TThreadPriority.tpTimeCritical;
+  // Zum Anhalten (SuspendWork) bzw. zum Fortführen (ContinueWork)
+//  fEvent := CreateEvent(nil,true,true,nil);
+//  SuspendWork;
+  // Wird NUR hier verwendet. (Laut Delphi-Hersteller deprecated!)
+
   fProbeManager := TProbeManager.Create();
   fProbenAnalysePA_ThreadDataList := TProbenAnalysePA_ThreadDataList.Create();
   fLock := TCriticalSection.Create();
