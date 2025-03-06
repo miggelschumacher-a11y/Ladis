@@ -585,7 +585,7 @@ type
     }
     function PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure DruckeAI(aKusatz: KundenType; aAnSatz: AnalyseType;aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig: boolean);
-    procedure DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer; aKuSatz: KundenType);
+    procedure DoBemerkungPA(const aPI: string; aULfd, aPA, aAltePA, aAnalyseNr: integer; aKuSatz: KundenType);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -4644,7 +4644,7 @@ begin
       end;
 end;
 
-procedure TProbeEin.DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer; aKuSatz: KundenType);
+procedure TProbeEin.DoBemerkungPA(const aPI: string; aULfd, aPA, aAltePA, aAnalyseNr: integer; aKuSatz: KundenType);
 var
   mPA_Bemerkung: string;
   mPI64: Int64;
@@ -4669,6 +4669,10 @@ begin
                                              aPA,
                                              aAnalyseNr,
                                              mPA_Bemerkung);
+
+  fPA_ProbenAnalyseListe.SetzeAltPA(mPI64,
+                                    aUlfd,
+                                    aAltePA);
 
   ProbenAnalysenListe.SetzePIPA_Bemerkung(mPI64,
                                           aULfd,
@@ -10694,6 +10698,19 @@ begin
         fPA_ProbenAnalyseListe.Clear;
         mtPA.DisableControls;
         fMerkPA := mtPA.FieldByName('PA').AsInteger;
+
+          //MS 06.03.2025
+//            „DruckeProbenPruefauftrag“ wird nachfolgend zweimal aufgerufen.
+//            Dabei werden alle PI-Datensätze, die zu FaSatz.PaNr gehören, ermittelt.
+//            Beim ersten Mal wird nicht gedruckt, sondern die Daten nur gesammelt,
+//            was durch das Argument „TPruefauftragModus.pamDatensammeln“ erreicht wird.
+//            Im nächsten Schritt wird die Procedure „DoProbenAnalysePA“ aufgerufen, die die gesammelten Datensätze in die Datenbank schreibt. Beim zweiten Mal wird gedruckt,
+//             was durch das Argument „TPruefauftragModus.pamDruck“ erreicht wird.
+//            Anfangs wurde das Sammeln und das Drucken in einem Aufruf von „DruckeProbenPruefauftrag“ durchgeführt
+//            und danach die Procedure „DoProbenAnalysePA“ bzw. ein Thread zum Schreiben der Daten in die Datenbank gestartet.
+//            Gelegentlich kam es aber dabei vor, dass der Druck in Ordnung war, aber Ladis später abstürzte,
+//            weswegen die Daten nicht in die Datenbank geschrieben wurden.
+//            Deswegen werden das Schreiben der Daten in die Datenbank und das Drucken nun getrennt ausgeführt.
         for i := 0 to Stl.Count - 1 do
         begin
           sn := FaktuVz.ReadInt(Vali(Stl[i]));
@@ -10706,21 +10723,7 @@ begin
             then mBeachten := 2 // nur alte
             else mBeachten := 3;// auch neue hinzufügen
 
-            //MS 26.02.2025
-            //„DruckeProbenPruefauftrag“ wird nachfolgend zweimal aufgerufen.
-            //Dabei werden alle PI-Datensätze, die zu FaSatz.PaNr gehören, ermittelt.
-            //Beim ersten Mal wird nicht gedruckt, sondern die Daten nur gesammelt,
-            //was durch das Argument „TPruefauftragModus.pamDatensammeln“ erreicht wird.
-            //Im nächsten Schritt wird „DoProbenAnalysePA“ aufgerufen. Diese Routine startet einen Thread mit höchster Priorität,
-            //in dem die gesammelten Datensätze in die Datenbank geschrieben werden. Beim zweiten Mal wird gedruckt,
-            // was durch das Argument „TPruefauftragModus.pamDruck“ erreicht wird.
-            //Anfangs wurde das Sammeln und das Drucken in einem Aufruf von „DruckeProbenPruefauftrag“ durchgeführt
-            //und danach „DoProbenAnalysePA“ bzw. der Thread zum Schreiben der Daten in die Datenbank gestartet.
-            //Gelegentlich kam es aber dabei vor, dass der Druck in Ordnung war, aber später Ladis abstürzte,
-            // weswegen die Daten nicht in die Datenbank geschrieben wurden.
-            //Deswegen werden das Schreiben der Daten in die Datenbank und das Drucken nun getrennt ausgeführt.
-
-            // Nicht drucken, sonder nur in Liste sammeln
+            // Nicht drucken, sondern nur in Liste sammeln
             DruckeProbenPruefauftrag( FaSatz.PaNr,
                                       FaSatz.KuNr,
                                       mBeachten,
@@ -10734,8 +10737,25 @@ begin
                                       nil, // DoPruefauftragGedrucktAm,
                                       TPruefauftragModus.pamDatensammeln
                                       );
-            // Gesammelte Daten in Datenbank schreiben.
-            DoProbenAnalysePA(mMerkListe);
+          end
+          else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
+        end; // for
+
+        // Gesammelte Daten in Datenbank schreiben.
+        DoProbenAnalysePA(mMerkListe);
+
+        for i := 0 to Stl.Count - 1 do
+        begin
+          sn := FaktuVz.ReadInt(Vali(Stl[i]));
+          if sn > 0 then
+          begin
+            fSeek(fFaktu, sn);
+            fRead(fFaktu, FaSatz);
+
+            if FaSatz.FaktuDat > 0
+            then mBeachten := 2 // nur alte
+            else mBeachten := 3;// auch neue hinzufügen
+
             // Nur drucken und nicht in Liste sammeln
             DruckeProbenPruefauftrag( FaSatz.PaNr,
                                       FaSatz.KuNr,
@@ -10750,11 +10770,11 @@ begin
                                       DoPruefauftragGedrucktAm,
                                       TPruefauftragModus.pamDruck
                                       );
-            SetPruefauftragGedruckt;
           end
           else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
         end; // for
 
+        SetPruefauftragGedruckt;
         Drucker.Preview;
       finally
         Drucker.Free;
