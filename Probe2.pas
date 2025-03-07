@@ -438,7 +438,6 @@ type
       fC13data: TC13data;
       fNMRdata: TNMR_Data;
       fBarCodeID: Integer;
-      fCheckCounterPA: Integer;
       fAktuelleGridZeile: Integer;
       fHoneytraceSammelList: TProbenAnalysenListe;
     const
@@ -536,7 +535,6 @@ type
     procedure OnCheckHoneytrace(var Msg: TMessage); message cCheckHoneytrace;
     procedure OnAfterExit(var Msg: TMessage); message cOnAfterExit;
     procedure OnPB_DataReceived(var Msg: TMessage); message cOnPB_DataSent;
-    procedure OnPA_ProbenAnalysen(var Msg: TMessage); message cPA_ProbenAnalysen;
     procedure OnPB_Fehler(var Msg: TMessage); message cOnPB_Fehler;
     procedure OnHeristo_DataReceived(var Msg: TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg: TMessage); message cOnExportForNevisExcel;
@@ -557,7 +555,6 @@ type
     Honeytrace prüfen
     }
     procedure InitProbenAnalysen(aKusatz: KundenType);
-    function DoCheckPA: Boolean;
     procedure DoMemTablePA;
     function MakePA_Label(aPA: Integer): string;
     procedure CheckAllHoneytrace(aHoneytraceModus: THoneytraceModus; aForce: Boolean);
@@ -567,7 +564,6 @@ type
     procedure ResetPruefauftragGedruckt;
     procedure SetPruefauftragGedruckt;
     procedure CheckPruefauftragDruckKz;
-    procedure DoProbenAnalysePA(aProbenAnalysenListe: TProbenAnalysenListe);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -4688,22 +4684,6 @@ begin
                                  );
 end;
 
-function TProbeEin.DoCheckPA: Boolean;
-begin
-  if Math.InRange(fCheckCounterPA, 1, 3) then
-  begin
-    LadisMessage(['Ein Hintergrund-Prozess muss zuerst abgeschlossen werden!',
-                  'Bitte versuchen Sie es in ein paar Sekunden nochmal.']);
-    Inc(fCheckCounterPA);
-    result := false;
-  end
-  else
-  begin
-    fCheckCounterPA := 0;
-    result := true;
-  end; // if
-end;
-
 procedure TProbeEin.DoCsvDatei(aKundeEx: TKundeEx = nil);
 var
   mKundeEx: TKundeEx;
@@ -4830,50 +4810,6 @@ begin
     if mFreeMem then
       mKundeEx.Free;
   end;
-end;
-
-procedure TProbeEin.DoProbenAnalysePA(aProbenAnalysenListe: TProbenAnalysenListe);
-var
-//  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
-  mProbenAnalysePtr: TProbenAnalyse;
-  i: integer;
-begin
-  mtPA.EnableControls;
-  if (fPA_ProbenAnalyseListe.Count > 0)
-  then begin
-    // Speicher-Freigabe erfolgt in Message-Procedure "TMain.ProbenAnalysePA"
-//    mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
-//    mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.AddRange(fPA_ProbenAnalyseListe);
-//    mProbenAnalysePA_ThreadData.PruefAuftragDruckPI := getPI_Nr;
-//    mProbenAnalysePA_ThreadData.MessageWin := Handle;
-
-    for i := 0 to aProbenAnalysenListe.Count - 1 do
-    begin
-      mProbenAnalysePtr := TProbenAnalyse(aProbenAnalysenListe[i]);
-
-      if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
-      then fPA_ProbenAnalyseListe.SetzeAltPA(mProbenAnalysePtr.PI,
-                                             mProbenAnalysePtr.ULfd,
-                                             mProbenAnalysePtr.AltPA);
-
-
-//      if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
-//      then mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.SetzeAltPA(mProbenAnalysePtr.PI,
-//                                                                        mProbenAnalysePtr.ULfd,
-//                                                                        mProbenAnalysePtr.AltPA);
-    end; // for
-
-    fProbeManager.DoProbenAnalysenPA(fPA_ProbenAnalyseListe,
-                                     Zugriff.Nummer,
-                                     getPI_Nr,
-                                     Handle);
-
-//    fCheckCounterPA := 1;
-//    PostMessage(Application.MainFormHandle,
-//                cProbenAnalysePA,
-//                integer(mProbenAnalysePA_ThreadData), 0);
-    ProbenAnalysenListe.SyncAltPAzuPA;
-  end;//if
 end;
 
 procedure TProbeEin.DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
@@ -8495,12 +8431,6 @@ begin
   aDataSet['PI'] := getPI_Nr;
 end;
 
-procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
-begin
-  fCheckCounterPA := 0;
-  PiPruefauftragButton.Enabled := true;
-end;
-
 procedure TProbeEin.OnPB_DataReceived(var Msg: TMessage);
 var
   mData: TStrings;
@@ -9081,9 +9011,6 @@ begin
   // XF 03.03.2015 Ende
   if Calls.CheckZugriffT(105) = false then
     exit;
-
-  // if not DoCheckPA()
-  // then exit;
 
   von := ErgebnisGrid.Selection.Top;
   bis := ErgebnisGrid.Selection.Bottom;
@@ -10673,9 +10600,6 @@ begin
     exit;
   end;
 
-  if not DoCheckPA()
-  then exit;
-
   PiPruefauftragButton.Enabled := false;
   Stl := TStringlist.create;
   mMerkListe := TProbenAnalysenListe.create;
@@ -10742,7 +10666,12 @@ begin
         end; // for
 
         // Gesammelte Daten in Datenbank schreiben.
-        DoProbenAnalysePA(mMerkListe);
+        fProbeManager.DoProbenAnalysenPA(fPA_ProbenAnalyseListe,
+                                         Zugriff.Nummer,
+                                         getPI_Nr,
+                                         Handle);
+
+        ProbenAnalysenListe.SyncAltPAzuPA;
 
         for i := 0 to Stl.Count - 1 do
         begin
@@ -10785,13 +10714,14 @@ begin
       SaveButtonClick(Sender);
       Load;
     finally
+      mtPA.EnableControls;
+      PiPruefauftragButton.Enabled := true;
       mMerkListe.Free;
       Stl.Free;
     end;
   except
     on E:Exception
     do begin
-      PiPruefauftragButton.Enabled := true;
       TraceEx('Exception in  PiProbenPruefauftragButtonClick'+#13#10+E.Message, gTraceNummern);
       raise ELadisException.Create('PiProbenPruefauftragButtonClick'+#13#10+E.Message);
     end;
@@ -11998,21 +11928,14 @@ begin
       SetFeld(NuKrzl5  ,3,0); }
     SetFeld(NuGrid, 1, 9); // 9=Grid ohne ändern
     SetFeld(WdGrid, 2, 7); // 7=mit ändern im Grid
-
     SetFeld(IntAenderGrund, 3, 0);
     SetFeld(ErgebnisGrid, 4, 9);
-
     SetFeld(OkButton, -1, 0);
     SetFeld(ErrButton, -1, 0);
     SetFeld(SaveButton, -1, 0);
-
     ActiveControl := Produkt;
     PageControl1.ActivePageIndex := 0;
-
     StatusZeile.Panels.Items[1].Text := '';
-
-    fCheckCounterPA := 0;
-
     TraceEx('TProbeEin.Run --- Load --- Start', gTraceNummern);
     Load;
     TraceEx('TProbeEin.Run --- Load --- Ende', gTraceNummern);
