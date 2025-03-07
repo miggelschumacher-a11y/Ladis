@@ -901,12 +901,16 @@ begin
     mPA_Liste.Sorted := true;
     mPA_Liste.Duplicates := TDuplicates.dupIgnore;
     aPA_ProbenanalysenListe.Sort_PI_PA;
+    // In der folgenden Schleife wird geprüft, ob die PA-Nummern geändert wurden.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
+      // Ist die PA-Nummer geändert worden?
       if(aPA_ProbenanalysenListe[i].AltPA <> aPA_ProbenanalysenListe[i].PA)
       then begin
+        // Die PA-Nummer ist geändert worden
         mPaNr := aPA_ProbenanalysenListe[i].AltPA;
-        // Gibt es den alten PA mit der Druck-PI nochmal in der Liste?
+        // Jetzt prüfen, ob die alte PA-Nummer und die PI, aus der der Druck gestartet wurde,
+        // noch in einem anderen Listenelement als gültige PA-Nummer vorhanden ist.
         if not aPA_ProbenanalysenListe.FindPI_PA(mDruckPI,
                                                  mPaNr,
                                                  mPA_FindList,
@@ -914,15 +918,19 @@ begin
                                                  )
         then begin
           // Es gibt den alten PA mit der Druck-PI NICHT nochmal in der Liste.
+          // Da ein PA auch in mehr als einer PI vorkommen kann, müssen Sie in der DB gesucht und in die Liste aufgenommen werden.
           // Prüfen, ob es den alten PA in einer anderen PI gibt.
           fProbeData.LadePA_MD_PA_Status(mPaNr, cAktiv);
           fProbeData.qrPA_MD.First;
           while not fProbeData.qrPA_MD.Eof
           do begin
+            // Ist die PI aus der DB ungleich der PI, aus der gedruckt wurde?
             if (fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt <> mDruckPI)
+            // Gibt es die PI und Ulfd aus der DB noch nicht in der Liste?
             and (not aPA_ProbenanalysenListe.FindPI_Ulfd(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt,
                                                          fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
                                                          mPA_FindList))
+            // Gibt es die PI und Ulfd aus der DB noch nicht in mExtraPA_List?
             and (not mExtraPA_List.FindPI_Ulfd(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt,
                                                fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
                                                mPA_FindList))
