@@ -608,7 +608,7 @@ var i,sn,VonJahr,BisJahr : integer;
                               mKostenstelle := TKostenstelle.Create;
                               mWorkInProgress.KostenstellenList.Add(mKostenstelle);
                               mKostenstelle.Name := Stri(KostArr[i].Kostenstelle);
-                              mKostenstelle.Betrag := IntegerToBcd(KostArr[i].Betrag/100);
+                              mKostenstelle.Betrag := IntegerToBcd(KostArr[i].Betrag div 100);
                             end;
 
                             if PaketArr[k].PaketNr>0
