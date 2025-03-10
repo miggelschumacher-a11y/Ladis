@@ -52,7 +52,7 @@ type
 
   TWIP_Manager = class(TObject)
   private
-    fGSum: Int64;
+    fGSum: TBCD;
     fPreisFix: Int64;
     fGSumBCD: TBCD;
     fPreisFixBCD: TBCD;
@@ -60,8 +60,8 @@ type
     fWorkInProgressList: TWorkInProgressList;
     function GetGSumBCD: TBCD;
     function GetPreisFixBCD: TBCD;
-    procedure SetGSum(Value: Int64);
-    property GSum: Int64 read fGSum write SetGSum;
+    procedure SetGSum(Value: TBCD);
+    property GSum: TBCD read fGSum write SetGSum;
     property PreisFix: Int64 read fPreisFix write fPreisFix;
   public
     constructor Create;
@@ -75,6 +75,7 @@ type
     }
     class procedure StaticDoWorkInProgress(aDatum: TDateTime; aClearList: Boolean = true); static;
     procedure WorkInProgessToDB;
+    function NormalizeBcdWIP(const aWert: TBCD): TBCD;
     property GSumBCD: TBCD read GetGSumBCD;
     property PreisFixBCD: TBCD read GetPreisFixBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
@@ -85,7 +86,7 @@ type
 implementation
 
 uses
-  Sonstig, Typen, Calls, NetzIO, uConvertDatum;
+  Sonstig, Typen, Calls, NetzIO, uConvertDatum, uException;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TWorkInProgress ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -156,7 +157,7 @@ var i,sn,VonJahr,BisJahr : integer;
     procedure Durchsuche(mj:TMonatJahr; var ProbenSatz:ProbenType);
     var i,j,k,pp,Konto,AnzKs : integer;
         b,MitRabatt : boolean;
-        Rabatt,rb,MaxRab : real;
+        mRabatt,rb,MaxRab : real;
         AnteilSum,KostSum : int64;
         st : string;
         KostArr : array [1..5] of record Kostenstelle,Anteil,Betrag : integer; end;
@@ -439,7 +440,7 @@ var i,sn,VonJahr,BisJahr : integer;
                       if KuSatz.PreisKategorie in [1..4] then pp:=KuSatz.PreisKategorie;
                       if AnSatz.VkPreis[pp]=0 then pp:=1;
                       PreisFix:=PreisFix+Val64(Rdms(AnSatz.VkPreis[pp]));
-                      PreisArr[k].Preis:=PreisFix;
+                      PreisArr[k].Preis:= PreisFix;
                       PreisArr[k].PaketNr:=0;
                       {if PreisFix<>0
                         then} PreisArr[k].Belegt:=true; // nur Preisbelegte Datensätze nehmen?
@@ -531,7 +532,8 @@ var i,sn,VonJahr,BisJahr : integer;
                               KostArr[AnzKs].Anteil:=1;
                             end; // Faktor 1 vorgeben
 
-                            Rabatt:=0; MitRabatt:=true;
+                            mRabatt:=0;
+                            MitRabatt:=true;
                             if PaketArr[k].PaketNr>0
                               then
                                 begin
@@ -548,12 +550,13 @@ var i,sn,VonJahr,BisJahr : integer;
                                 begin
                                   rb:=KuSatz.RabattProzent_Neu;
                                   if MaxRab>0
-                                    then if rb>MaxRab then rb:=MaxRab;
+                                  then if rb>MaxRab then rb:=MaxRab;
+
                                   if rb>0
-                                    then Rabatt:=(PreisFix*rb/100)/100;
+                                  then mRabatt:=(PreisFix*rb/100)/100;
                                 end;
-                            Rabatt:=Round(Rabatt);
-                            KostSum:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
+                            mRabatt:=Round(mRabatt);
+                            KostSum:=Val64(Rdms(Round(PreisFix/100-mRabatt)));
 
                             for i:=1 to Anzks do
                             begin
@@ -579,13 +582,13 @@ var i,sn,VonJahr,BisJahr : integer;
                             mWorkInProgress.Analyse := IntToStr(AnSatz.Nummer);
                             mWorkInProgress.AnalyseName := Strip(AnSatz.Oberbegriff);
                             TryStrToBcd(Rdm64k(PreisFix), mBCD);
-                            mWorkInProgress.VK_Preis := mBCD;
-                            DoubleToBcd(Rabatt, mBCD);
-                            mWorkInProgress.Rabatt := mBCD;
+                            mWorkInProgress.VK_Preis := NormalizeBcdWIP(mBCD);
+                            DoubleToBcd(mRabatt, mBCD);
+                            mWorkInProgress.Rabatt := NormalizeBcdWIP(mBCD);
                             // Enpreis berechnen
                             BcdSubtract(mWorkInProgress.VK_Preis,mWorkInProgress.Rabatt,mBCD);
                             // Enpreis setzen
-                            mWorkInProgress.Endpreis := mBCD;
+                            mWorkInProgress.Endpreis := NormalizeBcdWIP(mBCD);
                             mWorkInProgress.Konto := Stri(Konto);
 
                             // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
@@ -632,8 +635,8 @@ var i,sn,VonJahr,BisJahr : integer;
                                 Stri(FaktuSatz.KuNr)+';'+Strip(KuSatz.KKuerzel)+';'+
                                 Stri(AnSatz.Nummer)+';'+Strip(AnSatz.Oberbegriff)+';'+
                                 Rdm64k(PreisFix)+';'+
-                                Rdm64k(Val64(Rdms(Rabatt)))+';'+
-                                Rdm64k(Val64(Rdms(Round(PreisFix/100-Rabatt))))+';'+
+                                Rdm64k(Val64(Rdms(mRabatt)))+';'+
+                                Rdm64k(Val64(Rdms(Round(PreisFix/100-mRabatt))))+';'+
                                 Stri(Konto)+';';  // 02.12.2013 Konto und Kostenstellen hinzu
 
                             for i:=1 to 5 // 03.03.2016 auf 5 erweitert
@@ -669,7 +672,7 @@ var i,sn,VonJahr,BisJahr : integer;
                             st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
                             st:=st+#13#10;
                             sa:=ansistring(st);
-                            PreisFix:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
+                            PreisFix:=Val64(Rdms(Round(PreisFix/100-mRabatt)));
                             GSum:=GSum+PreisFix;
                           end;
                     end;
@@ -749,7 +752,16 @@ begin
   result := fPreisFixBCD;
 end;
 
-procedure TWIP_Manager.SetGSum(Value: Int64);
+function TWIP_Manager.NormalizeBcdWIP(const aWert: TBCD): TBCD;
+var
+  mNormalized: TBCD;
+begin
+  if not NormalizeBcd(aWert,mNormalized,10,2)
+  then raise ELadisException.Create('TWIP_Manager.NormalizeBcdWIP');
+  result := mNormalized;
+end;
+
+procedure TWIP_Manager.SetGSum(Value: TBCD);
 begin
   fGSum := Value;
 end;
