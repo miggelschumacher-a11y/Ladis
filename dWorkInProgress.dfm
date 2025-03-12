@@ -64,4 +64,11 @@ object WorkInProgressData: TWorkInProgressData
     Left = 272
     Top = 104
   end
+  object prcU_ArchivedWIP_FakturDatum: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'U_ArchivedWIP_FakturDatum'
+    Parameters = <>
+    Left = 306
+    Top = 159
+  end
 end

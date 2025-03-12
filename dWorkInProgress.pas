@@ -24,6 +24,7 @@ type
     prcIU_ArchivedWIP: TADOStoredProc;
     prcD_ArchivedWIP: TADOStoredProc;
     qrIsArchivEmpty: TADOQuery;
+    prcU_ArchivedWIP_FakturDatum: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -37,11 +38,13 @@ type
     procedure SetFaktuDatumWhereSQL;
   public
     function IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+    procedure U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure D_WorkInProgess(aID: Integer); overload;
     procedure D_WorkInProgess(const aPI: string; aUlfd: Integer); overload;
     procedure EmptyWIP;
     function LadeWIP_AngelegtAm(aAngelegtAm: TDateTime): Boolean;
+    function LadeArchivedWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeArchivAlle: Boolean;
     function LadeArchivNichtFakturiert: Boolean;
@@ -213,6 +216,20 @@ begin
                     ,0  // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
+                   );
+end;
+
+function TWorkInProgressData.LadeArchivedWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  SetWhereSQL_PI;
+  SetWhereSQL_Ulfd;
+  result := LadeWIP( qrArchivedWIP
+                    ,'ArchivedWIP'
+                    ,aPI
+                    ,aUlfd
+                    ,0 // aFaktuDatum
+                    ,0 // aAngelegtAm
                    );
 end;
 
@@ -409,7 +426,22 @@ begin
   fWhereSQL.Add(' and Ulfd = :Ulfd');
 end;
 
+procedure TWorkInProgressData.U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
+begin
+  try
+    prcU_ArchivedWIP_FakturDatum.Parameters.Refresh;
+    prcU_ArchivedWIP_FakturDatum.Parameters.ParamByName('@PA').Value := aPA;
+    prcU_ArchivedWIP_FakturDatum.Parameters.ParamByName('@FaktuDatum').Value := aFakturDatum;
+    prcU_ArchivedWIP_FakturDatum.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.U_ArchivedWIP_FakturDatum'+#13#10+E.Message);
+  end;
+end;
+
 end.
+
+
 
 
 

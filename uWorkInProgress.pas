@@ -92,7 +92,7 @@ implementation
 
 uses
   Sonstig, Typen, Calls, NetzIO, uConvertDatum, uException, uProbe, Variants, Inifiles, DateUtils,
-  Math;
+  Math, uLafaktu;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TWorkInProgress ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -172,6 +172,9 @@ var i,sn,
     mPA_Status: TPA_Status;
     mPaket: string;
     mPI_Str: string;
+    mFakturDatum: TDateTime;
+    mPA_Liste: TStringlist;
+    mID: integer;
 
     procedure Durchsuche(mj:TMonatJahr; var ProbenSatz:ProbenType; aWIP_Action: TWIP_Action);
     var i,j,k,pp,Konto,AnzKs : integer;
@@ -595,10 +598,6 @@ var i,sn,
                               WorkInProgressList.Add(mWorkInProgress);
                             end;
 
-//                            if (WorkInProgressData.LadeWIP_PI_Ulfd(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),k))
-//                            then mID := WorkInProgressData.qrWIP.FieldByName('ID').AsInteger
-//                            else mID := 0;
-
                             // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
                             case PruefSatz.Status of
                               1 : mPB_Status := TPruefStatus.psFertig; //st:=st+'erfasst';  // 1=fertig + offen
@@ -650,70 +649,49 @@ var i,sn,
                                                                    );
                             except
                               on E: Exception
-                              do raise Exception.CreateFmt('PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
+                              do raise Exception.CreateFmt('IU_WorkInProgress -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
+                            end;
+
+                            if (WorkInProgressData.LadeArchivedWIP_PI_Ulfd(mPI_Str, k))
+                            then mID := WorkInProgressData.qrArchivedWIP.FieldByName('ID').AsInteger
+                            else mID := 0;
+
+                            try
+                              WorkInProgressData.IU_ArchivedWIP(  mID
+                                                                 ,mPI_Str
+                                                                 ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
+                                                                 ,FaktuSatz.PaNr
+                                                                 ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat)
+                                                                 ,FaktuSatz.KuNr
+                                                                 ,Strip(KuSatz.KKuerzel)
+                                                                 ,AnSatz.Nummer
+                                                                 ,Strip(AnSatz.Oberbegriff)
+                                                                 ,PreisFix / 100  // VK_Preis
+                                                                 ,mRabatt
+                                                                 ,PreisFix / 100 - mRabatt // Endpreis
+                                                                 ,IntToStr(Konto)
+                                                                 ,mPB_Status
+                                                                 ,mPA_Status
+                                                                 ,KostArr[1].Kostenstelle
+                                                                 ,KostArr[2].Kostenstelle
+                                                                 ,KostArr[3].Kostenstelle
+                                                                 ,KostArr[4].Kostenstelle
+                                                                 ,KostArr[5].Kostenstelle
+                                                                 ,KostArr[1].Betrag / 100
+                                                                 ,KostArr[2].Betrag / 100
+                                                                 ,KostArr[3].Betrag / 100
+                                                                 ,KostArr[4].Betrag / 100
+                                                                 ,KostArr[5].Betrag / 100
+                                                                 ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.FaktuDat) //aFaktuDatum
+                                                                 ,mPaket
+                                                                 ,k // aUlfd
+                                                                 );
+                            except
+                              on E: Exception
+                              do raise Exception.CreateFmt('IU_ArchivedWIP -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
                             end;
 
                             try
-//                              if not WorkInProgressData.qrWIP.Locate( 'PI;Ulfd;PB;AnalyseNr',
-//                                                                     VarArrayOf([ GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd)
-//                                                                                 ,k // ulfd
-//                                                                                 ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
-//                                                                                 ,AnSatz.Nummer
-//                                                                                ]),[])
-//                              then begin
-//                                WorkInProgressData.qrWIP.Insert();
-//                                WorkInProgressData.qrWIP['AngelegtAm'] := mHeute;
-//                              end
-//                              else begin
-//                                WorkInProgressData.qrWIP.Edit;
-//                                WorkInProgressData.qrWIP['GeaendertAm'] := mHeute
-//                              end;
-//
-//                              WorkInProgressData.qrWIP['PI'] := GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd);
-//                              WorkInProgressData.qrWIP['Ulfd'] := k;
-//                              WorkInProgressData.qrWIP['PB'] := GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd);
-//                              WorkInProgressData.qrWIP['PA'] := FaktuSatz.PaNr;
-//                              WorkInProgressData.qrWIP['PA_DATUM'] := TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat);
-//                              WorkInProgressData.qrWIP['FaktuDATUM'] := TConvertDatum.StaticIntDateToDateTime(FaktuSatz.FaktuDat);
-//                              WorkInProgressData.qrWIP['KundeNr'] := FaktuSatz.KuNr;
-//                              WorkInProgressData.qrWIP['KundeName'] := Strip(KuSatz.KKuerzel);
-//                              WorkInProgressData.qrWIP['AnalyseNr'] := AnSatz.Nummer;
-//                              WorkInProgressData.qrWIP['AnalyseName'] := Strip(AnSatz.Oberbegriff);
-//                              WorkInProgressData.qrWIP['VK_Preis'] := StrToFloat(Rdm64k(PreisFix));
-//                              WorkInProgressData.qrWIP['Rabatt'] := mRabatt;
-//                              WorkInProgressData.qrWIP['EndPreis'] := StrToFloat(Rdm64k(PreisFix)) - mRabatt;
-//                              WorkInProgressData.qrWIP['Konto'] := Konto;
-//
-//                              // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
-//                              case PruefSatz.Status of
-//                                1 : WorkInProgressData.qrWIP['PB_Status'] := Integer(TPruefStatus.psFertig); //st:=st+'erfasst';  // 1=fertig + offen
-//                                2 : WorkInProgressData.qrWIP['PB_Status'] := Integer(TPruefStatus.psZu); // st:=st+'fertig';  // 2=fertig + zu
-//                              end;
-//
-//                              case PaStatus(FaktuSatz.PaNr) of
-//                                pasNochOffenNichtFertig : WorkInProgressData.qrWIP['PA_STATUS'] := Integer(TPA_Status.pasNochOffenNichtFertig); // st:=st+'--';
-//                                pasFertigOffen : WorkInProgressData.qrWIP['PA_STATUS'] := Integer(TPA_Status.pasFertigOffen); // st:=st+'erfasst';
-//                                pasFertigZu : WorkInProgressData.qrWIP['PA_STATUS'] := Integer(TPA_Status.pasFertigZu); // st:=st+'fertig';
-//                                pasAbgerechnet : WorkInProgressData.qrWIP['PA_STATUS'] := Integer(TPA_Status.pasAbgerechnet); // st:=st+'abgerechnet';
-//                                pasOffen : WorkInProgressData.qrWIP['PA_STATUS'] := Integer(TPA_Status.pasOffen); // st:=st+'offen';
-//                              end;//case
-//
-//                              WorkInProgressData.qrWIP['KoSt1'] := Stri(KostArr[1].Kostenstelle);
-//                              WorkInProgressData.qrWIP['KoSt1Betrag'] := StrToFloat(Rdm64k(KostArr[1].Betrag));// KostArr[1].Betrag / 100;
-//                              WorkInProgressData.qrWIP['KoSt2'] := Stri(KostArr[2].Kostenstelle);
-//                              WorkInProgressData.qrWIP['KoSt2Betrag'] := StrToFloat(Rdm64k(KostArr[2].Betrag));
-//                              WorkInProgressData.qrWIP['KoSt3'] := Stri(KostArr[3].Kostenstelle);
-//                              WorkInProgressData.qrWIP['KoSt3Betrag'] := StrToFloat(Rdm64k(KostArr[3].Betrag));
-//                              WorkInProgressData.qrWIP['KoSt4'] := Stri(KostArr[4].Kostenstelle);
-//                              WorkInProgressData.qrWIP['KoSt4Betrag'] := StrToFloat(Rdm64k(KostArr[4].Betrag));
-//                              WorkInProgressData.qrWIP['KoSt5'] := Stri(KostArr[5].Kostenstelle);
-//                              WorkInProgressData.qrWIP['KoSt5Betrag'] := StrToFloat(Rdm64k(KostArr[5].Betrag));
-//
-//                              if PaketArr[k].PaketNr>0
-//                              then WorkInProgressData.qrWIP['Paket'] := IntToStr(PaketArr[k].PaketNr);
-
-//                              WorkInProgressData.qrWIP.Post;
-
                               // PI setzen
                               mWorkInProgress.PI := mInt64;
                               // PB setzen
@@ -771,56 +749,6 @@ var i,sn,
                               do raise ELadisException.Create('TWorkInProgress.ExtractWorkInProgress'+#13+#10+E.Message);
                             end;
 
-//    st:='PI-Nr;PB-Nr;PaNr;Pa Dat;FaktuDat;KuNr;Kunde;Analyse;Analysenart;VK-Preis;Rabatt;Endpreis;'+
-//        'Konto;KoSt1;Betrag1;KoSt2;Betrag2;KoSt3;Betrag3;KoSt4;Betrag4;KoSt5;Betrag5;'+ // 03.03.2016 auf 5 KoSt erweitert
-//        'Paket;'+   // 25.10.2017 erweitert
-//        'PB-Status;PA-Status;'+ // 22.11.2018 erweitert
-
-
-                            st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd)+';'+
-                                GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)+';'+
-                                Stri(FaktuSatz.PaNr)+';'+DatumStri(FaktuSatz.PaDat)+';'+
-                                DatumStri(FaktuSatz.FaktuDat)+';'+ // 17.12.2013 zum Test
-                                Stri(FaktuSatz.KuNr)+';'+Strip(KuSatz.KKuerzel)+';'+
-                                Stri(AnSatz.Nummer)+';'+Strip(AnSatz.Oberbegriff)+';'+
-                                Rdm64k(PreisFix)+';'+
-                                Rdm64k(Val64(Rdms(mRabatt)))+';'+
-                                Rdm64k(Val64(Rdms(Round(PreisFix/100-mRabatt))))+';'+
-                                Stri(Konto)+';';  // 02.12.2013 Konto und Kostenstellen hinzu
-
-                            for i:=1 to 5 // 03.03.2016 auf 5 erweitert
-                            do st:=st+Stri(KostArr[i].Kostenstelle)+';'+Rdm64k(KostArr[i].Betrag)+';';
-
-                            if PaketArr[k].PaketNr>0
-                            then st:=st+'P'+Stri(PaketArr[k].PaketNr);
-
-                            // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
-                            st:=st+';';  // ein weiteres Feld in dieser Excel-Liste
-                            case PruefSatz.Status of
-                             1 : st:=st+'erfasst';  // 1=fertig + offen
-                             2 : st:=st+'fertig';  // 2=fertig + zu
-                            end;
-
-                            st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
-
-
-//                          TPA_Status = ( pasNochOffenNichtFertig,
-//                                         pasFertigOffen,
-//                                         pasFertigZu,
-//                                         pasAbgerechnet,
-//                                         pasOffen
-//                                       );
-//                            case PaStatus(FaktuSatz.PaNr) of
-//                              pasNochOffenNichtFertig : st:=st+'--';
-//                              pasFertigOffen : st:=st+'erfasst';
-//                              pasFertigZu : st:=st+'fertig';
-//                              pasAbgerechnet : st:=st+'abgerechnet';
-//                              pasOffen : st:=st+'offen';
-//                            end;//case
-
-                            st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
-                            st:=st+#13#10;
-                            sa:=ansistring(st);
                             PreisFix:=Val64(Rdms(Round(PreisFix/100-mRabatt)));
                             GSum:=GSum+PreisFix;
                           end;
@@ -871,32 +799,59 @@ begin
     PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
 
     WorkInProgressData.EmptyWIP;
-//    WorkInProgressData.LadeAngelegtAmWIP(mHeute);
-//    mProbe:= TProbe.Create;
-//    try
-//      WorkInProgressData.LadeArchivNichtFakturiert();
-//      WorkInProgressData.qrArchivedWIP.First;
-//      while not WorkInProgressData.qrArchivedWIP.Eof
-//      do begin
-//        try
-//          if not mProbe.LoadProbe(WorkInProgressData.qrArchivedWIP.FieldByName('PI').AsString)
-//          then begin
-//            { TODO : Probe konnte nicht in Ladis geladen werden }
-//            continue;
-//          end;
-//        finally
-//          ProbenSatz := mProbe.LadisProbe;
-//          // Archivierte WIP-Datensätze kontrollieren.
-//          Durchsuche(mProbe.MonatJahr,
-//                     ProbenSatz,
-//                     wpaCheckArchive
-//                    );
-//          WorkInProgressData.qrArchivedWIP.Next;
-//        end;
-//      end;//while
-//    finally
-//      mProbe.Free;
-//    end;
+    mPA_Liste:= TStringlist.Create;
+    mProbe:= TProbe.Create;
+    try
+      mPA_Liste.Sorted := true;
+      mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+      // Alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
+      WorkInProgressData.LadeArchivNichtFakturiert();
+      WorkInProgressData.qrArchivedWIP.First;
+
+      // Jede PA-Nummer einmal in die Liste aufnehmen.
+      while not WorkInProgressData.qrArchivedWIP.Eof
+      do begin
+        mPA_Liste.Add(WorkInProgressData.qrArchivedWIP.FieldByName('PA').AsString);
+        WorkInProgressData.qrArchivedWIP.Next;
+      end;//while
+
+      // Prüfen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
+      for I := 0 to mPA_Liste.Count - 1
+      do begin
+        mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
+
+        if(mFakturDatum > 0)
+        // Das Faktur-Datum ist grösser 0.
+        // Es wurde also fakturiert.
+        // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
+        then WorkInProgressData.U_ArchivedWIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
+      end;//for
+
+      // Jetzt nochmal alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
+      WorkInProgressData.LadeArchivNichtFakturiert();
+      WorkInProgressData.qrArchivedWIP.First;
+      while not WorkInProgressData.qrArchivedWIP.Eof
+      do begin
+        try
+          if not mProbe.LoadProbe(WorkInProgressData.qrArchivedWIP.FieldByName('PI').AsString)
+          then begin
+            { TODO : Probe konnte nicht in Ladis geladen werden }
+            continue;
+          end;
+        finally
+          ProbenSatz := mProbe.LadisProbe;
+          // Archivierte WIP-Datensätze kontrollieren.
+          Durchsuche(mProbe.MonatJahr,
+                     ProbenSatz,
+                     wpaCheckArchive
+                    );
+          WorkInProgressData.qrArchivedWIP.Next;
+        end;
+      end;//while
+    finally
+      mPA_Liste.Free;
+      mProbe.Free;
+    end;
 
     mAktuellesJahr := YearOf(mHeute);
     mAktuellerMonat := MonthOfTheYear(mHeute);
