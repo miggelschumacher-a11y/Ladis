@@ -1773,7 +1773,7 @@ end;
 procedure TMain.AbgrenzungoffenePB1Click(Sender: TObject);
 begin
   if CheckZugriffT(287)
-  then TWIP_Manager.StaticDoWorkInProgress(now);
+  then TWIP_Manager.StaticDoWorkInProgress();
 end;
 
 procedure TMain.AktStat(st:string);    // wird aus den einzelnen Prg. aufgerufen

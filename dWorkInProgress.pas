@@ -17,13 +17,35 @@ type
   TWorkInProgressData = class(TDataModule)
     Conn: TADOConnection;
     qrWIP: TADOQuery;
-    IU_WIP: TADOStoredProc;
-    D_WIP: TADOStoredProc;
+    prcIU_WIP: TADOStoredProc;
+    prcD_WIP: TADOStoredProc;
+    prcEmptyWIP: TADOStoredProc;
+    qrArchivedWIP: TADOQuery;
+    prcIU_ArchivedWIP: TADOStoredProc;
+    prcD_ArchivedWIP: TADOStoredProc;
+    qrIsArchivEmpty: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
+    procedure DataModuleDestroy(Sender: TObject);
+  private
+    fWhereSQL: TStringList;
+    function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime): Boolean;
+    function MakeSQL(const aTable: string): string;
+    procedure SetWhereSQL_AngelegtAm;
+    procedure SetWhereSQL_PI;
+    procedure SetWhereSQL_Ulfd;
+    procedure SetFaktuDatumNullWhereSQL;
+    procedure SetFaktuDatumWhereSQL;
   public
-    function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+    function IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+    function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure D_WorkInProgess(aID: Integer); overload;
     procedure D_WorkInProgess(const aPI: string; aUlfd: Integer); overload;
+    procedure EmptyWIP;
+    function LadeWIP_AngelegtAm(aAngelegtAm: TDateTime): Boolean;
+    function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+    function LadeArchivAlle: Boolean;
+    function LadeArchivNichtFakturiert: Boolean;
+    function isEmptyArchivWIP: Boolean;
   end;
 
 
@@ -42,79 +64,375 @@ uses
 procedure TWorkInProgressData.DataModuleCreate(Sender: TObject);
 begin
   Conn.ConnectionString := Main.CurrentConString;
+  fWhereSQL := TStringList.Create;
+end;
+
+procedure TWorkInProgressData.DataModuleDestroy(Sender: TObject);
+begin
+  fWhereSQL.Free;
 end;
 
 procedure TWorkInProgressData.D_WorkInProgess(aID: Integer);
 begin
   try
-    D_WIP.Parameters.Refresh;
-    D_WIP.Parameters.ParamByName('@ID').Value := aID;
-    D_WIP.ExecProc;
+    prcD_WIP.Parameters.Refresh;
+    prcD_WIP.Parameters.ParamByName('@ID').Value := aID;
+    prcD_WIP.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('D_WorkInProgress -> ID'+#13#10+E.Message);
+    do raise ELadisException.Create('TWorkInProgressData.D_WorkInProgress -> ID'+#13#10+E.Message);
   end;
 end;
 
 procedure TWorkInProgressData.D_WorkInProgess(const aPI: string; aUlfd: Integer);
 begin
   try
-    D_WIP.Parameters.Refresh;
-    D_WIP.Parameters.ParamByName('@PI').Value := aPI;
-    D_WIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-    D_WIP.ExecProc;
+    prcD_WIP.Parameters.Refresh;
+    prcD_WIP.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_WIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcD_WIP.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('D_WorkInProgress -> PI + Ulfd'+#13#10+E.Message);
+    do raise ELadisException.Create('TWorkInProgressData.D_WorkInProgress -> PI + Ulfd'+#13#10+E.Message);
   end;
 end;
 
-function TWorkInProgressData.IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+procedure TWorkInProgressData.EmptyWIP;
 begin
   try
-    IU_WIP.Parameters.Refresh;
-    IU_WIP.Parameters.ParamByName('@ID').Value := aID;
-    IU_WIP.Parameters.ParamByName('@PI').Value := aPI;
-    IU_WIP.Parameters.ParamByName('@PB').Value := aPB;
-    IU_WIP.Parameters.ParamByName('@PA').Value := aPA;
-
-    if (DateToStr(aPA_Datum) <> '30.12.1899')
-    then IU_WIP.Parameters.ParamByName('@PA_Datum').Value := aPA_Datum;
-
-    if (DateToStr(aFaktuDatum) <> '30.12.1899')
-    then IU_WIP.Parameters.ParamByName('@FaktuDatum').Value := aFaktuDatum;
-
-    IU_WIP.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
-    IU_WIP.Parameters.ParamByName('@KundeName').Value := aKundeName;
-    IU_WIP.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
-    IU_WIP.Parameters.ParamByName('@AnalyseName').Value := aAnalyseName;
-    IU_WIP.Parameters.ParamByName('@VK_Preis').Value := BcdToDouble(aVK_Preis);
-    IU_WIP.Parameters.ParamByName('@Rabatt').Value := BcdToDouble(aRabatt);
-    IU_WIP.Parameters.ParamByName('@Endpreis').Value := BcdToDouble(aEndPreis);
-    IU_WIP.Parameters.ParamByName('@Konto').Value := aKonto;
-    IU_WIP.Parameters.ParamByName('@PB_Status').Value := aPB_Status;
-    IU_WIP.Parameters.ParamByName('@PA_Status').Value := aPA_Status;
-    IU_WIP.Parameters.ParamByName('@KoSt1').Value := aKostenstelle1;
-    IU_WIP.Parameters.ParamByName('@KoSt2').Value := aKostenstelle2;
-    IU_WIP.Parameters.ParamByName('@KoSt3').Value := aKostenstelle3;
-    IU_WIP.Parameters.ParamByName('@KoSt4').Value := aKostenstelle4;
-    IU_WIP.Parameters.ParamByName('@KoSt5').Value := aKostenstelle5;
-    IU_WIP.Parameters.ParamByName('@KoSt1Betrag').Value := BcdToDouble(aKostBetrag1);
-    IU_WIP.Parameters.ParamByName('@KoSt2Betrag').Value := BcdToDouble(aKostBetrag2);
-    IU_WIP.Parameters.ParamByName('@KoSt3Betrag').Value := BcdToDouble(aKostBetrag3);
-    IU_WIP.Parameters.ParamByName('@KoSt4Betrag').Value := BcdToDouble(aKostBetrag4);
-    IU_WIP.Parameters.ParamByName('@KoSt5Betrag').Value := BcdToDouble(aKostBetrag5);
-    IU_WIP.Parameters.ParamByName('@Paket').Value := aPaket;
-    IU_WIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-    IU_WIP.ExecProc;
-    result := IU_WIP.Parameters.ParamByName('@ReturnID').Value;
+    prcEmptyWIP.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('IU_WorkInProgress'+#13#10+E.Message);
+    do raise ELadisException.Create('TWorkInProgressData.EmptyWIP -> PI + Ulfd'+#13#10+E.Message);
   end;
+end;
+
+function TWorkInProgressData.isEmptyArchivWIP: Boolean;
+begin
+  qrIsArchivEmpty.Close;
+  qrIsArchivEmpty.Open;
+  result := (qrIsArchivEmpty.FieldByName('Anz').AsInteger <= 0);
+  qrIsArchivEmpty.Close;
+end;
+
+function TWorkInProgressData.IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+begin
+  try
+    prcIU_ArchivedWIP.Parameters.Refresh;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@PI').Value := aPI;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@PB').Value := aPB;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@PA').Value := aPA;
+
+    if (DateToStr(aPA_Datum) <> '30.12.1899')
+    then prcIU_ArchivedWIP.Parameters.ParamByName('@PA_Datum').Value := aPA_Datum;
+
+    if (DateToStr(aFaktuDatum) <> '30.12.1899')
+    then prcIU_ArchivedWIP.Parameters.ParamByName('@FaktuDatum').Value := aFaktuDatum;
+
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KundeName').Value := aKundeName;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@AnalyseName').Value := aAnalyseName;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@VK_Preis').Value := BcdToDouble(aVK_Preis);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@Rabatt').Value := BcdToDouble(aRabatt);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@Endpreis').Value := BcdToDouble(aEndPreis);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@Konto').Value := aKonto;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@PB_Status').Value := aPB_Status;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@PA_Status').Value := aPA_Status;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt1').Value := aKostenstelle1;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt2').Value := aKostenstelle2;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt3').Value := aKostenstelle3;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt4').Value := aKostenstelle4;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt5').Value := aKostenstelle5;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt1Betrag').Value := BcdToDouble(aKostBetrag1);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt2Betrag').Value := BcdToDouble(aKostBetrag2);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt3Betrag').Value := BcdToDouble(aKostBetrag3);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt4Betrag').Value := BcdToDouble(aKostBetrag4);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@KoSt5Betrag').Value := BcdToDouble(aKostBetrag5);
+    prcIU_ArchivedWIP.Parameters.ParamByName('@Paket').Value := aPaket;
+    prcIU_ArchivedWIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_ArchivedWIP.ExecProc;
+    result := prcIU_ArchivedWIP.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.IU_ArchivedWIP'+#13#10+E.Message);
+  end;
+end;
+
+function TWorkInProgressData.IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+begin
+  try
+    prcIU_WIP.Parameters.Refresh;
+    prcIU_WIP.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_WIP.Parameters.ParamByName('@PI').Value := aPI;
+    prcIU_WIP.Parameters.ParamByName('@PB').Value := aPB;
+    prcIU_WIP.Parameters.ParamByName('@PA').Value := aPA;
+
+    if (DateToStr(aPA_Datum) <> '30.12.1899')
+    then prcIU_WIP.Parameters.ParamByName('@PA_Datum').Value := aPA_Datum;
+
+    if (DateToStr(aFaktuDatum) <> '30.12.1899')
+    then prcIU_WIP.Parameters.ParamByName('@FaktuDatum').Value := aFaktuDatum;
+
+    prcIU_WIP.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    prcIU_WIP.Parameters.ParamByName('@KundeName').Value := aKundeName;
+    prcIU_WIP.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+    prcIU_WIP.Parameters.ParamByName('@AnalyseName').Value := aAnalyseName;
+    prcIU_WIP.Parameters.ParamByName('@VK_Preis').Value := aVK_Preis;
+    prcIU_WIP.Parameters.ParamByName('@Rabatt').Value := aRabatt;
+    prcIU_WIP.Parameters.ParamByName('@Endpreis').Value := aEndPreis;
+    prcIU_WIP.Parameters.ParamByName('@Konto').Value := aKonto;
+    prcIU_WIP.Parameters.ParamByName('@PB_Status').Value := aPB_Status;
+    prcIU_WIP.Parameters.ParamByName('@PA_Status').Value := aPA_Status;
+    prcIU_WIP.Parameters.ParamByName('@KoSt1').Value := aKostenstelle1;
+    prcIU_WIP.Parameters.ParamByName('@KoSt2').Value := aKostenstelle2;
+    prcIU_WIP.Parameters.ParamByName('@KoSt3').Value := aKostenstelle3;
+    prcIU_WIP.Parameters.ParamByName('@KoSt4').Value := aKostenstelle4;
+    prcIU_WIP.Parameters.ParamByName('@KoSt5').Value := aKostenstelle5;
+    prcIU_WIP.Parameters.ParamByName('@KoSt1Betrag').Value := aKostBetrag1;
+    prcIU_WIP.Parameters.ParamByName('@KoSt2Betrag').Value := aKostBetrag2;
+    prcIU_WIP.Parameters.ParamByName('@KoSt3Betrag').Value := aKostBetrag3;
+    prcIU_WIP.Parameters.ParamByName('@KoSt4Betrag').Value := aKostBetrag4;
+    prcIU_WIP.Parameters.ParamByName('@KoSt5Betrag').Value := aKostBetrag5;
+    prcIU_WIP.Parameters.ParamByName('@Paket').Value := aPaket;
+    prcIU_WIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_WIP.ExecProc;
+    result := prcIU_WIP.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.IU_WorkInProgress'+#13#10+E.Message);
+  end;
+end;
+
+function TWorkInProgressData.LadeArchivAlle: Boolean;
+begin
+  result := LadeWIP( qrArchivedWIP
+                    ,'ArchivedWIP'
+                    ,'' // PI
+                    ,0  // Ulfd
+                    ,0 // aFaktuDatum
+                    ,0 // AngelegtAm
+                   );
+end;
+
+function TWorkInProgressData.LadeArchivNichtFakturiert: Boolean;
+begin
+  fWhereSQL.Clear;
+  SetFaktuDatumNullWhereSQL;
+  result := LadeWIP( qrArchivedWIP
+                    ,'ArchivedWIP'
+                    ,'' // PI
+                    ,0 // Ulfd
+                    ,0 // aFaktuDatum
+                    ,0 // AngelegtAm
+                   );
+end;
+
+function TWorkInProgressData.LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime): Boolean;
+var
+  mPara : TParameter;
+  I: Integer;
+  s : string;
+begin
+  result := false;
+  try
+    aQuery.Close;
+    aQuery.Sql.Clear;
+    aQuery.Sql.Text := MakeSql(aTable);
+    aQuery.Sql.AddStrings(fWhereSQL);
+    aQuery.Prepared := true;
+
+    mPara := aQuery.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Value := aPI;
+    end;
+
+    mPara := aQuery.Parameters.FindParam('Ulfd');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+    mPara := aQuery.Parameters.FindParam('FaktuDatum');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftDateTime;
+      mPara.Value := aFaktuDatum;
+    end;
+
+    mPara := aQuery.Parameters.FindParam('AngelegtAm');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftDateTime;
+      mPara.Value := aAngelegtAm;
+    end;
+
+//  mPara := aQuery.Parameters.FindParam('PANr');
+//  if (mPara <> nil) then
+//  begin
+//    mPara.Direction := TParameterDirection.pdInput;
+//    mPara.DataType := TFieldType.ftInteger;
+//    mPara.Value := aPANr;
+//    end;
+
+//  mPara := aQuery.Parameters.FindParam('KundenNummer');
+//  if (mPara <> nil) then
+//  begin
+//    mPara.Direction := TParameterDirection.pdInput;
+//    mPara.DataType := TFieldType.ftInteger;
+//    mPara.Value := aKundenNummer;
+//  end;
+
+
+
+//  mPara := aQuery.Parameters.FindParam('AnalyseArt');
+//  if (mPara <> nil) then
+//  begin
+//    mPara.Direction := TParameterDirection.pdInput;
+//    mPara.DataType := TFieldType.ftInteger;
+//    mPara.Value := aAnalyseNr;
+//  end;
+
+
+//      LadisSaveToFile(aQuery.SQL);
+    aQuery.Open;
+    result := not aQuery.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TWorkInProgressData.LadeWIP'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TWorkInProgressData.LadeWIP_AngelegtAm(aAngelegtAm: TDateTime): Boolean;
+begin
+  fWhereSql.Clear;
+  SetWhereSQL_AngelegtAm;
+  result := LadeWIP( qrWIP
+                    ,'WorkInProgress'
+                    ,'' // PI
+                    ,0  // Ulfd
+                    ,0  // aFaktuDatum
+                    ,aAngelegtAm
+                   );
+end;
+
+function TWorkInProgressData.LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  SetWhereSQL_PI;
+  SetWhereSQL_Ulfd;
+  result := LadeWIP( qrWIP
+                    ,'WorkInProgress'
+                    ,aPI
+                    ,aUlfd
+                    ,0 // aFaktuDatum
+                    ,0 // aAngelegtAm
+                   );
+end;
+
+function TWorkInProgressData.MakeSQL(const aTable: string): string;
+var
+  mSQL: TStringlist;
+begin
+  mSQL := TStringlist.Create();
+  try
+    mSQL.Add('SELECT ID');
+    mSQL.Add(',PI');
+    mSQL.Add(',PB');
+    mSQL.Add(',PA');
+    mSQL.Add(',PA_Datum');
+    mSQL.Add(',FaktuDatum');
+    mSQL.Add(',KundeNr');
+    mSQL.Add(',KundeName');
+    mSQL.Add(',AnalyseNr');
+    mSQL.Add(',AnalyseName');
+    mSQL.Add(',VK_Preis');
+    mSQL.Add(',Rabatt');
+    mSQL.Add(',Endpreis');
+    mSQL.Add(',Konto');
+    mSQL.Add(',PB_Status');
+    mSQL.Add(',PA_Status');
+    mSQL.Add(',KoSt1');
+    mSQL.Add(',KoSt1Betrag');
+    mSQL.Add(',KoSt2');
+    mSQL.Add(',KoSt2Betrag');
+    mSQL.Add(',KoSt3');
+    mSQL.Add(',KoSt3Betrag');
+    mSQL.Add(',KoSt4');
+    mSQL.Add(',KoSt4Betrag');
+    mSQL.Add(',KoSt5');
+    mSQL.Add(',KoSt5Betrag');
+    mSQL.Add(',Paket');
+    mSQL.Add(',PB_StatusTxt');
+    mSQL.Add(',PA_StatusTxt');
+    mSQL.Add(',Ulfd');
+    mSQL.Add(',AngelegtAm');
+    mSQL.Add(',GeaendertAm');
+    mSQL.Add('  FROM ' + aTable);
+    mSQL.Add('where 1=1');
+    result := mSQL.Text;
+  finally
+    mSQL.Free;
+  end;
+end;
+
+procedure TWorkInProgressData.SetFaktuDatumNullWhereSQL;
+begin
+  fWhereSQL.Add(' and FaktuDatum is Null');
+end;
+
+procedure TWorkInProgressData.SetFaktuDatumWhereSQL;
+begin
+  fWhereSQL.Add(' and FaktuDatum = :FaktuDatum');
+end;
+
+procedure TWorkInProgressData.SetWhereSQL_AngelegtAm;
+begin
+  fWhereSQL.Add(' and AngelegtAm = :AngelegtAm');
+end;
+
+procedure TWorkInProgressData.SetWhereSQL_PI;
+begin
+  fWhereSQL.Add(' and PI = :PI');
+end;
+
+procedure TWorkInProgressData.SetWhereSQL_Ulfd;
+begin
+  fWhereSQL.Add(' and Ulfd = :Ulfd');
 end;
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
