@@ -13,48 +13,6 @@ type
   //Bei „wpaCheckArchive“ werden die Daten aus der DB-Tabelle verwendet.
   TWIP_Action = (wpaCheckArchive,wpaCheckFromLadis);
 
-  TWIP_Paket = class(TObject)
-  private
-    fLfdNr: Integer;
-    fNummer: Integer;
-    fPB_Nr: string;
-  public
-    property LfdNr: Integer read fLfdNr write fLfdNr;
-    property Nummer: Integer read fNummer write fNummer;
-    property PB_Nr: string read fPB_Nr write fPB_Nr;
-  end;
-
-  TWIP_PaketListe = class(TBasisList<TWIP_Paket>)
-  end;
-
-  TWorkInProgress = class(TProbenAnalysePA)
-  private
-    fEndpreis: TBCD;
-    fFaktuDatum: TDateTime;
-    fKostenstellenList: TKostenstellenList;
-    fRabatt: TBCD;
-    fVK_Preis: TBCD;
-    fPA_Status: TPA_Status;
-    fPB_Status: TPruefStatus;
-    fKonto: string;
-    fWIP_PaketListe: TWIP_PaketListe;
-  public
-    constructor Create;
-    destructor Destroy; override;
-    property Endpreis: TBCD read fEndpreis write fEndpreis;
-    property FaktuDatum: TDateTime read fFaktuDatum write fFaktuDatum;
-    property KostenstellenList: TKostenstellenList read fKostenstellenList;
-    property Rabatt: TBCD read fRabatt write fRabatt;
-    property VK_Preis: TBCD read fVK_Preis write fVK_Preis;
-    property PA_Status: TPA_Status read fPA_Status write fPA_Status;
-    property PB_Status: TPruefStatus read fPB_Status write fPB_Status;
-    property Konto: string read fKonto write fKonto;
-    property WIP_PaketListe: TWIP_PaketListe read fWIP_PaketListe write fWIP_PaketListe;
-  end;
-
-  TWorkInProgressList = class(TProbenAnalysePA_Liste)
-  end;
-
   TWIP_Manager = class(TObject)
   private
     fGSum: TBCD;
@@ -62,7 +20,6 @@ type
     fGSumBCD: TBCD;
     fPreisFixBCD: TBCD;
     fWorkInProgressData: TWorkInProgressData;
-    fWorkInProgressList: TWorkInProgressList;
     function GetGSumBCD: TBCD;
     function GetPreisFixBCD: TBCD;
     procedure SetGSum(Value: TBCD);
@@ -74,17 +31,15 @@ type
     {{
     Abgrenzung offener Prüfberichte
     }
-    procedure ExtractWorkInProgress(aClearList: Boolean = true);
+    procedure ExtractWorkInProgress;
     {{
     Abgrenzung offener Prüfberichte
     }
-    class procedure StaticDoWorkInProgress(aClearList: Boolean = true); static;
-    procedure WorkInProgessToDB;
+    class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
     property GSumBCD: TBCD read GetGSumBCD;
     property PreisFixBCD: TBCD read GetPreisFixBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
-    property WorkInProgressList: TWorkInProgressList read fWorkInProgressList;
   end;
 
 
@@ -95,40 +50,16 @@ uses
   Math, uLafaktu;
 
 {
-*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TWorkInProgress ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
-constructor TWorkInProgress.Create;
-begin
-  inherited Create(0, // aPaNr,
-                   0, // aPI,
-                   0, // aUlfd,
-                   0, // aAnalyseNr,
-                   0 // aKundeNr
-                   );
-  fKostenstellenList := TKostenstellenList.Create();
-  fWIP_PaketListe := TWIP_PaketListe.Create();
-end;
-
-destructor TWorkInProgress.Destroy;
-begin
-  FreeAndNil(fWIP_PaketListe);
-  FreeAndNil(fKostenstellenList);
-  inherited Destroy;
-end;
-
-{
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWIP_Manager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TWIP_Manager.Create;
 begin
   inherited Create;
   fWorkInProgressData := TWorkInProgressData.Create(nil);
-  fWorkInProgressList := TWorkInProgressList.Create();
 end;
 
 destructor TWIP_Manager.Destroy;
 begin
-  FreeAndNil(fWorkInProgressList);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
 end;
@@ -136,7 +67,7 @@ end;
 {{
 Abgrenzung offener Prüfberichte
 }
-procedure TWIP_Manager.ExtractWorkInProgress(aClearList: Boolean = true);
+procedure TWIP_Manager.ExtractWorkInProgress;
 var i,sn,
     mJahr,mMonat,
     mVonJahr,mBisJahr,
@@ -162,10 +93,8 @@ var i,sn,
     fs: TFilestream;
     PaketStl : TStringlist;
     mKostenstelle: TKostenstelle;
-    mWorkInProgress: TWorkInProgress;
     mInt64: int64;
     mBCD: TBCD;
-    mWIP_Paket : TWIP_Paket;
     mWIP_Action: TWIP_ACtion;
     mProbe: TProbe;
     mPB_Status: TPruefStatus;
@@ -589,14 +518,6 @@ var i,sn,
 
                             mPI_Str := GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd);
                             TryStrToInt64(mPI_Str,mInt64);
-                            mWorkInProgress:= TWorkInProgress(WorkInProgressList.ExistPI_Ulfd(mInt64,
-                                                                                              k // ulfd
-                                                                                              ));
-                            if(not Assigned(mWorkInProgress))
-                            then begin
-                              mWorkInProgress:= TWorkInProgress.Create;
-                              WorkInProgressList.Add(mWorkInProgress);
-                            end;
 
                             // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
                             case PruefSatz.Status of
@@ -691,64 +612,6 @@ var i,sn,
                               do raise Exception.CreateFmt('IU_ArchivedWIP -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
                             end;
 
-                            try
-                              // PI setzen
-                              mWorkInProgress.PI := mInt64;
-                              // PB setzen
-                              TryStrToInt64(GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd),mInt64);
-                              mWorkInProgress.PB := mInt64;
-                              mWorkInProgress.Ulfd := k;
-                              mWorkInProgress.PA := FaktuSatz.PaNr;
-                              mWorkInProgress.PA_Datum := TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat);
-                              mWorkInProgress.FaktuDatum := TConvertDatum.StaticIntDateToDateTime(FaktuSatz.FaktuDat);
-                              mWorkInProgress.KundeNr := FaktuSatz.KuNr;
-                              mWorkInProgress.KundeName := Strip(KuSatz.KKuerzel);
-                              mWorkInProgress.Analyse := IntToStr(AnSatz.Nummer);
-                              mWorkInProgress.AnalyseName := Strip(AnSatz.Oberbegriff);
-                              TryStrToBcd(Rdm64k(PreisFix), mBCD);
-                              mWorkInProgress.VK_Preis := NormalizeBcdWIP(mBCD);
-                              DoubleToBcd(mRabatt, mBCD);
-                              mWorkInProgress.Rabatt := NormalizeBcdWIP(mBCD);
-                              // Enpreis berechnen
-                              BcdSubtract(mWorkInProgress.VK_Preis,mWorkInProgress.Rabatt,mBCD);
-                              // Enpreis setzen
-                              mWorkInProgress.Endpreis := NormalizeBcdWIP(mBCD);
-                              mWorkInProgress.Konto := Stri(Konto);
-
-                              // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
-                              case PruefSatz.Status of
-                                1 : mWorkInProgress.PB_Status := TPruefStatus.psFertig; //st:=st+'erfasst';  // 1=fertig + offen
-                                2 : mWorkInProgress.PB_Status := TPruefStatus.psZu; // st:=st+'fertig';  // 2=fertig + zu
-                              end;
-
-                              case PaStatus(FaktuSatz.PaNr) of
-                                pasNochOffenNichtFertig : mWorkInProgress.PA_Status := TPA_Status.pasNochOffenNichtFertig; // st:=st+'--';
-                                pasFertigOffen : mWorkInProgress.PA_Status := TPA_Status.pasFertigOffen; // st:=st+'erfasst';
-                                pasFertigZu : mWorkInProgress.PA_Status := TPA_Status.pasFertigZu; // st:=st+'fertig';
-                                pasAbgerechnet : mWorkInProgress.PA_Status := TPA_Status.pasAbgerechnet; // st:=st+'abgerechnet';
-                                pasOffen : mWorkInProgress.PA_Status := TPA_Status.pasOffen; // st:=st+'offen';
-                              end;//case
-
-                              // Kostenstellen
-                              for i:=1 to 5 // 03.03.2016 auf 5 erweitert
-                              do begin
-                                mKostenstelle := TKostenstelle.Create;
-                                mWorkInProgress.KostenstellenList.Add(mKostenstelle);
-                                mKostenstelle.Name := Stri(KostArr[i].Kostenstelle);
-                                mKostenstelle.Betrag := IntegerToBcd(KostArr[i].Betrag div 100);
-                              end;
-
-                              if PaketArr[k].PaketNr>0
-                              then begin
-                                mWIP_Paket:= TWIP_Paket.Create();
-                                mWorkInProgress.WIP_PaketListe.Add(mWIP_Paket);
-                                mWIP_Paket.Nummer:= PaketArr[k].PaketNr;
-                              end;//if
-                            except
-                              on E: Exception
-                              do raise ELadisException.Create('TWorkInProgress.ExtractWorkInProgress'+#13+#10+E.Message);
-                            end;
-
                             PreisFix:=Val64(Rdms(Round(PreisFix/100-mRabatt)));
                             GSum:=GSum+PreisFix;
                           end;
@@ -775,9 +638,6 @@ var i,sn,
 var
   mInifile: TIniFile;
 begin
-  if aClearList
-  then WorkInProgressList.Clear;
-
 //    Dat:=DatumVali(FormDatum(InputBox('Abgrenzung offener Prüfberichte','Zu welchem Datum die Abgrenzung berechnen?',Datum)));
 //    if Dat=0 then exit;
   mHeute := now;
@@ -958,103 +818,16 @@ end;
 {{
 Abgrenzung offener Prüfberichte
 }
-class procedure TWIP_Manager.StaticDoWorkInProgress(aClearList: Boolean = true);
+class procedure TWIP_Manager.StaticDoWorkInProgress;
 var
   mWIP_Manager: TWIP_Manager;
 begin
   mWIP_Manager:= TWIP_Manager.Create();
   try
-    mWIP_Manager.ExtractWorkInProgress(aClearList);
-    mWIP_Manager.WorkInProgessToDB();
+    mWIP_Manager.ExtractWorkInProgress();
   finally
     mWIP_Manager.Free;
   end;
-end;
-
-procedure TWIP_Manager.WorkInProgessToDB;
-var
-  I, mArchivID: Integer;
-  mWorkInProgressPtr: TWorkInProgress;
-  mPaket: string;
-begin
-  WorkInProgressData.LadeArchivNichtFakturiert;
-  for I := 0 to WorkInProgressList.Count - 1
-  do begin
-    mWorkInProgressPtr := TWorkInProgress(WorkInProgressList[i]);
-
-    if (mWorkInProgressPtr.WIP_PaketListe.Count > 0)
-    then mPaket := 'P' + IntToStr(mWorkInProgressPtr.WIP_PaketListe.First.Nummer)
-    else mPaket := '';
-
-//    mWorkInProgressPtr.ID := WorkInProgressData.IU_WorkInProgress(  0 // aID
-//                                                                   ,IntToStr(mWorkInProgressPtr.PI)
-//                                                                   ,IntToStr(mWorkInProgressPtr.PB)
-//                                                                   ,mWorkInProgressPtr.PA
-//                                                                   ,mWorkInProgressPtr.PA_Datum
-//                                                                   ,mWorkInProgressPtr.KundeNr
-//                                                                   ,mWorkInProgressPtr.KundeName
-//                                                                   ,mWorkInProgressPtr.AnalyseAsInt
-//                                                                   ,mWorkInProgressPtr.AnalyseName
-//                                                                   ,mWorkInProgressPtr.VK_Preis
-//                                                                   ,mWorkInProgressPtr.Rabatt
-//                                                                   ,mWorkInProgressPtr.Endpreis
-//                                                                   ,mWorkInProgressPtr.Konto
-//                                                                   ,mWorkInProgressPtr.PB_Status
-//                                                                   ,mWorkInProgressPtr.PA_Status
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[0].NameAsInt
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[1].NameAsInt
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[2].NameAsInt
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[3].NameAsInt
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[4].NameAsInt
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[0].Betrag
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[1].Betrag
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[2].Betrag
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[3].Betrag
-//                                                                   ,mWorkInProgressPtr.KostenstellenList[4].Betrag
-//                                                                   ,mWorkInProgressPtr.FaktuDatum
-//                                                                   ,mPaket
-//                                                                   ,mWorkInProgressPtr.ULfd);
-
-    if WorkInProgressData.qrArchivedWIP.Locate('PI;Ulfd;PB;AnalyseNr',
-                                              VarArrayOf([ IntToStr(mWorkInProgressPtr.PI)
-                                                          ,mWorkInProgressPtr.ULfd
-                                                          ,IntToStr(mWorkInProgressPtr.PB)
-                                                          ,mWorkInProgressPtr.AnalyseAsInt
-                                                         ]),[]
-                                              )
-    then mArchivID := WorkInProgressData.qrArchivedWIP.FieldByName('').AsInteger
-    else mArchivID := 0;
-
-    WorkInProgressData.IU_ArchivedWIP( mArchivID
-                                      ,IntToStr(mWorkInProgressPtr.PI)
-                                      ,IntToStr(mWorkInProgressPtr.PB)
-                                      ,mWorkInProgressPtr.PA
-                                      ,mWorkInProgressPtr.PA_Datum
-                                      ,mWorkInProgressPtr.KundeNr
-                                      ,mWorkInProgressPtr.KundeName
-                                      ,mWorkInProgressPtr.AnalyseAsInt
-                                      ,mWorkInProgressPtr.AnalyseName
-                                      ,mWorkInProgressPtr.VK_Preis
-                                      ,mWorkInProgressPtr.Rabatt
-                                      ,mWorkInProgressPtr.Endpreis
-                                      ,mWorkInProgressPtr.Konto
-                                      ,mWorkInProgressPtr.PB_Status
-                                      ,mWorkInProgressPtr.PA_Status
-                                      ,mWorkInProgressPtr.KostenstellenList[0].NameAsInt
-                                      ,mWorkInProgressPtr.KostenstellenList[1].NameAsInt
-                                      ,mWorkInProgressPtr.KostenstellenList[2].NameAsInt
-                                      ,mWorkInProgressPtr.KostenstellenList[3].NameAsInt
-                                      ,mWorkInProgressPtr.KostenstellenList[4].NameAsInt
-                                      ,mWorkInProgressPtr.KostenstellenList[0].Betrag
-                                      ,mWorkInProgressPtr.KostenstellenList[1].Betrag
-                                      ,mWorkInProgressPtr.KostenstellenList[2].Betrag
-                                      ,mWorkInProgressPtr.KostenstellenList[3].Betrag
-                                      ,mWorkInProgressPtr.KostenstellenList[4].Betrag
-                                      ,mWorkInProgressPtr.FaktuDatum
-                                      ,mPaket
-                                      ,mWorkInProgressPtr.ULfd);
-    Application.ProcessMessages;
-  end;//for
 end;
 
 
