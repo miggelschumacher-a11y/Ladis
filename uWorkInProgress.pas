@@ -31,7 +31,7 @@ type
     {{
     Abgrenzung offener Prüfberichte
     }
-    procedure ExtractWorkInProgress;
+    procedure DoWorkInProgress;
     {{
     Abgrenzung offener Prüfberichte
     }
@@ -67,7 +67,7 @@ end;
 {{
 Abgrenzung offener Prüfberichte
 }
-procedure TWIP_Manager.ExtractWorkInProgress;
+procedure TWIP_Manager.DoWorkInProgress;
 var i,sn,
     mJahr,mMonat,
     mVonJahr,mBisJahr,
@@ -570,7 +570,8 @@ var i,sn,
                                                                    );
                             except
                               on E: Exception
-                              do raise Exception.CreateFmt('IU_WorkInProgress -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
+                              do raise Exception.CreateFmt('TWIP_Manager.ExtractWorkInProgress'+#13#10+
+                                                           'IU_WorkInProgress -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
                             end;
 
                             if (WorkInProgressData.LadeArchivedWIP_PI_Ulfd(mPI_Str, k))
@@ -609,7 +610,8 @@ var i,sn,
                                                                  );
                             except
                               on E: Exception
-                              do raise Exception.CreateFmt('IU_ArchivedWIP -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
+                              do raise Exception.CreateFmt('TWIP_Manager.ExtractWorkInProgress'+#13#10+
+                                                           'IU_ArchivedWIP -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
                             end;
 
                             PreisFix:=Val64(Rdms(Round(PreisFix/100-mRabatt)));
@@ -650,6 +652,10 @@ begin
     try
       mPA_Liste.Sorted := true;
       mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+      // Vorprüfen "ArchivedWIP"
+      // Prüfen, ob alle archivierten DB Datensätze, die den Status „Nicht fakturiert“ haben,
+      // mittlerweile in Lafaktu abgerechnet wurden.Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
+      // Falls der entsprechende Datensatz in Lafaktu ein gültiges Faktur-Datum hat, wird dieses in den DB-Datensatz übernommen.
       // Alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
       WorkInProgressData.LadeArchivNichtFakturiert();
       WorkInProgressData.qrArchivedWIP.First;
@@ -671,7 +677,8 @@ begin
         // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
         then WorkInProgressData.U_ArchivedWIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
       end;//for
-
+      // Vorprüfen "ArchivedWIP" fertig
+      // Hauptprüfen "ArchivedWIP"
       // Jetzt nochmal alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
       WorkInProgressData.LadeArchivNichtFakturiert();
       WorkInProgressData.qrArchivedWIP.First;
@@ -693,6 +700,7 @@ begin
           WorkInProgressData.qrArchivedWIP.Next;
         end;
       end;//while
+      // Hauptprüfen "ArchivedWIP" fertig
     finally
       mPA_Liste.Free;
       mProbe.Free;
@@ -729,7 +737,6 @@ begin
       end;
     end;//if
     GSum:=0;
-//    for mj:=GetMJ(mVonMonat,mVonJahr) to GetMJ(mBisMonat,mBisJahr)
     for mJahr:=mVonJahr to mAktuellesJahr
     do begin
       if(mJahr = mAktuellesJahr)
@@ -809,7 +816,7 @@ var
 begin
   mWIP_Manager:= TWIP_Manager.Create();
   try
-    mWIP_Manager.ExtractWorkInProgress();
+    mWIP_Manager.DoWorkInProgress();
   finally
     mWIP_Manager.Free;
   end;
