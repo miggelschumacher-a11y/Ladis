@@ -638,22 +638,8 @@ var i,sn,
 var
   mInifile: TIniFile;
 begin
-//    Dat:=DatumVali(FormDatum(InputBox('Abgrenzung offener Prüfberichte','Zu welchem Datum die Abgrenzung berechnen?',Datum)));
-//    if Dat=0 then exit;
   mHeute := now;
   Dat := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
-
-  TestFlag:=false;
-  for i:=1 to ParamCount do if Ups(ParamStr(i))='/PTEST' then TestFlag:=true;
-  st:='PI-Nr;PB-Nr;PaNr;Pa Dat;FaktuDat;KuNr;Kunde;Analyse;Analysenart;VK-Preis;Rabatt;Endpreis;'+
-      'Konto;KoSt1;Betrag1;KoSt2;Betrag2;KoSt3;Betrag3;KoSt4;Betrag4;KoSt5;Betrag5;'+ // 03.03.2016 auf 5 KoSt erweitert
-      'Paket;'+   // 25.10.2017 erweitert
-      'PB-Status;PA-Status;'; // 22.11.2018 erweitert
-
-  st := st + #13#10;
-  sa:=ansistring(st);
-  //Application.CreateForm(TInfotextAnzeige,Info);
-//  Info.SetMax(100,'Die Excel-Liste wird aufbereitet...');
   PaketStl:=TStringlist.Create;
   try
     PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
@@ -667,7 +653,6 @@ begin
       // Alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
       WorkInProgressData.LadeArchivNichtFakturiert();
       WorkInProgressData.qrArchivedWIP.First;
-
       // Jede PA-Nummer einmal in die Liste aufnehmen.
       while not WorkInProgressData.qrArchivedWIP.Eof
       do begin
