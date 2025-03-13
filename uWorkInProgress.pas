@@ -15,15 +15,10 @@ type
 
   TWIP_Manager = class(TObject)
   private
-    fGSum: TBCD;
     fPreisFix: Int64;
-    fGSumBCD: TBCD;
     fPreisFixBCD: TBCD;
     fWorkInProgressData: TWorkInProgressData;
-    function GetGSumBCD: TBCD;
     function GetPreisFixBCD: TBCD;
-    procedure SetGSum(Value: TBCD);
-    property GSum: TBCD read fGSum write SetGSum;
     property PreisFix: Int64 read fPreisFix write fPreisFix;
   public
     constructor Create;
@@ -37,7 +32,6 @@ type
     }
     class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
-    property GSumBCD: TBCD read GetGSumBCD;
     property PreisFixBCD: TBCD read GetPreisFixBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
   end;
@@ -615,7 +609,6 @@ var i,sn,
                             end;
 
                             PreisFix:=Val64(Rdms(Round(PreisFix/100-mRabatt)));
-                            GSum:=GSum+PreisFix;
                           end;
                     end;
               end;//if
@@ -654,7 +647,7 @@ begin
       mPA_Liste.Duplicates := TDuplicates.dupIgnore;
       // Vorprüfen "ArchivedWIP"
       // Prüfen, ob alle archivierten DB Datensätze, die den Status „Nicht fakturiert“ haben,
-      // mittlerweile in Lafaktu abgerechnet wurden.Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
+      // Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
       // Falls der entsprechende Datensatz in Lafaktu ein gültiges Faktur-Datum hat, wird dieses in den DB-Datensatz übernommen.
       // Alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
       WorkInProgressData.LadeArchivNichtFakturiert();
@@ -736,7 +729,7 @@ begin
         mInifile.Free;
       end;
     end;//if
-    GSum:=0;
+
     for mJahr:=mVonJahr to mAktuellesJahr
     do begin
       if(mJahr = mAktuellesJahr)
@@ -781,12 +774,6 @@ begin
   end;
 end;
 
-function TWIP_Manager.GetGSumBCD: TBCD;
-begin
-  TryStrToBcd(Rdm64k(PreisFix), fGSumBCD);
-  result := fGSumBCD;
-end;
-
 function TWIP_Manager.GetPreisFixBCD: TBCD;
 begin
   TryStrToBcd(Rdm64k(PreisFix), fPreisFixBCD);
@@ -800,11 +787,6 @@ begin
   if not NormalizeBcd(aWert,mNormalized,10,2)
   then raise ELadisException.Create('TWIP_Manager.NormalizeBcdWIP');
   result := mNormalized;
-end;
-
-procedure TWIP_Manager.SetGSum(Value: TBCD);
-begin
-  fGSum := Value;
 end;
 
 {{
