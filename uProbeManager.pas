@@ -1081,10 +1081,8 @@ begin
     while not ProbeData.qrProbenAnalyse.Eof
     do begin
       try
-        if not mProbe.LoadProbe(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString)
-        then Continue;
-
-        if (mProbe.ProbePruefauftraege[ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger].Art <= 0)
+        if (not mProbe.LoadProbe(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString)
+        or (mProbe.ProbePruefauftraege[ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger].Art <= 0))
         then Continue;
 
         ProbeData.SetProbenAnalysePA(ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
