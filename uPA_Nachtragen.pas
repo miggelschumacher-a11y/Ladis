@@ -7,6 +7,7 @@ uses
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.StdCtrls, JvExStdCtrls, JvEdit, Vcl.Buttons, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Data.DB, JvDataSource, Vcl.Menus;
 
 type
+  // Fehlende PA-Nummern in Prüf-Datensätze eintragen.
   TPA_NachtragenForm = class(TForm)
     JvPanel1: TJvPanel;
     Label1: TLabel;
