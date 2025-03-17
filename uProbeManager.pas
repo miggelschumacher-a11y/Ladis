@@ -147,6 +147,13 @@ type
     Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
     }
     class function StaticGetPIPA_Bemerkung(const aPI: string; aPA: Integer): string; static;
+    {{
+    Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+    lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
+    und setzt diesen in die Tabelle „ProbenAnalyse”.
+    }
+    procedure DoProbenAnalysePA_Nachtragen;
+    class procedure StaticDoProbenAnalysePA_Nachtragen; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -1053,6 +1060,42 @@ begin
   end;
 
   PostMessage(aMessageWin,cPA_ProbenAnalysen,0,0);
+end;
+
+{{
+Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
+und setzt diesen in die Tabelle „ProbenAnalyse”.
+}
+procedure TProbeManager.DoProbenAnalysePA_Nachtragen;
+var
+  mProbe: TProbe;
+begin
+  ProbeData.LadeProbenAnalysePA( 0  // Alle PA mit Wert 0 laden
+                                ,[] // Keine PDF- oder Json-Daten laden
+                                ,[] // Kein Honeytrace
+                                );
+
+  mProbe:= TProbe.Create;
+  try
+    while not ProbeData.qrProbenAnalyse.Eof
+    do begin
+      try
+        if not mProbe.LoadProbe(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString)
+        then Continue;
+
+        if (mProbe.ProbePruefauftraege[ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger].Art <= 0)
+        then Continue;
+
+        ProbeData.SetProbenAnalysePA(ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                     mProbe.ProbePruefauftraege[ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger].PaNr);
+      finally
+        ProbeData.qrProbenAnalyse.Next;
+      end;
+    end;//while
+  finally
+    mProbe.Free;
+  end;
 end;
 
 procedure TProbeManager.DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
@@ -2697,6 +2740,18 @@ begin
   mProbeManager := TProbeManager.Create();
   try
     mProbeManager.DoPA_Nachtragen;
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+class procedure TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.DoProbenAnalysePA_Nachtragen;
   finally
     mProbeManager.Free;
   end;

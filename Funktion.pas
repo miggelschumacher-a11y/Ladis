@@ -3591,6 +3591,7 @@ begin
   begin
     { TODO : fEvalPA }
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
+    TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
     Close;
     Application.Terminate;
     exit;
