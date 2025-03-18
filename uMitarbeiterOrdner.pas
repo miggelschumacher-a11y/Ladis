@@ -14,6 +14,7 @@ type
   TMitarbeiterOrdnerData = class(TDataModule)
     qrOrdnerMA: TADOQuery;
     upOrdnerMA: TADOQuery;
+    prcIU_MitarbeiterOrdner: TADOStoredProc;
   private
     fSelectSql: TStringList;
     fWhereSql: TStringList;
@@ -33,6 +34,11 @@ type
     function SucheOrdner(aMitarbeiterNr: LongWord; aOrdnerTyp: TOrdnerTyp; out aOrdner: string; aRefresh: Boolean = false): Boolean; overload;
     function SucheOrdner(const aRefMitarbeiter: string; aOrdnerTyp: TOrdnerTyp; out aOrdner: string; aRefresh: Boolean = false): Boolean; overload;
     procedure SetzeOrdner(aOrdnerTyp: TOrdnerTyp; const aOrdner: string; aMitarbeiterNr: LongWord);
+    function IU_MitarbeiterOrdner(const aRefMitarbeiter, aPOA_Pfad, aPB_Pfad, aVersendetPDF, aPF_Pfad_XML: string; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer; aID: Integer = 0): Integer;
+    function InitMitarbeiterOrdner(aID, aMitarbeiterNr: Integer; const aRefMitarbeiter: string): Integer;
+    function IU_MitarbeiterNr(aID, aMitarbeiterNr: Integer): Integer;
+    function IU_PB_Pfad(aID: Integer; const aPB_Pfad: string): Integer;
+    class function StaticInitMitarbeiterOrdner(aMitarbeiterNr: Integer; const aRefMitarbeiter: string): Integer; static;
   end;
 
 implementation
@@ -41,10 +47,10 @@ implementation
 
 {$R *.dfm}
 
-uses Funktion,Calls,Dialogs, dDB;
+uses Funktion,Calls,Dialogs, dDB, uException;
 
 {
-********************************************************************************************************************************************************************************************************************************************** TMitarbeiterOrdnerData **********************************************************************************************************************************************************************************************************************************************
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TMitarbeiterOrdnerData ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TMitarbeiterOrdnerData.Create;
 begin
@@ -80,6 +86,69 @@ begin
   else if aOrdnerTyp = TOrdnerTyp.otPollenanalyse
   then aOrdner := Trim(qrOrdnerMA.FieldByName('POA_Pfad').AsString)
   else result := false;
+end;
+
+function TMitarbeiterOrdnerData.InitMitarbeiterOrdner(aID, aMitarbeiterNr: Integer; const aRefMitarbeiter: string): Integer;
+begin
+  try
+    prcIU_MitarbeiterOrdner.Parameters.Refresh;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@RefMitarbeiter').Value := aRefMitarbeiter;
+    prcIU_MitarbeiterOrdner.ExecProc;
+    result := prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do ELadisException.Create('TMitarbeiterOrdnerData.InitMitarbeiterOrdner'+#13#10+E.Message) ;
+  end;
+end;
+
+function TMitarbeiterOrdnerData.IU_MitarbeiterNr(aID, aMitarbeiterNr: Integer): Integer;
+begin
+  try
+    prcIU_MitarbeiterOrdner.Parameters.Refresh;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+    prcIU_MitarbeiterOrdner.ExecProc;
+    result := prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do ELadisException.Create('TMitarbeiterOrdnerData.IU_MitarbeiterNr'+#13#10+E.Message) ;
+  end;
+end;
+
+function TMitarbeiterOrdnerData.IU_MitarbeiterOrdner(const aRefMitarbeiter, aPOA_Pfad, aPB_Pfad, aVersendetPDF, aPF_Pfad_XML: string; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer; aID: Integer = 0): Integer;
+begin
+  try
+    prcIU_MitarbeiterOrdner.Parameters.Refresh;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@RefMitarbeiter').Value := aRefMitarbeiter;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@POA_Pfad').Value := aPOA_Pfad;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@PB_Pfad').Value := aPB_Pfad;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@VersendetPDF').Value := aVersendetPDF;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@PF_Pfad_XML').Value := aPF_Pfad_XML;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@GLIMS_MitarbeiterNr').Value := aGLIMS_MitarbeiterNr;
+    prcIU_MitarbeiterOrdner.ExecProc;
+    result := prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do ELadisException.Create('TMitarbeiterOrdnerData.IU_MitarbeiterOrdner'+#13#10+E.Message) ;
+  end;
+end;
+
+function TMitarbeiterOrdnerData.IU_PB_Pfad(aID: Integer; const aPB_Pfad: string): Integer;
+begin
+  try
+    prcIU_MitarbeiterOrdner.Parameters.Refresh;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_MitarbeiterOrdner.Parameters.ParamByName('@PB_Pfad').Value := aPB_Pfad;
+    prcIU_MitarbeiterOrdner.ExecProc;
+    result := prcIU_MitarbeiterOrdner.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do ELadisException.Create('TMitarbeiterOrdnerData.IU_PB_Pfad'+#13#10+E.Message) ;
+  end;
 end;
 
 function TMitarbeiterOrdnerData.LadeAlleOrdner(aMitarbeiterNr: LongWord): Boolean;
@@ -177,6 +246,23 @@ begin
    upOrdnerMA.ExecSQL;
 end;
 
+class function TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(aMitarbeiterNr: Integer; const aRefMitarbeiter: string): Integer;
+var
+  mMitarbeiterOrdnerData: TMitarbeiterOrdnerData;
+begin
+  mMitarbeiterOrdnerData := TMitarbeiterOrdnerData.Create();
+  try
+    // Falls es für den Mitarbeiter noch keinen Eintrag gibt, wird einer angelegt.
+    if mMitarbeiterOrdnerData.LadeAlleOrdner(aMitarbeiterNr)
+    then result := mMitarbeiterOrdnerData.qrOrdnerMA.FieldByName('ID').AsInteger
+    else result := mMitarbeiterOrdnerData.InitMitarbeiterOrdner(0,//ID -> Neuanlage
+                                                                aMitarbeiterNr,
+                                                                aRefMitarbeiter);
+  finally
+    mMitarbeiterOrdnerData.Free;
+  end;
+end;
+
 class procedure TMitarbeiterOrdnerData.StaticSetzeOrdner(aMitarbeiterNr: LongWord; aOrdnerTyp: TOrdnerTyp; const aOrdner: string; aRefresh: Boolean = false);
 var
   mMitarbeiterOrdnerData: TMitarbeiterOrdnerData;
@@ -261,3 +347,9 @@ begin
 end;
 
 end.
+
+
+
+
+
+

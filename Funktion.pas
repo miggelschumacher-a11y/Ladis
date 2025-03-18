@@ -3277,6 +3277,9 @@ begin
 
       if  (Zugriff.Nummer > 0)
       then begin
+        TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
+                                                           Strip(Zugriff.Email)
+                                                           );
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
         mPbOutOrdner := ExpandUNCFileName(Trim(mPbOutOrdner));
         fPbVersandManager.OutOrdner := mPbOutOrdner;
