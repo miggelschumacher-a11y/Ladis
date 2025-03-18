@@ -106,7 +106,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
-			<Debugger_RunParams>/ISEB </Debugger_RunParams>
+			<Debugger_RunParams>/EVAL_PA</Debugger_RunParams>
 			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
 			<DCC_UsePackage>AnalysePackage;$(DCC_UsePackage)</DCC_UsePackage>

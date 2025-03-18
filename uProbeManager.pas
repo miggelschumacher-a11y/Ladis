@@ -175,7 +175,8 @@ implementation
 
 uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
-  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp, Funktion;
+  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp,
+  Funktion;
 
 
 {
@@ -1081,7 +1082,8 @@ begin
     while not ProbeData.qrProbenAnalyse.Eof
     do begin
       try
-        if (not mProbe.LoadProbe(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString)
+        if(not Math.InRange(ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger, 1, MaxPruefAuftrag)
+        or not mProbe.LoadProbe(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString)
         or (mProbe.ProbePruefauftraege[ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger].Art <= 0))
         then Continue;
 

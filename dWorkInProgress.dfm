@@ -60,7 +60,7 @@ object WorkInProgressData: TWorkInProgressData
     Connection = Conn
     Parameters = <>
     SQL.Strings = (
-      'select count(ID) Anz from ArchivedWIP')
+      'select top 1 ID from WorkInProgress_V')
     Left = 272
     Top = 104
   end
@@ -68,7 +68,14 @@ object WorkInProgressData: TWorkInProgressData
     Connection = Conn
     ProcedureName = 'U_ArchivedWIP_FakturDatum'
     Parameters = <>
-    Left = 306
-    Top = 159
+    Left = 307
+    Top = 158
+  end
+  object prcU_WIP_FakturDatum: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'U_WIP_FakturDatum'
+    Parameters = <>
+    Left = 307
+    Top = 206
   end
 end

@@ -5,21 +5,19 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   System.Generics.Collections, System.Generics.Defaults, uProbenAnalysePA,
-  uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress;
+  uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress,
+  uProtokoll;
 
 type
-  //Legt fest welche Aktion zum Suchen der Daten verwendet werden soll.
-  //Bei „wpaCheckFromLadis“ werden die Daten aus den Ladis-Dateien für einen bestimmten Zeitraum durchsucht.
-  //Bei „wpaCheckArchive“ werden die Daten aus der DB-Tabelle verwendet.
-  TWIP_Action = (wpaCheckArchive,wpaCheckFromLadis);
-
   TWIP_Manager = class(TObject)
   private
     fPreisFix: Int64;
     fPreisFixBCD: TBCD;
     fWorkInProgressData: TWorkInProgressData;
+    fProtokoll: TProtokoll;
     function GetPreisFixBCD: TBCD;
     property PreisFix: Int64 read fPreisFix write fPreisFix;
+    property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   public
     constructor Create;
     destructor Destroy; override;
@@ -41,7 +39,7 @@ implementation
 
 uses
   Sonstig, Typen, Calls, NetzIO, uConvertDatum, uException, uProbe, Variants, Inifiles, DateUtils,
-  Math, uLafaktu;
+  Math, uLafaktu, uDatei, uEmail;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWIP_Manager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -50,10 +48,21 @@ constructor TWIP_Manager.Create;
 begin
   inherited Create;
   fWorkInProgressData := TWorkInProgressData.Create(nil);
+  fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'WIP-Protokolle' //Ordner
+                                   ,'WIP' // Dateiname,
+                                   ,'.prot' // Prot-Datei-Extension
+                                   ,30 // TageZurueck
+                                   ,10000 // MaxProtZeilen
+                                   ,uqfTag
+                                   ,' --- WIP-Start' // HeaderSuffix,
+                                   ,' --- WIP-Ende' // FooterSuffix
+                                   ,TEmail.TEmailTyp.WIP
+                                   ,'Fehler bei Prüfen von "WIP"');
 end;
 
 destructor TWIP_Manager.Destroy;
 begin
+  FreeAndNil(fProtokoll);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
 end;
@@ -89,7 +98,6 @@ var i,sn,
     mKostenstelle: TKostenstelle;
     mInt64: int64;
     mBCD: TBCD;
-    mWIP_Action: TWIP_ACtion;
     mProbe: TProbe;
     mPB_Status: TPruefStatus;
     mPA_Status: TPA_Status;
@@ -99,7 +107,7 @@ var i,sn,
     mPA_Liste: TStringlist;
     mID: integer;
 
-    procedure Durchsuche(mj:TMonatJahr; var ProbenSatz:ProbenType; aWIP_Action: TWIP_Action);
+    procedure Durchsuche(mj:TMonatJahr; var ProbenSatz:ProbenType);
     var i,j,k,pp,Konto,AnzKs : integer;
         b,MitRabatt : boolean;
         mRabatt,rb,MaxRab : real;
@@ -532,8 +540,48 @@ var i,sn,
                             then mPaket := IntToStr(PaketArr[k].PaketNr)
                             else mPaket := '';
 
+//                            try
+//                              WorkInProgressData.IU_WorkInProgress( 0
+//                                                                   ,mPI_Str
+//                                                                   ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
+//                                                                   ,FaktuSatz.PaNr
+//                                                                   ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat)
+//                                                                   ,FaktuSatz.KuNr
+//                                                                   ,Strip(KuSatz.KKuerzel)
+//                                                                   ,AnSatz.Nummer
+//                                                                   ,Strip(AnSatz.Oberbegriff)
+//                                                                   ,PreisFix / 100  // VK_Preis
+//                                                                   ,mRabatt
+//                                                                   ,PreisFix / 100 - mRabatt // Endpreis
+//                                                                   ,IntToStr(Konto)
+//                                                                   ,mPB_Status
+//                                                                   ,mPA_Status
+//                                                                   ,KostArr[1].Kostenstelle
+//                                                                   ,KostArr[2].Kostenstelle
+//                                                                   ,KostArr[3].Kostenstelle
+//                                                                   ,KostArr[4].Kostenstelle
+//                                                                   ,KostArr[5].Kostenstelle
+//                                                                   ,KostArr[1].Betrag / 100
+//                                                                   ,KostArr[2].Betrag / 100
+//                                                                   ,KostArr[3].Betrag / 100
+//                                                                   ,KostArr[4].Betrag / 100
+//                                                                   ,KostArr[5].Betrag / 100
+//                                                                   ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.FaktuDat) //aFaktuDatum
+//                                                                   ,mPaket
+//                                                                   ,k // aUlfd
+//                                                                   );
+//                            except
+//                              on E: Exception
+//                              do raise Exception.CreateFmt('TWIP_Manager.ExtractWorkInProgress'+#13#10+
+//                                                           'IU_WorkInProgress -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
+//                            end;
+
+                            if (WorkInProgressData.LadeWIP_PI_Ulfd(mPI_Str, k))
+                            then mID := WorkInProgressData.qrWIP.FieldByName('ID').AsInteger
+                            else mID := 0;
+
                             try
-                              WorkInProgressData.IU_WorkInProgress( 0
+                              WorkInProgressData.IU_WorkInProgress( mID
                                                                    ,mPI_Str
                                                                    ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
                                                                    ,FaktuSatz.PaNr
@@ -562,46 +610,6 @@ var i,sn,
                                                                    ,mPaket
                                                                    ,k // aUlfd
                                                                    );
-                            except
-                              on E: Exception
-                              do raise Exception.CreateFmt('TWIP_Manager.ExtractWorkInProgress'+#13#10+
-                                                           'IU_WorkInProgress -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
-                            end;
-
-                            if (WorkInProgressData.LadeArchivedWIP_PI_Ulfd(mPI_Str, k))
-                            then mID := WorkInProgressData.qrArchivedWIP.FieldByName('ID').AsInteger
-                            else mID := 0;
-
-                            try
-                              WorkInProgressData.IU_ArchivedWIP(  mID
-                                                                 ,mPI_Str
-                                                                 ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
-                                                                 ,FaktuSatz.PaNr
-                                                                 ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat)
-                                                                 ,FaktuSatz.KuNr
-                                                                 ,Strip(KuSatz.KKuerzel)
-                                                                 ,AnSatz.Nummer
-                                                                 ,Strip(AnSatz.Oberbegriff)
-                                                                 ,PreisFix / 100  // VK_Preis
-                                                                 ,mRabatt
-                                                                 ,PreisFix / 100 - mRabatt // Endpreis
-                                                                 ,IntToStr(Konto)
-                                                                 ,mPB_Status
-                                                                 ,mPA_Status
-                                                                 ,KostArr[1].Kostenstelle
-                                                                 ,KostArr[2].Kostenstelle
-                                                                 ,KostArr[3].Kostenstelle
-                                                                 ,KostArr[4].Kostenstelle
-                                                                 ,KostArr[5].Kostenstelle
-                                                                 ,KostArr[1].Betrag / 100
-                                                                 ,KostArr[2].Betrag / 100
-                                                                 ,KostArr[3].Betrag / 100
-                                                                 ,KostArr[4].Betrag / 100
-                                                                 ,KostArr[5].Betrag / 100
-                                                                 ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.FaktuDat) //aFaktuDatum
-                                                                 ,mPaket
-                                                                 ,k // aUlfd
-                                                                 );
                             except
                               on E: Exception
                               do raise Exception.CreateFmt('TWIP_Manager.ExtractWorkInProgress'+#13#10+
@@ -637,141 +645,120 @@ begin
   Dat := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
   PaketStl:=TStringlist.Create;
   try
-    PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
-
-    WorkInProgressData.EmptyWIP;
-    mPA_Liste:= TStringlist.Create;
-    mProbe:= TProbe.Create;
     try
-      mPA_Liste.Sorted := true;
-      mPA_Liste.Duplicates := TDuplicates.dupIgnore;
-      // Vorprüfen "ArchivedWIP"
-      // Prüfen, ob alle archivierten DB Datensätze, die den Status „Nicht fakturiert“ haben,
-      // Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
-      // Falls der entsprechende Datensatz in Lafaktu ein gültiges Faktur-Datum hat, wird dieses in den DB-Datensatz übernommen.
-      // Alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
-      WorkInProgressData.LadeArchivNichtFakturiert();
-      WorkInProgressData.qrArchivedWIP.First;
-      // Jede PA-Nummer einmal in die Liste aufnehmen.
-      while not WorkInProgressData.qrArchivedWIP.Eof
-      do begin
-        mPA_Liste.Add(WorkInProgressData.qrArchivedWIP.FieldByName('PA').AsString);
-        WorkInProgressData.qrArchivedWIP.Next;
-      end;//while
-
-      // Prüfen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
-      for I := 0 to mPA_Liste.Count - 1
-      do begin
-        mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
-
-        if(mFakturDatum > 0)
-        // Das Faktur-Datum ist grösser 0.
-        // Es wurde also fakturiert.
-        // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
-        then WorkInProgressData.U_ArchivedWIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
-      end;//for
-      // Vorprüfen "ArchivedWIP" fertig
-      // Hauptprüfen "ArchivedWIP"
-      // Jetzt nochmal alle nicht fakturierten Datensätze aus der Tabelle "ArchivedWIP" laden.
-      WorkInProgressData.LadeArchivNichtFakturiert();
-      WorkInProgressData.qrArchivedWIP.First;
-      while not WorkInProgressData.qrArchivedWIP.Eof
-      do begin
-        try
-          if not mProbe.LoadProbe(WorkInProgressData.qrArchivedWIP.FieldByName('PI').AsString)
-          then begin
-            { TODO : Probe konnte nicht in Ladis geladen werden }
-            continue;
-          end;
-        finally
-          ProbenSatz := mProbe.LadisProbe;
-          // Archivierte WIP-Datensätze kontrollieren.
-          Durchsuche(mProbe.MonatJahr,
-                     ProbenSatz,
-                     wpaCheckArchive
-                    );
-          WorkInProgressData.qrArchivedWIP.Next;
-        end;
-      end;//while
-      // Hauptprüfen "ArchivedWIP" fertig
-    finally
-      mPA_Liste.Free;
-      mProbe.Free;
-    end;
-
-    mAktuellesJahr := YearOf(mHeute);
-    mAktuellerMonat := MonthOfTheYear(mHeute);
-    mBisJahr:=mAktuellesJahr;
-    mBisMonat:=12;
-
-    if WorkInProgressData.isEmptyArchivWIP
-    then begin
-      // Wenn noch nichts archiviert wurde, sollen die letzten 2 Vorjahre und dieses Jahr bis zum aktuellen Datum untersucht werden.
-      mVonJahr:=mBisJahr-2;
-      mVonMonat:=1;
-    end
-    else begin
-      // Wenn schon Archivierungsdaten vorhanden sind, wird der Untersuchungs-Zeitraum gemäß der Einstellung in der INI-Datei gesetzt.
-      mInifile:= TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+      PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
+      mPA_Liste:= TStringlist.Create;
+      mProbe:= TProbe.Create;
       try
-        //Zugelassene Werte sind 1 bis 12.
-        mMonatOffset := Math.Min(mInifile.ReadInteger('WIP','Monate',2),12);
-        mVonMonat := mAktuellerMonat - mMonatOffset;
-
-        if(mVonMonat < 1)
-        then begin
-          // Der Startzeitpunkt liegt im Vorjahr
-          mVonJahr := mAktuellesJahr - 1;
-          mVonMonat := 12 - Abs(mVonMonat);
-        end
-        else mVonJahr := mAktuellesJahr;
-      finally
-        mInifile.Free;
-      end;
-    end;//if
-
-    for mJahr:=mVonJahr to mAktuellesJahr
-    do begin
-      if(mJahr = mAktuellesJahr)
-      // Das aktuelle Jahr bis einschließlich des aktuellen Monats untersuchen
-      then begin
-         mVonMonat := 1;
-         mBisMonat:= mAktuellerMonat;
-      end
-      // Vorjahre bis einschließlich Dezember untersuchen
-      else mBisMonat:= 12;
-
-      for mMonat := mVonMonat to mBisMonat
-      do begin
-        mj:=GetMJ(mMonat,mJahr);
-        OpenArchiv(mj);
-        ArProbPiVz.FirstStr(ky,sn,found);
-        while found
+        mPA_Liste.Sorted := true;
+        mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+        // Vorprüfen "WorkInProgress"
+        // Prüfen, ob alle DB Datensätze, die den Status „Nicht fakturiert“ haben, mittlerweile in Lafaktu abgerechnet wurden.
+        // Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
+        // Falls der entsprechende Datensatz in Lafaktu ein gültiges Faktur-Datum hat, wird dieses in den DB-Datensatz übernommen.
+        // Jetzt mit dem Laden aller nicht fakturierten Datensätze aus der Tabelle "WorkInProgress" fortfahren.
+        WorkInProgressData.LadeNichtFakturiert();
+        WorkInProgressData.qrWIP.First;
+        // Jede PA-Nummer einmal in die Liste aufnehmen.
+        while not WorkInProgressData.qrWIP.Eof
         do begin
-          LoadArProbe(sn,ProbenSatz);
-          Durchsuche(mj,
-                     ProbenSatz,
-                     wpaCheckFromLadis
-                     );
-          ArProbPiVz.NextStr(ky,sn,found);
-        end;   //while
-      end; // for
-    end; // for
+          mPA_Liste.Add(WorkInProgressData.qrWIP.FieldByName('PA').AsString);
+          WorkInProgressData.qrWIP.Next;
+        end;//while
 
-    // Die Laufenden immer untersuchen
-    ProbPiVz.FirstStr(ky,sn,found);
-    while found
-    do begin
-      LoadProbe(sn,ProbenSatz);
-      Durchsuche(0,
-                 ProbenSatz,
-                 wpaCheckFromLadis
-                 );
-      ProbPiVz.NextStr(ky,sn,found);
-    end; //while
+        // Prüfen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
+        for I := 0 to mPA_Liste.Count - 1
+        do begin
+          // Faktur-Datum aus Faktu-Datensatz holen.
+          mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
+
+          if(mFakturDatum > 0)
+          // Das Faktur-Datum ist grösser 0.
+          // Es wurde also fakturiert.
+          // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
+          then WorkInProgressData.U_WIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
+        end;//for
+      finally
+        mPA_Liste.Free;
+        mProbe.Free;
+      end;
+
+      mAktuellesJahr := YearOf(mHeute);
+      mAktuellerMonat := MonthOfTheYear(mHeute);
+      mBisJahr:=mAktuellesJahr;
+      mBisMonat:=12;
+
+      if WorkInProgressData.isEmptyWIP
+      then begin
+        // Wenn noch nichts geprüft wurde, sollen die letzten 2 Vorjahre und dieses Jahr bis zum aktuellen Datum untersucht werden.
+        mVonJahr:=mBisJahr-1;
+        mVonMonat:=1;
+      end
+      else begin
+        // Wenn schon Archivierungsdaten vorhanden sind, wird der Untersuchungs-Zeitraum gemäß der Einstellung in der INI-Datei gesetzt.
+        mInifile:= TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+        try
+          //Zugelassene Werte sind 1 bis 12.
+          mMonatOffset := Math.Min(mInifile.ReadInteger('WIP','Monate',2),12);
+          mVonMonat := mAktuellerMonat - mMonatOffset;
+
+          if(mVonMonat < 1)
+          then begin
+            // Der Startzeitpunkt liegt im Vorjahr
+            mVonJahr := mAktuellesJahr - 1;
+            mVonMonat := 12 - Abs(mVonMonat);
+          end
+          else mVonJahr := mAktuellesJahr;
+        finally
+          mInifile.Free;
+        end;
+      end;//if
+
+      for mJahr:=mVonJahr to mAktuellesJahr
+      do begin
+        if(mJahr = mAktuellesJahr)
+        // Das aktuelle Jahr bis einschließlich des aktuellen Monats untersuchen
+        then begin
+          mVonMonat := 1;
+          mBisMonat:= mAktuellerMonat;
+        end
+        // Vorjahre bis einschließlich Dezember untersuchen
+        else mBisMonat:= 12;
+
+        for mMonat := mVonMonat to mBisMonat
+        do begin
+          mj:=GetMJ(mMonat,mJahr);
+          OpenArchiv(mj);
+          ArProbPiVz.FirstStr(ky,sn,found);
+          while found
+          do begin
+            LoadArProbe(sn,ProbenSatz);
+            Durchsuche(mj,ProbenSatz);
+            ArProbPiVz.NextStr(ky,sn,found);
+          end;   //while
+        end; // for
+      end; // for
+
+      // Die Laufenden immer untersuchen
+      ProbPiVz.FirstStr(ky,sn,found);
+      while found
+      do begin
+        LoadProbe(sn,ProbenSatz);
+        Durchsuche(0,ProbenSatz);
+        ProbPiVz.NextStr(ky,sn,found);
+      end; //while
+    except
+      on E: Exception
+      do Protokoll.AddFehlerEintrag('DoWorkInProgress -> '+ E.Message);
+    end;
   finally
     PaketStl.Free;
   end;
+
+  Protokoll.SaveProtokoll;
+
+  if (Protokoll.FehlerListe.Count > 0)
+  then TEmail.StaticSendeEmailSMTP(Protokoll.FehlerListe);
 end;
 
 function TWIP_Manager.GetPreisFixBCD: TBCD;

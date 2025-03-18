@@ -25,6 +25,7 @@ type
     prcD_ArchivedWIP: TADOStoredProc;
     qrIsArchivEmpty: TADOQuery;
     prcU_ArchivedWIP_FakturDatum: TADOStoredProc;
+    prcU_WIP_FakturDatum: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -38,6 +39,7 @@ type
     procedure SetFaktuDatumWhereSQL;
   public
     function IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+    procedure U_WIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     procedure U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure D_WorkInProgess(aID: Integer); overload;
@@ -48,7 +50,8 @@ type
     function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeArchivAlle: Boolean;
     function LadeArchivNichtFakturiert: Boolean;
-    function isEmptyArchivWIP: Boolean;
+    function LadeNichtFakturiert: Boolean;
+    function isEmptyWIP: Boolean;
   end;
 
 
@@ -110,11 +113,11 @@ begin
   end;
 end;
 
-function TWorkInProgressData.isEmptyArchivWIP: Boolean;
+function TWorkInProgressData.isEmptyWIP: Boolean;
 begin
   qrIsArchivEmpty.Close;
   qrIsArchivEmpty.Open;
-  result := (qrIsArchivEmpty.FieldByName('Anz').AsInteger <= 0);
+  result := qrWIP.IsEmpty;
   qrIsArchivEmpty.Close;
 end;
 
@@ -239,6 +242,19 @@ begin
   SetFaktuDatumNullWhereSQL;
   result := LadeWIP( qrArchivedWIP
                     ,'ArchivedWIP'
+                    ,'' // PI
+                    ,0 // Ulfd
+                    ,0 // aFaktuDatum
+                    ,0 // AngelegtAm
+                   );
+end;
+
+function TWorkInProgressData.LadeNichtFakturiert: Boolean;
+begin
+  fWhereSQL.Clear;
+  SetFaktuDatumNullWhereSQL;
+  result := LadeWIP( qrWIP
+                    ,'WorkInProgress'
                     ,'' // PI
                     ,0 // Ulfd
                     ,0 // aFaktuDatum
@@ -439,7 +455,24 @@ begin
   end;
 end;
 
+procedure TWorkInProgressData.U_WIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
+begin
+  try
+    prcU_WIP_FakturDatum.Parameters.Refresh;
+    prcU_WIP_FakturDatum.Parameters.ParamByName('@PA').Value := aPA;
+    prcU_WIP_FakturDatum.Parameters.ParamByName('@FaktuDatum').Value := aFakturDatum;
+    prcU_WIP_FakturDatum.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.U_WIP_FakturDatum'+#13#10+E.Message);
+  end;
+end;
+
 end.
+
+
+
+
 
 
 
