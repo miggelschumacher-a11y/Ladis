@@ -690,7 +690,7 @@ begin
 
       if WorkInProgressData.isEmptyWIP
       then begin
-        // Wenn noch nichts geprüft wurde, sollen die letzten 2 Vorjahre und dieses Jahr bis zum aktuellen Datum untersucht werden.
+        // Wenn noch nichts geprüft wurde, sollen das Vorjahr und dieses Jahr bis zum aktuellen Datum untersucht werden.
         mVonJahr:=mBisJahr-1;
         mVonMonat:=1;
       end
