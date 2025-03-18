@@ -38,6 +38,10 @@ type
     function InitMitarbeiterOrdner(aID, aMitarbeiterNr: Integer; const aRefMitarbeiter: string): Integer;
     function IU_MitarbeiterNr(aID, aMitarbeiterNr: Integer): Integer;
     function IU_PB_Pfad(aID: Integer; const aPB_Pfad: string): Integer;
+    {{
+    Sucht in der DB einen Eintrag mit der Mitarbeiternummer.
+    Falls nichts gefunden werden konnte, wird ein Datensatz angelegt.
+    }
     class function StaticInitMitarbeiterOrdner(aMitarbeiterNr: Integer; const aRefMitarbeiter: string): Integer; static;
   end;
 
@@ -246,6 +250,10 @@ begin
    upOrdnerMA.ExecSQL;
 end;
 
+{{
+Sucht in der DB einen Eintrag mit der Mitarbeiternummer.
+Falls nichts gefunden werden konnte, wird ein Datensatz angelegt.
+}
 class function TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(aMitarbeiterNr: Integer; const aRefMitarbeiter: string): Integer;
 var
   mMitarbeiterOrdnerData: TMitarbeiterOrdnerData;
@@ -347,6 +355,7 @@ begin
 end;
 
 end.
+
 
 
 
