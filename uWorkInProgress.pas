@@ -642,6 +642,7 @@ var
   mInifile: TIniFile;
 begin
   mHeute := now;
+  Protokoll.ProtokollStart;
   Dat := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
   PaketStl:=TStringlist.Create;
   try
@@ -658,26 +659,36 @@ begin
         // Falls der entsprechende Datensatz in Lafaktu ein gültiges Faktur-Datum hat, wird dieses in den DB-Datensatz übernommen.
         // Jetzt mit dem Laden aller nicht fakturierten Datensätze aus der Tabelle "WorkInProgress" fortfahren.
         WorkInProgressData.LadeNichtFakturiert();
-        WorkInProgressData.qrWIP.First;
-        // Jede PA-Nummer einmal in die Liste aufnehmen.
-        while not WorkInProgressData.qrWIP.Eof
-        do begin
-          mPA_Liste.Add(WorkInProgressData.qrWIP.FieldByName('PA').AsString);
-          WorkInProgressData.qrWIP.Next;
-        end;//while
+        if(not WorkInProgressData.qrWIP.IsEmpty)
+        then begin
+          Protokoll.AddProtokollEintrag('Prüfe, ob bereits vorhandene, nicht fakturierte PA in der Zwischenzeit abgerechnet wurden.');
+          WorkInProgressData.qrWIP.First;
+          // Jede PA-Nummer einmal in die Liste aufnehmen.
+          while not WorkInProgressData.qrWIP.Eof
+          do begin
+            mPA_Liste.Add(WorkInProgressData.qrWIP.FieldByName('PA').AsString);
+            WorkInProgressData.qrWIP.Next;
+          end;//while
 
-        // Prüfen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
-        for I := 0 to mPA_Liste.Count - 1
-        do begin
-          // Faktur-Datum aus Faktu-Datensatz holen.
-          mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
+          // Prüfen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
+          for I := 0 to mPA_Liste.Count - 1
+          do begin
+            // Faktur-Datum aus Faktu-Datensatz holen.
+            mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
 
-          if(mFakturDatum > 0)
-          // Das Faktur-Datum ist grösser 0.
-          // Es wurde also fakturiert.
-          // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
-          then WorkInProgressData.U_WIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
-        end;//for
+            if(mFakturDatum > 0)
+            // Das Faktur-Datum ist grösser 0.
+            // Es wurde also fakturiert.
+            // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
+            then begin
+              WorkInProgressData.U_WIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
+              Protokoll.AddProtokollEintrag(Format('PA %s -> Wurde in der Zwischenzeit abgerechnet. Faktur-Datum "%s" gesetzt!',
+                                                   [mPA_Liste[i],FormatDateTime('dd.mm.yyyy', mFakturDatum)]));
+            end
+            else Protokoll.AddProtokollEintrag(Format('PA %s d -> Wurde in der Zwischenzeit nicht abgerechnet!',[mPA_Liste[i]]));
+          end;//for
+          Protokoll.AddProtokollEintrag('Alle bereits vorhandenen, nicht fakturierten PA sind geprüft.');
+        end;//if
       finally
         mPA_Liste.Free;
         mProbe.Free;
@@ -727,26 +738,32 @@ begin
 
         for mMonat := mVonMonat to mBisMonat
         do begin
+          Protokoll.AddProtokollEintrag(Format('Prüfe Proben aus Ladis-Archiv Jahr: %d Monat: %d.',[mJahr,mMonat]));
           mj:=GetMJ(mMonat,mJahr);
           OpenArchiv(mj);
           ArProbPiVz.FirstStr(ky,sn,found);
           while found
           do begin
+            Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
             LoadArProbe(sn,ProbenSatz);
             Durchsuche(mj,ProbenSatz);
             ArProbPiVz.NextStr(ky,sn,found);
           end;   //while
+          Protokoll.AddProtokollEintrag(Format('Prüfung Proben aus Ladis-Archiv Jahr: %d Monat: %d abgeschlossen.',[mJahr,mMonat]));
         end; // for
       end; // for
 
       // Die Laufenden immer untersuchen
+      Protokoll.AddProtokollEintrag('Prüfe laufende Proben.');
       ProbPiVz.FirstStr(ky,sn,found);
       while found
       do begin
         LoadProbe(sn,ProbenSatz);
+        Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
         Durchsuche(0,ProbenSatz);
         ProbPiVz.NextStr(ky,sn,found);
       end; //while
+      Protokoll.AddProtokollEintrag('Prüfung laufende Proben angeschlossend.');
     except
       on E: Exception
       do Protokoll.AddFehlerEintrag('DoWorkInProgress -> '+ E.Message);
@@ -754,11 +771,7 @@ begin
   finally
     PaketStl.Free;
   end;
-
-  Protokoll.SaveProtokoll;
-
-  if (Protokoll.FehlerListe.Count > 0)
-  then TEmail.StaticSendeEmailSMTP(Protokoll.FehlerListe);
+  Protokoll.ProtokollEnde;
 end;
 
 function TWIP_Manager.GetPreisFixBCD: TBCD;
