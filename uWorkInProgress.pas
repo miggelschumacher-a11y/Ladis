@@ -685,7 +685,7 @@ begin
               Protokoll.AddProtokollEintrag(Format('PA %s -> Wurde in der Zwischenzeit abgerechnet. Faktur-Datum "%s" gesetzt!',
                                                    [mPA_Liste[i],FormatDateTime('dd.mm.yyyy', mFakturDatum)]));
             end
-            else Protokoll.AddProtokollEintrag(Format('PA %s d -> Wurde in der Zwischenzeit nicht abgerechnet!',[mPA_Liste[i]]));
+            else Protokoll.AddProtokollEintrag(Format('PA %s -> Wurde in der Zwischenzeit nicht abgerechnet!',[mPA_Liste[i]]));
           end;//for
           Protokoll.AddProtokollEintrag('Alle bereits vorhandenen, nicht fakturierten PA sind geprüft.');
         end;//if
@@ -744,11 +744,16 @@ begin
           ArProbPiVz.FirstStr(ky,sn,found);
           while found
           do begin
-            Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
             LoadArProbe(sn,ProbenSatz);
-            Durchsuche(mj,ProbenSatz);
+
+            if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
+            then begin
+              Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
+              Durchsuche(mj,ProbenSatz);
+            end;// if
             ArProbPiVz.NextStr(ky,sn,found);
           end;   //while
+
           Protokoll.AddProtokollEintrag(Format('Prüfung Proben aus Ladis-Archiv Jahr: %d Monat: %d abgeschlossen.',[mJahr,mMonat]));
         end; // for
       end; // for
@@ -759,8 +764,13 @@ begin
       while found
       do begin
         LoadProbe(sn,ProbenSatz);
-        Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
-        Durchsuche(0,ProbenSatz);
+
+        if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
+        then begin
+          Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
+          Durchsuche(0,ProbenSatz);
+        end;// if
+
         ProbPiVz.NextStr(ky,sn,found);
       end; //while
       Protokoll.AddProtokollEintrag('Prüfung laufende Proben angeschlossend.');
