@@ -528,7 +528,7 @@ type
     procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
-    procedure DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+    procedure DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
     class procedure StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset; aShowFehlerForm: Boolean);
     procedure ErmittleNotizenPerPB;
@@ -1650,7 +1650,7 @@ begin
   end;
 end;
 
-procedure TPbVersandManager.DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+procedure TPbVersandManager.DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
 begin
   fPbVersandDB.DeleteMitarbeiterDateien(  aPI
                                          ,aUlfd
@@ -5093,10 +5093,10 @@ begin
   mPbVersandManager := TPbVersandManager.Create(aConnection,
                                                 Main.PbVersandManager.OutOrdner);
   try
-    mPbVersandManager.DeleteMitarbeiterDateieen( aPI
-                                                ,aUlfd
-                                                ,aMitarbeiterNr
-                                                ,aCheckFileDeletes);
+    mPbVersandManager.DeleteMitarbeiterDateien( aPI
+                                               ,aUlfd
+                                               ,aMitarbeiterNr
+                                               ,aCheckFileDeletes);
   finally
     mPbVersandManager.Free;
   end;
