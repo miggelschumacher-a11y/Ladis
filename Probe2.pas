@@ -4230,10 +4230,10 @@ begin
     mCheckFileDeleteListe.Add(mCheckFileDelete);
 
     TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPI64);
-    mPbVersandManager.DeleteMitarbeiterDateieen(mPI64,
-                                                aPruefsatz.ULfd,
-                                                Zugriff.Nummer,
-                                                mCheckFileDeleteListe);
+    mPbVersandManager.DeleteMitarbeiterDateien(mPI64,
+                                               aPruefsatz.ULfd,
+                                               Zugriff.Nummer,
+                                               mCheckFileDeleteListe);
   finally
     mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
