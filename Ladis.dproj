@@ -736,14 +736,11 @@
 			<DCCReference Include="uProbeManager.pas"/>
 			<DCCReference Include="uHoneytraceManager.pas">
 				<Form>/  dVorblatt in &apos;dVorblatt.pas&apos; {VorblattDB</Form>
-				<DesignClass>TDataModule},</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dWorkInProgress.pas">
-				<Form>WorkInProgressData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
-			<DCCReference Include="dProbe.pas">
-				<Form>ProbeData</Form>
+			<DCCReference Include="uChangeLogManager.pas"/>
+			<DCCReference Include="dChangeLog.pas">
+				<Form>ChangeLogData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
@@ -1048,9 +1045,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>

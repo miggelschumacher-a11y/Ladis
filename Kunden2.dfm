@@ -33,7 +33,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabAdresse
+    ActivePage = TabNotiz
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
@@ -751,10 +751,6 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 1093
-      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -1191,10 +1187,6 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 1093
-      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1419,10 +1411,6 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 1093
-      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1580,10 +1568,6 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 1093
-      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -2355,5 +2339,21 @@ object KundenStamm: TKundenStamm
   object JvContextProvider1: TJvContextProvider
     Left = 800
     Top = 48
+  end
+  object qrCmp: TADOQuery
+    Parameters = <>
+    Left = 392
+    Top = 8
+  end
+  object srcCmp: TJvDataSource
+    DataSet = qrCmp
+    Left = 328
+    Top = 8
+  end
+  object memData: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 552
+    Top = 8
   end
 end
