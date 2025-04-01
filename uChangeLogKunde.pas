@@ -77,8 +77,8 @@ begin
   fRttiContext := TRttiContext.Create;
   try
     fRttiFields := fRttiContext.GetType(TypeInfo(KundenType)).GetFields;
-    for i := 0 to High(fRttiFields) do
-    begin
+    for i := 0 to High(fRttiFields)
+    do begin
      try
        // Nicht beachten
        if(    (fRttiFields[i].Name = 'Felder_geaendert')
