@@ -87,6 +87,7 @@ begin
            or (fRttiFields[i].Name = 'Aenderungsdat')
            or (fRttiFields[i].Name = 'UpdateUser')
            or (fRttiFields[i].Name = 'UpdateDate')
+           // Wird in DB verwaltet
            or (fRttiFields[i].Name = 'EigeneParameter')
            // Wird in DB verwaltet
            or (fRttiFields[i].Name = 'ExportToExcel')
