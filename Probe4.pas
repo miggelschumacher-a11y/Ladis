@@ -4444,7 +4444,7 @@ end;
 
 procedure TPruefEinzel.ZusatzTextSetzen(aZusatzEdit: TJvEdit);
 begin
-  // Der Wert im Tag-Property des Edit-Feldes gibt die Lfd-Nr in Der Analyse an.
+  // Der Wert im Tag-Property des Edit-Feldes gibt die Lfd-Nr in der Analyse an.
   if fZusatzInfo.ZusatzInfoQuery.Locate('LfdNr', aZusatzEdit.tag, [])
   then aZusatzEdit.Text := fZusatzInfo.ZusatzInfoQuery.FieldByName('TextNr').AsString
   else aZusatzEdit.Text := '';

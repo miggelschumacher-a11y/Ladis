@@ -29,8 +29,6 @@ object PA_NachtragenForm: TPA_NachtragenForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = 0
-    ExplicitWidth = 414
     object Label1: TLabel
       Left = 0
       Top = 39

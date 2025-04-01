@@ -1747,7 +1747,7 @@ begin
         then begin
           mAnzahl := Math.Max(fEvalDataList.Count,fPruefsatzliste.Count);
 
-          if(mAnzahl = 0)
+          if(mAnzahl = 1)
           then SendMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
                            Integer(PChar(cHintergrundProzess +' -> Eine Analyse muss noch geprüft werden!')),

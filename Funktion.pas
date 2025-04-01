@@ -1773,7 +1773,7 @@ end;
 procedure TMain.AbgrenzungoffenePB1Click(Sender: TObject);
 begin
   if CheckZugriffT(287)
-  then TWIP_Manager.StaticDoWorkInProgress(now);
+  then TWIP_Manager.StaticDoWorkInProgress();
 end;
 
 procedure TMain.AktStat(st:string);    // wird aus den einzelnen Prg. aufgerufen
@@ -3277,6 +3277,9 @@ begin
 
       if  (Zugriff.Nummer > 0)
       then begin
+        TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
+                                                           Strip(Zugriff.Email)
+                                                           );
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
         mPbOutOrdner := ExpandUNCFileName(Trim(mPbOutOrdner));
         fPbVersandManager.OutOrdner := mPbOutOrdner;
@@ -3591,6 +3594,7 @@ begin
   begin
     { TODO : fEvalPA }
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
+    TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
     Close;
     Application.Terminate;
     exit;

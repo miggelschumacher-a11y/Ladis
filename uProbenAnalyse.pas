@@ -288,6 +288,7 @@ type
     function FindPK(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function Find_PPKAU(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPI(aPI: int64; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function ExistPI_Ulfd(aPI: int64; aUlfd: Integer; aSorted: Boolean = false): TProbenAnalyse;
     function FindPI_Ulfd(aPI: int64; aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortPB_MitVersion;
     procedure SortPI_Ulfd;
@@ -820,6 +821,36 @@ begin
     end;//for
   finally
     mSuchListe.Free;
+  end;
+end;
+
+function TProbenAnalysenListe.ExistPI_Ulfd(aPI: int64; aUlfd: Integer; aSorted: Boolean = false): TProbenAnalyse;
+var
+  mFindList: TProbenAnalysenListe;
+begin
+  mFindList:= TProbenAnalysenListe.Create();
+  try
+    if Find(TProbenAnalyse.Create( 0, // aPB
+                                   '', // aPbVersion
+                                   aPI, // aPI,
+                                   '',// aAnalyseArt,
+                                   '', // aAnalyseName
+                                   0, // aKundeNr,
+                                   '', // aKundeName
+                                   0, //ADataRowID
+                                   aUlfd, // aUlfd
+                                   0, // aPA,
+                                   false,// Genehmigt
+                                   '' // aPortalNotizen
+                                   ),
+                                   mFindList,
+                                   TSortPIundULfd.Create,
+                                   aSorted,
+                                   0)
+    then result := TProbenAnalyse(Items[IndexOf(mFindList.First)])
+    else result := nil;
+  finally
+    mFindList.Free;
   end;
 end;
 

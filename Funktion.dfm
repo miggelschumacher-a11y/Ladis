@@ -684,7 +684,6 @@ object Main: TMain
         end
         object DBKundeninitialsieren1: TMenuItem
           Caption = 'DB-Kunden initialsieren'
-          Visible = False
           OnClick = DBKundeninitialsieren1Click
         end
       end

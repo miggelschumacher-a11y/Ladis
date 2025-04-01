@@ -365,17 +365,17 @@ begin
         or (qrPI.FieldByName('AI_02').AsInteger > 0)
         or (qrPI.FieldByName('AI_03').AsInteger > 0)
        )
-    then
-    begin
+    then begin
       result := true;
-      if(qrPI.FieldByName('AI_01').AsInteger > 0) then
-        aZusatzInfoListe.Add(qrPI.FieldByName('AI_01').AsInteger);
+      if(qrPI.FieldByName('AI_01').AsInteger > 0)
+      then aZusatzInfoListe.Add(qrPI.FieldByName('AI_01').AsInteger);
 
-      if(qrPI.FieldByName('AI_02').AsInteger > 0) then
-        aZusatzInfoListe.Add(qrPI.FieldByName('AI_02').AsInteger);
+      if(qrPI.FieldByName('AI_02').AsInteger > 0)
+      then aZusatzInfoListe.Add(qrPI.FieldByName('AI_02').AsInteger);
 
-      if(qrPI.FieldByName('AI_03').AsInteger > 0) then
-        aZusatzInfoListe.Add(qrPI.FieldByName('AI_03').AsInteger);
+      if(qrPI.FieldByName('AI_03').AsInteger > 0)
+      then aZusatzInfoListe.Add(qrPI.FieldByName('AI_03').AsInteger);
+
       qrPi.Close;
       exit;
     end;

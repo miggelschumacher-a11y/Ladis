@@ -208,6 +208,7 @@ type
     function U_ProbenAnalysePB_PDF_ID(aID, aPDF_DB_Ref: Integer): Integer;
     function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: THoneytraceModus);
+    procedure SetProbenAnalysePA(aID, aPA: Integer);
     function GetMaxVersion(aPA: Integer): Integer;
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
@@ -2170,7 +2171,20 @@ begin
     prcIU_ProbenAnalyse.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('TProbeData.SetVersionsNrPA'+#13#10+E.Message);
+    do raise ELadisException.Create('TProbeData.SetProbenAnalyseHoneytrace'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.SetProbenAnalysePA(aID, aPA: Integer);
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
+    prcIU_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetProbenAnalysePA'+#13#10+E.Message);
   end;
 end;
 
@@ -2376,6 +2390,7 @@ begin
 end;
 
 end.
+
 
 
 

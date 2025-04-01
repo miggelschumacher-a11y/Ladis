@@ -1,7 +1,7 @@
 object MitarbeiterOrdnerData: TMitarbeiterOrdnerData
   OldCreateOrder = False
-  Height = 217
-  Width = 208
+  Height = 386
+  Width = 405
   object qrOrdnerMA: TADOQuery
     Connection = DataDB.MitarbeiterCon
     CursorType = ctStatic
@@ -43,5 +43,12 @@ object MitarbeiterOrdnerData: TMitarbeiterOrdnerData
       'where RefMitarbeiter = :RefMitarbeiter')
     Left = 56
     Top = 144
+  end
+  object prcIU_MitarbeiterOrdner: TADOStoredProc
+    Connection = DataDB.MitarbeiterCon
+    ProcedureName = 'IU_MitarbeiterOrdner'
+    Parameters = <>
+    Left = 176
+    Top = 88
   end
 end

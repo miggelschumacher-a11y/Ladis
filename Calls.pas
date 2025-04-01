@@ -114,6 +114,7 @@ type
   TDoPA_BemerkungPrc = reference to procedure(const aPI: string;
                                                     aUlfd: integer;
                                                     aPaNr: integer;
+                                                    aAltePaNr: integer;
                                                     aAnalyseNr: integer;
                                                     aKuSatz: KundenType);
   TGetPA_BemerkungFn = reference to function(const aPI: string; aPA: integer):string;
@@ -5049,6 +5050,7 @@ var
   mLadisProbe : ProbenType;
   mIndex: integer;
   mKuSatz: KundenType;
+  mAltePaNr: integer;
 begin
   if KuNr=0 then exit;
   if PiDat=0 then exit;
@@ -5147,8 +5149,12 @@ begin
           else found:=false;
       end;
 
-    mx:=ms.Size div Sizeof(PiSatz);
-    if mx=0 then begin ms.Free; exit; end;
+    mx:= ms.Size div Sizeof(PiSatz);
+    if mx=0
+    then begin
+      ms.Free;
+      exit;
+    end;
 
     // 24.06.2011 sortieren nach PI-Nummern
     Stl:=TStringlist.Create;
@@ -5210,25 +5216,6 @@ begin
                 b:=false;
                 mPI_Liste.Add(GetPiKey(PiSatz.PIDat,PiSatz.PILfd));
 
-                if Assigned(aProbenAnlysenListe)
-                then begin
-                  TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),mPI64);
-
-                  for i:=1 to MaxPruefAuftrag
-                  do begin
-                    if (PiSatz.PruefAuftrag[i].Art>0)
-                    and(PiSatz.PruefAuftrag[i].PaNr = PaNr)
-                    then begin
-                      aProbenAnlysenListe.SetzePA(mPI64,
-                                                  i,
-                                                  PaNr);
-                      aProbenAnlysenListe.SetzeAltPA(mPI64,
-                                                     i,
-                                                     PaNr);
-                    end;//if
-                  end;//for
-                end;//if
-
                 for i:=1 to MaxPruefAuftrag
                 do begin
                   if (PiSatz.PruefAuftrag[i].Art>0) and
@@ -5270,15 +5257,6 @@ begin
                                                fWrite(fPruef,PrSatz);
                                                NetUnlock(fPruef,sn,0);
                                                PiSatz.PruefAuftrag[i].PaNr:=PaNr;   // hier auch setzen und temp.speichern
-                                               if Assigned(aProbenAnlysenListe)
-                                               then begin
-                                                 aProbenAnlysenListe.SetzePA(mPI64,
-                                                                             i,
-                                                                             PaNr);
-                                                 aProbenAnlysenListe.SetzeAltPA(mPI64,
-                                                                                i,
-                                                                                PaNr);
-                                               end;
                                               //
                                               // XF...15.11.2019
                                               if PrSatz.PaNr>0 then AuditTracePSatz(PrSatz);
@@ -5548,17 +5526,42 @@ begin
           ms.Read(PiSatz,Sizeof(PiSatz));
           FillChar(mKuSatz,SizeOf(mKuSatz),0);
           GetKunde(PiSatz.KundenNummer0, mKuSatz);
+          aProbenAnlysenListe.SortPI_Ulfd;
           for p:=1 to MaxPruefAuftrag
           do begin
             if ((PiSatz.PruefAuftrag[p].Art>0)
             and (PiSatz.PruefAuftrag[p].PaNr=PaNr))
             then begin
               if Assigned(aDoPA_BemerkungPrc)
-              then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
-                                      p, // aUlfd
-                                      PaNr,
-                                      PiSatz.PruefAuftrag[p].Art,
-                                      mKuSatz);
+              then begin
+                mSuchListe.Clear;
+                TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),mPI64);
+                if aProbenAnlysenListe.FindAnalysePI_Ulfd(mPI64,
+                                                          p, //ulfd
+                                                          mSuchListe,
+                                                          true // sorted
+                                                          )
+                then mAltePaNr := mSuchListe.First.AltPA
+                else mAltePaNr := PaNr;
+
+                aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                   p, // aUlfd
+                                   PaNr,
+                                   mAltePaNr,
+                                   PiSatz.PruefAuftrag[p].Art,
+                                   mKuSatz);
+              end;//if
+
+              if (PiSatz.PruefAuftrag[p].Art>0)
+              and(PiSatz.PruefAuftrag[p].PaNr = PaNr)
+              then begin
+                aProbenAnlysenListe.SetzePA(mPI64,
+                                            p,
+                                            PaNr);
+                aProbenAnlysenListe.SetzeAltPA(mPI64,
+                                               p,
+                                               PaNr);
+              end;//if
             end;//if
           end;//for
         end;//for
@@ -5578,27 +5581,27 @@ begin
             if (mLadisProbe.PruefAuftrag[j].Art>0)
             and(mLadisProbe.PruefAuftrag[j].PaNr = PaNr)
             then begin
-              mSuchListe.Clear;
-              if(aProbenAnlysenListe.FindPI_Ulfd(mPI64,
-                                                 j, // ulfd
-                                                 mSuchListe
-                                                 ))
-              then begin
-                aProbenAnlysenListe.SetzePA(mPI64,
-                                            j, // ulfd
-                                            PaNr);
-                aProbenAnlysenListe.SetzeAltPA(mPI64,
-                                               j, // ulfd
-                                               PaNr);
-              end
-              else begin
-                mIndex := aProbenAnlysenListe.AddProbenAnalyse(mPI_Liste[i],
-                                                               j, //ulfd
-                                                               KuSatz.Nummer,
-                                                               mLadisProbe.PruefAuftrag[j]
-                                                               );
-                TProbenAnalyse(aProbenAnlysenListe[mIndex]).PIPABemerkung := aHoleProbenAnalysePA_BemerkungDB(mPI64,j);
-              end;//if
+//              mSuchListe.Clear;
+//              if(aProbenAnlysenListe.FindPI_Ulfd(mPI64,
+//                                                 j, // ulfd
+//                                                 mSuchListe
+//                                                 ))
+//              then begin
+//                aProbenAnlysenListe.SetzePA(mPI64,
+//                                            j, // ulfd
+//                                            PaNr);
+//                aProbenAnlysenListe.SetzeAltPA(mPI64,
+//                                               j, // ulfd
+//                                               PaNr);
+//              end
+//              else begin
+//                mIndex := aProbenAnlysenListe.AddProbenAnalyse(mPI_Liste[i],
+//                                                               j, //ulfd
+//                                                               KuSatz.Nummer,
+//                                                               mLadisProbe.PruefAuftrag[j]
+//                                                               );
+//                TProbenAnalyse(aProbenAnlysenListe[mIndex]).PIPABemerkung := aHoleProbenAnalysePA_BemerkungDB(mPI64,j);
+//              end;//if
             end;//if
          end;//for
         finally
