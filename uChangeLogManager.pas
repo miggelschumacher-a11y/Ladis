@@ -4,9 +4,10 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  dChangeLog, Typen, Data.DB;
+  dChangeLog, Typen, Data.DB, Rtti;
 
 type
+  TArrayVal = Array of TValue;
   TCheckLadis = procedure (var aNeu; aDatum: TDateTime) of object;
   IChangeLog = interface(IInterface)
     procedure CheckChanges(aAktuelleDaten: TDataset; var aAktuelleLadisDaten);
@@ -18,13 +19,19 @@ type
     fOnCheckLadis: TCheckLadis;
   protected
     fChangeHistoryKategorie01: TChangeHistoryKategorie01;
+    {{
+    Kann verschiedenen Werte enthalten.
+    Z.B Kundennummer
+    }
+    fChangeHistoryKategorie02: Variant;
+    procedure CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime; const aInfoPrefix: string);
     property OnCheckLadis: TCheckLadis read fOnCheckLadis write fOnCheckLadis;
   public
-    constructor Create(aChangeHistoryKategorie01: TChangeHistoryKategorie01);
+    constructor Create(aChangeHistoryKategorie01: TChangeHistoryKategorie01; const aChangeHistoryKategorie02: Variant);
     destructor Destroy; override;
     procedure CheckChanges(aAktuelleDaten: TDataset; var aAktuelleLadisDaten);
     procedure CheckDB(aAktuelleDaten: TDataset; aDatum: TDateTime); overload;
-    function NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeHistoryKategorie01; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo: string): Integer;
+    function NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeHistoryKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo: string): Integer;
     property ChangeLogData: TChangeLogData read fChangeLogData;
   end;
 
@@ -32,16 +39,17 @@ type
 implementation
 
 uses
-  Calls;
+  Sonstig,Calls;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TChangeLogManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TChangeLogManager.Create(aChangeHistoryKategorie01: TChangeHistoryKategorie01);
+constructor TChangeLogManager.Create(aChangeHistoryKategorie01: TChangeHistoryKategorie01; const aChangeHistoryKategorie02: Variant);
 begin
   inherited Create;
   fChangeLogData := TChangeLogData.Create(nil);
   fChangeHistoryKategorie01 := aChangeHistoryKategorie01;
+  fChangeHistoryKategorie02 := aChangeHistoryKategorie02;
 end;
 
 destructor TChangeLogManager.Destroy;
@@ -79,7 +87,8 @@ begin
 
     if(mOrigField.Value <> mAktuellField.Value)
     then NeuerEintrag( aDatum // AngelegtAm
-                      ,TChangeHistoryKategorie01.chkKunde // Kategorie01
+                      ,fChangeHistoryKategorie01
+                      ,fChangeHistoryKategorie02
                       ,Calls.ZugriffKomplettName // aGeaendertVon
                       ,mAktuellField.Value // NewValue
                       ,mOrigField.Value // OldValue
@@ -88,10 +97,54 @@ begin
   end;//for
 end;
 
-function TChangeLogManager.NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeHistoryKategorie01; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo: string): Integer;
+procedure TChangeLogManager.CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime; const aInfoPrefix: string);
+var
+  mNewValue,
+  mOldValue: string;
+  mVal: TValue;
+  mArrayVal: TArrayVal;
+  I: Integer;
+  mHasChanged: Boolean;
+begin
+  mHasChanged := false;
+  mNewValue := '';
+  mOldValue := '';
+  FillChar(mArrayVal,SizeOf(mArrayVal),0);
+
+  if(aRttiField.GetValue(@aAktuelleDaten).IsArray)
+  then begin
+    mVal := aRttiField.GetValue(@aAktuelleDaten);
+    for I := 0 to mVal.GetArrayLength- 1
+    do mNewValue := mNewValue + mVal.GetArrayElement(i).AsString;
+
+    mVal := aRttiField.GetValue(@aOrigDaten);
+    for I := 0 to mVal.GetArrayLength- 1
+    do mOldValue := mOldValue + mVal.GetArrayElement(i).AsString;
+
+    mHasChanged := (mNewValue <> mOldValue);
+  end else
+  begin
+    mNewValue:= aRttiField.GetValue(@aAktuelleDaten).ToString;
+    mOldValue:= aRttiField.GetValue(@aOrigDaten).ToString;
+    mHasChanged := (aRttiField.GetValue(@aAktuelleDaten).ToString <> aRttiField.GetValue(@aOrigDaten).ToString)
+  end;//if
+
+  if mHasChanged
+  then NeuerEintrag( aDatum // GeaendertAm
+                    ,fChangeHistoryKategorie01
+                    ,fChangeHistoryKategorie02
+                    ,Calls.ZugriffKomplettName // aGeaendertVon
+                    ,mNewValue
+                    ,mOldValue
+                    ,aInfoPrefix + aRttiField.Name // info
+                    );
+end;
+
+function TChangeLogManager.NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeHistoryKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo: string): Integer;
 begin
   result := fChangeLogData.IU_Hist( aAngelegtAm
                                     ,aKategorie01
+                                    ,aKategorie02
                                     ,aInfo
                                     ,aGeaendertVon
                                     ,aOldValue
