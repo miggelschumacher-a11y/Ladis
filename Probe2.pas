@@ -4235,10 +4235,6 @@ begin
                                             aPruefsatz.Analyseart,
                                             TPruefsatz.StaticGetPB(aPruefsatz),
                                             mCheckFileDeleteListe);
-//    mPbVersandManager.DeleteMitarbeiterDateien(mPI64,
-//                                               aPruefsatz.ULfd,
-//                                               Zugriff.Nummer,
-//                                               mCheckFileDeleteListe);
   finally
     mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
