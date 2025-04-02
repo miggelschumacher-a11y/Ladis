@@ -91,6 +91,16 @@ begin
            or (fRttiFields[i].Name = 'EigeneParameter')
            // Wird in DB verwaltet
            or (fRttiFields[i].Name = 'ExportToExcel')
+           // Wird in DB verwaltet
+           or (fRttiFields[i].Name = 'EinXML')
+           // Wird in DB verwaltet
+           or (fRttiFields[i].Name = 'AutoXML')
+           // Wird in DB verwaltet
+           or (fRttiFields[i].Name = 'Probenbezeichnung1_In_PB_PDF')
+           // Wird in DB verwaltet
+           or (fRttiFields[i].Name = 'ExportToExcel')
+           // Wird in DB verwaltet
+           or (fRttiFields[i].Name = 'PB_PerFTP')
            )
        then Continue;
 
