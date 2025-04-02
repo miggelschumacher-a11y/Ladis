@@ -189,14 +189,14 @@ end;
 function TKundeEx.KompletterAuftragInPB(aKundeNr: Integer): Boolean;
 begin
   result := false;
-  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
+  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic,KundeSelectQuery, false)
   then result := (Self.KundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger = Integer(TReportErstellung.Komplett));
 end;
 
 function TKundeEx.KundeAutoUnterschriftPB(aKundeNr: Integer): Boolean;
 begin
   result := false;
-  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false) then
+  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic,KundeSelectQuery, false) then
     result := (Self.KundeSelectQuery.FieldByName('AutoUnterschriftPB').AsInteger > 0);
 end;
 
@@ -218,7 +218,7 @@ end;
 function TKundeEx.SofortAuftragInPB(aKundeNr: Integer): Boolean;
 begin
   result := false;
-  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
+  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic,KundeSelectQuery, false)
   then result := (Self.KundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger = Integer(TReportErstellung.Sofort));
 end;
 
@@ -319,14 +319,14 @@ end;
 function TKundeEx.WirkstoffeInPB(aKundeNr: Integer): Boolean;
 begin
   result := false;
-  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
+  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, KundeSelectQuery,false)
   then result := (Self.KundeSelectQuery.FieldByName('WirkstoffeInPB').AsInteger > 0);
 end;
 
 function TKundeEx.ZusatzInfoWeglassen(aKundeNr: Integer): Boolean;
 begin
   result := false;
-  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
+  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, KundeSelectQuery, false)
   then result := (Self.KundeSelectQuery.FieldByName('ZusatzInfoWeglassen').AsInteger > 0);
 end;
 

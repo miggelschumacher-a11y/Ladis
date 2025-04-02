@@ -304,7 +304,20 @@ type
   TKoordinaten = record x,y : smallint; end;
   TMethod = procedure of object;
   SprachenArrayType = array [0..10000] of string;
+  TNotizenArray = array [1..200] of AnsiChar;
+  TPruefberichtNotizenArray = array [1..400] of AnsiChar;
+  TProbeneingangNotizenArray = array [1..800] of AnsiChar;
+  TBerichtPdfEmailArray = array [1..400] of AnsiChar;
+  TFaktuNotizenArray = array [1..400] of AnsiChar;
+  TFaktuNotizen2Array = array [1..400] of AnsiChar;
+  TPaNotizenArray = array [1..400] of AnsiChar;  // 03.02.2011
+  TKundeSonstiges = array [1..100] of byte;
 
+  TAnaUnterAuftr = record
+    ANummer: Integer;    //Analyse Nummer
+    LNummer: Integer;    //Lieferanten Nummer
+  end;
+  TAnaUnterAuftrArray = array [1..10] of TAnaUnterAuftr;
 
   MyRec = record //KAF 11.06.2015
     ParamNummer : integer;
@@ -312,6 +325,15 @@ type
     Day : integer;
     Text : string;
     end;
+
+  TFirmaAdresse = record
+    Firma      : char40;
+    Zusatz     : char30;
+    Strasse    : char30;
+    LandKz     : char3;
+    Plz        : char10;
+    Ort        : char30;
+  end;
 
   TLadisAnsprechPartner = record
      Anrede  : char4;
@@ -341,30 +363,9 @@ type
                   Telefon    : char20;
                   Telefax    : char20;
                   eMail      : char40;
-                  Lieferadresse : record
-                                      Firma      : char40;
-                                      Zusatz     : char30;
-                                      Strasse    : char30;
-                                      LandKz     : char3;
-                                      Plz        : char10;
-                                      Ort        : char30;
-                                  end;
-                  Rechnungadresse : record
-                                      Firma      : char40;
-                                      Zusatz     : char30;
-                                      Strasse    : char30;
-                                      LandKz     : char3;
-                                      Plz        : char10;
-                                      Ort        : char30;
-                                  end;
-                  Berichtadresse : record
-                                      Firma      : char40;
-                                      Zusatz     : char30;
-                                      Strasse    : char30;
-                                      LandKz     : char3;
-                                      Plz        : char10;
-                                      Ort        : char30;
-                                  end;
+                  Lieferadresse : TFirmaAdresse;
+                  Rechnungadresse : TFirmaAdresse;
+                  Berichtadresse : TFirmaAdresse;
                   FTPVerz : Char40;                                             //MD 11.09.2013
 //MD 24.09.2012 Beginn
                   Felder_geaendert : array[1..170] of AnsiChar;                 //MD 11.09.2013 War 1..210
@@ -392,8 +393,8 @@ type
                   MailDat1   : TTag;
                   MailDat2   : TTag;
                   Aktion     : TTag;
-                  Sonstiges  : array [1..100] of byte;
-                  Notizen    : array [1..200] of AnsiChar;
+                  Sonstiges  : TKundeSonstiges;
+                  Notizen    : TNotizenArray; //array [1..200] of AnsiChar;
                   Sonderkz1  : integer;  // 1:k.B. statt n.n.
                   Sonderkz2  : integer;  // 1:keine Ergebnis-Darstellung
                   Sprache    : byte;     // 0=deutsch, 1=englisch
@@ -493,9 +494,9 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                   BeLand     : char20;
                   LiLand     : char20;
                   UmstId     : char20;
-                  FaktuNotizen : array [1..400] of AnsiChar;
-                  PruefberichtNotizen : array [1..400] of AnsiChar;
-                  ProbeneingangNotizen : array [1..800] of AnsiChar; // 800Bytes ab 6.7.04
+                  FaktuNotizen :  TFaktuNotizenArray;
+                  PruefberichtNotizen : TPruefberichtNotizenArray;
+                  ProbeneingangNotizen : TProbeneingangNotizenArray;
                   BinKuLiNr  : char16;
                   Zusatz2    : char40;
                   Deaktiviert: byte;    // ab 14.11.2005 Wunsch von Antje
@@ -503,20 +504,17 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                   PBstempeln   : byte;      // ab 19.07.2006 Fr. Richards
                   KKuerzel     : char30;   // ab 04.11.06 bei Kunden
                   KStrasse     : char40;
-                  BerichtPdfEmail : array [1..400] of AnsiChar;
+                  BerichtPdfEmail : TBerichtPdfEmailArray;
                   PbPdfStattPi : byte;    // ab 12.03.08
                   UmstIdAltern : char40; // ab 02.09.08
                   LetztesAusgabeDatum : TTag;
                   Vermittler   : integer;  // ab 12.04.2010
                   KeinAi       : byte;     // ab 11.04.2011
-                  FaktuNotizen2: array [1..400] of AnsiChar;  // 03.02.2011
-                  PaNotizen    : array [1..400] of AnsiChar;  // 03.02.2011
+                  FaktuNotizen2: TFaktuNotizen2Array;
+                  PaNotizen    : TPaNotizenArray;
                   PIistPAKz    : Byte; //MD 13.10.2011 F�r jede PI eine PA erzeugen
 //MD 18.10.2011 Beginn
-                  AnaUnterAuftr: array [1..10] of record
-                                                    ANummer: Integer;    //Analyse Nummer
-                                                    LNummer: Integer;    //Lieferanten Nummer
-                                                  end;
+                  AnaUnterAuftr: TAnaUnterAuftrArray;
 //MD 18.10.2011 Ende
                   Partner      : Byte; //MD 01.11.2011 Merker nur f�r Lieferanten, Ist es ein Partnerlabor
                   ProbLagerZeit: word; //MD 01.12.2011 vereinbarte Probenlagerzeit

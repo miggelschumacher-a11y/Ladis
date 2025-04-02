@@ -22,7 +22,9 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
-  Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource, Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel, JvExStdCtrls, JvCombobox, JvDBCombobox, JvComponentBase, JvDataProvider, JvContextProvider;
+  Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource,
+  Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel, JvExStdCtrls, JvCombobox, JvDBCombobox, JvComponentBase, JvDataProvider,
+  JvContextProvider, Data.Win.ADODB, JvMemoryDataset, Datasnap.DBClient, uChangeLogKunde, uChangeLogManager;
 
 type
   TKundenStamm = class(TForm)
@@ -281,6 +283,9 @@ type
     JvDBCheckBox4: TJvDBCheckBox;
     cmbHoneytrace: TJvDBComboBox;
     Label82: TLabel;
+    qrCmp: TADOQuery;
+    srcCmp: TJvDataSource;
+    memData: TClientDataSet;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -342,6 +347,7 @@ type
       Eingabe : array[1..10000-9988] of byte;
       SWerEingabe : String;
       fKeinAiOrg: Boolean;
+      fChangeLogKunde: IChangeLog;
     // MS 21.01.2021
     procedure OnNewRecord(aDataset: TDataset);
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
@@ -355,7 +361,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Data.Win.ADODB, uException, uExport, uHoneytrace, uHoneytraceManager;
+uses Druck1, Funktion, uException, uExport, uHoneytrace, uHoneytraceManager, dChangeLog;
 
 {$R *.DFM}
 
@@ -1512,8 +1518,32 @@ begin
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
   THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items, cmbHoneytrace.Values);
   // MS 21.01.2021
-  fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic, srcKunde);
+  fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic);
+//  for I := 0 to fKundeEx.KundeSelectQuery.FieldDefList.Count - 1
+//  do begin
+//    memData.FieldDefs.Add(fKundeEx.KundeSelectQuery.FieldDefList.FieldDefs[i].Name,
+//                          fKundeEx.KundeSelectQuery.FieldDefList.FieldDefs[i].DataType,
+//                          fKundeEx.KundeSelectQuery.FieldDefList.FieldDefs[i].Size,
+//                          false);
+//  end;//for
+//  memData.CreateDataSet;
+//  fKundeEx.KundeSelectQuery.First;
+//  while not fKundeEx.KundeSelectQuery.eof
+//  do begin
+//    memData.Insert;
+//    for j := 0 to fKundeEx.KundeSelectQuery.FieldCount- 1
+//    do memData[fKundeEx.KundeSelectQuery.Fields[j].FieldName] := fKundeEx.KundeSelectQuery.Fields[j].Value;
+//    memData.Post;
+//    fKundeEx.KundeSelectQuery.Next;
+//  end;//while
+
+//  memData.LoadFromDataSet(fKundeEx.KundeSelectQuery,
+//                          fKundeEx.KundeSelectQuery.Recordcount,
+//                          TLoadMode.lmAppend);
+  fChangeLogKunde:= TChangeLogKunde.CreateChangeLogKunde(Data,fKundeEx.KundeSelectQuery);
+  srcKunde.DataSet := fKundeEx.KundeSelectQuery;
   srcKunde.Dataset.OnNewRecord := OnNewRecord;
+
   if srcKunde.Dataset.IsEmpty
   then begin
     srcKunde.Dataset.Insert;
@@ -1892,6 +1922,9 @@ end;
 
 procedure TKundenStamm.FormDestroy(Sender: TObject);
 begin
+  { TODO : ChangeLogManager.CheckLadisKunden }
+//  ChangeLogManager.CheckLadisKunden(srcKunde.DataSet,memData,Data,CmpData);
+  fChangeLogKunde.CheckChanges(fKundeEx.KundeSelectQuery,Data);
   fKundeEx.Free;
 end;
 

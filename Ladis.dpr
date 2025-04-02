@@ -309,8 +309,8 @@ uses
   uFaktuTypeDB in 'uFaktuTypeDB.pas' {FaktuTypeData: TDataModule},
   uProbeManager in 'uProbeManager.pas',
   uHoneytraceManager in 'uHoneytraceManager.pas' {/  dVorblatt in 'dVorblatt.pas' {VorblattDB: TDataModule},
-  dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule},
-  dProbe in 'dProbe.pas' {ProbeData: TDataModule};
+  uChangeLogManager in 'uChangeLogManager.pas',
+  dChangeLog in 'dChangeLog.pas' {ChangeLogData: TDataModule};
 
 {$R *.RES}
 

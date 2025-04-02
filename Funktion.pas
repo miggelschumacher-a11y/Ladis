@@ -555,6 +555,7 @@ type
     fVisioImport       : boolean;                                               //MS 05.07.2023
     fOhneBefund        : boolean;                                               //MS 03.01.2024
     fPrognose          : boolean;                                               //MS 01.02.2024
+    fWIP               : boolean;                                               //MS 01.04.2025
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -2014,7 +2015,8 @@ var i,j : integer;
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
                     or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
-                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport or fOhneBefund or fPrognose )) //XF 30.09.2016
+                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport or fOhneBefund
+                    or fPrognose or fWIP)) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -2240,6 +2242,7 @@ begin
         fRepair := false;
         fVisioImport := false;
         fPrognose := false;
+        fWIP := false;
         fOhneBefund := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
@@ -2274,6 +2277,7 @@ begin
             if st='/VISIO_IMPORT' then fVisioImport:= True;                     //MS 05.07.2023
             if st='/OHNE_BEFUND' then fOhneBefund := True;                      //MS 03.01.2024
             if st='/PROGNOSE' then fPrognose := True;                           //MS 01.02.2024
+            if st='/WIP' then fWIP:= True;                                      //MS 01.04.2025
 
 //XF 17.12.2014 Beginn
             if st='/UPLOAD-IO-LAB' then INAUS_Dateien := True;
@@ -2328,6 +2332,7 @@ begin
                   and not fVisioImport
                   and not fOhneBefund
                   and not fPrognose
+                  and not fWIP
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
@@ -2426,6 +2431,7 @@ begin
      not fVisioImport and
      not fOhneBefund and
      not fPrognose and
+     not fWIP and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
@@ -3222,14 +3228,15 @@ begin
      or fVisioImport // MS 05.07.2023
      or fOhneBefund // MS 03.01.2024
      or fPrognose // MS 01.02.2024
-     or (INAUS_Dateien)
-     or (XML_PBEXPORT)
-     or (XML_PDFBATCH)
-     or (FIXPARA_PREIS_KUNDE)
-     or (AUTO_ACTION)
-     or (PAKET_INIT)
-     or (CLEAN_RESULTS)
-     or (SENDTAGPINACHDB)
+     or fWIP // MS 01.04.2025
+     or INAUS_Dateien
+     or XML_PBEXPORT
+     or XML_PDFBATCH
+     or FIXPARA_PREIS_KUNDE
+     or AUTO_ACTION
+     or PAKET_INIT
+     or CLEAN_RESULTS
+     or SENDTAGPINACHDB
   then begin
       Legitimation:=998;                                                        // Meine Benutzernummer für den Anfang
       found:= False;
@@ -3338,7 +3345,7 @@ begin
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
      and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
-     and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund and not fPrognose then
+     and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund and not fPrognose or not fWIP then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3643,6 +3650,13 @@ begin
     exit;
   end;  //if
 
+  if fWip
+  then begin
+    TWIP_Manager.StaticDoWorkInProgress();
+    Close;
+    Application.Terminate;
+    exit;
+  end;  //if
 
   if LAFAKTU_BUCHUNG then
   begin
