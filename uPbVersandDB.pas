@@ -559,10 +559,10 @@ begin
                     ,aPI
                     ,aUlfd);
 
-  // Falls Daten gefunden wurden prüfen, ob auch die dazugehörigen Dateien gelöscht werden müssen.
   mPI_Ulfd_List:= TStringlist.Create;
   try
     SelectQuery.First;
+    // Falls Daten gefunden wurden prüfen, ob auch die dazugehörigen Dateien gelöscht werden müssen.
     while not SelectQuery.Eof
     do begin
       // Zunächst davon ausgehen, dass die Datei, deren Dateipfad im Datensatz zu finden ist, gelöscht wird.
