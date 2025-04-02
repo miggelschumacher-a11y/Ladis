@@ -9297,7 +9297,6 @@ begin
 
             // Alte Formulare löschen
             CheckFormulare(PSatz, mAndererKunde.Nummer);
-
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
                                                            TAnalyse.create(AnSatz),
                                          TKunde.create(KuSatz)));
@@ -10159,8 +10158,8 @@ begin
                             Dr4;
 
                             // Formulare nur beim ersten Sprachen-Durchlauf prüfen
-                            if (sp = 0) then
-                              CheckFormulare(PSatz, mKundeInZeile.Nummer);
+                            if (sp = 0)
+                            then CheckFormulare(PSatz, mKundeInZeile.Nummer);
 
                             for j := 0 to fKundenToExcelPB.Count - 1 do
                             begin
