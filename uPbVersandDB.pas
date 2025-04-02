@@ -72,6 +72,10 @@ type
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; const aNurDatei: string; aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; const aNurDatei: string; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer; aFormularTyp: TFormularTyp; aQuery: TADOQuery = nil): Boolean; overload;
+    {{
+    Lädt alle Versand-Daten mit den Status aus dem Array „aPbVersandStatus“, „aPI“ und „ulfd“.
+    }
+    function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeMitarbeiter(aPbVersandStatus: array of TPbVersandStatus): Boolean;
@@ -104,6 +108,14 @@ type
     Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
     }
     procedure DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TCheckFileDeleteListe; aDeleteFilePrc: TDeleteFilePrc);
+    {{
+    Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+    Die PI ist gleich der aus dem Übergabeparameter.
+    Ulfd ist gleich der aus dem Übergabeparameter.
+    Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+    Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+    }
+    procedure DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; const aPB: string; aCheckFileDeletes: TCheckFileDeleteListe; aDeleteFilePrc: TDeleteFilePrc);
     procedure DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
     procedure DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
     {{
@@ -140,10 +152,11 @@ type
 implementation
 
 uses
-  System.IOUtils, Calls, System.Generics.Collections, Variants, JclStrings, dDB, uException;
+  System.IOUtils, Sonstig, Calls, System.Generics.Collections, Variants, JclStrings, dDB, uException, Funktion,
+  dMitarbeiter, uEMail;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TPbVersandDB ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPbVersandDB *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPbVersandDB.Create(aConnection: TAdoConnection);
 begin
@@ -378,7 +391,7 @@ begin
     //fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
     fD_Proc01.ExecProc;
   except
-    on E: Exception
+    on E: SysUtils.Exception
     do LadisMessage(['DeleteDbEntryPrim',E.Message]);
   end;
 end;
@@ -398,7 +411,7 @@ begin
       DeleteFormularTyp(aDateiListe,aNotReturnFiles);
       Break;
     except
-      on E : Exception
+      on E : SysUtils.Exception
       do begin
         if(StrFind('Die Verbindung ist mit Ergebnissen eines anderen Befehls beschäftigt',E.Message) > -1)
         then begin
@@ -426,7 +439,7 @@ begin
     fProcCleanup03.Parameters.ParamByName('@PB').Value := aPbNr;
     DeleteFormularTyp(aDateiListe,aNotReturnFiles);
   except
-    on E : Exception
+    on E : SysUtils.Exception
     do LadisMessage(['DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
   end;
 end;
@@ -520,6 +533,119 @@ begin
 
     // Aktuellen Datenbankeintrag löschen
     DeleteDbEntry(SelectQuery.FieldByName('ID').AsInteger);
+    SelectQuery.Next;
+  end;//while
+end;
+
+{{
+Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+Die PI ist gleich der aus dem Übergabeparameter.
+Ulfd ist gleich der aus dem Übergabeparameter.
+Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+}
+procedure TPbVersandDB.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; const aPB: string; aCheckFileDeletes: TCheckFileDeleteListe; aDeleteFilePrc: TDeleteFilePrc);
+var
+  i: integer;
+  mOkDeleteFile: Boolean;
+  mPtrCheckFileDelete: TCheckFileDelete;
+  mMitarbeiterData: TMitarbeiterData;
+begin
+  // Die Versanddaten gemäß der Parameter laden
+  LadeVersandDaten( [pbvsUnbestimmt,pbvsNeu]
+                    ,aPI
+                    ,aUlfd);
+
+  // Falls Daten gefunden wurden prüfen, ob auch die dazugehörigen Dateien gelöscht werden müssen.
+  SelectQuery.First;
+  while not SelectQuery.Eof
+  do begin
+    // Zunächst davon ausgehen, dass die Datei, deren Dateipfad im Datensatz zu finden ist, gelöscht wird.
+    mOkDeleteFile := True;
+    // aCheckFileDeletes hat Einträge zur Prüfung, mit denen geprüft wird, ob der jeweilige Datensatz gelöscht werden muss
+    for i := 0 to aCheckFileDeletes.count-1
+    do begin
+      mPtrCheckFileDelete := aCheckFileDeletes[i];
+      // Entspricht der Formulartyp des Datensatzes dem aus dem Check-Eintrag?
+      if (TFormularTyp(SelectQuery.FieldByName('FormularTyp').AsInteger) = mPtrCheckFileDelete.FormularTyp)
+      then begin
+        // Der Formulartyp aus dem Check-Eintrag entspricht dem des Datensatzes.
+        // Jetzt wird die Kundennummer geprüft.
+        // Wenn sie 0 ist oder der Kundennummer aus dem Datensatz entspricht, wird die Datei nicht gelöscht
+        if((mPtrCheckFileDelete.KundePruefNr = 0)
+        or (mPtrCheckFileDelete.KundePruefNr = SelectQuery.FieldByName('KundeNr').AsInteger))
+        then begin
+          mOkDeleteFile := false;
+          break;
+        end;
+      end; //if
+    end; //for
+
+    // Datei löschen
+    if mOkDeleteFile
+    // aDeleteFilePrc mit dem Dateinamen aufrufen.
+    then aDeleteFilePrc(SelectQuery.FieldByName('KomplettDatei').AsString);
+
+    // Aktuellen Datenbankeintrag löschen
+    DeleteDbEntry(SelectQuery.FieldByName('ID').AsInteger);
+
+    if(SelectQuery.FieldByName('MitarbeiterNr').AsInteger <> Zugriff.Nummer)
+    then begin
+      mMitarbeiterData:= TMitarbeiterData.Create(nil);
+      try
+        mMitarbeiterData.LadePerMitarbeiterNr(SelectQuery.FieldByName('MitarbeiterNr').AsInteger,
+                                              //aAfterLoadPrc
+                                              procedure(aDataset: TDataset)
+                                              var
+                                                mBody, mEmail: TStringlist;
+                                                mMailItem: _MailItem;
+                                              begin
+                                                mEmail:= TStringlist.Create;
+                                                mBody:= TStringlist.Create;
+                                                try
+                                                  mEmail.Values['From'] := 'Ladis@intertek.com';
+                                                  mEmail.Values['subject'] := 'PB wurde neu erstellt';
+
+                                                  if Main.prpDevMode
+                                                  then mEmail.Values['to'] := 'michael.schumacher@intertek.com'
+                                                  else mEmail.Values['to'] := Zugriff.Email;
+                                                  mEmail.Values['to'] := 'michael.schumacher@intertek.com';
+
+                                                  if(Trim(mEmail.Values['to']) = '')
+                                                  then exit;
+
+                                                  mBody.Add('<h2>Prüfbericht ist geändert worden!</h2>');
+                                                  mBody.Add(Format('<h3>PI%s</h3>',[IntToStr(aPI)]));
+                                                  mBody.Add(Format('<h3>Zeile %d</h3>',[aUlfd]));
+                                                  mBody.Add(Format('<h3>Analyse: %d</h3>',[aAnalyseNr]));
+                                                  mBody.Add(Format('<h3>PB: %s</h3>',[aPB]));
+                                                  mBody.Add(Format('<p>%s %s hat am %s einen neuen Prüfbericht mit der Nummer %s für</p>',
+                                                                   [aDataset.FieldByName('Vorname').AsString,
+                                                                    aDataset.FieldByName('Nachname').AsString,
+                                                                    FormatDateTime('dd.mm.yyyy hh:nn',SelectQuery.FieldByName('AngelegtAm').AsDatetime),
+                                                                    aPB]));
+                                                  mBody.Add(Format('<h3>PI%s</h3>.',[IntToStr(aPI)]));
+                                                  mBody.Add(Format('<h3>Zeile %d</h3>.',[aUlfd]));
+                                                  mBody.Add(Format('<h3>Analyse %d</h3>.',[aAnalyseNr]));
+                                                  mBody.Add('<p>erstellt.</p>');
+                                                  mBody.Add('<br>');
+                                                  mBody.Add('<p>Die von Ihnen erstellten Dateien sind aus Ihrem OUT-Ordner und aus der DB entfernt worden.</p>');
+                                                  mBody.Add('<p>Falls Sie das Versand-Tool geöffnet haben, müssen Sie die Daten in der Ansicht auffrischen.</p>');
+                                                  mBody.Add('<p>Klicken Sie bitte dazu auf "Ordner durchsuchen"</p>');
+                                                  mEmail.Values['Body'] := mBody.Text;
+
+                                                  // TEmail.StaticSendeEmailSMTP(mEmail);
+                                                finally
+                                                  mBody.Free;
+                                                  mEmail.Free;
+                                                end;
+                                              end
+                                              );
+      finally
+        mMitarbeiterData.Free;
+      end;
+    end;//if
+
     SelectQuery.Next;
   end;//while
 end;
@@ -683,8 +809,8 @@ begin
       aQuery.Open;
       result := aQuery.Active;
     except
-      on E : Exception
-      do raise Exception.CreateFmt('TPbVersandDB.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : SysUtils.Exception
+      do raise SysUtils.Exception.CreateFmt('TPbVersandDB.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;
@@ -789,6 +915,33 @@ begin
                       0, // aUlfd
                       0,  // aAnalyseNr
                       TFormularTyp.ftUnbestimmt
+                      );
+end;
+
+{{
+Lädt alle Versand-Daten mit den Status aus dem Array „aPbVersandStatus“, „aPI“ und „ulfd“.
+}
+function TPbVersandDB.LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPI_WhereSql;
+  PrepUlfdWhereSql;
+  PrepStatusWhereSql(aPbVersandStatus);
+  if not Assigned(aQuery )
+  then aQuery := fSelectQuery;
+  result := LadeDaten(aQuery,
+                      0, // ID
+                      [], // aMitarbeiterNr
+                      aPbVersandStatus,
+                      TADOLockType.ltOptimistic,
+                      '', // PbNr
+                      '', // NurDatei
+                      0, // FileTimeStamp
+                      0, // KundeNr,
+                      aPI,
+                      aUlfd,
+                      0, // AnalyseNr,
+                      TFormularTyp.ftUnbestimmt // Dummy
                       );
 end;
 
@@ -996,6 +1149,7 @@ begin
   fSelectSql.Add(',V.KomplettDatei');
   fSelectSql.Add(',V.Ulfd');
   fSelectSql.Add(',V.FormularTyp');
+  fSelectSql.Add(',V.AngelegtAm');
   fSelectSql.Add('FROM PbVersand_V V');
   fSelectSql.Add('join Zugriff on Zugriff.Nummer = V.MitarbeiterNr');
   fSelectSql.Add('left join Kunden K on K.Nummer = V.KundeNr');
@@ -1042,7 +1196,7 @@ end;
 
 procedure TPbVersandDB.SelectSqlBeforePost(aDataset: TDataset);
 begin
-  raise Exception.Create('SelectSqlBeforePost');
+  raise SysUtils.Exception.Create('SelectSqlBeforePost');
 end;
 
 class procedure TPbVersandDB.StaticDeleteDbEntry(aConnection: TAdoConnection; aPI: Int64; aUlfd, aAnalyseNr: Integer);
@@ -1161,8 +1315,5 @@ begin
   fUpdateStatusProc.Parameters.ParamByName('@Status').Value := Integer(aStatus);
   fUpdateStatusProc.ExecProc;
 end;
-
-
-
 
 end.

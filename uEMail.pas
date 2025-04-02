@@ -363,11 +363,12 @@ begin
         do mPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
 
         mPara.Values['Body'] := mPara.Values['Body'] + aMessage + '<br><br>';
-        TEmail.StaticSendeEmailSMTP(mPara);
+        //TEmail.StaticSendeEmailSMTP(mPara);
+        SendeEmailSMTP(mPara);
       end;
     except
       on E: Exception
-      do trace('TLafaktuManager.SendMail---> ' + E.Message);
+      do trace('TEmail.SendeEmailSMTP ---> ' + E.Message);
     end;
   finally
     mPara.Free;
@@ -494,7 +495,7 @@ anderen auch in Frei-Text-Feldern gespeichert, in denen manchmal
 zum Ende des Textes unleserliche Zeichen enthalten sind.
 Deshalb haben wir beschlossen, wenn fuenf Leerzeichen hintereinander
 folgen, den Text nur bis hier zu nutzen.
-Das bedeutet also, die Routine sucht im Tex nach den ersten
+Das bedeutet also, die Routine sucht im Text nach den ersten
 fuenf hintereinander folgenden Leerzeichen und gibt in „aText“
 alles was davor steht zurueck.
 }

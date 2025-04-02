@@ -529,6 +529,7 @@ type
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
     procedure DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+    procedure DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; const aPB: string; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
     class procedure StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset; aShowFehlerForm: Boolean);
     procedure ErmittleNotizenPerPB;
@@ -1665,6 +1666,22 @@ begin
                                          );
 end;
 
+procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; const aPB: string; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+begin
+  fPbVersandDB.DeletePI_Ulfd_Dateien( aPI
+                                     ,aUlfd
+                                     ,aAnalyseNr
+                                     ,aPB
+                                     ,aCheckFileDeletes
+                                      // TDeleteFilePrc -> Datei wird auch von der Festplatte gelöscht
+                                     ,procedure(const aFullFileName: string)
+                                      begin
+                                        DeleteFileWithLock(aFullFileName);
+                                        DeleteFileWithLock(LokalOut + TPath.GetFileName(aFullFileName));
+                                      end // TDeleteFilePrc
+                                     );
+end;
+
 procedure TPbVersandManager.DoBrukerDateien;
 const
   cErrorPrefix = 'TPbVersandManager.DoBrukerDateien' + #13#10;
@@ -1838,7 +1855,6 @@ begin
       mMail.OnWrite := OnMailWrite;
       mMail.OnClose := OnMailClose;
       mMail.ConnectTo(mMailItem);
-
       mMail.Tag := Integer(aDateien);
       // Anhaenge
       TLadisProgressForm.StaticShowProgressSingleNoList('Erstelle Dateianhänge',
@@ -4376,6 +4392,8 @@ begin
     then mOk := false
     else mAlleGenehmigtInDatei := true;
 
+    // Die verschiedenen Bemerkungen und Notizen für den jeweiligen Datensatz aus „aAnalyseDataset“ suchen und ersetzen.
+    // „aAnalyseDataset“ ist die Datenmenge, die zum Darstellen der Daten im Versand Formular verwendet wird.
     aAnalyseDataset.First;
     while not aAnalyseDataset.Eof
     do begin
