@@ -3639,32 +3639,34 @@ function TPbVersandManager.LadeEmailTemplate(aRemoveTags: array of string; aSpra
     I: Integer;
     mTemplate: TStringList;
 begin
-    mTemplate := TStringList.Create;
-    try
-      if (aSprache = TSprache.Deutsch) then
-      begin
-        if not FileExists(EmailTemplateDE) then
-          exit;
-        mTemplate.LoadFromFile(EmailTemplateDE);
-      end
-      else
-      begin
-        if not FileExists(EmailTemplateEN) then
-          exit;
-        mTemplate.LoadFromFile(EmailTemplateEN);
-      end;
+  result := '';
+  mTemplate := TStringList.Create;
+  try
+    if (aSprache = TSprache.Deutsch)
+    then begin
+      if not FileExists(EmailTemplateDE)
+      then exit;
 
-      result := TString.StaticUmlautHTML(mTemplate.Text);
-      for I := 0 to Length(aRemoveTags) - 1 do
-      begin
-        // Beginn-Tag entfernen
-        result := StringReplace(result, '<' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
-        // End-Tag entfernen
-        result := StringReplace(result, '</' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
-      end; // for
-    finally
-      mTemplate.Free;
+      mTemplate.LoadFromFile(EmailTemplateDE);
+    end
+    else begin
+      if not FileExists(EmailTemplateEN)
+      then exit;
+
+      mTemplate.LoadFromFile(EmailTemplateEN);
     end;
+
+    result := TString.StaticUmlautHTML(mTemplate.Text);
+    for I := 0 to Length(aRemoveTags) - 1 do
+    begin
+      // Beginn-Tag entfernen
+      result := StringReplace(result, '<' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
+      // End-Tag entfernen
+      result := StringReplace(result, '</' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
+    end; // for
+  finally
+    mTemplate.Free;
+  end;
 end;
 
 procedure TPbVersandManager.LadeMitarbeiter(aDatasource: TDatasource);
@@ -4536,7 +4538,6 @@ begin
               then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
                                           aDataset.FieldByname('Ulfd').AsLargeInt);
             end;//if
-
           end;//if
         finally
           if(aDataset.FindField('Genehmigt') <> nil)
