@@ -33,7 +33,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabSonstiges
+    ActivePage = TabAdresse
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
@@ -513,6 +513,10 @@ object KundenStamm: TKundenStamm
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -1580,6 +1584,10 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1620,6 +1628,10 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1913,6 +1925,10 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label72: TLabel
         Left = 44
         Top = 15

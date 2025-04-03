@@ -6035,9 +6035,11 @@ begin
                     // mit dem Status "nicht_versendet" geschrieben.
                     // Der eigentliche Versand erfolgt später.
                     TFTP_Data.InVersandListeEx(Vali(xmlClientId),
-                      ExtractFileName(xmlPathEx),
-                      TFTP_Data.TKategorie.Pruefbericht, f, mPB_Nummer,
-                      mFTP_PruefResult);
+                                               ExtractFileName(xmlPathEx),
+                                               TFTP_Data.TKategorie.Pruefbericht,
+                                               f,
+                                               mPB_Nummer,
+                                               mFTP_PruefResult);
                   end;
                 end
                 else
