@@ -600,7 +600,8 @@ begin
         mMitarbeiterData:= TMitarbeiterData.Create(nil);
         try
           mMitarbeiterData.LadePerMitarbeiterNr(SelectQuery.FieldByName('MitarbeiterNr').AsInteger,
-                                                //aAfterLoadPrc
+                                                // Die anonyme Methode wird ausgeführt, wenn der Parameter „aDataset“ nicht leer ist.
+                                                // Das heißt: Beim Aufruf von „mMitarbeiterData.LadePerMitarbeiterNr“ werden Daten gefunden.
                                                 procedure(aDataset: TDataset)
                                                 var
                                                   mBody: TStringlist;
@@ -641,6 +642,10 @@ begin
                                                       mBody.Add('<br>');
                                                       mBody.Add('Alle Dateien bezüglich dieses PB sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
                                                       mBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
+                                                      mBody.Add('<br>');
+                                                      mBody.Add('Viele Grüße');
+                                                      mBody.Add('<br>');
+                                                      mBody.Add(Strip(Zugriff.Kuerzel));
 
                                                       mMailItem.Subject := 'PB wurde neu erstellt';
                                                       // Email-Body mit Signatur erstellen
