@@ -630,6 +630,8 @@ begin
                                                     mBody:= TStringlist.Create;
                                                     try
                                                       mBody.Add('<h2>Prüfbericht ist geändert worden!</h2>');
+                                                      mBody.Add('Hallo,');
+                                                      mBody.Add('<br>');
                                                       mBody.Add(Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für',
                                                                        [FormatDateTime('dd.mm.yyyy hh:nn',SelectQuery.FieldByName('AngelegtAm').AsDatetime),aPB]));
                                                       mBody.Add(Format('<strong>PI%s</strong>.',[IntToStr(aPI)]));
