@@ -121,12 +121,12 @@ begin
     for I := 0 to mVal.GetArrayLength- 1
     do mOldValue := mOldValue + mVal.GetArrayElement(i).AsString;
 
-    mHasChanged := (mNewValue <> mOldValue);
+    mHasChanged := (Trim(mNewValue) <> Trim(mOldValue));
   end else
   begin
     mNewValue:= aRttiField.GetValue(@aAktuelleDaten).ToString;
     mOldValue:= aRttiField.GetValue(@aOrigDaten).ToString;
-    mHasChanged := (aRttiField.GetValue(@aAktuelleDaten).ToString <> aRttiField.GetValue(@aOrigDaten).ToString)
+    mHasChanged := (Trim(aRttiField.GetValue(@aAktuelleDaten).ToString) <> Trim(aRttiField.GetValue(@aOrigDaten).ToString))
   end;//if
 
   if mHasChanged
