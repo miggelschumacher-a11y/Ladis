@@ -529,7 +529,16 @@ type
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
     procedure DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
-    procedure DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; const aPB: string; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+    {{
+    Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+    Die PI ist gleich der aus dem Übergabeparameter.
+    Ulfd ist gleich der aus dem Übergabeparameter.
+    Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+    Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+    Falls die zu löschenden Versand-Datensätze von einem anderen Anwender angelegt worden sind,
+    wird die entsprechende Info zu diesen in „aEmailBody“ geschrieben.
+    }
+    procedure DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aEmailBody: TStrings);
     class procedure StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset; aShowFehlerForm: Boolean);
     procedure ErmittleNotizenPerPB;
@@ -1666,7 +1675,16 @@ begin
                                          );
 end;
 
-procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; const aPB: string; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+{{
+Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+Die PI ist gleich der aus dem Übergabeparameter.
+Ulfd ist gleich der aus dem Übergabeparameter.
+Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+Falls die zu löschenden Versand-Datensätze von einem anderen Anwender angelegt worden sind,
+wird die entsprechende Info zu diesen in „aEmailBody“ geschrieben.
+}
+procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aEmailBody: TStrings);
 var
   mMailAnalysen: TStringlist;
   i: integer;
@@ -1674,19 +1692,15 @@ var
   mPtrCheckFileDelete: TpbVersandDB.TCheckFileDelete;
   mMitarbeiterData: TMitarbeiterData;
   mPI_Ulfd_List: TStringlist;
-  mBody: TStringlist;
-  mPI_Ulfd: string;
+  s, mPI_Ulfd: string;
 begin
   mPI_Ulfd := IntToStr(aPI)+IntToStr(aUlfd);
   // Die Versanddaten gemäß der Parameter laden
-
   fPbVersandDB.LadeVersandDaten([pbvsUnbestimmt,pbvsNeu]
                                 ,aPI
                                 ,aUlfd);
-
   mPI_Ulfd_List:= TStringlist.Create;
   mMailAnalysen:= TStringlist.Create;
-  mBody:= TStringlist.Create;
   try
     mMailAnalysen.Sorted := true;
     mMailAnalysen.Duplicates:= TDuplicates.dupIgnore;
@@ -1743,32 +1757,15 @@ begin
 
     if (mMailAnalysen.Count > 0)
     then begin
-      mBody.Add('<h2>Prüfbericht ist geändert worden!</h2>');
-      mBody.Add('Hallo,');
-      mBody.Add('<br>');
+      s := Format('PI<strong>%s</strong> Zeile-Nr. <strong>%d</strong> Analyse-Nr. <strong>%d</strong>',[IntToStr(aPI),aUlfd, aAnalyseNr]);
 
-      mBody.Add(Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong>',
-                       [FormatDateTime('dd.mm.yyyy hh:nn',fPbVersandDB.SelectQuery.FieldByName('AngelegtAm').AsDatetime),aPB]));
-      mBody.Add('<br>');
-      mBody.Add('für ');
-      mBody.Add(Format('<strong>PI%s</strong>',[IntToStr(aPI)]));
-      mBody.Add('<br>');
-      mBody.Add(Format('<strong>Zeile %d</strong>',[aUlfd]));
-      mBody.Add('<br>');
-      mBody.Add(Format('<strong>Analyse %d</strong>',[aAnalyseNr]));
-      mBody.Add('<br>');
-      mBody.Add(' erstellt.');
-      mBody.Add('<br>');
-      mBody.Add('Alle Dateien bezüglich dieser PB sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
-      mBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
-      mBody.Add('<br>');
-      mBody.Add('Viele Grüße');
-      mBody.Add('<br>');
-      mBody.Add(Strip(Zugriff.Kuerzel));
-      TEmail.StaticSendeEmailMapi(mBody,'PB wurde neu erstellt');
+      if (aEmailBody.IndexOf(s) < 0)
+      then begin
+        aEmailBody.Add('<br>');
+        aEmailBody.Add(s);
+      end;
     end;//if
   finally
-    mBody.Free;
     mMailAnalysen.Free;
     mPI_Ulfd_List.Free;
   end;

@@ -546,7 +546,7 @@ type
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
-    procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
+    procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aEmailBody: TStrings);
     procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
     procedure DoPollenCsvDatei(aKundeEx: TKundeEx = nil);
     procedure SetBarcode(aBarCode: TfrxBarcodeType);
@@ -564,6 +564,7 @@ type
     procedure ResetPruefauftragGedruckt;
     procedure SetPruefauftragGedruckt;
     procedure CheckPruefauftragDruckKz;
+    procedure CheckEmailPB_Aenderung(aEmailBody: TStrings; const aPB: string);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -4189,7 +4190,32 @@ begin
                                       ); // <- TPbVersandManager.StaticCheckBruker
 end;
 
-procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
+procedure TProbeEin.CheckEmailPB_Aenderung(aEmailBody: TStrings; const aPB: string);
+begin
+  if (aEmailBody.Count > 0)
+  then begin
+    // Die folgenden Texte vor den bereits bestehenden Text in aEmailBody einfügen
+    aEmailBody.Insert(0,'<h2>Prüfbericht ist geändert worden!</h2>');
+    aEmailBody.Insert(1,'Hallo,');
+    aEmailBody.insert(2,'<br>');
+    aEmailBody.Insert(3,Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für',
+                               [FormatDateTime('dd.mm.yyyy hh:nn',now),aPB]));
+    // Die folgenden Texte an den bereits bestehenden Text in aEmailBody anhängen
+    aEmailBody.Add('<br>');
+    aEmailBody.Add('erstellt.');
+    aEmailBody.Add('<br>');
+    aEmailBody.Add('Alle Dateien bezüglich der oben aufgeführten Analysen sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
+    aEmailBody.Add('<br>');
+    aEmailBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
+    aEmailBody.Add('<br>');
+    aEmailBody.Add('Viele Grüße');
+    aEmailBody.Add('<br>');
+    aEmailBody.Add(Strip(Zugriff.Kuerzel));
+    TEmail.StaticSendeEmailMapi(aEmailBody,'PB wurde neu erstellt');
+  end;//if
+end;
+
+procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aEmailBody: TStrings);
 var
   mPI64: Int64;
   mCheckFileDelete: TPbVersandDB.TCheckFileDelete;
@@ -4233,8 +4259,8 @@ begin
     mPbVersandManager.DeletePI_Ulfd_Dateien(mPI64,
                                             aPruefsatz.ULfd,
                                             aPruefsatz.Analyseart,
-                                            TPruefsatz.StaticGetPB(aPruefsatz),
-                                            mCheckFileDeleteListe);
+                                            mCheckFileDeleteListe,
+                                            aEmailBody);
   finally
     mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
@@ -9175,6 +9201,7 @@ var
   mPruefSatzListe: TStringListEx;
   mExportParameterList: TExportParameterList;
   mKundeEx: TKundeEx;
+  mEmailBody: TStringlist;
 begin
   { TProbeEin.PBaufanderenKundendrucken1Click }
   fKundenToCsvPB.Clear;
@@ -9205,6 +9232,7 @@ begin
   mSprachenListePB := TStringlist.create;
   mPapierDrucker := TDru.create();
   mPruefSatzListe := TStringListEx.create();
+  mEmailBody:= TStringlist.Create;
   try
     mPapierDrucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
     mPapierDrucker.Reset(DrNr);
@@ -9292,7 +9320,10 @@ begin
             mPruefSatzListe.AddObject(IntToStr(i), mPruefSatz);
 
             // Alte Formulare löschen
-            CheckFormulare(PSatz, mAndererKunde.Nummer);
+            CheckFormulare(PSatz,
+                           mAndererKunde.Nummer,
+                           mEmailBody);
+
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
                                                            TAnalyse.create(AnSatz),
                                          TKunde.create(KuSatz)));
@@ -9384,17 +9415,15 @@ begin
 
     if Assigned(mPDF_Drucker) then
     begin
-      if (mPDF_Drucker.PrintPageNr > 0) then
-        mPDF_Drucker.Print;
+      if (mPDF_Drucker.PrintPageNr > 0)
+      then mPDF_Drucker.Print;
     end; // if
 
     if (mPruefSatzListe.Count > 0) then
     begin
       for i := 0 to mPruefSatzListe.Count - 1 do
       begin
-        GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i])
-          .LadisPruefsatz.Analyseart, AnSatz);
-
+        GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart, AnSatz);
         mDruckeAI := TDru.create();
         try
           mDruckeAI.ProbenAnalysenListePtr := ProbenAnalysenListe;
@@ -9433,17 +9462,20 @@ begin
       end; // for
     end; // if
 
-    if mPapierDrucker.PrintPageNr > 0 then
-      mPapierDrucker.Preview;
+    if (mPapierDrucker.PrintPageNr > 0)
+    then mPapierDrucker.Preview;
 
+    CheckEmailPB_Aenderung(mEmailBody,
+                           TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
   finally
+    mEmailBody.Free;
     mPruefSatzListe.Free;
 
-    if Assigned(mPapierDrucker) then
-      mPapierDrucker.Free;
+    if Assigned(mPapierDrucker)
+    then mPapierDrucker.Free;
 
-    if Assigned(mPDF_Drucker) then
-      mPDF_Drucker.Free;
+    if Assigned(mPDF_Drucker)
+    then mPDF_Drucker.Free;
 
     mSprachenListePB.Free;
     mProbe.Free;
@@ -9542,6 +9574,7 @@ var
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
   mHoneytracePtr: TProbenAnalyse;
+  mEmailBody: TStringlist;
 begin
 //  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
 //  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
@@ -9560,6 +9593,7 @@ begin
   mEvalData := TEvalData.create;
   mCheckedKomplettPDF := TStringlist.create;
   mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.create();
+  mEmailBody:= TStringlist.Create;
   try
     mSprachenListePB := TStringlist.create;
     mAktuelleSprache := TStringlist.create;
@@ -10059,7 +10093,9 @@ begin
                                                                    mMesswertPara);
                           // Formulare nur beim ersten Sprachen-Durchlauf prüfen
                           if (sp = 0)
-                          then CheckFormulare(PSatz, mKundeInZeile.Nummer);
+                          then CheckFormulare(PSatz,
+                                              mKundeInZeile.Nummer,
+                                              mEmailBody);
 
                           MessageAllForms(cOnRefreshMesswertInfo, []);
                           mExcelDateiname := Drucker4.Titel;
@@ -10153,7 +10189,9 @@ begin
 
                             // Formulare nur beim ersten Sprachen-Durchlauf prüfen
                             if (sp = 0)
-                            then CheckFormulare(PSatz, mKundeInZeile.Nummer);
+                            then CheckFormulare(PSatz,
+                                                mKundeInZeile.Nummer,
+                                                mEmailBody);
 
                             for j := 0 to fKundenToExcelPB.Count - 1 do
                             begin
@@ -10399,18 +10437,23 @@ begin
                     integer(mEvalData), 0);
       end; // if
     finally
-      if Assigned(Drucker4) then
-        Drucker4.Free;
-      if Assigned(mSprachenListePB) then
-        mSprachenListePB.Free;
-      if Assigned(mAktuelleSprache) then
-        mAktuelleSprache.Free;
-      if Assigned(mPSatzFehlerInfo) then
-        mPSatzFehlerInfo.Free;
-      if Assigned(mHeristoFehlerListe) then
-        mHeristoFehlerListe.Free;
-      if Assigned(mTmpListe) then
-        mTmpListe.Free;
+      if Assigned(Drucker4)
+      then Drucker4.Free;
+
+      if Assigned(mSprachenListePB)
+      then mSprachenListePB.Free;
+
+      if Assigned(mAktuelleSprache)
+      then mAktuelleSprache.Free;
+
+      if Assigned(mPSatzFehlerInfo)
+      then mPSatzFehlerInfo.Free;
+
+      if Assigned(mHeristoFehlerListe)
+      then mHeristoFehlerListe.Free;
+
+      if Assigned(mTmpListe)
+      then mTmpListe.Free;
 
       FreeAndNil(mMesswertPara);
     end;
@@ -10450,7 +10493,10 @@ begin
 
     DoCsvDatei(fKundeEx);
     DoPollenCsvDatei(fKundeEx);
+    CheckEmailPB_Aenderung(mEmailBody,
+                           TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
   finally
+    mEmailBody.Free;
     mCheckedKomplettPDF.Free;
     mWirkstoff_PDF_List.Free;
 
@@ -13352,6 +13398,10 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
+
+
+
 
 
 
