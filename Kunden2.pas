@@ -1540,7 +1540,7 @@ begin
 //  memData.LoadFromDataSet(fKundeEx.KundeSelectQuery,
 //                          fKundeEx.KundeSelectQuery.Recordcount,
 //                          TLoadMode.lmAppend);
-  fChangeLogKunde:= TChangeLogKunde.CreateChangeLogKunde(Data,fKundeEx.KundeSelectQuery);
+  fChangeLogKunde:= nil;
   srcKunde.DataSet := fKundeEx.KundeSelectQuery;
   srcKunde.Dataset.OnNewRecord := OnNewRecord;
 
@@ -1549,7 +1549,9 @@ begin
     srcKunde.Dataset.Insert;
     srcKunde.Dataset['WirkstoffeInPB'] := 0;
     srcKunde.Dataset.Post;
-  end;
+  end
+  else fChangeLogKunde:= TChangeLogKunde.CreateChangeLogKunde(Data,fKundeEx.KundeSelectQuery);
+
   // Init Radiogroup
   DoRadioGroupPbDateiname();
 
@@ -1924,7 +1926,9 @@ procedure TKundenStamm.FormDestroy(Sender: TObject);
 begin
   { TODO : ChangeLogManager.CheckLadisKunden }
 //  ChangeLogManager.CheckLadisKunden(srcKunde.DataSet,memData,Data,CmpData);
-  fChangeLogKunde.CheckChanges(fKundeEx.KundeSelectQuery,Data);
+  if Assigned(fChangeLogKunde)
+  then fChangeLogKunde.CheckChanges(fKundeEx.KundeSelectQuery,Data);
+
   fKundeEx.Free;
 end;
 
