@@ -1668,12 +1668,13 @@ end;
 
 procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; const aPB: string; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
 var
-  mMailAnalysen: TProbenAnalysenListe;
+  mMailAnalysen: TStringlist;
   i: integer;
   mOkDeleteFile: Boolean;
   mPtrCheckFileDelete: TpbVersandDB.TCheckFileDelete;
   mMitarbeiterData: TMitarbeiterData;
   mPI_Ulfd_List: TStringlist;
+  mBody: TStringlist;
   mPI_Ulfd: string;
 begin
   mPI_Ulfd := IntToStr(aPI)+IntToStr(aUlfd);
@@ -1684,7 +1685,11 @@ begin
                                 ,aUlfd);
 
   mPI_Ulfd_List:= TStringlist.Create;
+  mMailAnalysen:= TStringlist.Create;
+  mBody:= TStringlist.Create;
   try
+    mMailAnalysen.Sorted := true;
+    mMailAnalysen.Duplicates:= TDuplicates.dupIgnore;
     fPbVersandDB.SelectQuery.First;
     // Falls Daten gefunden wurden prüfen, ob auch die dazugehörigen Dateien gelöscht werden müssen.
     while not fPbVersandDB.SelectQuery.Eof
@@ -1714,101 +1719,19 @@ begin
       if mOkDeleteFile
       then begin
         DeleteFileWithLock(fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString);
-        DeleteFileWithLock(LokalOut + TPath.GetFileName(SelectQuery.FieldByName('KomplettDatei').AsString));
+        DeleteFileWithLock(LokalOut + TPath.GetFileName(fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString));
       end;
 
       // Aktuellen Datenbankeintrag löschen
-      fPbVersandDB.DeleteDbEntry(SelectQuery.FieldByName('ID').AsInteger);
+      fPbVersandDB.DeleteDbEntry(fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger);
 
       if(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger <> Zugriff.Nummer)
       and(mPI_Ulfd_List.IndexOf(mPI_Ulfd) < 0)
       then begin
         mMitarbeiterData:= TMitarbeiterData.Create(nil);
         try
-          mMitarbeiterData.LadePerMitarbeiterNr(SelectQuery.FieldByName('MitarbeiterNr').AsInteger,
-                                                // Die anonyme Methode wird ausgeführt, wenn der Parameter „aDataset“ nicht leer ist.
-                                                // Das heißt: Beim Aufruf von „mMitarbeiterData.LadePerMitarbeiterNr“ werden Daten gefunden.
-                                                procedure(aDataset: TDataset)
-                                                var
-                                                  mBody: TStringlist;
-                                                  mMailItem: _MailItem;
-                                                  mMail : TMailItem;
-                                                  mOutlook: TOutlookApplication;
-                                                  mMapiNamespace: _NameSpace;
-                                                  mMustLogOff: Boolean;
-                                                  mSentFolder: outlook2000.MAPIFolder;
-                                                  mObjectInspector: _Inspector;
-                                                  mSignature: string;
-                                                begin
-                                                  mMustLogOff := false;
-                                                  mOutlook := TOutlookApplication.Create(Application);
-                                                  try
-                                                    if (mOutlook.ActiveWindow = nil)
-                                                    then begin
-                                                      mMustLogOff := true;
-                                                      mMapiNamespace := mOutlook.GetNamespace('MAPI');
-                                                      mMapiNamespace.Logon('', '', false, false);
-                                                      mSentFolder := mMapiNamespace.GetDefaultFolder(olFolderSentMail);
-                                                      mSentFolder.Display;
-                                                    end;//if
-
-                                                    mMailItem := mOutlook.CreateItem(olMailItem) as _MailItem;
-                                                    mMail := TMailItem.Create(Application);
-                                                    mBody:= TStringlist.Create;
-                                                    try
-                                                      mBody.Add('<h2>Prüfbericht ist geändert worden!</h2>');
-                                                      mBody.Add('Hallo,');
-                                                      mBody.Add('<br>');
-                                                      mBody.Add(Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für',
-                                                                       [FormatDateTime('dd.mm.yyyy hh:nn',SelectQuery.FieldByName('AngelegtAm').AsDatetime),aPB]));
-                                                      mBody.Add(Format('<strong>PI%s</strong>.',[IntToStr(aPI)]));
-                                                      mBody.Add(Format('<strong>Zeile %d</strong>.',[aUlfd]));
-                                                      mBody.Add(Format('<strong>Analyse %d</strong>.',[aAnalyseNr]));
-                                                      mBody.Add('erstellt.');
-                                                      mBody.Add('<br>');
-                                                      mBody.Add('Alle Dateien bezüglich dieses PB sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
-                                                      mBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
-                                                      mBody.Add('<br>');
-                                                      mBody.Add('Viele Grüße');
-                                                      mBody.Add('<br>');
-                                                      mBody.Add(Strip(Zugriff.Kuerzel));
-
-                                                      mMailItem.Subject := 'PB wurde neu erstellt';
-                                                      // Email-Body mit Signatur erstellen
-                                                      // mMailItem.GetInspector laedt den Body mit Signatur.
-                                                      mObjectInspector := mMailItem.GetInspector;
-                                                      // Da die Email bis jetzt leer ist, kann sie nur aus der Signatur bestehen.
-                                                      mSignature := mMailItem.HTMLBody;
-                                                      mMailItem.HTMLBody := '<HTML>' + mBody.Text + mSignature + '</HTML>';
-
-                                                      if Main.prpDevMode
-                                                      // Im Entwicklungs-Modus
-                                                      // mMailItem.Recipients.Add('michael.schumacher@intertek.com')
-                                                      then mMailItem.Recipients.Add('michael.schumacher@intertek.com').Type_ := olTo
-                                                      else begin
-                                                        // Im Produktiv-Modus
-                                                        if (Trim(Zugriff.Email) = '')
-                                                        then exit;
-
-                                                        mMailItem.Recipients.Add(Zugriff.Email).Type_ := olTo
-                                                      end; //if
-
-                                                      mMail.ConnectTo(mMailItem);
-                                                      mMail.Display(false);
-                                                    finally
-                                                      mBody.Free;
-                                                    end;//finally
-                                                  finally
-                                                    if mMustLogOff
-                                                    then begin
-                                                      mMapiNamespace.Logoff;
-                                                      mOutlook.Quit;
-                                                    end;//if
-
-                                                    FreeAndNil(mOutlook);
-                                                  end;//finally
-                                                end// procedure
-                                                );
+          if mMitarbeiterData.LadePerMitarbeiterNr(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger)
+          then mMailAnalysen.Add(IntToStr(aPI));
         finally
           mMitarbeiterData.Free;
         end;
@@ -1817,22 +1740,38 @@ begin
       mPI_Ulfd_List.Add(mPI_Ulfd);
       fPbVersandDB.SelectQuery.Next;
     end;//while
+
+    if (mMailAnalysen.Count > 0)
+    then begin
+      mBody.Add('<h2>Prüfbericht ist geändert worden!</h2>');
+      mBody.Add('Hallo,');
+      mBody.Add('<br>');
+
+      mBody.Add(Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong>',
+                       [FormatDateTime('dd.mm.yyyy hh:nn',fPbVersandDB.SelectQuery.FieldByName('AngelegtAm').AsDatetime),aPB]));
+      mBody.Add('<br>');
+      mBody.Add('für ');
+      mBody.Add(Format('<strong>PI%s</strong>',[IntToStr(aPI)]));
+      mBody.Add('<br>');
+      mBody.Add(Format('<strong>Zeile %d</strong>',[aUlfd]));
+      mBody.Add('<br>');
+      mBody.Add(Format('<strong>Analyse %d</strong>',[aAnalyseNr]));
+      mBody.Add('<br>');
+      mBody.Add(' erstellt.');
+      mBody.Add('<br>');
+      mBody.Add('Alle Dateien bezüglich dieser PB sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
+      mBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
+      mBody.Add('<br>');
+      mBody.Add('Viele Grüße');
+      mBody.Add('<br>');
+      mBody.Add(Strip(Zugriff.Kuerzel));
+      TEmail.StaticSendeEmailMapi(mBody,'PB wurde neu erstellt');
+    end;//if
   finally
+    mBody.Free;
+    mMailAnalysen.Free;
     mPI_Ulfd_List.Free;
   end;
-
-//fPbVersandDB.DeletePI_Ulfd_Dateien( aPI
-//                                   ,aUlfd
-//                                   ,aAnalyseNr
-//                                   ,aPB
-//                                   ,aCheckFileDeletes
-//                                    // TDeleteFilePrc -> Datei wird auch von der Festplatte gelöscht
-//                                   ,procedure(const aFullFileName: string)
-//                                    begin
-//                                      DeleteFileWithLock(aFullFileName);
-//                                      DeleteFileWithLock(LokalOut + TPath.GetFileName(aFullFileName));
-//                                    end // TDeleteFilePrc
-//                                   );
 end;
 
 procedure TPbVersandManager.DoBrukerDateien;

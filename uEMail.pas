@@ -54,11 +54,7 @@ type
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde',
-                                                    'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose',
-                                                    'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import',
-                                                    'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand',
-                                                    'WIP' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand', 'WIP' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
@@ -77,6 +73,8 @@ type
     class function NeueEmailAdresseEx(aPara: TStrings): Integer;
     function SendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean; overload;
     function SendeEmailSMTP(aMail: TStrings): Boolean; overload;
+    function SendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean;
+    class function StaticSendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean; static;
     class function StaticSendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean; overload;
     class function StaticSendeEmailSMTP(aMail: TStrings): Boolean; overload;
     class procedure StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer); static;
@@ -104,12 +102,13 @@ implementation
 {$R *.dfm}
 
 uses
- Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, variants, uException, dKonfig;
+ Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, variants, uException,
+ outlook2000, dKonfig;
 
 { TdEmail }
 
 {
-****************************************************************************************************************************************************************************************************************************************************** TEmail ******************************************************************************************************************************************************************************************************************************************************
+**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TEmail ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 class procedure TEmail.AddFileAttachment(var aEmailPara: TStringlist; const aFileName: string);
 var
@@ -204,7 +203,7 @@ begin
     prcIU_EmailAdresse.ExecProc;
     result := prcIU_EmailAdresse.Parameters.ParamByName('@ReturnID').value;
   except
-    on E:Exception
+    on E: System.SysUtils.Exception
     do raise ELadisException.Create('TEmail.IU_VersandBCC' + #13#10 + E.Message);
   end;
 end;
@@ -327,7 +326,7 @@ begin
     exInsert.ExecSQL;
     result := exInsert.Parameters.ParamByName('ID').Value;
   except
-    on E: Exception
+    on E: System.SysUtils.Exception
     do raise ELadisException.Create('TEmail.NeueEmailAdresse'+#13#10+E.Message) ;
   end; //except
 end;
@@ -342,6 +341,64 @@ begin
   finally
     mEmail.Free;
   end;
+end;
+
+function TEmail.SendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean;
+var
+  mMailItem: _MailItem;
+  mMail : TMailItem;
+  mOutlook: TOutlookApplication;
+  mMapiNamespace: _NameSpace;
+  mMustLogOff: Boolean;
+  mSentFolder: outlook2000.MAPIFolder;
+  mObjectInspector: _Inspector;
+  mSignature: string;
+begin
+  mMustLogOff := false;
+  mOutlook := TOutlookApplication.Create(Application);
+  try
+    if (mOutlook.ActiveWindow = nil)
+    then begin
+      mMustLogOff := true;
+      mMapiNamespace := mOutlook.GetNamespace('MAPI');
+      mMapiNamespace.Logon('', '', false, false);
+      mSentFolder := mMapiNamespace.GetDefaultFolder(olFolderSentMail);
+      mSentFolder.Display;
+    end;//if
+
+    mMailItem := mOutlook.CreateItem(olMailItem) as _MailItem;
+    mMail := TMailItem.Create(Application);
+    mMailItem.Subject := aSubject;
+    // Email-Body mit Signatur erstellen
+    // mMailItem.GetInspector laedt den Body mit Signatur.
+    mObjectInspector := mMailItem.GetInspector;
+    // Da die Email bis jetzt leer ist, kann sie nur aus der Signatur bestehen.
+    mSignature := mMailItem.HTMLBody;
+    mMailItem.HTMLBody := '<HTML>' + aBody.Text + mSignature + '</HTML>';
+
+    if Main.prpDevMode
+    // Im Entwicklungs-Modus
+    // mMailItem.Recipients.Add('michael.schumacher@intertek.com')
+    then mMailItem.Recipients.Add('michael.schumacher@intertek.com').Type_ := olTo
+    else begin
+      // Im Produktiv-Modus
+      if (Trim(Zugriff.Email) = '')
+      then exit;
+
+      mMailItem.Recipients.Add(Zugriff.Email).Type_ := olTo
+    end; //if
+
+    mMail.ConnectTo(mMailItem);
+    mMail.Display(false);
+  finally
+    if mMustLogOff
+    then begin
+      mMapiNamespace.Logoff;
+      mOutlook.Quit;
+    end;//if
+
+    FreeAndNil(mOutlook);
+  end;//finally
 end;
 
 function TEmail.SendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean;
@@ -367,7 +424,7 @@ begin
         SendeEmailSMTP(mPara);
       end;
     except
-      on E: Exception
+      on E: System.SysUtils.Exception
       do trace('TEmail.SendeEmailSMTP ---> ' + E.Message);
     end;
   finally
@@ -409,7 +466,7 @@ begin
 
       // Ohne gültige Adresse war's das!
       if IdMessage1.Recipients.Count = 0 then
-        raise Exception.Create('Keine Empfänger-Emailadresse gefunden');
+        raise System.SysUtils.Exception.Create('Keine Empfänger-Emailadresse gefunden');
 
       // Ein oder mehrere Anhänge
       i := 1;
@@ -467,10 +524,9 @@ begin
         IdSMTP1.Send(IdMessage1);
         IdSMTP1.Disconnect;
         result := true;
-      end;
-
+      end;//if
     except
-      on E: Exception do
+      on E: System.SysUtils.Exception do
       begin
         if IdSMTP1.Connected
         then IdSMTP1.Disconnect;
@@ -495,7 +551,7 @@ anderen auch in Frei-Text-Feldern gespeichert, in denen manchmal
 zum Ende des Textes unleserliche Zeichen enthalten sind.
 Deshalb haben wir beschlossen, wenn fuenf Leerzeichen hintereinander
 folgen, den Text nur bis hier zu nutzen.
-Das bedeutet also, die Routine sucht im Text nach den ersten
+Das bedeutet also, die Routine sucht im Tex nach den ersten
 fuenf hintereinander folgenden Leerzeichen und gibt in „aText“
 alles was davor steht zurueck.
 }
@@ -550,6 +606,18 @@ begin
   end;
 end;
 
+class function TEmail.StaticSendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean;
+var
+  mEmail: TEmail;
+begin
+  mEmail:= TEmail.Create(nil);
+  try
+    mEmail.SendeEmailMapi(aBody,aSubject);
+  finally
+    mEmail.Free;
+  end;
+end;
+
 class function TEmail.StaticSendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean;
 var
   mEmail : TEmail;
@@ -577,3 +645,7 @@ end;
 
 
 end.
+
+
+
+

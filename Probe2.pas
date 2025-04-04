@@ -10078,16 +10078,14 @@ begin
                             CheckKundeToCsvList(mKundeInZeile.Nummer);
                             Drucker4.Reset(4);
                             Drucker4.Titel := cxPI + GetPiKey(PSatz.PiDat,
-                              PSatz.PiLfd) + '-' + cxPB +
-                              GetPiKey(PSatz.PBDat, PSatz.PBLfd);
+                                                              PSatz.PiLfd) + '-' +
+                                                              cxPB +
+                                                              GetPiKey(PSatz.PBDat, PSatz.PBLfd);
                             // zunächst PI 30.06.2009
                             Drucker4.TitelSpracheKuerzel := '';
 
                             if (mSprachenListePB.Count > 1) then
-                              Drucker4.TitelSpracheKuerzel :=
-                                cSpracheKurzText
-                                [TSprache(GetEnumValue(TypeInfo(TSprache),
-                                mSprachenListePB[sp]))];
+                              Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
 
                             Drucker4.Sprachen := mSprachenListePB;
 
