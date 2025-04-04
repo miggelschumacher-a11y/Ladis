@@ -668,7 +668,7 @@ begin
                                                       end; //if
 
                                                       mMail.ConnectTo(mMailItem);
-                                                      mMail.Display(true);
+                                                      mMail.Display(false);
                                                     finally
                                                       mBody.Free;
                                                     end;//finally
