@@ -31,7 +31,7 @@ type
     destructor Destroy; override;
     procedure CheckChanges(aAktuelleDaten: TDataset; var aAktuelleLadisDaten);
     procedure CheckDB(aAktuelleDaten: TDataset; aDatum: TDateTime); overload;
-    function NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo, aFeld: string; aStrukturTyp: TChangeLogStruktur): Integer;
+    function NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aFeld: string; aStrukturTyp: TChangeLogStruktur): Integer;
     property ChangeLogData: TChangeLogData read fChangeLogData;
   end;
 
@@ -92,7 +92,6 @@ begin
                       ,Calls.ZugriffKomplettName // aGeaendertVon
                       ,mAktuellField.Value // NewValue
                       ,mOrigField.Value // OldValue
-                      ,'DB-Feld: ' + mOrigField.FieldName // info
                       ,mOrigField.FieldName
                       ,TChangeLogStruktur.lstDB
                       );
@@ -138,18 +137,16 @@ begin
                     ,Calls.ZugriffKomplettName // aGeaendertVon
                     ,mNewValue
                     ,mOldValue
-                    ,aInfoPrefix + aRttiField.Name // info
                     ,aRttiField.Name
                     ,TChangeLogStruktur.lstLadis
                     );
 end;
 
-function TChangeLogManager.NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo, aFeld: string; aStrukturTyp: TChangeLogStruktur): Integer;
+function TChangeLogManager.NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aFeld: string; aStrukturTyp: TChangeLogStruktur): Integer;
 begin
   result := fChangeLogData.IU_Hist( aAngelegtAm
                                     ,aKategorie01
                                     ,aKategorie02
-                                    ,aInfo
                                     ,aGeaendertVon
                                     ,aOldValue
                                     ,aNewValue

@@ -16,7 +16,7 @@ type
     cdsCmp: TClientDataSet;
     procedure ConnBeforeConnect(Sender: TObject);
   public
-    function IU_Hist(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aInfo, aGeaendertVon: string; const aOldValue, aNewValue: Variant; const aFeld: string; aStrukturTyp: TChangeLogStruktur; aID: Integer = 0): Integer;
+    function IU_Hist(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aOldValue, aNewValue: Variant; const aFeld: string; aStrukturTyp: TChangeLogStruktur; aID: Integer = 0): Integer;
     procedure InitCmpData(aOrgDataset: TDataset);
   end;
 
@@ -61,14 +61,13 @@ begin
   end;//while
 end;
 
-function TChangeLogData.IU_Hist(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aInfo, aGeaendertVon: string; const aOldValue, aNewValue: Variant; const aFeld: string; aStrukturTyp: TChangeLogStruktur; aID: Integer = 0): Integer;
+function TChangeLogData.IU_Hist(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aOldValue, aNewValue: Variant; const aFeld: string; aStrukturTyp: TChangeLogStruktur; aID: Integer = 0): Integer;
 begin
   try
     prcIU_Log.Parameters.Refresh;
     prcIU_Log.Parameters.ParamByName('@GeaendertAm').Value := aAngelegtAm;
     prcIU_Log.Parameters.ParamByName('@Kategorie_01').Value := Integer(aKategorie01);
     prcIU_Log.Parameters.ParamByName('@Kategorie_02').Value := aKategorie02;
-    prcIU_Log.Parameters.ParamByName('@Info').Value := aInfo;
     prcIU_Log.Parameters.ParamByName('@GeaendertVon').Value := aGeaendertVon;
     prcIU_Log.Parameters.ParamByName('@OldValue').Value := aOldValue;
     prcIU_Log.Parameters.ParamByName('@NewValue').Value := aNewValue;
@@ -85,6 +84,7 @@ end;
 
 
 end.
+
 
 
 
