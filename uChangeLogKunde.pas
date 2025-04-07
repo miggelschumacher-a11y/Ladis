@@ -32,7 +32,7 @@ const
 }
 constructor TChangeLogKunde.CreateChangeLogKunde(aOrgDaten: KundenType; aOrgDataset: TDataset);
 begin
-  inherited Create(TChangeHistoryKategorie01.chkKunde,aOrgDaten.Nummer);
+  inherited Create(TChangeLogKategorie01.chkKunde,aOrgDaten.Nummer);
   onCheckLadis := CheckLadisKunden;
   fOrgDaten := aOrgDaten;
   ChangeLogData.InitCmpData(aOrgDataset);

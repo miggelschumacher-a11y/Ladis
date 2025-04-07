@@ -18,7 +18,7 @@ type
     fChangeLogData: TChangeLogData;
     fOnCheckLadis: TCheckLadis;
   protected
-    fChangeHistoryKategorie01: TChangeHistoryKategorie01;
+    fChangeHistoryKategorie01: TChangeLogKategorie01;
     {{
     Kann verschiedenen Werte enthalten.
     Z.B Kundennummer
@@ -27,11 +27,11 @@ type
     procedure CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime; const aInfoPrefix: string);
     property OnCheckLadis: TCheckLadis read fOnCheckLadis write fOnCheckLadis;
   public
-    constructor Create(aChangeHistoryKategorie01: TChangeHistoryKategorie01; const aChangeHistoryKategorie02: Variant);
+    constructor Create(aChangeHistoryKategorie01: TChangeLogKategorie01; const aChangeHistoryKategorie02: Variant);
     destructor Destroy; override;
     procedure CheckChanges(aAktuelleDaten: TDataset; var aAktuelleLadisDaten);
     procedure CheckDB(aAktuelleDaten: TDataset; aDatum: TDateTime); overload;
-    function NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeHistoryKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo: string): Integer;
+    function NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo, aFeld: string; aStrukturTyp: TChangeLogStruktur): Integer;
     property ChangeLogData: TChangeLogData read fChangeLogData;
   end;
 
@@ -44,7 +44,7 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TChangeLogManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TChangeLogManager.Create(aChangeHistoryKategorie01: TChangeHistoryKategorie01; const aChangeHistoryKategorie02: Variant);
+constructor TChangeLogManager.Create(aChangeHistoryKategorie01: TChangeLogKategorie01; const aChangeHistoryKategorie02: Variant);
 begin
   inherited Create;
   fChangeLogData := TChangeLogData.Create(nil);
@@ -93,6 +93,8 @@ begin
                       ,mAktuellField.Value // NewValue
                       ,mOrigField.Value // OldValue
                       ,'DB-Feld: ' + mOrigField.FieldName // info
+                      ,mOrigField.FieldName
+                      ,TChangeLogStruktur.lstDB
                       );
   end;//for
 end;
@@ -137,10 +139,12 @@ begin
                     ,mNewValue
                     ,mOldValue
                     ,aInfoPrefix + aRttiField.Name // info
+                    ,aRttiField.Name
+                    ,TChangeLogStruktur.lstLadis
                     );
 end;
 
-function TChangeLogManager.NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeHistoryKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo: string): Integer;
+function TChangeLogManager.NeuerEintrag(aAngelegtAm: TDateTime; aKategorie01: TChangeLogKategorie01; aKategorie02: Variant; const aGeaendertVon: string; const aNewValue, aOldValue: Variant; const aInfo, aFeld: string; aStrukturTyp: TChangeLogStruktur): Integer;
 begin
   result := fChangeLogData.IU_Hist( aAngelegtAm
                                     ,aKategorie01
@@ -148,7 +152,9 @@ begin
                                     ,aInfo
                                     ,aGeaendertVon
                                     ,aOldValue
-                                    ,aNewValue);
+                                    ,aNewValue
+                                    ,aFeld
+                                    ,aStrukturTyp);
 end;
 
 
