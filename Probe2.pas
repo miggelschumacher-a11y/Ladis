@@ -4198,11 +4198,9 @@ begin
     aEmailBody.Insert(0,'<h2>Prüfbericht ist geändert worden!</h2>');
     aEmailBody.Insert(1,'Hallo,');
     aEmailBody.insert(2,'<br>');
-    aEmailBody.Insert(3,Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für',
+    aEmailBody.Insert(3,Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für folgende Analysen erstellt',
                                [FormatDateTime('dd.mm.yyyy hh:nn',now),aPB]));
     // Die folgenden Texte an den bereits bestehenden Text in aEmailBody anhängen
-    aEmailBody.Add('<br>');
-    aEmailBody.Add('erstellt.');
     aEmailBody.Add('<br>');
     aEmailBody.Add('Alle Dateien bezüglich der oben aufgeführten Analysen sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
     aEmailBody.Add('<br>');
