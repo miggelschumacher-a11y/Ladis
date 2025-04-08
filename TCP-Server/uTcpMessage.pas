@@ -6,6 +6,8 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs;
 
 type
+  TMessageZiel = ( mzlToServer, mzlToClient);
+   );
   TMessageKategorie = ( mkgToServer );
 
   ITcpMessage = interface(IInterface)
