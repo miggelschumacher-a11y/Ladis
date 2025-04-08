@@ -11,8 +11,8 @@ type
   private
     fOrgDaten: KundenType;
     procedure CheckAdresse(aAktuelleDaten, aOrigDaten: TFirmaAdresse; aDatum: TDateTime; const aAdressInfo: string); overload;
-    procedure CheckSonstiges(aAktuelleDaten, aOrigDaten: TKundeSonstiges; aDatum: TDateTime; const aKundeSonstigesInfo: string); overload;
-    procedure CheckUnterauftrag(aAktuelleDaten, aOrigDaten: TAnaUnterAuftr; aDatum: TDateTime; const aUnterAuftrInfo: string); overload;
+    procedure CheckSonstiges(aAktuelleDaten, aOrigDaten: TKundeSonstiges; aDatum: TDateTime); overload;
+    procedure CheckUnterauftrag(aAktuelleDaten, aOrigDaten: TAnaUnterAuftr; aDatum: TDateTime); overload;
   public
     constructor CreateChangeLogKunde(aOrgDaten: KundenType; aOrgDataset: TDataset);
     procedure CheckLadisKunden(var aAktuelleDaten; aDatum: TDateTime); overload;
@@ -23,9 +23,6 @@ implementation
 
 uses
   Calls, Sonstig;
-
-const
-  cInfo = 'Ladis-KundenType -> ';
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TChangeLogKunde ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -53,9 +50,7 @@ begin
         CheckRttiField(fRttiFields[i],
                        aAktuelleDaten,
                        aOrigDaten,
-                       aDatum,
-                       cInfo + aAdressInfo + ' -> '
-                       );
+                       aDatum);
       except
         on E: Exception
         do LadisMessage('TChangeLogKunde.CheckAdresse'+#13#10+fRttiFields[i].Name+#13#10+E.Message);
@@ -128,8 +123,7 @@ begin
          do begin
            CheckUnterauftrag(mAktuelleDaten.AnaUnterAuftr[j],
                              fOrgDaten.AnaUnterAuftr[j],
-                             aDatum,
-                             'Unterauftrag-'+IntToStr(j));
+                             aDatum);
          end;//for
          Continue;
        end;//if
@@ -138,16 +132,14 @@ begin
        then begin
          CheckSonstiges(mAktuelleDaten.Sonstiges,
                         fOrgDaten.Sonstiges,
-                        aDatum,
-                        'Sonstiges');
+                        aDatum);
          Continue;
        end;//if
 
        CheckRttiField(fRttiFields[i],
                       mAktuelleDaten,
                       fOrgDaten,
-                      aDatum,
-                      cInfo);
+                      aDatum);
       except
         on E: Exception
         do LadisMessage('TChangeLogKunde.CheckLadisKunden'+#13#10+fRttiFields[i].Name+#13#10+E.Message);
@@ -158,7 +150,7 @@ begin
   end;
 end;
 
-procedure TChangeLogKunde.CheckSonstiges(aAktuelleDaten, aOrigDaten: TKundeSonstiges; aDatum: TDateTime; const aKundeSonstigesInfo: string);
+procedure TChangeLogKunde.CheckSonstiges(aAktuelleDaten, aOrigDaten: TKundeSonstiges; aDatum: TDateTime);
 var
   fRttiContext : TRttiContext;
   fRttiFields : TArray<TRttiField>;
@@ -173,9 +165,7 @@ begin
         CheckRttiField(fRttiFields[i],
                        aAktuelleDaten,
                        aOrigDaten,
-                       aDatum,
-                       cInfo + aKundeSonstigesInfo + ' -> '
-                       );
+                       aDatum);
       except
         on E: Exception
         do LadisMessage('TChangeLogKunde.CheckSonstiges'+#13#10+fRttiFields[i].Name+#13#10+E.Message);
@@ -186,7 +176,7 @@ begin
   end;
 end;
 
-procedure TChangeLogKunde.CheckUnterauftrag(aAktuelleDaten, aOrigDaten: TAnaUnterAuftr; aDatum: TDateTime; const aUnterAuftrInfo: string);
+procedure TChangeLogKunde.CheckUnterauftrag(aAktuelleDaten, aOrigDaten: TAnaUnterAuftr; aDatum: TDateTime);
 var
   fRttiContext : TRttiContext;
   fRttiFields : TArray<TRttiField>;
@@ -201,9 +191,7 @@ begin
         CheckRttiField(fRttiFields[i],
                        aAktuelleDaten,
                        aOrigDaten,
-                       aDatum,
-                       cInfo + aUnterAuftrInfo + ' -> '
-                       );
+                       aDatum);
       except
         on E: Exception
         do LadisMessage('TChangeLogKunde.CheckUnterauftrag'+#13#10+fRttiFields[i].Name+#13#10+E.Message);
