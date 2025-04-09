@@ -115,7 +115,7 @@ uses
   uPbVersandManager, uProbenBrow,
   uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
   uPA_Threads,Vcl.Imaging.pngimage ,
-  uProbeDelThread
+  uProbeDelThread, uTcpClientManager
   ;
 
 type
@@ -3186,6 +3186,9 @@ begin
 end;
 //ES 03.03.2016 Ende
 begin
+  gTcpClientManager:= TTcpClientManager.Create(Handle);
+  gTcpClientManager.Init;
+
   Visible:=true;        // aber nicht sichtbar, rechts versteckt
   NetUnlock(-1,-1,-1);  // vergessene Locks erst einmal freigeben
   fTagesstatistikInDB := false;
@@ -3284,6 +3287,10 @@ begin
 
       if  (Zugriff.Nummer > 0)
       then begin
+        gTcpClientManager.Anmelden(Zugriff.Nummer,
+                                   Strip(Zugriff.Vorname),
+                                   Strip(Zugriff.Nachname)
+                                   );
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
                                                            Strip(Zugriff.Email)
                                                            );
@@ -4127,6 +4134,7 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
   fInfoTextListe.Free;
   JclRemoveExceptNotifier(LogException);
   FExcLog.Free;
+  gTcpClientManager.Free;
 end;
 
 procedure TMain.PrgBeenden(Sender: TObject);
@@ -20302,8 +20310,6 @@ initialization
   gProgrammStartZeitpunkt := now;
   Main.StaticGreenFlag := TPngImage.create;
   Main.StaticGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
-
-
 //  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
 //  if(TMain.StaticLaborLib <= 0)
 //  then raise ELadisException.Create('Package "LaborPackage.bpl" konnte nicht geladen werden!');

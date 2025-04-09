@@ -15,11 +15,8 @@ type
     procedure ServerExecute(AContext: TIdContext);
     procedure ServerStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
   private
-    const
-      cDefaultPort = 50011;
-    var
-      fIP: string;
-      fPort: Word;
+    fIP: string;
+    fPort: Word;
     function GetIP(const HostName: string): string;
   public
     property IP: string read fIP;
@@ -55,17 +52,10 @@ begin
 //  Server.BoundIP := GetIP(GetLocalComputerName);
   fIP := GetIP(GetLocalComputerName);
 
-  mIniFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-  try
-    fPort := mIniFile.ReadInteger('TCP','Port', cDefaultPort);
-  finally
-    mIniFile.Free;
-  end;
 
-  mSocket := Server.Bindings.Add;
-  mSocket.IP := IP;
-  mSocket.Port := fPort;
-  Server.StartListening;
+//  mSocket := Server.Bindings.Add;
+//  mSocket.IP := IP;
+//  mSocket.Port := fPort;
 
 //  fServerMessage:= TTcpMessage.Create;
 
@@ -103,7 +93,7 @@ begin
 
      // SetLength(mSendBuffer,Length(s));
      // Move(s, mSendBuffer[0],Length(s));
-     // IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
+//      IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
       //Client.IOHandler.WriteRFCStrings(mSendBuffer,length(mSendBuffer));
 //      Client.IOHandler.WriteRFCStrings(mSendList);
 //    except

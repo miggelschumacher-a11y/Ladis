@@ -48,15 +48,8 @@ end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
 begin
-  fTcpManager := TTcpServerManager.Create;
-  SendMessage(Handle,
-              cOnIPaddress,
-              Integer(Pointer(fTcpManager.GetIP)),
-              0);
-  SendMessage(Handle,
-              cOnPort,
-              Integer(Pointer(fTcpManager.GetPort)),
-              0);
+  fTcpManager := TTcpServerManager.Create(Handle);
+  fTcpManager.Init;
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);
