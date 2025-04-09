@@ -987,6 +987,7 @@ begin
   if NetLock(fProben,snr,NetJobNr)=false
   then exit;
 
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.Create;
   try
     LoadSatz(snr,Data);
@@ -999,10 +1000,10 @@ begin
     mEvalData.MessageType := cOnGanzePI_Geloescht;
 //    TProbeData.StaticLoescheProbeEx(GetPiKey(Data.PIDat,Data.PILfd));
     PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-    Application.ProcessMessages;
+//    Application.ProcessMessages;
   finally
     NetUnlock(fProben,snr,NetJobNr);
-    mEvalData.Free;
+    //mEvalData.Free;
   end;
 end;
 
@@ -3016,6 +3017,7 @@ begin
 
   Stl.Sort;
   j:=0;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
   try
     for i:=0 to Stl.Count-1 do
@@ -3069,9 +3071,9 @@ begin
       end;
 
      if (mEvalData.PA_ProbenAnalyseListe.Count > 0)
-     then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+     then PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
   finally
-    mEvalData.Free;
+    //mEvalData.Free;
   end;
 
   if (j>0) and (Sender=FaktuPruefauftraege1)
