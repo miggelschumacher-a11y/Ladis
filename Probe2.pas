@@ -1084,6 +1084,7 @@ var
   mKuSatz: KundenType;
 begin
   // j:=ErgebnisGrid.Selection.Top;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;
   mProbe := TProbe.create;
   try
@@ -1250,12 +1251,9 @@ begin
 
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
         // und wartet auf die vollständige Abarbeitung der Nachricht.
-        // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-        // Sie unten (mEvalData.Free)
-        SendMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
-
+        PostMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
         InitProbenAnalysen(mKuSatz);
         mProbe.LadisProbe := Data;
 
@@ -1311,7 +1309,7 @@ begin
 
   finally
     mProbe.Free;
-    mEvalData.Free;
+  //  mEvalData.Free;
   end;
   PostMessage(Handle, cProbeGridRefresh, 0, 0);
   // Main.gKundenauftrag := '';                                                      //MD 24.11.2011
@@ -1396,6 +1394,7 @@ begin
       then exit;
     end;
 
+    // Speicher wird in TMain.OnEvalDB_Call freigegeben
     mEvalData := TEvalData.create;
     try
       for j := mVon to mBis do
@@ -1500,12 +1499,12 @@ begin
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.Probe.KundenListe.Add(TKunde.create(mKuSatz));
       mEvalData.MessageWin := Handle;
-      SendMessage(Application.MainFormHandle,
+      PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
                   0);
     finally
-      mEvalData.Free;
+//      mEvalData.Free;
     end;
 
     // mProbe := TProbe.Create;
@@ -8058,17 +8057,16 @@ begin
   SaveProbe(snr, Data);
 
   Merk := Data;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
   try
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.MessageWin := Handle;
-    // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+    // Sendet die Daten "mEvalData" für die Synchronisation der DB
     // und wartet auf die vollständige Abarbeitung der Nachricht.
-    // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-    // Sie unten (mEvalData.Free)
-    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
+    PostMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
   finally
-    mEvalData.Free;
+//    mEvalData.Free;
   end;
 
   fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
@@ -9226,6 +9224,7 @@ begin
     (mAndererKunde.Nummer);
 
   mProbe := TProbe.create;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;;
   mSprachenListePB := TStringlist.create;
   mPapierDrucker := TDru.create();
@@ -9393,11 +9392,9 @@ begin
 
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+      // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
       // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle,
+      PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
                   0);
@@ -9477,7 +9474,7 @@ begin
 
     mSprachenListePB.Free;
     mProbe.Free;
-    mEvalData.Free;
+  //  mEvalData.Free;
   end;
 
   // MS 11.07.2021
@@ -9588,6 +9585,7 @@ begin
   FillChar(mHatStandardZusatzInfo, Length(mHatStandardZusatzInfo), false);
   F_PB_PruefenInXML := TStringlist.create;
   FPI_XML_Data := TPI_XML_Data.create;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;
   mCheckedKomplettPDF := TStringlist.create;
   mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.create();
@@ -10426,10 +10424,8 @@ begin
       begin
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
         // und wartet auf die vollständige Abarbeitung der Nachricht.
-        // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-        // Sie unten (mEvalData.Free)
         SendMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
                     integer(mEvalData), 0);
@@ -10506,7 +10502,7 @@ begin
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);
-    FreeAndNil(mEvalData);
+//    FreeAndNil(mEvalData);
   end;
 end;
 
@@ -12202,6 +12198,7 @@ begin
 
     TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
     mProbe := TProbe.create;
+    // Speicher wird in TMain.OnEvalDB_Call freigegeben
     mEvalData := TEvalData.create;
     try
       SaveProbe(snr, Data);
@@ -12377,11 +12374,11 @@ begin
 
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+      // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
       // und wartet auf die vollständige Abarbeitung der Nachricht.
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call,  integer(mEvalData), 0);
+      PostMessage(Application.MainFormHandle, cOnEvalDB_Call,  integer(mEvalData), 0);
       mProbe.LadisProbe := Data;
 
       if (mProbe.KundenListe.Count > 0)
@@ -12417,7 +12414,7 @@ begin
         TProbeDelThread.StaticExecuteLock.Release;
       end;
     finally
-      mEvalData.Free;
+    //  mEvalData.Free;
       mProbe.Free;
     end;
   except

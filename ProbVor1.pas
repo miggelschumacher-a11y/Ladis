@@ -1193,6 +1193,7 @@ begin
   mCsmPara := TStringlist.Create;
   mSatzListe := TStringlist.Create;
   mAnalysenNrListe := TStringlist.Create;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.Create;
   Enabled := false;
   mProbeManager := TProbeManager.Create;
@@ -1789,12 +1790,10 @@ begin
       for I := 0 to mProbenListe.Count-1 do
       begin
         mEvalData.Probe.LadisProbe := mProbenListe[i].LadisProbe;
-        // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
         // und wartet auf die vollständige Abarbeitung der Nachricht.
-        // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-        // Sie unten "FreeAndNil(mEvalData)"
         // Hier werden jetzt nur noch die Proben versendet.
-        SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+        PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
         TPrognose.StaticDoPrognose(mProbenListe[i],
                                    Zugriff.Nummer,
                                    false // false ->  // Ohne Prognose-Protokoll
@@ -1859,7 +1858,7 @@ begin
     FreeAndNil(mNeuPI_List);
     FreeAndNil(mProbenAnalysenListe);
     FreeAndNil(mProbeManager);
-    FreeAndNil(mEvalData);
+//    FreeAndNil(mEvalData);
     FreeAndNil(mAnalysenNrListe);
     FreeAndNil(mSatzListe);
     FreeAndNil(mCsmPara);
