@@ -4,16 +4,11 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uLkJson,dTcp;
+  uLkJson,dTcp,IdContext;
 
 type
-  ITcpManager = interface(IInterface)
-    procedure Init; stdcall;
-  end;
-
   TTcpManager = class(TInterfacedObject)
   private
-    fTCPdata: TTCPdata;
     fDefaultClientPort: Integer;
     fDefaultHostPort: Integer;
     fClientPort: Integer;
@@ -25,9 +20,9 @@ type
     function GetDefaultHostPort: Integer;
   public
     constructor Create(aWinHandle: THandle);
-    destructor Destroy; override;
+    procedure ServerExecute(AContext: TIdContext); virtual;
+    function GetIP_of_PC(const HostName: string): string;
     procedure MessageHeader(aJSON: TlkJSONobject); virtual;
-    property TCPdata: TTCPdata read fTCPdata write fTCPdata;
     property DefaultClientPort: Integer read GetDefaultClientPort write fDefaultClientPort;
     property DefaultHostPort: Integer read GetDefaultHostPort write fDefaultHostPort;
     property ClientPort: Integer read fClientPort write fClientPort;
@@ -41,7 +36,7 @@ type
 implementation
 
 uses
-  IniFiles, IdGlobal;
+  WinSock,JclSysInfo,IniFiles, IdGlobal;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTcpManager **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -51,7 +46,6 @@ var
   mIniFile : TIniFile;
 begin
   inherited Create;
-  fTCPdata := TTCPdata.Create(nil);
   fWinHandle := aWinHandle;
   mIniFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
@@ -64,12 +58,6 @@ begin
 //  Server-IP=172.16.80.1
 end;
 
-destructor TTcpManager.Destroy;
-begin
-  FreeAndNil(fTCPdata);
-  inherited Destroy;
-end;
-
 function TTcpManager.GetDefaultClientPort: Integer;
 begin
   result := 55022;
@@ -80,9 +68,71 @@ begin
   result := 55021;
 end;
 
+function TTcpManager.GetIP_of_PC(const HostName: string): string;
+var
+  WSAData: TWSAData;
+  R: PHostEnt;
+  A: TInAddr;
+begin
+  Result := '0.0.0.0';
+  WSAStartup($101, WSAData);
+  R := Winsock.GetHostByName(PAnsiChar(AnsiString(HostName)));
+  if Assigned(R) then
+  begin
+    A := PInAddr(r^.h_Addr_List^)^;
+    Result := WinSock.inet_ntoa(A);
+  end;
+end;
+
 procedure TTcpManager.MessageHeader(aJSON: TlkJSONobject);
 begin
   aJSON.Add('PC_Nr',IntToStr(PC_Nr));
+end;
+
+procedure TTcpManager.ServerExecute(AContext: TIdContext);
+var
+  s: string;
+  mBuffer: TIdBytes;// TArray<Byte>;
+  mBufferChar: array of char;
+  mMemStream: TMemoryStream;
+  i, mBufferSize: integer;
+  mTextBuffer: TStringlist;
+
+  mJSONbase:  TlkJSONbase;
+  mJSONlist: TlkJSONlist;
+  mJSONnumber: TlkJSONobject;
+begin
+ i := SizeOf(AContext.Connection.Socket.InputBuffer);
+ mMemStream:= TMemoryStream.Create;
+ mTextBuffer:= TStringlist.Create;
+ try
+   try
+ //  AContext.Connection.Socket.ReadStream(mMemStream);
+//   s := AContext.Connection.Socket.ReadString(1);
+
+//   AContext.Connection.IOHandler.WaitFor('{', false);
+   mBufferSize := AContext.Connection.IOHandler.InputBuffer.Size;
+   if (mBufferSize <= 0)
+   then exit;
+
+   s := AContext.Connection.IOHandler.ReadString(mBufferSize);
+   mTextBuffer.Text := s;
+//   AContext.Connection.Socket.Close;
+   except
+     on E: Exception
+     do raise Exception.Create(E.Message);
+   end;
+ finally
+   mTextBuffer.Free;
+   mMemStream.Free;
+ end;
+// if not AContext.Connection.Socket.InputBufferIsEmpty
+// then ; //Move(mBuffer,Length(AContext.Connection.Socket.InputBuffer));
+ //.ReadBytes(mBuffer,1,false);
+
+//  s := AContext.Connection.Socket.ReadLn();// .Binding.Receive(mBuffer);
+//  if (AContext.Data <> nil)
+//  then s := '';
 end;
 
 end.

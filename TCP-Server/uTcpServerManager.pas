@@ -4,32 +4,50 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uTcpManager, uTcpMessage;
+  uTcpManager, uTcpMessage, dServerTCP, IdContext;
 
 type
   TTcpServerMessage = class(TTcpMessage, ITcpMessage)
   end;
 
-  TTcpServerManager = class(TTcpManager, ITcpManager)
+  TTcpServerManager = class(TTcpManager)
+  private
+    fServerTCP: TServerTCP;
   public
+    constructor Create(aWinHandle: THandle);
+    destructor Destroy; override;
     procedure Init; stdcall;
+    property ServerTCP: TServerTCP read fServerTCP write fServerTCP;
   end;
 
 
 implementation
 
 uses
-  IdSocketHandle, uMessages, uLkJson;
+  IdSocketHandle, uMessages, uLkJson, IdGlobal;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTcpServerManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+constructor TTcpServerManager.Create(aWinHandle: THandle);
+begin
+  inherited Create(aWinHandle);
+  fServerTCP := TServerTCP.Create(nil);
+  fServerTCP.Server.OnExecute := ServerExecute;
+end;
+
+destructor TTcpServerManager.Destroy;
+begin
+  FreeAndNil(fServerTCP);
+  inherited Destroy;
+end;
+
 procedure TTcpServerManager.Init;
 var mIdSocketHandle: TIdSocketHandle;
 begin
-  TCPData.Server.Active := false;
-  TCPData.Server.DefaultPort := HostPort;
-  TCPData.Server.Active := true;
+  ServerTCP.Server.Active := false;
+  ServerTCP.Server.DefaultPort := HostPort;
+  ServerTCP.Server.Active := true;
 //  mIdSocketHandle := TCPData.Server.Bindings.Add();
 //  mIdSocketHandle.IP := '127.0.0.1';
 //  mIdSocketHandle.Port := 51021;
@@ -39,7 +57,7 @@ begin
               0);
   SendMessage(WinHandle,
               cOnPort,
-              Integer(Pointer(TCPData.Server.DefaultPort)),
+              Integer(Pointer(ServerTCP.Server.DefaultPort)),
               0);
 end;
 

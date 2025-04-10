@@ -3,7 +3,7 @@ unit uMain;
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpManager,
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpServerManager,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls, JvStatusBar;
 
 type
@@ -12,13 +12,13 @@ type
     StatusBar: TJvStatusBar;
     procedure FormCreate(Sender: TObject);
   private
-    fTcpManager: ITcpManager;
+    fTcpServerManager : TTcpServerManager;
     procedure DoHost(const aHost: string);
     procedure DoPort(const aPort: integer);
   protected
     procedure WndProc(var msg : TMessage); override;
   public
-    property TcpManager: ITcpManager read fTcpManager;
+    property TcpServerManager: TTcpServerManager read fTcpServerManager;
   end;
 
 var
@@ -28,7 +28,7 @@ implementation
 
 {$R *.dfm}
 
-uses dTCP, uMessages,uTcpServerManager ;
+uses uMessages;
 
 
 { TMainForm }
@@ -48,8 +48,8 @@ end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
 begin
-  fTcpManager := TTcpServerManager.Create(Handle);
-  fTcpManager.Init;
+  fTcpServerManager := TTcpServerManager.Create(Handle);
+  fTcpServerManager.Init;
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);

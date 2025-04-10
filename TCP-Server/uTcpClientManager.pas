@@ -4,23 +4,20 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uLkJson,  uTcpManager, uTcpMessage;
+  uLkJson,  uTcpManager, uTcpMessage, uTCP, dClientTCP;
 
 type
-  TTcpClientMessage = class(TTcpMessage, ITcpMessage)
-  end;
 
-  ITcpClientManager = interface(ITcpManager)
-  end;
-
-  TTcpClientManager = class(TTcpManager, ITcpClientManager)
+  TTcpClientManager = class(TTcpManager)
   private
     fMitarbeiterNachname: string;
     fMitarbeiterNr: Integer;
     fMitarbeiterVorname: string;
     fClientIP: string;
+    fClientTCP: TClientTCP;
   public
     constructor Create(aWinHandle: THandle);
+    destructor Destroy; override;
     procedure Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure MessageHeader(aJSON: TlkJSONobject); override;
     procedure Init; stdcall;
@@ -28,6 +25,7 @@ type
     property MitarbeiterNr: Integer read fMitarbeiterNr write fMitarbeiterNr;
     property MitarbeiterVorname: string read fMitarbeiterVorname write fMitarbeiterVorname;
     property ClientIP: string read fClientIP write fClientIP;
+    property ClientTCP: TClientTCP read fClientTCP;
   end;
 
   var
@@ -45,7 +43,15 @@ uses
 constructor TTcpClientManager.Create(aWinHandle: THandle);
 begin
   inherited Create(aWinHandle);
-  ClientIP := TCPdata. GetIP_of_PC(GetLocalComputerName);
+  ClientIP := GetIP_of_PC(GetLocalComputerName);
+  fClientTCP := TClientTCP.Create(nil);
+  fClientTCP.Server.OnExecute := ServerExecute;
+end;
+
+destructor TTcpClientManager.Destroy;
+begin
+  FreeAndNil(fClientTCP);
+  inherited Destroy;
 end;
 
 procedure TTcpClientManager.Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
@@ -60,12 +66,11 @@ begin
   try
     MessageHeader(mJSON);
     mJSON.Add('MessageKategorie',Integer(TMessageKategorie.mkgAnmelden));
-    TCPdata.Senden(mJSON,
-                   HostIP,
-                   HostPort,
-                   ClientIP,
-                   ClientPort
-                    );
+    ClientTCP.Senden(mJSON,
+                     HostIP,
+                     HostPort,
+                     ClientIP,
+                     ClientPort);
   finally
     mJSON.Free;
   end;
@@ -73,8 +78,8 @@ end;
 
 procedure TTcpClientManager.Init;
 begin
-  TCPData.Server.DefaultPort := ClientPort;
-  TCPData.Server.StartListening;
+  ClientTCP.Server.DefaultPort := ClientPort;
+  ClientTCP.Server.StartListening;
 end;
 
 procedure TTcpClientManager.MessageHeader(aJSON: TlkJSONobject);
