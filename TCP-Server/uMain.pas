@@ -13,7 +13,7 @@ type
     procedure FormCreate(Sender: TObject);
   private
     fTcpManager: ITcpManager;
-    procedure DoIpAddress(const aIpAddress: string);
+    procedure DoHost(const aHost: string);
     procedure DoPort(const aPort: integer);
   protected
     procedure WndProc(var msg : TMessage); override;
@@ -36,9 +36,9 @@ uses dTCP, uMessages,uTcpServerManager ;
 {
 **************************************************************************************************************************************************************************************************************************************************** TMainForm *****************************************************************************************************************************************************************************************************************************************************
 }
-procedure TMainForm.DoIpAddress(const aIpAddress: string);
+procedure TMainForm.DoHost(const aHost: string);
 begin
-  StatusBar.Panels[0].Text := 'IP: ' + Trim(aIPAddress);
+  StatusBar.Panels[0].Text := 'Host: ' + Trim(aHost);
 end;
 
 procedure TMainForm.DoPort(const aPort: integer);
@@ -55,7 +55,7 @@ end;
 procedure TMainForm.WndProc(var msg : TMessage);
 begin
   case msg.Msg of
-    cOnIPaddress: DoIpAddress(PChar(msg.WParam));
+    cOnIPaddress: DoHost(PChar(msg.WParam));
     cOnPort: DoPort(msg.WParam);
     else inherited;
   end;//case

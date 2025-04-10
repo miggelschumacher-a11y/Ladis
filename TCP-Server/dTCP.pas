@@ -4,21 +4,23 @@ interface
 
 uses
   System.SysUtils, System.Classes, IdBaseComponent, IdComponent, IdTCPConnection, IdSimpleServer, IdTCPClient, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdContext,
-  IdCustomTCPServer, IdTCPServer, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, uTcpMessage;
+  IdCustomTCPServer, IdTCPServer, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, uTcpMessage,
+  IdGlobal, uLkJson ;
 
 type
   TTCPdata = class(TDataModule)
-      Client: TIdTCPClient;
-      IdIOHandlerStack1: TIdIOHandlerStack;
-      Server: TIdTCPServer;
+    Client: TIdTCPClient;
+    IdIOHandlerStack1: TIdIOHandlerStack;
+    Server: TIdTCPServer;
     procedure DataModuleCreate(Sender: TObject);
     procedure ServerExecute(AContext: TIdContext);
     procedure ServerStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
   private
     fIP: string;
     fPort: Word;
-    function GetIP(const HostName: string): string;
   public
+    function GetIP_of_PC(const HostName: string): string;
+    procedure Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer);
     property IP: string read fIP;
     property Port: Word read fPort;
   end;
@@ -28,14 +30,14 @@ var
 
 implementation
 
-uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IdGlobal, uLkJson, IniFiles;
+uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IniFiles;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
 {$R *.dfm}
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TTCPdata *****************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTCPdata ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TTCPdata.DataModuleCreate(Sender: TObject);
 var
@@ -50,7 +52,7 @@ var
   mIniFile : TIniFile;
 begin
 //  Server.BoundIP := GetIP(GetLocalComputerName);
-  fIP := GetIP(GetLocalComputerName);
+//  fIP := GetIP(GetLocalComputerName);
 
 
 //  mSocket := Server.Bindings.Add;
@@ -107,7 +109,7 @@ begin
 //  end;
 end;
 
-function TTCPdata.GetIP(const HostName: string): string;
+function TTCPdata.GetIP_of_PC(const HostName: string): string;
 var
   WSAData: TWSAData;
   R: PHostEnt;
@@ -120,6 +122,36 @@ begin
   begin
     A := PInAddr(r^.h_Addr_List^)^;
     Result := WinSock.inet_ntoa(A);
+  end;
+end;
+
+procedure TTCPdata.Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer);
+var
+  mSendList: TStringlist;
+  i: integer;
+  s: string;
+  mSendBuffer: TIdBytes;
+begin
+  mSendList:= TStringlist.Create();
+  try
+//    Client.BoundIP := aHostIP;
+//    Client.BoundPort := aHostPort;
+//    Client.BoundIP := aClientIP;
+//    Client.BoundPort := aClientPort;
+    Client.Host := aHostIP;
+    Client.Port := aHostPort;
+    Client.Connect;
+//    mSendList.Add(aJSON );
+    i := 0;
+    s := GenerateReadableText(aJSON , i);
+    mSendList.Text := s;
+    SetLength(mSendBuffer,Length(s));
+    Move(s, mSendBuffer[0],Length(s));
+    IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
+//    Client.IOHandler.WriteRFCStrings(mSendBuffer,length(mSendBuffer));
+    Client.IOHandler.WriteRFCStrings(mSendList)
+  finally
+    mSendList.Free;
   end;
 end;
 
@@ -177,6 +209,12 @@ begin
 end;
 
 end.
+
+
+
+
+
+
 
 
 

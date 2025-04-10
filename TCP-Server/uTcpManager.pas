@@ -4,49 +4,64 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  dTcp;
+  uLkJson,dTcp;
 
 type
   ITcpManager = interface(IInterface)
     procedure Init; stdcall;
-    function GetIP: string; stdcall;
-    function GetPort: Word; stdcall;
   end;
 
   TTcpManager = class(TInterfacedObject)
   private
     fTCPdata: TTCPdata;
-    fDefaultPort: Integer;
-    fPort: Integer;
+    fDefaultClientPort: Integer;
+    fDefaultHostPort: Integer;
+    fClientPort: Integer;
+    fHostPort: Integer;
     fWinHandle: Integer;
-  protected
-    function GetDefaultPort: Integer; virtual; abstract;
+    fPC_Nr: Integer;
+    fHostIP: string;
+    function GetDefaultClientPort: Integer;
+    function GetDefaultHostPort: Integer;
   public
     constructor Create(aWinHandle: THandle);
     destructor Destroy; override;
-    function GetIP: string; stdcall;
-    procedure Init; virtual; stdcall;
-    function GetPort: Word; stdcall;
+    procedure MessageHeader(aJSON: TlkJSONobject); virtual;
     property TCPdata: TTCPdata read fTCPdata write fTCPdata;
-    property DefaultPort: Integer read GetDefaultPort write fDefaultPort;
-    property Port: Integer read fPort;
+    property DefaultClientPort: Integer read GetDefaultClientPort write fDefaultClientPort;
+    property DefaultHostPort: Integer read GetDefaultHostPort write fDefaultHostPort;
+    property ClientPort: Integer read fClientPort write fClientPort;
+    property HostPort: Integer read fHostPort write fHostPort;
     property WinHandle: Integer read fWinHandle;
+    property PC_Nr: Integer read fPC_Nr write fPC_Nr;
+    property HostIP: string read fHostIP write fHostIP;
   end;
 
 
 implementation
 
 uses
-  IniFiles, uMessages;
+  IniFiles, IdGlobal;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTcpManager **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TTcpManager.Create(aWinHandle: THandle);
+var
+  mIniFile : TIniFile;
 begin
   inherited Create;
   fTCPdata := TTCPdata.Create(nil);
   fWinHandle := aWinHandle;
+  mIniFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    HostPort := mIniFile.ReadInteger('TCP','HostPort', DefaultHostPort);
+    HostIP := mIniFile.ReadString('TCP','Server-IP', '');
+    ClientPort := mIniFile.ReadInteger('TCP','ClientPort', DefaultClientPort);
+  finally
+    mIniFile.Free;
+  end;
+//  Server-IP=172.16.80.1
 end;
 
 destructor TTcpManager.Destroy;
@@ -55,40 +70,20 @@ begin
   inherited Destroy;
 end;
 
-function TTcpManager.GetIP: string;
+function TTcpManager.GetDefaultClientPort: Integer;
 begin
-  result := TCPdata.IP;
+  result := 51012;
 end;
 
-function TTcpManager.GetPort: Word;
+function TTcpManager.GetDefaultHostPort: Integer;
 begin
-  result := TCPData.Server.DefaultPort;
+  result := 51011;
 end;
 
-procedure TTcpManager.Init;
-var
-  mIniFile : TIniFile;
+procedure TTcpManager.MessageHeader(aJSON: TlkJSONobject);
 begin
-  mIniFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-  try
-    fPort := mIniFile.ReadInteger('TCP','Port', DefaultPort);
-  finally
-    mIniFile.Free;
-  end;
-
-  TCPData.Server.DefaultPort := fPort;
-  TCPData.Server.StartListening;
-
-  SendMessage(WinHandle,
-              cOnIPaddress,
-              Integer(Pointer(GetIP)),
-              0);
-  SendMessage(WinHandle,
-              cOnPort,
-              Integer(Pointer(TCPData.Server.DefaultPort)),
-              0);
+  aJSON.Add('PC_Nr',IntToStr(PC_Nr));
 end;
-
-
 
 end.
+

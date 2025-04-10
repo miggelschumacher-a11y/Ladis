@@ -4,7 +4,7 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Data.DB, Bde.DBTables, JvBDEMemTable, frxClass, frxDBSet, Data.Win.ADODB, frxPreview;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Data.DB,JvBDEMemTable, frxClass, frxDBSet, Data.Win.ADODB, frxPreview;
 
 type
   TRepPruefberichtForm = class(TForm)
