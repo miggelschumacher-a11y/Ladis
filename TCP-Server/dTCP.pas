@@ -138,19 +138,32 @@ begin
 //    Client.BoundPort := aHostPort;
 //    Client.BoundIP := aClientIP;
 //    Client.BoundPort := aClientPort;
-    Client.Host := aHostIP;
-    Client.Port := aHostPort;
-    Client.Connect;
-//    mSendList.Add(aJSON );
-    i := 0;
-    s := GenerateReadableText(aJSON , i);
-    mSendList.Text := s;
-    SetLength(mSendBuffer,Length(s));
-    Move(s, mSendBuffer[0],Length(s));
-    IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
-//    Client.IOHandler.WriteRFCStrings(mSendBuffer,length(mSendBuffer));
-    Client.IOHandler.WriteRFCStrings(mSendList)
+    try
+      Client.ConnectTimeout := 10000;
+      Client.Host := aHostIP;
+      Client.Port := aHostPort;
+  //    Client.Socket.BoundIP := aHostIP;
+  //    Client.Socket.BoundPort := aHostPort;
+      Client.Connect;
+  //    mSendList.Add(aJSON );
+      i := 0;
+      s := GenerateReadableText(aJSON , i);
+      mSendList.Text := s;
+      SetLength(mSendBuffer,Length(s));
+      Move(s, mSendBuffer[0],Length(s));
+      IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
+      Client.IOHandler.WriteRFCStrings(mSendList);
+//      if(Client.Connected)
+//      then Client.Socket.WriteRFCStrings(mSendList);
+    //IOHandler.WriteRFCStrings(mSendList)
+    except
+      on E:Exception
+      do raise Exception.Create(E.Message);
+    end;
   finally
+    if(Client.Connected)
+    then Client.Disconnect;
+
     mSendList.Free;
   end;
 end;
@@ -183,7 +196,7 @@ begin
 
    s := AContext.Connection.IOHandler.ReadString(mBufferSize);
    mTextBuffer.Text := s;
-   AContext.Connection.Socket.Close;
+//   AContext.Connection.Socket.Close;
    except
      on E: Exception
      do raise Exception.Create(E.Message);

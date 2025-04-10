@@ -72,12 +72,12 @@ end;
 
 function TTcpManager.GetDefaultClientPort: Integer;
 begin
-  result := 51012;
+  result := 55022;
 end;
 
 function TTcpManager.GetDefaultHostPort: Integer;
 begin
-  result := 51011;
+  result := 55021;
 end;
 
 procedure TTcpManager.MessageHeader(aJSON: TlkJSONobject);
