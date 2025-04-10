@@ -4,15 +4,17 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpServerManager,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls, JvStatusBar;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, Vcl.StdCtrls;
 
 type
   TMainForm = class(TForm)
     pnProbe: TJvPanel;
     StatusBar: TJvStatusBar;
+    Memo1: TMemo;
     procedure FormCreate(Sender: TObject);
   private
     fTcpServerManager : TTcpServerManager;
+    procedure DoInfo(const aInfo: string);
     procedure DoHost(const aHost: string);
     procedure DoPort(const aPort: integer);
   protected
@@ -41,6 +43,11 @@ begin
   StatusBar.Panels[0].Text := 'Host: ' + Trim(aHost);
 end;
 
+procedure TMainForm.DoInfo(const aInfo: string);
+begin
+  Memo1.Lines.Add(aInfo);
+end;
+
 procedure TMainForm.DoPort(const aPort: integer);
 begin
   StatusBar.Panels[1].Text := 'Port: ' + IntToStr(aPort);
@@ -50,6 +57,7 @@ procedure TMainForm.FormCreate(Sender: TObject);
 begin
   fTcpServerManager := TTcpServerManager.Create(Handle);
   fTcpServerManager.Init;
+  Memo1.Lines.Clear;
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);
@@ -57,6 +65,8 @@ begin
   case msg.Msg of
     cOnIPaddress: DoHost(PChar(msg.WParam));
     cOnPort: DoPort(msg.WParam);
+    cOnInfo: DoInfo(PChar(msg.WParam));
+    //cOnPort: DoPort(msg.WParam);
     else inherited;
   end;//case
 

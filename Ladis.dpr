@@ -311,9 +311,8 @@ uses
   uHoneytraceManager in 'uHoneytraceManager.pas' {/  dVorblatt in 'dVorblatt.pas' {VorblattDB: TDataModule},
   uChangeLogManager in 'uChangeLogManager.pas',
   dChangeLog in 'dChangeLog.pas' {ChangeLogData: TDataModule},
-  dMitarbeiter in 'dMitarbeiter.pas' {MitarbeiterData: TDataModule},
-  dClientTCP in 'dClientTCP.pas' {ClientTCP: TDataModule},
-  dServerTCP in 'dServerTCP.pas' {ServerTCP: TDataModule};
+  dMitarbeiter in 'dMitarbeiter.pas' {MitarbeiterData: TDataModule}
+  ;
 
 {$R *.RES}
 

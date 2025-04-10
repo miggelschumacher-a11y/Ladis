@@ -41,5 +41,20 @@ object MainForm: TMainForm
           Width = 80
         end>
     end
+    object Memo1: TMemo
+      Left = 0
+      Top = 0
+      Width = 1021
+      Height = 463
+      Align = alClient
+      Lines.Strings = (
+        'Memo1')
+      ReadOnly = True
+      TabOrder = 1
+      ExplicitLeft = 176
+      ExplicitTop = 200
+      ExplicitWidth = 185
+      ExplicitHeight = 89
+    end
   end
 end

@@ -45,27 +45,24 @@ var
   i: integer;
   s: string;
   mSendBuffer: TIdBytes;
+  mJSONlist: TlkJSONlist;
 begin
   mSendList:= TStringlist.Create();
+//  mJSONlist:= TlkJSONlist.Create;
   try
-//    Client.BoundIP := aHostIP;
-//    Client.BoundPort := aHostPort;
-//    Client.BoundIP := aClientIP;
-//    Client.BoundPort := aClientPort;
+//    mJSONlist.Add(aJSON);
     Client.ConnectTimeout := 10000;
     Client.Host := aHostIP;
     Client.Port := aHostPort;
     Client.Connect;
-//    mSendList.Add(aJSON );
     i := 0;
-    s := GenerateReadableText(aJSON , i);
+    s := GenerateReadableText(aJSON, i);
     mSendList.Text := s;
     SetLength(mSendBuffer,Length(s));
     Move(s, mSendBuffer[0],Length(s));
-//    IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
-//    Client.IOHandler.WriteRFCStrings(mSendBuffer,length(mSendBuffer));
     Client.IOHandler.WriteRFCStrings(mSendList)
   finally
+//    mJSONlist.Free;
     mSendList.Free;
   end;
 end;
@@ -75,6 +72,7 @@ end;
 {$R *.dfm}
 
 end.
+
 
 
 
