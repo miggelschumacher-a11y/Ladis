@@ -62,14 +62,15 @@ begin
       Client.Connect;
       i := 0;
       s := GenerateReadableText(aJSON, i);
-      //StrReplace(s,#13#10,'',[rfReplaceAll]);
+      StrReplace(s,#13,'',[rfReplaceAll]);
+      StrReplace(s,#10,'',[rfReplaceAll]);
       mSendList.Text := s;
       Client.IOHandler.WriteRFCStrings(mSendList);
     except
       exit;
     end;
   finally
-    Client.Disconnect;
+//    Client.Disconnect;
     mSendList.Free;
   end;
 end;
