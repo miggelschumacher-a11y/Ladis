@@ -41,8 +41,6 @@ contains
   uTcpClientManager in 'uTcpClientManager.pas',
   uTcpManager in 'uTcpManager.pas',
   uTcpMessage in 'uTcpMessage.pas',
-  uTcpServerManager in 'uTcpServerManager.pas',
-  dClientTCP in 'dClientTCP.pas' {ClientTCP: TDataModule},
-  dServerTCP in 'dServerTCP.pas' {ServerTCP: TDataModule};
+  uTcpServerManager in 'uTcpServerManager.pas';
 
 end.

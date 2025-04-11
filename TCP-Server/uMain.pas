@@ -57,9 +57,9 @@ end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
 begin
+  Memo1.Lines.Clear;
   fTcpServerManager := TTcpServerManager.Create(Handle);
   fTcpServerManager.Init;
-  Memo1.Lines.Clear;
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);

@@ -10,10 +10,6 @@ type
   TMessageKategorie = ( mkgAnmelden,
                         mkgAbmelden );
 
-  TTcpData = record
-    data: string[255];
-  end;
-
   ITcpMessage = interface(IInterface)
     function GetKategorie: TMessageKategorie; stdcall;
     function GetData: TStrings; stdcall;

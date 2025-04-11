@@ -3191,8 +3191,6 @@ end;
 //ES 03.03.2016 Ende
 begin
   gTcpClientManager:= TTcpClientManager.Create(Handle);
-  gTcpClientManager.Init;
-
   Visible:=true;        // aber nicht sichtbar, rechts versteckt
   NetUnlock(-1,-1,-1);  // vergessene Locks erst einmal freigeben
   fTagesstatistikInDB := false;

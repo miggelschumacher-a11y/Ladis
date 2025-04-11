@@ -18,12 +18,14 @@ type
     fHostIP: string;
     fInfo: string;
     fJSONbase: TlkJSONbase;
+    fTCPdata: TTCPdata;
     function GetDefaultClientPort: Integer;
     function GetDefaultHostPort: Integer;
     procedure DoAbmelden;
     procedure DoAnmelden;
   public
     constructor Create(aWinHandle: THandle);
+    destructor Destroy; override;
     procedure ServerExecute(AContext: TIdContext); virtual;
     function GetIP_of_PC(const HostName: string): string;
     procedure MessageHeader(aJSON: TlkJSONobject); virtual;
@@ -35,6 +37,7 @@ type
     property WinHandle: Integer read fWinHandle;
     property PC_Nr: Integer read fPC_Nr write fPC_Nr;
     property HostIP: string read fHostIP write fHostIP;
+    property TCPdata: TTCPdata read fTCPdata write fTCPdata;
   end;
 
 
@@ -52,6 +55,8 @@ var
 begin
   inherited Create;
   fWinHandle := aWinHandle;
+  TCPdata := TTCPdata.Create(nil);
+  TCPdata.WinHandle := aWinHandle;
   mIniFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
     HostPort := mIniFile.ReadInteger('TCP','HostPort', DefaultHostPort);
@@ -63,25 +68,31 @@ begin
 //  Server-IP=172.16.80.1
 end;
 
+destructor TTcpManager.Destroy;
+begin
+  FreeAndNil(fTCPdata);
+  inherited Destroy;
+end;
+
 function TTcpManager.ChildValueStr(aChild: TlkJSONbase; const aName: string; aDefaultValue: string = ''): string;
 var
   tmpIndex: integer;
   tmpStr: {$IF CompilerVersion>=26}WideString{$ELSE}AnsiString{$IFEND};
 begin
-  Result:= aDefaultValue;
-
-  if not Assigned(aChild)
-  then exit;
-
-  tmpStr:= (aChild as TlkJSONobject).getString(aName);//{$IF CompilerVersion>=26}getWideString{$ELSE}getString{$IFEND}(Name);
-
-  if tmpStr = '' then
-  begin
-    tmpIndex := (AChild as TlkJSONobject).IndexOfName(aName);
-    if tmpIndex <> -1
-    then Result := (AChild as TlkJSONobject).getString(tmpIndex);
-  end
-  else Result:= tmpStr;
+//  Result:= aDefaultValue;
+//
+//  if not Assigned(aChild)
+//  then exit;
+//
+//  tmpStr:= (aChild as TlkJSONobject).getString(aName);//{$IF CompilerVersion>=26}getWideString{$ELSE}getString{$IFEND}(Name);
+//
+//  if tmpStr = '' then
+//  begin
+//    tmpIndex := (AChild as TlkJSONobject).IndexOfName(aName);
+//    if tmpIndex <> -1
+//    then Result := (AChild as TlkJSONobject).getString(tmpIndex);
+//  end
+//  else Result:= tmpStr;
 end;
 
 procedure TTcpManager.DoAbmelden;
@@ -89,10 +100,11 @@ var
   mTcpMessage: TTcpMessage;
 begin
   mTcpMessage:= TTcpMessage.Create;
-  mTcpMessage.Info := Format('%s -> %s %s hat Ladis beendet',
+  mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr. %s beendet.',
                             [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
                              ,TlkJSONstring(fJSONbase.Field['Vorname']).Value
-                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value]);
+                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value
+                             ,TlkJSONstring(fJSONbase.Field['PC_NR']).Value]);
   PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
 end;
 
@@ -101,10 +113,11 @@ var
   mTcpMessage: TTcpMessage;
 begin
   mTcpMessage:= TTcpMessage.Create;
-  mTcpMessage.Info := Format('%s -> %s %s hat Ladis gestartet',
+  mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr. %s gestartet.',
                             [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
                              ,TlkJSONstring(fJSONbase.Field['Vorname']).Value
-                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value]);
+                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value
+                             ,TlkJSONstring(fJSONbase.Field['PC_NR']).Value]);
   PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
 end;
 
