@@ -18,6 +18,7 @@ type
   public
     constructor Create(aWinHandle: THandle);
     destructor Destroy; override;
+    procedure Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure MessageHeader(aJSON: TlkJSONobject); override;
     procedure Init; stdcall;
@@ -52,6 +53,28 @@ destructor TTcpClientManager.Destroy;
 begin
   FreeAndNil(fClientTCP);
   inherited Destroy;
+end;
+
+procedure TTcpClientManager.Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
+var
+  mJSON: TlkJSONobject;
+begin
+  MitarbeiterNr := aMitarbeitNr;
+  MitarbeiterVorname := aVorname;
+  MitarbeiterNachname := aNachname;
+  PC_Nr := aPC_Nr;
+  mJSON := TlkJSONobject.Create();
+  try
+    MessageHeader(mJSON);
+    mJSON.Add('MessageKategorie',Integer(TMessageKategorie.mkgAbmelden));
+    ClientTCP.Senden(mJSON,
+                     HostIP,
+                     HostPort,
+                     ClientIP,
+                     ClientPort);
+  finally
+    mJSON.Free;
+  end;
 end;
 
 procedure TTcpClientManager.Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);

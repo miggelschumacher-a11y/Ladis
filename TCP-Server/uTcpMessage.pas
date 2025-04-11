@@ -7,7 +7,8 @@ uses
 
 type
   TMessageZiel = ( mzlToServer, mzlToClient);
-  TMessageKategorie = ( mkgAnmelden );
+  TMessageKategorie = ( mkgAnmelden,
+                        mkgAbmelden );
 
   TTcpData = record
     data: string[255];

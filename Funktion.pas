@@ -4138,6 +4138,11 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
   fInfoTextListe.Free;
   JclRemoveExceptNotifier(LogException);
   FExcLog.Free;
+  if (Zugriff.Nummer > 0)
+  then gTcpClientManager.Abmelden(Zugriff.Nummer,
+                                  Strip(Zugriff.Vorname),
+                                  Strip(Zugriff.Nachname),
+                                  pcnr);
   gTcpClientManager.Free;
 end;
 

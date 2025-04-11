@@ -20,7 +20,8 @@ type
     fJSONbase: TlkJSONbase;
     function GetDefaultClientPort: Integer;
     function GetDefaultHostPort: Integer;
-    procedure DoAnmelden();
+    procedure DoAbmelden;
+    procedure DoAnmelden;
   public
     constructor Create(aWinHandle: THandle);
     procedure ServerExecute(AContext: TIdContext); virtual;
@@ -40,7 +41,7 @@ type
 implementation
 
 uses
-  WinSock,JclSysInfo,IniFiles, IdGlobal, uTcpMessage, uMessages;
+  JclStrings,WinSock,JclSysInfo,IniFiles, IdGlobal, uTcpMessage, uMessages;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTcpManager **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -83,7 +84,19 @@ begin
   else Result:= tmpStr;
 end;
 
-procedure TTcpManager.DoAnmelden();
+procedure TTcpManager.DoAbmelden;
+var
+  mTcpMessage: TTcpMessage;
+begin
+  mTcpMessage:= TTcpMessage.Create;
+  mTcpMessage.Info := Format('%s -> %s %s hat Ladis beendet',
+                            [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
+                             ,TlkJSONstring(fJSONbase.Field['Vorname']).Value
+                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value]);
+  PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
+end;
+
+procedure TTcpManager.DoAnmelden;
 var
   mTcpMessage: TTcpMessage;
 begin
@@ -92,7 +105,7 @@ begin
                             [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
                              ,TlkJSONstring(fJSONbase.Field['Vorname']).Value
                              ,TlkJSONstring(fJSONbase.Field['Nachname']).Value]);
-  SendMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
+  PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
 end;
 
 function TTcpManager.GetDefaultClientPort: Integer;
@@ -171,6 +184,11 @@ begin
                                                        procedure
                                                        begin
                                                          DoAnmelden();
+                                                       end);
+          TMessageKategorie.mkgAbmelden: TThread.Queue(nil,
+                                                       procedure
+                                                       begin
+                                                         DoAbmelden();
                                                        end);
         end;//case
     //     for I := 0 to mJSONbase.Count - 1

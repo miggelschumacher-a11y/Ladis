@@ -22,6 +22,7 @@ type
     fMitarbeiterVorname: string;
     fClientIP: string;
     fPC_Nr: Integer;
+    procedure PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
   public
     procedure Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer);
     procedure Init; stdcall;
@@ -47,30 +48,35 @@ begin
 //  TCPData.Server.StartListening;
 end;
 
+procedure TClientTCP.PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
+var
+  s: string;
+  i: integer;
+begin
+  i :=  0;
+  s := GenerateReadableText(aJSON, i);
+  StrReplace(s,#13,'',[rfReplaceAll]);
+  StrReplace(s,#10,'',[rfReplaceAll]);
+  aData.Text := s;
+end;
+
 procedure TClientTCP.Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer);
 var
   mSendList: TStringlist;
-  i: integer;
-  s: string;
 begin
   mSendList:= TStringlist.Create();
   try
-    Client.ConnectTimeout := 10000;
-    Client.Host := aHostIP;
-    Client.Port := aHostPort;
     try
+      Client.ConnectTimeout := 10000;
+      Client.Host := aHostIP;
+      Client.Port := aHostPort;
       Client.Connect;
-      i := 0;
-      s := GenerateReadableText(aJSON, i);
-      StrReplace(s,#13,'',[rfReplaceAll]);
-      StrReplace(s,#10,'',[rfReplaceAll]);
-      mSendList.Text := s;
+      PrepSendData(aJSON, mSendList);
       Client.IOHandler.WriteRFCStrings(mSendList);
     except
       exit;
     end;
   finally
-//    Client.Disconnect;
     mSendList.Free;
   end;
 end;
@@ -100,6 +106,7 @@ end;
 {$R *.dfm}
 
 end.
+
 
 
 
