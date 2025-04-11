@@ -17,9 +17,10 @@ type
     fPC_Nr: Integer;
     fHostIP: string;
     fInfo: string;
+    fJSONbase: TlkJSONbase;
     function GetDefaultClientPort: Integer;
     function GetDefaultHostPort: Integer;
-    procedure DoAnmelden(aJSON: TlkJSONbase);
+    procedure DoAnmelden();
   public
     constructor Create(aWinHandle: THandle);
     procedure ServerExecute(AContext: TIdContext); virtual;
@@ -82,17 +83,16 @@ begin
   else Result:= tmpStr;
 end;
 
-procedure TTcpManager.DoAnmelden(aJSON: TlkJSONbase);
+procedure TTcpManager.DoAnmelden();
 var
   mTcpMessage: TTcpMessage;
 begin
   mTcpMessage:= TTcpMessage.Create;
-  mTcpMessage.Info := Format('%s -> %s %s (%s) hat Ladis gestartet',
+  mTcpMessage.Info := Format('%s -> %s %s hat Ladis gestartet',
                             [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
-                             ,TlkJSONstring(aJSON.Field['Vorname']).Value
-                             ,TlkJSONstring(aJSON.Field['Nachname']).Value
-                             ,TlkJSONstring(aJSON.Field['MitarbeitNr']).Value]);
-  PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
+                             ,TlkJSONstring(fJSONbase.Field['Vorname']).Value
+                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value]);
+  SendMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
 end;
 
 function TTcpManager.GetDefaultClientPort: Integer;
@@ -129,62 +129,73 @@ end;
 procedure TTcpManager.ServerExecute(AContext: TIdContext);
 var
   s: string;
-  i, mZahl, mBufferSize: integer;
-  mItem,mJSONbase: TlkJSONbase;
+  //i,
+  mBufferSize,mZahl: integer;
+  mItem: TlkJSONbase;
   mJSONlist: TlkJSONlist;
   mJSONnumber: TlkJSONobject;
   mJSONtype: TlkJSONtypes;
+  mData: TStringlist;
 begin
+//  mData:= TStringlist.Create;
+  try
+    try
+    //  i := SizeOf(AContext.Connection.Socket.InputBuffer);
+      mBufferSize := AContext.Connection.IOHandler.InputBuffer.Size;
+      if (mBufferSize <= 0)
+      then exit;
 
- i := SizeOf(AContext.Connection.Socket.InputBuffer);
- try
-   mBufferSize := AContext.Connection.IOHandler.InputBuffer.Size;
-   if (mBufferSize <= 0)
-   then exit;
+      AContext.Connection.IOHandler.ReadStrings(mData);
+      fJSONbase := TlkJSON.ParseText(mData.Text);
 
-   mJSONbase := TlkJSON.ParseText(AContext.Connection.IOHandler.ReadString(mBufferSize));
+      if not Assigned(fJSONbase)
+      then exit;
 
-   if not Assigned(mJSONbase)
-   then exit;
+      mItem := fJSONbase.Field['MessageKategorie'];
+      if not Assigned(mItem)
+      then exit;
 
-   mItem := mJSONbase.Field['MessageKategorie'];
-   if not Assigned(mItem)
-   then exit;
-
-   mZahl := (mItem as TlkJSONnumber).Value;
-   case TMessageKategorie(mZahl) of
-     TMessageKategorie.mkgAnmelden: DoAnmelden(mJSONbase);
-   end;//case
-
-
-//     for I := 0 to mJSONbase.Count - 1
-//     do begin
-//       mItem := mJSONbase.Field['MessageKategorie'] ;
-//       if not Assigned(mItem)
-//       then exit;
-//
-//       mJSONtype := mItem.SelfType;
-//       if mJSONtype = TlkJSONtypes.jsNumber
-//       then mZahl := (mItem as TlkJSONnumber).Value;
-//
-//       s := '';
-//       case TMessageKategorie(mZahl) of
-//         TMessageKategorie.mkgAnmelden: s := DoAnmelden(mJSONbase);
-//       end;//case
-
-
-     //tmpStr:= (aChild as TlkJSONobject).getString(aName);//{$IF CompilerVersion>=26}getWideString{$ELSE}getString{$IFEND}(Name);
-
-     //s := ChildValueStr(mItem,'MessageKategorie');
-//     end;//for
-//   AContext.Connection.Socket.Close;
- except
-   on E: Exception
-   do begin
-     AContext.Connection.Socket.Close;
-     raise Exception.Create(E.Message);
-   end;
- end;
+      mZahl := (mItem as TlkJSONnumber).Value;
+      case TMessageKategorie(mZahl) of
+        TMessageKategorie.mkgAnmelden: TThread.Queue(nil,
+                                                     procedure
+                                                     begin
+                                                       DoAnmelden();
+                                                     end);
+      end;//case
+  //
+  //
+  //     for I := 0 to mJSONbase.Count - 1
+  //     do begin
+  //       mItem := mJSONbase.Field['MessageKategorie'] ;
+  //       if not Assigned(mItem)
+  //       then exit;
+  //
+  //       mJSONtype := mItem.SelfType;
+  //       if mJSONtype = TlkJSONtypes.jsNumber
+  //       then mZahl := (mItem as TlkJSONnumber).Value;
+  //
+  //       s := '';
+  //       case TMessageKategorie(mZahl) of
+  //         TMessageKategorie.mkgAnmelden: s := DoAnmelden(mJSONbase);
+  //       end;//case
+  //
+  //
+  //     tmpStr:= (aChild as TlkJSONobject).getString(aName);//{$IF CompilerVersion>=26}getWideString{$ELSE}getString{$IFEND}(Name);
+  //
+  //     s := ChildValueStr(mItem,'MessageKategorie');
+  //     end;//for
+      AContext.Connection.Socket.Close;
+    except
+      on E: Exception
+      do begin
+        AContext.Connection.Socket.Close;
+        raise Exception.Create(E.Message);
+      end;
+    end;
+  finally
+//    mData.Free;
+  end;
 // if not AContext.Connection.Socket.InputBufferIsEmpty
 // then ; //Move(mBuffer,Length(AContext.Connection.Socket.InputBuffer));
  //.ReadBytes(mBuffer,1,false);

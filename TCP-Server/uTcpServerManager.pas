@@ -45,6 +45,9 @@ begin
   ServerTCP.Server.Active := false;
   ServerTCP.Server.DefaultPort := HostPort;
   ServerTCP.Server.Active := true;
+//  ServerTCP.TcpServer1.Active := false;
+//  ServerTCP.TcpServer1.LocalPort := IntToStr(HostPort);
+//  ServerTCP.TcpServer1.Active := true;
 //  mIdSocketHandle := TCPData.Server.Bindings.Add();
 //  mIdSocketHandle.IP := '127.0.0.1';
 //  mIdSocketHandle.Port := 51021;

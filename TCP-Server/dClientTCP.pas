@@ -4,13 +4,18 @@ interface
 
 uses
   System.SysUtils, System.Classes, IdContext, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdCustomTCPServer, IdTCPServer,
-  IdBaseComponent, IdComponent, IdTCPConnection, IdTCPClient, uLkJson, uTcpMessage, IdGlobal;
+  IdBaseComponent, IdComponent, IdTCPConnection, IdTCPClient, uLkJson, uTcpMessage, IdGlobal, Web.Win.Sockets;
 
 type
   TClientTCP = class(TDataModule)
     Client: TIdTCPClient;
     Server: TIdTCPServer;
     IO: TIdIOHandlerStack;
+    TcpServer1: TTcpServer;
+    TcpClient1: TTcpClient;
+    procedure TcpClient1Receive(Sender: TObject; Buf: PAnsiChar; var DataLen: Integer);
+    procedure TcpServer1Listening(Sender: TObject);
+    procedure TcpServer1Accept(Sender: TObject; ClientSocket: TCustomIpClient);
   private
     fMitarbeiterNachname: string;
     fMitarbeiterNr: Integer;
@@ -30,6 +35,9 @@ type
 
 implementation
 
+uses
+  JclStrings;
+
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TClientTCP **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -44,28 +52,46 @@ var
   mSendList: TStringlist;
   i: integer;
   s: string;
-  mSendBuffer: TIdBytes;
-  mJSONlist: TlkJSONlist;
 begin
   mSendList:= TStringlist.Create();
-//  mJSONlist:= TlkJSONlist.Create;
   try
-//    mJSONlist.Add(aJSON);
     Client.ConnectTimeout := 10000;
     Client.Host := aHostIP;
     Client.Port := aHostPort;
-    Client.Connect;
-    i := 0;
-    s := GenerateReadableText(aJSON, i);
-    mSendList.Text := s;
-    SetLength(mSendBuffer,Length(s));
-    Move(s, mSendBuffer[0],Length(s));
-    Client.IOHandler.WriteRFCStrings(mSendList);
+    try
+      Client.Connect;
+      i := 0;
+      s := GenerateReadableText(aJSON, i);
+      //StrReplace(s,#13#10,'',[rfReplaceAll]);
+      mSendList.Text := s;
+      Client.IOHandler.WriteRFCStrings(mSendList);
+    except
+      exit;
+    end;
   finally
-//    Client.Disconnect;
-//    mJSONlist.Free;
+    Client.Disconnect;
     mSendList.Free;
   end;
+end;
+
+procedure TClientTCP.TcpClient1Receive(Sender: TObject; Buf: PAnsiChar; var DataLen: Integer);
+var
+  s: string;
+begin
+  s := '';
+  s := Buf;
+end;
+
+procedure TClientTCP.TcpServer1Accept(Sender: TObject; ClientSocket: TCustomIpClient);
+var
+  s: string;
+begin
+  s := '';
+end;
+
+procedure TClientTCP.TcpServer1Listening(Sender: TObject);
+begin
+
 end;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}

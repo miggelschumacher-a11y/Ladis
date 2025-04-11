@@ -1,7 +1,7 @@
 object ServerTCP: TServerTCP
   OldCreateOrder = False
-  Height = 224
-  Width = 154
+  Height = 319
+  Width = 336
   object Client: TIdTCPClient
     IOHandler = IO
     ConnectTimeout = 0
@@ -23,5 +23,14 @@ object ServerTCP: TServerTCP
     DefaultPort = 0
     Left = 48
     Top = 128
+  end
+  object TcpServer1: TTcpServer
+    OnAccept = TcpServer1Accept
+    Left = 160
+    Top = 40
+  end
+  object TcpClient1: TTcpClient
+    Left = 160
+    Top = 112
   end
 end

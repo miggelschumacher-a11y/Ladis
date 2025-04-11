@@ -1,7 +1,7 @@
 object ClientTCP: TClientTCP
   OldCreateOrder = False
-  Height = 212
-  Width = 136
+  Height = 292
+  Width = 281
   object Client: TIdTCPClient
     IOHandler = IO
     ConnectTimeout = 0
@@ -23,5 +23,16 @@ object ClientTCP: TClientTCP
     DefaultPort = 0
     Left = 48
     Top = 128
+  end
+  object TcpServer1: TTcpServer
+    OnAccept = TcpServer1Accept
+    OnListening = TcpServer1Listening
+    Left = 144
+    Top = 32
+  end
+  object TcpClient1: TTcpClient
+    OnReceive = TcpClient1Receive
+    Left = 144
+    Top = 88
   end
 end
