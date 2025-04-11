@@ -149,9 +149,9 @@ begin
       i := 0;
       s := GenerateReadableText(aJSON , i);
       mSendList.Text := s;
-      SetLength(mSendBuffer,Length(s));
-      Move(s, mSendBuffer[0],Length(s));
-      IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
+//      SetLength(mSendBuffer,Length(s));
+//      Move(s, mSendBuffer[0],Length(s));
+//      IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
       Client.IOHandler.WriteRFCStrings(mSendList);
 //      if(Client.Connected)
 //      then Client.Socket.WriteRFCStrings(mSendList);

@@ -60,8 +60,9 @@ begin
     mSendList.Text := s;
     SetLength(mSendBuffer,Length(s));
     Move(s, mSendBuffer[0],Length(s));
-    Client.IOHandler.WriteRFCStrings(mSendList)
+    Client.IOHandler.WriteRFCStrings(mSendList);
   finally
+//    Client.Disconnect;
 //    mJSONlist.Free;
     mSendList.Free;
   end;

@@ -18,58 +18,15 @@ type
     property Data: TStrings read GetData write SetData;
   end;
 
-  TTcpMessage = class(TInterfacedObject, ITcpMessage)
+  TTcpMessage = class(TInterfacedObject)
   private
-    fKategorie: TMessageKategorie;
-    fData: TStrings;
-    function GetData: TStrings; stdcall;
-    function GetKategorie: TMessageKategorie; stdcall;
-    procedure SetData(Value: TStrings); stdcall;
-    procedure SetKategorie(Value: TMessageKategorie); stdcall;
-  protected
+    fInfo: string;
   public
-    constructor Create;
-    destructor Destroy; override;
-    property Kategorie: TMessageKategorie read fKategorie write fKategorie;
-    property Data: TStrings read fData write fData;
+    property Info: string read fInfo write fInfo;
   end;
 
 
 implementation
-
-{
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTcpMessage **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
-constructor TTcpMessage.Create;
-begin
-  fData := TStrings.Create();
-end;
-
-destructor TTcpMessage.Destroy;
-begin
-  FreeAndNil(fData);
-  inherited Destroy;
-end;
-
-function TTcpMessage.GetData: TStrings;
-begin
-  result := fData;
-end;
-
-function TTcpMessage.GetKategorie: TMessageKategorie;
-begin
-  result := fKategorie;
-end;
-
-procedure TTcpMessage.SetData(Value: TStrings);
-begin
-  fData := Value;
-end;
-
-procedure TTcpMessage.SetKategorie(Value: TMessageKategorie);
-begin
-  fKategorie := Value;
-end;
 
 
 

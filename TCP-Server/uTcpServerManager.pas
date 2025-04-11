@@ -7,9 +7,6 @@ uses
   uTcpManager, uTcpMessage, dServerTCP, IdContext;
 
 type
-  TTcpServerMessage = class(TTcpMessage, ITcpMessage)
-  end;
-
   TTcpServerManager = class(TTcpManager)
   private
     fServerTCP: TServerTCP;

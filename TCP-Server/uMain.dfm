@@ -51,10 +51,6 @@ object MainForm: TMainForm
         'Memo1')
       ReadOnly = True
       TabOrder = 1
-      ExplicitLeft = 176
-      ExplicitTop = 200
-      ExplicitWidth = 185
-      ExplicitHeight = 89
     end
   end
 end
