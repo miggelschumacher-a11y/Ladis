@@ -15,14 +15,20 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure ServerStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
     procedure ServerExecute(AContext: TIdContext);
+    function GetIP_of_PC(const HostName: string): string;
   private
+    const
+      cVorname = 'Vorname';
+      cNachname = 'Nachname';
+      cPC_Nr = 'PC_Nr';
+    var
     fWinHandle: Integer;
     fJSONbase: TlkJSONbase;
     procedure PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
     procedure DoAbmelden;
     procedure DoAnmelden;
   public
-    function GetIP_of_PC(const HostName: string): string;
+    function GetIP_of_PC1(const HostName: string): string;
     procedure Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer);
     property WinHandle: Integer read fWinHandle write fWinHandle;
   end;
@@ -57,10 +63,11 @@ var
   mTcpMessage: TTcpMessage;
 begin
   mTcpMessage:= TTcpMessage.Create;
-  mTcpMessage.Info := Format('%s -> %s %s hat Ladis beendet',
+  mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr %s beendet.',
                             [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
-                             ,TlkJSONstring(fJSONbase.Field['Vorname']).Value
-                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value]);
+                             ,TlkJSONstring(fJSONbase.Field[cVorname]).Value
+                             ,TlkJSONstring(fJSONbase.Field[cNachname]).Value
+                             ,TlkJSONstring(fJSONbase.Field[cPC_Nr]).Value]);
   PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
 end;
 
@@ -69,14 +76,31 @@ var
   mTcpMessage: TTcpMessage;
 begin
   mTcpMessage:= TTcpMessage.Create;
-  mTcpMessage.Info := Format('%s -> %s %s hat Ladis gestartet',
+  mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr %s gestartet.',
                             [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
-                             ,TlkJSONstring(fJSONbase.Field['Vorname']).Value
-                             ,TlkJSONstring(fJSONbase.Field['Nachname']).Value]);
+                             ,TlkJSONstring(fJSONbase.Field[cVorname]).Value
+                             ,TlkJSONstring(fJSONbase.Field[cNachname]).Value
+                             ,TlkJSONstring(fJSONbase.Field[cPC_Nr]).Value]);
   PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
 end;
 
 function TTCPdata.GetIP_of_PC(const HostName: string): string;
+var
+  WSAData: TWSAData;
+  R: PHostEnt;
+  A: TInAddr;
+begin
+  Result := '0.0.0.0';
+  WSAStartup($101, WSAData);
+  R := Winsock.GetHostByName(PAnsiChar(AnsiString(HostName)));
+  if Assigned(R) then
+  begin
+    A := PInAddr(r^.h_Addr_List^)^;
+    Result := WinSock.inet_ntoa(A);
+  end;
+end;
+
+function TTCPdata.GetIP_of_PC1(const HostName: string): string;
 var
   WSAData: TWSAData;
   R: PHostEnt;
@@ -229,6 +253,8 @@ end;
 
 
 end.
+
+
 
 
 

@@ -40,11 +40,10 @@ uses
 constructor TTcpClientManager.Create(aWinHandle: THandle);
 begin
   inherited Create(aWinHandle);
-  ClientIP := GetIP_of_PC(GetLocalComputerName);
+  ClientIP := TCPdata.GetIP_of_PC(GetLocalComputerName);
   TCPdata.Server.Active := false;
   TCPdata.Server.DefaultPort := ClientPort;
   TCPdata.Server.Active := true;
-  TCPdata.Server.OnExecute := ServerExecute;
 end;
 
 procedure TTcpClientManager.Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
