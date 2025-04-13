@@ -5,7 +5,7 @@ interface
 uses
   System.SysUtils, System.Classes, IdBaseComponent, IdComponent, IdTCPConnection, IdSimpleServer, IdTCPClient, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdContext,
   IdCustomTCPServer, IdTCPServer, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, uTcpMessage,
-  IdGlobal, uLkJson, Data.DB, Datasnap.DBClient, SyncObjs ;
+  IdGlobal, uLkJson, Data.DB, Datasnap.DBClient, SyncObjs, uClientList;
 
 const
   cJSON_MitarbeiterNr = 'MitarbeiterNr';
@@ -34,8 +34,9 @@ type
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWinHandle: Integer;
-    fJSONbase: TlkJSONbase;
     fLock: TCriticalSection;
+    fClientList: TClientList;
+    fJSONbase: TlkJSONbase;
     procedure PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
     procedure DoAbmelden(const aIP: string);
     procedure DoAnmelden(const aIP: string);
@@ -46,6 +47,7 @@ type
     procedure Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer);
     property WinHandle: Integer read fWinHandle write fWinHandle;
     property Lock: TCriticalSection read fLock;
+    property ClientList: TClientList read fClientList write fClientList;
   end;
 
 implementation
@@ -60,20 +62,12 @@ uses JclStrings, Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle,
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTCPdata ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TTCPdata.DataModuleCreate(Sender: TObject);
-var
-  s : string;
-  mSocket: TIdSocketHandle;
-  mSendBuffer: TIdBytes;
-  i: integer;
-  mJSONbase:  TlkJSONbase;
-  mJSONlist: TlkJSONlist;
-  mJSONnumber: TlkJSONobject;
-  mSendList: TStringList;
-  mIniFile : TIniFile;
 begin
   cdsClient.Close;
   cdsClient.CreateDataSet;
   fLock := TCriticalSection.Create;
+  ClientList := TClientList.Create;
+  fJSONbase := TlkJSONbase.Create;
 end;
 
 procedure TTCPdata.DataModuleDestroy(Sender: TObject);
@@ -93,11 +87,15 @@ begin
     Server.Contexts.UnlockList;
     Server.Active := false;
   end;
+  fJSONbase.Free;
   fLock.Free;
+  fClientList.Free;
 end;
 
 procedure TTCPdata.DeleteClient(const aIP: string; aPC_Nr: Integer);
 begin
+  ClientList.DeleteAll_IP_PcNr(aIP,aPc_Nr);
+
   if cdsClient.Locate('IP;PC_NR',VarArrayOf([aIP,aPC_Nr]), [])
   then cdsClient.Delete;
 end;
@@ -234,6 +232,8 @@ var
   mData: TStringlist;
   mVariant: Variant;
   mMustClose: Boolean;
+  mClient: TClient;
+  mClientPcNr: integer;
 begin
   mData:= TStringlist.Create;
   try
@@ -262,6 +262,23 @@ begin
 
         if(mJSONtype <> TlkJSONtypes.jsNumber)
         then exit;
+
+        mClientPcNr := StrToInt(TlkJSONstring(fJSONbase.Field[cJSON_PC_Nr]).Value);
+        ClientList.SortIP_PcNr();
+        if not ClientList.IP_PcNrExists(TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value, mClientPcNr)
+        then begin
+          mClient:= TClient.Create;
+          mClient.IP := TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value;
+          //mClient.Port := StrToInt(TlkJSONstring(fJSONbase.Field[cJSON_ClientPort]).Value);
+          mClient.PcNr := mClientPcNr;
+          mClient.Message := TlkJSON.ParseText(s);
+          Lock.Acquire;
+          try
+            ClientList.Add(mClient);
+          finally
+            Lock.Release;
+          end;
+        end;//if
 
         mZahl := (mItem as TlkJSONnumber).Value;
         case TMessageKategorie(mZahl) of
@@ -335,6 +352,11 @@ end;
 
 
 end.
+
+
+
+
+
 
 
 
