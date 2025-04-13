@@ -283,13 +283,13 @@ begin
         mZahl := (mItem as TlkJSONnumber).Value;
         case TMessageKategorie(mZahl) of
           TMessageKategorie.mkgAnmelden:
-            begin
-              TThread.Queue(nil,
-                            procedure
-                            begin
-                              DoAnmelden(TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value);
-                            end);
-            end;
+          begin
+            TThread.Queue(nil,
+                          procedure
+                          begin
+                            DoAnmelden(TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value);
+                          end);
+          end;//TMessageKategorie.mkgAnmelden
           TMessageKategorie.mkgAbmelden:
           begin
             mMustClose := true;
@@ -298,7 +298,7 @@ begin
                           begin
                             DoAbmelden(TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value);
                           end);
-          end;
+          end;// TMessageKategorie.mkgAbmelden
         end;//case
     //     for I := 0 to mJSONbase.Count - 1
     //     do begin
