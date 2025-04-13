@@ -11,7 +11,7 @@ uses
 begin
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
-  TStyleManager.TrySetStyle('Golden Graphite');
+  TStyleManager.TrySetStyle('Cobalt XEMedia');
   Application.CreateForm(TMainForm, MainForm);
   Application.Run;
 end.

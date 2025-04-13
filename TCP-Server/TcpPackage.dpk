@@ -33,7 +33,9 @@ requires
   IndyCore,
   IndySystem,
   Jcl,
-  inet;
+  inet,
+  dsnap,
+  dbrtl;
 
 contains
   dTCP in 'dTCP.pas' {TCPdata: TDataModule},

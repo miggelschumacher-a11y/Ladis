@@ -94,6 +94,8 @@
 			<DCCReference Include="IndySystem.dcp"/>
 			<DCCReference Include="Jcl.dcp"/>
 			<DCCReference Include="inet.dcp"/>
+			<DCCReference Include="dsnap.dcp"/>
+			<DCCReference Include="dbrtl.dcp"/>
 			<DCCReference Include="dTCP.pas">
 				<Form>TCPdata</Form>
 				<DesignClass>TDataModule</DesignClass>

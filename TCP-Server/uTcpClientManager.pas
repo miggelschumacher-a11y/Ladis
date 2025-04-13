@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uLkJson,  uTcpManager, uTcpMessage, uTCP;
+  uLkJson,  uTcpManager, uTcpMessage, dTCP;
 
 type
 
@@ -14,15 +14,17 @@ type
     fMitarbeiterNr: Integer;
     fMitarbeiterVorname: string;
     fClientIP: string;
+    fPC_Nr: Integer;
   public
     constructor Create(aWinHandle: THandle);
     procedure Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
-    procedure MessageHeader(aJSON: TlkJSONobject); override;
+    procedure MessageHeader(aJSON: TlkJSONobject);
     property MitarbeiterNachname: string read fMitarbeiterNachname write fMitarbeiterNachname;
     property MitarbeiterNr: Integer read fMitarbeiterNr write fMitarbeiterNr;
     property MitarbeiterVorname: string read fMitarbeiterVorname write fMitarbeiterVorname;
     property ClientIP: string read fClientIP write fClientIP;
+    property PC_Nr: Integer read fPC_Nr write fPC_Nr;
   end;
 
   var
@@ -92,11 +94,11 @@ end;
 
 procedure TTcpClientManager.MessageHeader(aJSON: TlkJSONobject);
 begin
-  inherited MessageHeader(aJSON);
-  aJSON.Add('ClientIP',ClientIP);
-  aJSON.Add('MitarbeitNr',MitarbeiterNr);
-  aJSON.Add('Vorname',MitarbeiterVorname);
-  aJSON.Add('Nachname',MitarbeiterNachname);
+  aJSON.Add(cJSON_PC_Nr,IntToStr(PC_Nr));
+  aJSON.Add(cJSON_MitarbeiterNr,MitarbeiterNr);
+  aJSON.Add(cJSON_Vorname,MitarbeiterVorname);
+  aJSON.Add(cJSON_Nachname,MitarbeiterNachname);
+  aJSON.Add(cJSON_ClientIP,ClientIP);
 end;
 
 

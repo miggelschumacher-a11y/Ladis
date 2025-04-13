@@ -8,7 +8,12 @@ uses
 type
   TMessageZiel = ( mzlToServer, mzlToClient);
   TMessageKategorie = ( mkgAnmelden,
-                        mkgAbmelden );
+                        mkgAbmelden,
+                        mkgClientPingToServer,
+                        mkgClientReplyToServerPing,
+                        mkgServerPingToClient,
+                        mkgServerReplyToClientPing
+                         );
 
   ITcpMessage = interface(IInterface)
     function GetKategorie: TMessageKategorie; stdcall;

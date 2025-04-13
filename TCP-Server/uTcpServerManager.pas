@@ -4,19 +4,20 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uTcpManager, uTcpMessage, IdContext;
+  uTcpManager, uTcpMessage, IdContext,uLkJson ;
 
 type
   TTcpServerManager = class(TTcpManager)
   public
     procedure Init; stdcall;
+    procedure MessageHeader(aJSON: TlkJSONobject);
   end;
 
 
 implementation
 
 uses
-  IdSocketHandle, uMessages, uLkJson, IdGlobal;
+  IdSocketHandle, uMessages, IdGlobal, dTCP;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTcpServerManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -35,6 +36,14 @@ begin
               cOnPort,
               Integer(Pointer(TCPdata.Server.DefaultPort)),
               0);
+end;
+
+procedure TTcpServerManager.MessageHeader(aJSON: TlkJSONobject);
+begin
+//  aJSON.Add(cJSON_PC_Nr,IntToStr(PC_Nr));
+//  aJSON.Add(cJSON_MitarbeiterNr,MitarbeiterNr);
+//  aJSON.Add(cJSON_Vorname,MitarbeiterVorname);
+//  aJSON.Add(cJSON_Nachname,MitarbeiterNachname);
 end;
 
 

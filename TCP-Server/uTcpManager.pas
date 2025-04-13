@@ -14,7 +14,6 @@ type
     fClientPort: Integer;
     fHostPort: Integer;
     fWinHandle: Integer;
-    fPC_Nr: Integer;
     fHostIP: string;
     fInfo: string;
     fJSONbase: TlkJSONbase;
@@ -31,7 +30,6 @@ type
     property ClientPort: Integer read fClientPort write fClientPort;
     property HostPort: Integer read fHostPort write fHostPort;
     property WinHandle: Integer read fWinHandle;
-    property PC_Nr: Integer read fPC_Nr write fPC_Nr;
     property HostIP: string read fHostIP write fHostIP;
     property TCPdata: TTCPdata read fTCPdata write fTCPdata;
   end;
@@ -103,8 +101,6 @@ end;
 
 procedure TTcpManager.MessageHeader(aJSON: TlkJSONobject);
 begin
-  aJSON.Add('PC_Nr',IntToStr(PC_Nr));
 end;
 
 end.
-

@@ -5,14 +5,20 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpServerManager,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls,
-  uTcpMessage, JvStatusBar, Vcl.StdCtrls;
+  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid;
 
 type
   TMainForm = class(TForm)
     pnProbe: TJvPanel;
     StatusBar: TJvStatusBar;
     Memo1: TMemo;
+    JvPanel1: TJvPanel;
+    JvPanel2: TJvPanel;
+    JvDBUltimGrid1: TJvDBUltimGrid;
+    srcClient: TJvDataSource;
+    JvDBNavigator1: TJvDBNavigator;
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
   private
     fTcpServerManager : TTcpServerManager;
     procedure DoInfo(aTcpMessage: TTcpMessage);
@@ -60,6 +66,12 @@ begin
   Memo1.Lines.Clear;
   fTcpServerManager := TTcpServerManager.Create(Handle);
   fTcpServerManager.Init;
+  srcClient.DataSet := fTcpServerManager.TCPdata.cdsClient;
+end;
+
+procedure TMainForm.FormDestroy(Sender: TObject);
+begin
+  fTcpServerManager.Free;
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);
@@ -75,6 +87,7 @@ begin
 end;
 
 end.
+
 
 
 

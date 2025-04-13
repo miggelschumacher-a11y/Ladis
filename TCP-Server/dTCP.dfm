@@ -1,6 +1,7 @@
 object TCPdata: TTCPdata
   OldCreateOrder = False
   OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 336
   Width = 577
   object Client: TIdTCPClient
@@ -26,5 +27,32 @@ object TCPdata: TTCPdata
     OnExecute = ServerExecute
     Left = 96
     Top = 40
+  end
+  object cdsClient: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 224
+    Top = 40
+    object cdsClientID: TAutoIncField
+      FieldName = 'ID'
+    end
+    object cdsClientIP: TStringField
+      FieldName = 'IP'
+      Size = 15
+    end
+    object cdsClientVorname: TStringField
+      FieldName = 'Vorname'
+      Size = 30
+    end
+    object cdsClientNachname: TStringField
+      FieldName = 'Nachname'
+      Size = 50
+    end
+    object cdsClientEingetragenAm: TDateTimeField
+      FieldName = 'EingetragenAm'
+    end
+    object cdsClientPC_Nr: TSmallintField
+      FieldName = 'PC_Nr'
+    end
   end
 end
