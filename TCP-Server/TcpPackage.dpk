@@ -35,7 +35,14 @@ requires
   Jcl,
   inet,
   dsnap,
-  dbrtl;
+  dbrtl,
+  vclimg,
+  websnap,
+  webdsnap,
+  IndyProtocols,
+  Intraweb_120_160,
+  JvCore,
+  JvCustom;
 
 contains
   dTCP in 'dTCP.pas' {TCPdata: TDataModule},

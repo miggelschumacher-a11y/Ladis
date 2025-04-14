@@ -151,4 +151,9 @@ object MainForm: TMainForm
     Left = 824
     Top = 176
   end
+  object Timer1: TTimer
+    OnTimer = Timer1Timer
+    Left = 224
+    Top = 248
+  end
 end

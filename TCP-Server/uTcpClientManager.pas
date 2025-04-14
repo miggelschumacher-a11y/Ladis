@@ -16,7 +16,7 @@ type
     fClientIP: string;
     fPC_Nr: Integer;
   public
-    constructor Create(aWinHandle: THandle);
+    constructor Create(aWinHandle: THandle; const aClientIP: string = '');
     procedure Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure MessageHeader(aJSON: TlkJSONobject);
@@ -39,11 +39,14 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTcpClientManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TTcpClientManager.Create(aWinHandle: THandle);
+constructor TTcpClientManager.Create(aWinHandle: THandle; const aClientIP: string = '');
 begin
   inherited Create(aWinHandle);
-  ClientIP := TCPdata.GetIP_of_PC(GetLocalComputerName);
+  if(Trim(aClientIP)= '')
+  then ClientIP := TCPdata.GetIP_of_PC(GetLocalComputerName)
+  else ClientIP := aClientIP;
   TCPdata.Server.Active := false;
+  TCPdata.Server.OnExecute := TCPdata.ClientExecute;
   TCPdata.Server.DefaultPort := ClientPort;
   TCPdata.Server.Active := true;
 end;
@@ -62,7 +65,7 @@ begin
     mJSON.Add('MessageKategorie',Integer(TMessageKategorie.mkgAbmelden));
     TcpData.Senden(mJSON,
                   HostIP,
-                  HostPort,
+                  ServerPort,
                   ClientIP,
                   ClientPort);
   finally
@@ -84,7 +87,7 @@ begin
     mJSON.Add('MessageKategorie',Integer(TMessageKategorie.mkgAnmelden));
     TCPdata.Senden(mJSON,
                    HostIP,
-                   HostPort,
+                   ServerPort,
                    ClientIP,
                    ClientPort);
   finally
@@ -99,6 +102,7 @@ begin
   aJSON.Add(cJSON_Vorname,MitarbeiterVorname);
   aJSON.Add(cJSON_Nachname,MitarbeiterNachname);
   aJSON.Add(cJSON_ClientIP,ClientIP);
+  aJSON.Add(cJSON_ClientPort,ClientPort);
 end;
 
 

@@ -9,26 +9,26 @@ uses
 type
   TTcpManager = class(TInterfacedObject)
   private
-    fDefaultClientPort: Integer;
     fDefaultHostPort: Integer;
     fClientPort: Integer;
-    fHostPort: Integer;
+    fServerPort: Integer;
     fWinHandle: Integer;
     fHostIP: string;
     fInfo: string;
     fJSONbase: TlkJSONbase;
     fTCPdata: TTCPdata;
-    function GetDefaultClientPort: Integer;
+    fDefaultClientPort: Integer;
     function GetDefaultHostPort: Integer;
+    function GetDefaultClientPort: Integer;
   public
     constructor Create(aWinHandle: THandle);
     destructor Destroy; override;
     procedure MessageHeader(aJSON: TlkJSONobject); virtual;
     function ChildValueStr(aChild: TlkJSONbase; const aName: string; aDefaultValue: string = ''): string;
-    property DefaultClientPort: Integer read GetDefaultClientPort write fDefaultClientPort;
     property DefaultHostPort: Integer read GetDefaultHostPort write fDefaultHostPort;
     property ClientPort: Integer read fClientPort write fClientPort;
-    property HostPort: Integer read fHostPort write fHostPort;
+    property DefaultClientPort: Integer read GetDefaultClientPort write fDefaultClientPort;
+    property ServerPort: Integer read fServerPort write fServerPort;
     property WinHandle: Integer read fWinHandle;
     property HostIP: string read fHostIP write fHostIP;
     property TCPdata: TTCPdata read fTCPdata write fTCPdata;
@@ -53,7 +53,7 @@ begin
   TCPdata.WinHandle := aWinHandle;
   mIniFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
-    HostPort := mIniFile.ReadInteger('TCP','HostPort', DefaultHostPort);
+    ServerPort := mIniFile.ReadInteger('TCP','HostPort', DefaultHostPort);
     HostIP := mIniFile.ReadString('TCP','Server-IP', '');
     ClientPort := mIniFile.ReadInteger('TCP','ClientPort', DefaultClientPort);
   finally

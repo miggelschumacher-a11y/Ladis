@@ -10,7 +10,6 @@ type
   TTcpServerManager = class(TTcpManager)
   public
     procedure Init; stdcall;
-    procedure MessageHeader(aJSON: TlkJSONobject);
   end;
 
 
@@ -26,7 +25,8 @@ procedure TTcpServerManager.Init;
 var mIdSocketHandle: TIdSocketHandle;
 begin
   TCPdata.Server.Active := false;
-  TCPdata.Server.DefaultPort := HostPort;
+  TCPdata.Server.DefaultPort := ServerPort;
+  TCPdata.Server.OnExecute := TCPdata.ServerExecute;
   TCPdata.Server.Active := true;
   SendMessage(WinHandle,
               cOnIPaddress,
@@ -36,14 +36,6 @@ begin
               cOnPort,
               Integer(Pointer(TCPdata.Server.DefaultPort)),
               0);
-end;
-
-procedure TTcpServerManager.MessageHeader(aJSON: TlkJSONobject);
-begin
-//  aJSON.Add(cJSON_PC_Nr,IntToStr(PC_Nr));
-//  aJSON.Add(cJSON_MitarbeiterNr,MitarbeiterNr);
-//  aJSON.Add(cJSON_Vorname,MitarbeiterVorname);
-//  aJSON.Add(cJSON_Nachname,MitarbeiterNachname);
 end;
 
 

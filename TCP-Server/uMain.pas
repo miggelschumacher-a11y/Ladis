@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpServerManager,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls,
-  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid;
+  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvComponentBase, JvThreadTimer;
 
 type
   TMainForm = class(TForm)
@@ -17,8 +17,10 @@ type
     JvDBUltimGrid1: TJvDBUltimGrid;
     srcClient: TJvDataSource;
     JvDBNavigator1: TJvDBNavigator;
+    Timer1: TTimer;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure Timer1Timer(Sender: TObject);
   private
     fTcpServerManager : TTcpServerManager;
     procedure DoInfo(aTcpMessage: TTcpMessage);
@@ -72,6 +74,11 @@ end;
 procedure TMainForm.FormDestroy(Sender: TObject);
 begin
   fTcpServerManager.Free;
+end;
+
+procedure TMainForm.Timer1Timer(Sender: TObject);
+begin
+  fTcpServerManager.TCPdata.DoTicker();
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);
