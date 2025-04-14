@@ -20,6 +20,7 @@ type
     procedure Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure MessageHeader(aJSON: TlkJSONobject);
+    procedure ReplyToServerPing(aJSONbase: TlkJSONbase);
     property MitarbeiterNachname: string read fMitarbeiterNachname write fMitarbeiterNachname;
     property MitarbeiterNr: Integer read fMitarbeiterNr write fMitarbeiterNr;
     property MitarbeiterVorname: string read fMitarbeiterVorname write fMitarbeiterVorname;
@@ -47,6 +48,7 @@ begin
   else ClientIP := aClientIP;
   TCPdata.Server.Active := false;
   TCPdata.Server.OnExecute := TCPdata.ClientExecute;
+  TCPdata.onReplyToServerPing := ReplyToServerPing;
   TCPdata.Server.DefaultPort := ClientPort;
   TCPdata.Server.Active := true;
 end;
@@ -84,7 +86,7 @@ begin
   mJSON := TlkJSONobject.Create();
   try
     MessageHeader(mJSON);
-    mJSON.Add('MessageKategorie',Integer(TMessageKategorie.mkgAnmelden));
+    mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgAnmelden));
     TCPdata.Senden(mJSON,
                    HostIP,
                    ServerPort,
@@ -103,6 +105,26 @@ begin
   aJSON.Add(cJSON_Nachname,MitarbeiterNachname);
   aJSON.Add(cJSON_ClientIP,ClientIP);
   aJSON.Add(cJSON_ClientPort,ClientPort);
+end;
+
+procedure TTcpClientManager.ReplyToServerPing(aJSONbase: TlkJSONbase);
+var
+  mJSON: TlkJSONobject;
+begin
+   mJSON:= TlkJSONobject.Create;
+  try
+    mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgClientReplyToServerPing));
+    mJSON.Add(cJSON_PC_Nr,PC_Nr);
+    mJSON.Add(cJSON_ClientIP,ClientIP);
+    TCPdata.Senden(mJSON,
+                   TlkJSONstring(aJSONbase.Field[cJSON_HostIP]).Value,
+                   StrToInt(TlkJSONstring(aJSONbase.Field[cJSON_HostPort]).Value),
+                   ClientIP,
+                   ClientPort
+                   );
+  finally
+    mJSON.Free;
+  end;
 end;
 
 

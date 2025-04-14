@@ -54,7 +54,7 @@ end;
 
 procedure TMainForm.DoInfo(aTcpMessage: TTcpMessage);
 begin
-  Memo1.Lines.Add(aTcpMessage.Info);
+  Memo1.Lines.Add(Format('%d. %s',[Memo1.Lines.Count+1,aTcpMessage.Info]));
   aTcpMessage.Free;
 end;
 

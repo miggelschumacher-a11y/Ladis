@@ -3190,10 +3190,7 @@ begin
 end;
 //ES 03.03.2016 Ende
 begin
-  if prpDevMode
-  then gTcpClientManager:= TTcpClientManager.Create(Handle,'localhost')
-  else gTcpClientManager:= TTcpClientManager.Create(Handle);
-
+  gTcpClientManager:= TTcpClientManager.Create(Handle);
   Visible:=true;        // aber nicht sichtbar, rechts versteckt
   NetUnlock(-1,-1,-1);  // vergessene Locks erst einmal freigeben
   fTagesstatistikInDB := false;

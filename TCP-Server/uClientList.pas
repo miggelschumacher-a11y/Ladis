@@ -13,12 +13,15 @@ type
     fMessage: TlkJSONbase;
     fPort: Integer;
     fPcNr: Integer;
+    fLastClientReply: TDateTime;
   public
+    constructor Create;
     destructor Destroy; override;
     property IP: string read fIP write fIP;
     property Message: TlkJSONbase read fMessage write fMessage;
     property Port: Integer read fPort write fPort;
     property PcNr: Integer read fPcNr write fPcNr;
+    property LastClientReply: TDateTime read fLastClientReply write fLastClientReply;
   end;
 
   TClientList = class(TBasisList<TClient>)
@@ -42,6 +45,12 @@ implementation
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TClient ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+constructor TClient.Create;
+begin
+  inherited Create;
+  fLastClientReply := now
+end;
+
 destructor TClient.Destroy;
 begin
   fMessage.Free;

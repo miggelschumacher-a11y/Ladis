@@ -4,12 +4,14 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uTcpManager, uTcpMessage, IdContext,uLkJson ;
+  uTcpManager, uTcpMessage, IdContext,uLkJson, uClientList ;
 
 type
   TTcpServerManager = class(TTcpManager)
   public
+    constructor Create(aWinHandle: THandle);
     procedure Init; stdcall;
+    procedure SendServerPingToClient(aClient: TClient);
   end;
 
 
@@ -21,6 +23,12 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTcpServerManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+constructor TTcpServerManager.Create(aWinHandle: THandle);
+begin
+  inherited Create(aWinHandle);
+  TCPdata.onSendServerPingToClient := SendServerPingToClient;
+end;
+
 procedure TTcpServerManager.Init;
 var mIdSocketHandle: TIdSocketHandle;
 begin
@@ -36,6 +44,26 @@ begin
               cOnPort,
               Integer(Pointer(TCPdata.Server.DefaultPort)),
               0);
+end;
+
+procedure TTcpServerManager.SendServerPingToClient(aClient: TClient);
+var
+  mJSON: TlkJSONobject;
+begin
+   mJSON:= TlkJSONobject.Create;
+  try
+    mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgServerPingToClient));
+    mJSON.Add(cJSON_HostIP, HostIP);
+    mJSON.Add(cJSON_HostPort, ServerPort);
+    TcpData.Senden(mJSON,
+                   aClient.IP,
+                   aClient.Port,
+                   HostIP,
+                   ServerPort
+                   );
+  finally
+    mJSON.Free;
+  end;
 end;
 
 

@@ -63,6 +63,7 @@ object MainForm: TMainForm
         Lines.Strings = (
           'Memo1')
         ReadOnly = True
+        ScrollBars = ssBoth
         TabOrder = 0
       end
     end
@@ -152,6 +153,7 @@ object MainForm: TMainForm
     Top = 176
   end
   object Timer1: TTimer
+    Interval = 10000
     OnTimer = Timer1Timer
     Left = 224
     Top = 248
