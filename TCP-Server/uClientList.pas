@@ -14,6 +14,7 @@ type
     fPort: Integer;
     fPcNr: Integer;
   public
+    destructor Destroy; override;
     property IP: string read fIP write fIP;
     property Message: TlkJSONbase read fMessage write fMessage;
     property Port: Integer read fPort write fPort;
@@ -28,7 +29,8 @@ type
         function Compare(const aClient1, aClient2: TClient): Integer; override;
       end;
 
-    function FindIP_PcNr(const aIP: string; aPcNr: Integer; aFindList: TClientList; aSorted: Boolean = true): Boolean;
+    function FindIP_PcNr(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): TClient; overload;
+    function FindIP_PcNr(const aIP: string; aPcNr: Integer; aFindList: TClientList; aSorted: Boolean = true): Boolean; overload;
     function IP_PcNrExists(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): Boolean;
     procedure SortIP_PcNr;
     procedure DeleteAll_IP_PcNr(const aIP: string; aPcNr: Integer);
@@ -36,6 +38,14 @@ type
 
 
 implementation
+
+{
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TClient ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+destructor TClient.Destroy;
+begin
+  fMessage.Free;
+end;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TClientList **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -58,6 +68,22 @@ begin
         then self.Remove(mFindList[i]);
       end; //for
     end;//if
+  finally
+    mFindList.Free;
+  end;
+end;
+
+function TClientList.FindIP_PcNr(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): TClient;
+var
+  mClient: TClient;
+  mSorter: TSortIP_PcNr;
+  mFindList: TClientList;
+begin
+  mFindList:= TClientList.Create;
+  try
+    if FindIP_PcNr(aIP, aPcNr, mFindList, aSorted)
+    then result := mFindList.First
+    else result := nil;
   finally
     mFindList.Free;
   end;

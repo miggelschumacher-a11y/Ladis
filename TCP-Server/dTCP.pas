@@ -36,10 +36,9 @@ type
     fWinHandle: Integer;
     fLock: TCriticalSection;
     fClientList: TClientList;
-    fJSONbase: TlkJSONbase;
     procedure PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
-    procedure DoAbmelden(const aIP: string);
-    procedure DoAnmelden(const aIP: string);
+    procedure DoAbmelden(aClient: TClient);
+    procedure DoAnmelden(aClient: TClient);
   public
     procedure DeleteClient(const aIP: string; aPC_Nr: Integer);
     procedure NeuerClient(const aIP, aVorname, aNachname: string; aEingetragenAm: TDateTime; aPC_Nr: Integer);
@@ -67,7 +66,6 @@ begin
   cdsClient.CreateDataSet;
   fLock := TCriticalSection.Create;
   ClientList := TClientList.Create;
-  fJSONbase := TlkJSONbase.Create;
 end;
 
 procedure TTCPdata.DataModuleDestroy(Sender: TObject);
@@ -87,7 +85,6 @@ begin
     Server.Contexts.UnlockList;
     Server.Active := false;
   end;
-  fJSONbase.Free;
   fLock.Free;
   fClientList.Free;
 end;
@@ -100,26 +97,26 @@ begin
   then cdsClient.Delete;
 end;
 
-procedure TTCPdata.DoAbmelden(const aIP: string);
+procedure TTCPdata.DoAbmelden(aClient: TClient);
 var
   mTcpMessage: TTcpMessage;
 begin
   Lock.Acquire;
   try
     mTcpMessage:= TTcpMessage.Create;
-    mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr %s beendet.',
+    mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr %d beendet.',
                               [ FormatDatetime('dd.mm.yyyy hh:nn',now)
-                               ,TlkJSONstring(fJSONbase.Field[cJSON_Vorname]).Value
-                               ,TlkJSONstring(fJSONbase.Field[cJSON_Nachname]).Value
-                               ,TlkJSONstring(fJSONbase.Field[cJSON_PC_Nr]).Value]);
+                               ,TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
+                               ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value
+                               ,aClient.PcNr]);
     PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
-    DeleteClient(aIP,TlkJSONstring(fJSONbase.Field[cJSON_PC_Nr]).Value);
+    DeleteClient(aClient.IP,aClient.PcNr);
   finally
     Lock.Release;
   end;
 end;
 
-procedure TTCPdata.DoAnmelden(const aIP: string);
+procedure TTCPdata.DoAnmelden(aClient: TClient);
 var
   mTcpMessage: TTcpMessage;
   mEingetragenAm: TDateTime;
@@ -128,17 +125,17 @@ begin
   try
     mEingetragenAm := now;
     mTcpMessage:= TTcpMessage.Create;
-    mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr %s gestartet.',
+    mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr %d gestartet.',
                               [ FormatDatetime('dd.mm.yyyy hh:nn',mEingetragenAm)
-                               ,TlkJSONstring(fJSONbase.Field[cJSON_Vorname]).Value
-                               ,TlkJSONstring(fJSONbase.Field[cJSON_Nachname]).Value
-                               ,TlkJSONstring(fJSONbase.Field[cJSON_PC_Nr]).Value]);
+                               ,TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
+                               ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value
+                               ,aClient.PcNr]);
     PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
-    NeuerClient(aIP,
-                TlkJSONstring(fJSONbase.Field[cJSON_Vorname]).Value,
-                TlkJSONstring(fJSONbase.Field[cJSON_Nachname]).Value,
+    NeuerClient(aClient.IP,
+                TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value,
+                TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value,
                 mEingetragenAm,
-                TlkJSONstring(fJSONbase.Field[cJSON_PC_Nr]).Value);
+                aClient.PcNr);
   finally
     Lock.Release;
   end;
@@ -234,6 +231,7 @@ var
   mMustClose: Boolean;
   mClient: TClient;
   mClientPcNr: integer;
+  mJSONbase: TlkJSONbase;
 begin
   mData:= TStringlist.Create;
   try
@@ -244,16 +242,14 @@ begin
       if (mBufferSize <= 0)
       then exit;
 
-//      AContext.Connection.IOHandler.ReadStrings(mData);
-//      fJSONbase := TlkJSON.ParseText(mData.Text);
       s := AContext.Connection.IOHandler.ReadString(mBufferSize);
-      fJSONbase := TlkJSON.ParseText(s);
-
-      if not Assigned(fJSONbase)
-      then exit;
-
+      // Nur zum Prüfen. Speicher wird am Schluss der Routine freigegeben.
+      mJSONbase := TlkJSON.ParseText(s);
       try
-        mItem := fJSONbase.Field['MessageKategorie'];
+        if not Assigned(mJSONbase)
+        then exit;
+
+        mItem := mJSONbase.Field['MessageKategorie'];
         if not Assigned(mItem)
         then exit;
 
@@ -263,14 +259,17 @@ begin
         if(mJSONtype <> TlkJSONtypes.jsNumber)
         then exit;
 
-        mClientPcNr := StrToInt(TlkJSONstring(fJSONbase.Field[cJSON_PC_Nr]).Value);
+        mClientPcNr := StrToInt(TlkJSONstring(mJSONbase.Field[cJSON_PC_Nr]).Value);
         ClientList.SortIP_PcNr();
-        if not ClientList.IP_PcNrExists(TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value, mClientPcNr)
+
+        mClient:= ClientList.FindIP_PcNr(TlkJSONstring(mJSONbase.Field[cJSON_ClientIP]).Value, mClientPcNr);
+        if not Assigned(mClient)
         then begin
           mClient:= TClient.Create;
-          mClient.IP := TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value;
+          mClient.IP := TlkJSONstring(mJSONbase.Field[cJSON_ClientIP]).Value;
           //mClient.Port := StrToInt(TlkJSONstring(fJSONbase.Field[cJSON_ClientPort]).Value);
           mClient.PcNr := mClientPcNr;
+          // Neues TlkJSON-Object erzeugen
           mClient.Message := TlkJSON.ParseText(s);
           Lock.Acquire;
           try
@@ -287,7 +286,7 @@ begin
             TThread.Queue(nil,
                           procedure
                           begin
-                            DoAnmelden(TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value);
+                            DoAnmelden(mClient);
                           end);
           end;//TMessageKategorie.mkgAnmelden
           TMessageKategorie.mkgAbmelden:
@@ -296,7 +295,7 @@ begin
             TThread.Queue(nil,
                           procedure
                           begin
-                            DoAbmelden(TlkJSONstring(fJSONbase.Field[cJSON_ClientIP]).Value);
+                            DoAbmelden(mClient);
                           end);
           end;// TMessageKategorie.mkgAbmelden
         end;//case
@@ -321,6 +320,7 @@ begin
     //     s := ChildValueStr(mItem,'MessageKategorie');
     //     end;//for
       finally
+        FreeAndNil(mJSONbase);
         AContext.Connection.Socket.Close;
       end;
     except
@@ -352,6 +352,8 @@ end;
 
 
 end.
+
+
 
 
 
