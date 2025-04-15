@@ -22,11 +22,14 @@ type
     JvPanel4: TJvPanel;
     cmbPcNr: TJvComboBox;
     Label1: TLabel;
+    TrayIcon1: TTrayIcon;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure Timer1Timer(Sender: TObject);
     procedure cmbPcNrChange(Sender: TObject);
     procedure cmbPcNrEnter(Sender: TObject);
+    procedure FormResize(Sender: TObject);
+    procedure TrayIcon1Click(Sender: TObject);
   private
     fTcpServerManager : TTcpServerManager;
     procedure DoInfo(aTcpMessage: TTcpMessage);
@@ -101,6 +104,11 @@ begin
   fTcpServerManager.Free;
 end;
 
+procedure TMainForm.FormResize(Sender: TObject);
+begin
+  TrayIcon1.Visible := WindowState = TWindowState.wsMinimized;
+end;
+
 procedure TMainForm.FuellePcNrCombo;
 var
   mPcNummern: TStringList;
@@ -140,6 +148,12 @@ procedure TMainForm.Timer1Timer(Sender: TObject);
 begin
 //  fTcpServerManager.TCPdata.DoTicker();
   FuellePcNrCombo();
+end;
+
+procedure TMainForm.TrayIcon1Click(Sender: TObject);
+begin
+  WindowState := TWindowState.wsNormal;
+  BringToFront;
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);

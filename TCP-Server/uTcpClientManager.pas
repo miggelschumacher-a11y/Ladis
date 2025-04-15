@@ -51,7 +51,11 @@ begin
   TCPdata.Server.OnExecute := TCPdata.ClientExecute;
   TCPdata.onReplyToServerPing := ReplyToServerPing;
   TCPdata.Server.DefaultPort := ClientPort;
-  TCPdata.Server.Active := true;
+  try
+    TCPdata.Server.Active := true;
+  except
+    TCPdata.Server.Active := false;
+  end;
 end;
 
 procedure TTcpClientManager.Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);

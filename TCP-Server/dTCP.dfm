@@ -30,6 +30,7 @@ object TCPdata: TTCPdata
   end
   object cdsClient: TClientDataSet
     Aggregates = <>
+    IndexFieldNames = 'PC_NR'
     Params = <>
     Left = 224
     Top = 40
