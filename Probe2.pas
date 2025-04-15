@@ -95,7 +95,7 @@ uses
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
   JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
-  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton;
+  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt;
 
 type
   TProbeEin = class(TForm)
@@ -546,7 +546,7 @@ type
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
-    procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aEmailBody: TStrings);
+    procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aNeuErstelltePB: TPBneuErstelltList);
     procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
     procedure DoPollenCsvDatei(aKundeEx: TKundeEx = nil);
     procedure SetBarcode(aBarCode: TfrxBarcodeType);
@@ -564,7 +564,7 @@ type
     procedure ResetPruefauftragGedruckt;
     procedure SetPruefauftragGedruckt;
     procedure CheckPruefauftragDruckKz;
-    procedure CheckEmailPB_Aenderung(aEmailBody: TStrings; const aPB: string);
+    procedure CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -4189,30 +4189,46 @@ begin
                                       ); // <- TPbVersandManager.StaticCheckBruker
 end;
 
-procedure TProbeEin.CheckEmailPB_Aenderung(aEmailBody: TStrings; const aPB: string);
+procedure TProbeEin.CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
+var
+  i: integer;
+  mNeuPB: TPBneuErstellt;
+  mRecipients: TStringlist;
 begin
-  if (aEmailBody.Count > 0)
-  then begin
-    // Die folgenden Texte vor den bereits bestehenden Text in aEmailBody einfügen
-    aEmailBody.Insert(0,'<h2>Prüfbericht ist geändert worden!</h2>');
-    aEmailBody.Insert(1,'Hallo,');
-    aEmailBody.insert(2,'<br>');
-    aEmailBody.Insert(3,Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für folgende Analysen erstellt',
-                               [FormatDateTime('dd.mm.yyyy hh:nn',now),aPB]));
-    // Die folgenden Texte an den bereits bestehenden Text in aEmailBody anhängen
-    aEmailBody.Add('<br>');
-    aEmailBody.Add('Alle Dateien bezüglich der oben aufgeführten Analysen sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
-    aEmailBody.Add('<br>');
-    aEmailBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
-    aEmailBody.Add('<br>');
-    aEmailBody.Add('Viele Grüße');
-    aEmailBody.Add('<br>');
-    aEmailBody.Add(Strip(Zugriff.Kuerzel));
-    TEmail.StaticSendeEmailMapi(aEmailBody,'PB wurde neu erstellt');
-  end;//if
+  mRecipients:= TStringlist.Create;
+  try
+    for I := 0 to aNeuErstelltePB.Count - 1
+    do begin
+      mNeuPB := aNeuErstelltePB[i];
+      if (mNeuPB.EmailBody.Count > 0)
+      then begin
+        // Die folgenden Texte vor den bereits bestehenden Text in aEmailBody einfügen
+        mNeuPB.EmailBody.Insert(0,'<h2>Prüfbericht ist geändert worden!</h2>');
+        mNeuPB.EmailBody.Insert(1,'Hallo,');
+        mNeuPB.EmailBody.insert(2,'<br>');
+        mNeuPB.EmailBody.Insert(3,Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für folgende Analysen erstellt',
+                                   [FormatDateTime('dd.mm.yyyy hh:nn',now),aPB]));
+        // Die folgenden Texte an den bereits bestehenden Text in aEmailBody anhängen
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add('Alle Dateien bezüglich der oben aufgeführten Analysen sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add('Viele Grüße');
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add(Strip(Zugriff.Kuerzel));
+        mRecipients.Add(mNeuPB.EmailAdresse);
+        TEmail.StaticSendeEmailMapi(mNeuPB.EmailBody,
+                                    'PB wurde neu erstellt',
+                                    mRecipients);
+      end;//if
+    end;//for
+  finally
+    mRecipients.Free;
+  end;
 end;
 
-procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aEmailBody: TStrings);
+procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aNeuErstelltePB: TPBneuErstelltList);
 var
   mPI64: Int64;
   mCheckFileDelete: TPbVersandDB.TCheckFileDelete;
@@ -4257,7 +4273,7 @@ begin
                                             aPruefsatz.ULfd,
                                             aPruefsatz.Analyseart,
                                             mCheckFileDeleteListe,
-                                            aEmailBody);
+                                            aNeuErstelltePB);
   finally
     mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
@@ -9196,8 +9212,7 @@ var
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mPruefSatzListe: TStringListEx;
   mExportParameterList: TExportParameterList;
-  mKundeEx: TKundeEx;
-  mEmailBody: TStringlist;
+  mNeuErstelltePB: TPBneuErstelltList;
 begin
   { TProbeEin.PBaufanderenKundendrucken1Click }
   fKundenToCsvPB.Clear;
@@ -9229,7 +9244,7 @@ begin
   mSprachenListePB := TStringlist.create;
   mPapierDrucker := TDru.create();
   mPruefSatzListe := TStringListEx.create();
-  mEmailBody:= TStringlist.Create;
+  mNeuErstelltePB:= TPBneuErstelltList.Create;
   try
     mPapierDrucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
     mPapierDrucker.Reset(DrNr);
@@ -9319,7 +9334,7 @@ begin
             // Alte Formulare löschen
             CheckFormulare(PSatz,
                            mAndererKunde.Nummer,
-                           mEmailBody);
+                           mNeuErstelltePB);
 
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
                                                            TAnalyse.create(AnSatz),
@@ -9460,10 +9475,10 @@ begin
     if (mPapierDrucker.PrintPageNr > 0)
     then mPapierDrucker.Preview;
 
-    CheckEmailPB_Aenderung(mEmailBody,
+    CheckEmailPB_Aenderung(mNeuErstelltePB,
                            TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
   finally
-    mEmailBody.Free;
+    mNeuErstelltePB.Free;
     mPruefSatzListe.Free;
 
     if Assigned(mPapierDrucker)
@@ -9569,7 +9584,7 @@ var
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
   mHoneytracePtr: TProbenAnalyse;
-  mEmailBody: TStringlist;
+  mNeuErstelltePB: TPBneuErstelltList;
 begin
 //  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
 //  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
@@ -9589,7 +9604,7 @@ begin
   mEvalData := TEvalData.create;
   mCheckedKomplettPDF := TStringlist.create;
   mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.create();
-  mEmailBody:= TStringlist.Create;
+  mNeuErstelltePB:= TPBneuErstelltList.Create;
   try
     mSprachenListePB := TStringlist.create;
     mAktuelleSprache := TStringlist.create;
@@ -10091,7 +10106,7 @@ begin
                           if (sp = 0)
                           then CheckFormulare(PSatz,
                                               mKundeInZeile.Nummer,
-                                              mEmailBody);
+                                              mNeuErstelltePB);
 
                           MessageAllForms(cOnRefreshMesswertInfo, []);
                           mExcelDateiname := Drucker4.Titel;
@@ -10187,7 +10202,7 @@ begin
                             if (sp = 0)
                             then CheckFormulare(PSatz,
                                                 mKundeInZeile.Nummer,
-                                                mEmailBody);
+                                                mNeuErstelltePB);
 
                             for j := 0 to fKundenToExcelPB.Count - 1 do
                             begin
@@ -10479,18 +10494,17 @@ begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
       for i := 0 to fKundenToExcelPB.Count - 1 do
       begin
-        mExportToExcelNevis :=
-          (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
+        mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
         mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
       end;
     end;
 
     DoCsvDatei(fKundeEx);
     DoPollenCsvDatei(fKundeEx);
-    CheckEmailPB_Aenderung(mEmailBody,
+    CheckEmailPB_Aenderung(mNeuErstelltePB,
                            TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
   finally
-    mEmailBody.Free;
+    mNeuErstelltePB.Free;
     mCheckedKomplettPDF.Free;
     mWirkstoff_PDF_List.Free;
 
@@ -13393,6 +13407,7 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
 
 
 
