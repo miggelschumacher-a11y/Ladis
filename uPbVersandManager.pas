@@ -12,7 +12,7 @@ uses
   uPbVersand, uStringlistEx, JvThreadTimer,
   System.Generics.Collections, System.Generics.Defaults,
   uPB_XML, XMLDoc, XMLIntf, uPbVersandDB, Data.Win.ADODB, uException, uPbVersandFehler, uFehlerForm, uFehler,
-  uBasisList, uFehlerMemData, uBrukerProbenAnalyse, uProbeManager,dPDF;
+  uBasisList, uFehlerMemData, uBrukerProbenAnalyse, uProbeManager,dPDF, uPBneuErstellt;
 
 type
   IVersandCheck = interface(IPbVersand)
@@ -538,7 +538,7 @@ type
     Falls die zu löschenden Versand-Datensätze von einem anderen Anwender angelegt worden sind,
     wird die entsprechende Info zu diesen in „aEmailBody“ geschrieben.
     }
-    procedure DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aEmailBody: TStrings);
+    procedure DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aNeuErstelltePB: TPBneuErstelltList);
     class procedure StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset; aShowFehlerForm: Boolean);
     procedure ErmittleNotizenPerPB;
@@ -1682,9 +1682,9 @@ Ulfd ist gleich der aus dem Übergabeparameter.
 Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
 Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
 Falls die zu löschenden Versand-Datensätze von einem anderen Anwender angelegt worden sind,
-wird die entsprechende Info zu diesen in „aEmailBody“ geschrieben.
+wird ein Datensatz für die Liste aNeuErstelltePB erzeugt und eine entsprechende Info zu diesen in das Feld „EmailBody“ geschrieben.
 }
-procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aEmailBody: TStrings);
+procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aNeuErstelltePB: TPBneuErstelltList);
 var
   mMailAnalysen: TStringlist;
   i: integer;
@@ -1693,6 +1693,9 @@ var
   mMitarbeiterData: TMitarbeiterData;
   mPI_Ulfd_List: TStringlist;
   s, mPI_Ulfd: string;
+  mZugriffType: ZugriffType;
+  mNeuPB: TPBneuErstellt;
+  mEmailAdresse: string;
 begin
   mPI_Ulfd := IntToStr(aPI)+IntToStr(aUlfd);
   // Die Versanddaten gemäß der Parameter laden
@@ -1739,13 +1742,30 @@ begin
       // Aktuellen Datenbankeintrag löschen
       fPbVersandDB.DeleteDbEntry(fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger);
 
+      // Jetzt prüfen, ob die gelöschten Daten zu einem anderen Mitarbeiter gehören
       if(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger <> Zugriff.Nummer)
       and(mPI_Ulfd_List.IndexOf(mPI_Ulfd) < 0)
       then begin
         mMitarbeiterData:= TMitarbeiterData.Create(nil);
         try
           if mMitarbeiterData.LadePerMitarbeiterNr(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger)
-          then mMailAnalysen.Add(IntToStr(aPI));
+          then begin
+            GetZugriff(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger, mZugriffType);
+            mEmailAdresse := Strip(mZugriffType.Email);
+
+            if(Trim(mEmailAdresse) <> '')
+            then begin
+              mNeuPB:= aNeuErstelltePB.FindEmailAdresse(mEmailAdresse);
+
+              if not Assigned(mNeuPB)
+              then begin
+                mNeuPB := TPBneuErstellt.Create;
+                mNeuPB.EmailAdresse := mEmailAdresse;
+                aNeuErstelltePB.Add(mNeuPB);
+              end;//if
+              mMailAnalysen.Add(IntToStr(aPI));
+            end;//if
+           end; //if
         finally
           mMitarbeiterData.Free;
         end;
@@ -1759,10 +1779,10 @@ begin
     then begin
       s := Format('PI<strong>%s</strong> Zeile-Nr. <strong>%d</strong> Analyse-Nr. <strong>%d</strong>',[IntToStr(aPI),aUlfd, aAnalyseNr]);
 
-      if (aEmailBody.IndexOf(s) < 0)
+      if (mNeuPB.EmailBody.IndexOf(s) < 0)
       then begin
-        aEmailBody.Add('<br>');
-        aEmailBody.Add(s);
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add(s);
       end;
     end;//if
   finally

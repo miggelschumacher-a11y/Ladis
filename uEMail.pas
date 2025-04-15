@@ -73,8 +73,8 @@ type
     class function NeueEmailAdresseEx(aPara: TStrings): Integer;
     function SendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean; overload;
     function SendeEmailSMTP(aMail: TStrings): Boolean; overload;
-    function SendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean;
-    class function StaticSendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean; static;
+    function SendeEmailMapi(aBody: TStrings; const aSubject: string; aRecipients: TStringList): Boolean;
+    class function StaticSendeEmailMapi(aBody: TStrings; const aSubject: string; aRecipients: TStringList): Boolean; static;
     class function StaticSendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean; overload;
     class function StaticSendeEmailSMTP(aMail: TStrings): Boolean; overload;
     class procedure StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer); static;
@@ -343,7 +343,7 @@ begin
   end;
 end;
 
-function TEmail.SendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean;
+function TEmail.SendeEmailMapi(aBody: TStrings; const aSubject: string; aRecipients: TStringList): Boolean;
 var
   mMailItem: _MailItem;
   mMail : TMailItem;
@@ -353,6 +353,7 @@ var
   mSentFolder: outlook2000.MAPIFolder;
   mObjectInspector: _Inspector;
   mSignature: string;
+  I: Integer;
 begin
   mMustLogOff := false;
   mOutlook := TOutlookApplication.Create(Application);
@@ -382,10 +383,11 @@ begin
     then mMailItem.Recipients.Add('michael.schumacher@intertek.com').Type_ := olTo
     else begin
       // Im Produktiv-Modus
-      if (Trim(Zugriff.Email) = '')
+      if (aRecipients.Count <= 0)
       then exit;
 
-      mMailItem.Recipients.Add(Zugriff.Email).Type_ := olTo
+      for I := 0 to aRecipients.Count - 1
+      do mMailItem.Recipients.Add(aRecipients[i]).Type_ := olTo
     end; //if
 
     mMail.ConnectTo(mMailItem);
@@ -606,13 +608,13 @@ begin
   end;
 end;
 
-class function TEmail.StaticSendeEmailMapi(aBody: TStrings; const aSubject: string): Boolean;
+class function TEmail.StaticSendeEmailMapi(aBody: TStrings; const aSubject: string; aRecipients: TStringList): Boolean;
 var
   mEmail: TEmail;
 begin
   mEmail:= TEmail.Create(nil);
   try
-    mEmail.SendeEmailMapi(aBody,aSubject);
+    mEmail.SendeEmailMapi(aBody,aSubject,aRecipients);
   finally
     mEmail.Free;
   end;
@@ -645,6 +647,7 @@ end;
 
 
 end.
+
 
 
 
