@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpServerManager,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls,
-  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvComponentBase, JvThreadTimer;
+  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvComponentBase, JvThreadTimer, JvTrayIcon;
 
 type
   TMainForm = class(TForm)
@@ -18,6 +18,7 @@ type
     srcClient: TJvDataSource;
     JvDBNavigator1: TJvDBNavigator;
     Timer1: TTimer;
+    TrayIcon1: TTrayIcon;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure Timer1Timer(Sender: TObject);
@@ -60,7 +61,7 @@ end;
 
 procedure TMainForm.DoPort(const aPort: integer);
 begin
-  StatusBar.Panels[1].Text := 'Port: ' + IntToStr(aPort);
+  StatusBar.Panels[0].Text := 'Port: ' + IntToStr(aPort);
 end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
@@ -78,13 +79,13 @@ end;
 
 procedure TMainForm.Timer1Timer(Sender: TObject);
 begin
-  fTcpServerManager.TCPdata.DoTicker();
+//  fTcpServerManager.TCPdata.DoTicker();
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);
 begin
   case msg.Msg of
-    cOnIPaddress: DoHost(PChar(msg.WParam));
+//    cOnIPaddress: DoHost(PChar(msg.WParam));
     cOnPort: DoPort(msg.WParam);
     cOnInfo: DoInfo(TTcpMessage(msg.WParam));
     //cOnPort: DoPort(msg.WParam);

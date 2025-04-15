@@ -65,7 +65,8 @@ type
 
 implementation
 
-uses JclStrings, Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IniFiles, Variants;
+uses JclStrings, Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IniFiles,
+     DateUtils, Variants;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
@@ -237,7 +238,7 @@ begin
   Lock.Acquire;
   try
     mTcpMessage:= TTcpMessage.Create;
-    mTcpMessage.Info := Format('%s -> %s %s PC-Nr %d --- PING gesendet -- Alles OK!',
+    mTcpMessage.Info := Format('%s -> PING gesendet an: %s %s PC-Nr %d --- Alles OK!',
                               [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
                                ,TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
                                ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value
@@ -253,19 +254,22 @@ var
   I: Integer;
   mClient: TClient;
 begin
-  if not Assigned(onSendServerPingToClient)
-  then exit;
-
-  Lock.Acquire;
-  try
-    for I := 0 to ClientList.Count - 1
-    do begin
-      mClient := ClientList[i];
-      onSendServerPingToClient(mClient);
-    end;//for
-  finally
-    Lock.Release;
-  end;
+//if not Assigned(onSendServerPingToClient)
+//then exit;
+//
+//Lock.Acquire;
+//try
+//  for I := 0 to ClientList.Count - 1
+//  do begin
+//    mClient := ClientList[i];
+//
+////      if (DateUtils.SecondsBetween(now,mClient.LastClientReply) > 5)
+////      then
+//    onSendServerPingToClient(mClient);
+//  end;//for
+//finally
+//  Lock.Release;
+//end;
 end;
 
 function TTCPdata.GetIP_of_PC(const HostName: string): string;
@@ -340,6 +344,7 @@ begin
       exit;
     end;
   finally
+    Client.Disconnect;
     mSendList.Free;
   end;
 end;
@@ -458,6 +463,7 @@ end;
 
 
 end.
+
 
 
 

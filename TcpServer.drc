@@ -4,300 +4,308 @@
   Diese Datei enthält vom Compiler erzeugte Ressourcen, die an die ausführbare Datei gebunden wurden. Wenn diese Datei leer ist, dann wurden keine vom Compiler generierten Ressourcen an die erzeugte ausführbare Datei gebunden.
 */
 
-#define Vcl_VDBConsts_SDeleteRecordQuestion 64624
-#define Vcl_VDBConsts_SDeleteMultipleRecordsQuestion 64625
-#define Vcl_VDBConsts_SDataSourceFixed 64626
-#define Vcl_VDBConsts_SPropDefByLookup 64627
-#define Vcl_VDBConsts_STooManyColumns 64628
-#define Vcl_VDBConsts_SRemoteLogin 64629
-#define JvResources_RsDestroyingArrangeSettingsNotAllowed 64640
-#define Vcl_Imaging_JConsts_sChangeJPGSize 64641
-#define Vcl_Imaging_JConsts_sJPEGError 64642
-#define Vcl_Imaging_JConsts_sJPEGImageFile 64643
-#define Vcl_VDBConsts_SFirstRecord 64644
-#define Vcl_VDBConsts_SPriorRecord 64645
-#define Vcl_VDBConsts_SNextRecord 64646
-#define Vcl_VDBConsts_SLastRecord 64647
-#define Vcl_VDBConsts_SInsertRecord 64648
-#define Vcl_VDBConsts_SDeleteRecord 64649
-#define Vcl_VDBConsts_SEditRecord 64650
-#define Vcl_VDBConsts_SPostEdit 64651
-#define Vcl_VDBConsts_SCancelEdit 64652
-#define Vcl_VDBConsts_SRefreshRecord 64653
-#define Vcl_VDBConsts_SApplyUpdates 64654
-#define Vcl_VDBConsts_SCancelUpdates 64655
-#define JvResources_RsClHighlightText 64656
-#define JvResources_RsClBtnFace 64657
-#define JvResources_RsClBtnShadow 64658
-#define JvResources_RsClGrayText 64659
-#define JvResources_RsClBtnText 64660
-#define JvResources_RsClInactiveCaptionText 64661
-#define JvResources_RsClBtnHighlight 64662
-#define JvResources_RsCl3DDkShadow 64663
-#define JvResources_RsCl3DLight 64664
-#define JvResources_RsClInfoText 64665
-#define JvResources_RsClInfoBk 64666
-#define JvResources_RsGradientActiveCaption 64667
-#define JvResources_RsGradientInactiveCaption 64668
-#define JvResources_RsHotLight 64669
-#define JvResources_RsMenuBar 64670
-#define JvResources_RsMenuHighlight 64671
-#define JvResources_RsClPaleBlue 64672
-#define JvResources_RsClLavender 64673
-#define JvResources_RsClScrollBar 64674
-#define JvResources_RsClBackground 64675
-#define JvResources_RsClActiveCaption 64676
-#define JvResources_RsClInactiveCaption 64677
-#define JvResources_RsClMenu 64678
-#define JvResources_RsClWindow 64679
-#define JvResources_RsClWindowFrame 64680
-#define JvResources_RsClMenuText 64681
-#define JvResources_RsClWindowText 64682
-#define JvResources_RsClCaptionText 64683
-#define JvResources_RsClActiveBorder 64684
-#define JvResources_RsClInactiveBorder 64685
-#define JvResources_RsClAppWorkSpace 64686
-#define JvResources_RsClHighlight 64687
-#define JvResources_RsClLightOrange 64688
-#define JvResources_RsClSeaGreen 64689
-#define JvResources_RsClLightBlue 64690
-#define JvResources_RsClViolet 64691
-#define JvResources_RsClGray40 64692
-#define JvResources_RsClPink 64693
-#define JvResources_RsClGold 64694
-#define JvResources_RsClBrightGreen 64695
-#define JvResources_RsClTurquoise 64696
-#define JvResources_RsClPlum 64697
-#define JvResources_RsClGray25 64698
-#define JvResources_RsClRose 64699
-#define JvResources_RsClTan 64700
-#define JvResources_RsClLightYellow 64701
-#define JvResources_RsClLightGreen 64702
-#define JvResources_RsClLightTurquoise 64703
-#define JvResources_RsClMoneyGreen 64704
-#define JvResources_RsClSkyBlue 64705
-#define JvResources_RsClCream 64706
-#define JvResources_RsClMedGray 64707
-#define JvResources_RsClBrown 64708
-#define JvResources_RsClOliveGreen 64709
-#define JvResources_RsClDarkGreen 64710
-#define JvResources_RsClDarkTeal 64711
-#define JvResources_RsClDarkBlue 64712
-#define JvResources_RsClIndigo 64713
-#define JvResources_RsClGray80 64714
-#define JvResources_RsClDarkRed 64715
-#define JvResources_RsClOrange 64716
-#define JvResources_RsClDarkYellow 64717
-#define JvResources_RsClBlueGray 64718
-#define JvResources_RsClGray50 64719
-#define JvResources_RsClBlack 64720
-#define JvResources_RsClMaroon 64721
-#define JvResources_RsClGreen 64722
-#define JvResources_RsClOlive 64723
-#define JvResources_RsClNavy 64724
-#define JvResources_RsClPurple 64725
-#define JvResources_RsClTeal 64726
-#define JvResources_RsClGray 64727
-#define JvResources_RsClSilver 64728
-#define JvResources_RsClRed 64729
-#define JvResources_RsClLime 64730
-#define JvResources_RsClYellow 64731
-#define JvResources_RsClBlue 64732
-#define JvResources_RsClFuchsia 64733
-#define JvResources_RsClAqua 64734
-#define JvResources_RsClWhite 64735
-#define JvResources_RsBrowseData 64736
-#define JvResources_RsEditData 64737
-#define JvResources_RsInsertData 64738
-#define JvResources_RsSetKeyData 64739
-#define JvResources_RsCalcFieldsData 64740
-#define JvResources_RsJvDBGridSelectTitle 64741
-#define JvResources_RsJvDBGridSelectWarning 64742
-#define JvResources_RsEJvDBGridControlPropertyNotAssigned 64743
-#define JvResources_RsEJvDBGridBadFieldKind 64744
-#define JvResources_RsEJvDBGridIndexPropertyMissing 64745
-#define JvResources_RsEJvDBGridIndexMissing 64746
-#define JvResources_RsEJvDBGridUserSortNotAssigned 64747
-#define JvResources_RsEInvalidFormatNotAllowed 64748
-#define JvResources_RsEInvalidFormatsNotAllowed 64749
-#define JvResources_RsEInvalidControlSelection 64750
-#define JvResources_RsUnknown 64751
-#define JvResources_RsECircularReferenceOfStorages 64752
-#define JvResources_RsEItemCanNotBeDeleted 64753
-#define JvResources_RsEAContextWithThatNameAlreadyExists 64754
-#define JvResources_RsECannotCreateAContextWithoutAContext 64755
-#define JvResources_RsEYouMustSpecifyAProviderBeforeSettin 64756
-#define JvResources_RsEProviderHasNoContextNameds 64757
-#define JvResources_RsEProviderDoesNotSupportContexts 64758
-#define JvResources_RsETheSpecifiedContextIsNotPartOfTheSa 64759
-#define JvResources_RsEYouMustSpecifyAProviderBeforeSettin_ 64760
-#define JvResources_RsEItemNotFoundInTheSelectedContext 64761
-#define JvResources_RsEViewListOutOfSync 64762
-#define JvResources_RsEExtensibleIntObjDuplicateClass 64763
-#define JvResources_RsEExtensibleIntObjCollectionExpected 64764
-#define JvResources_RsEExtensibleIntObjClassNameExpected 64765
-#define JvResources_RsEExtensibleIntObjInvalidClass 64766
-#define JvResources_RsInactiveData 64767
-#define JclResources_RsIntelCacheDescrFF 64768
-#define JclResources_RsOSVersionWin8 64769
-#define JclResources_RsOSVersionWinServer2012 64770
-#define JclResources_RsOSVersionWin81 64771
-#define JclResources_RsOSVersionWinServer2012R2 64772
-#define JclResources_RsWin32Error 64773
-#define JclResources_RsELibraryNotFound 64774
-#define JclResources_RsEFunctionNotFound 64775
-#define JvResources_RsButtonOKCaption 64776
-#define JvResources_RsDataItemRenderHasNoText 64777
-#define JvResources_RsEInternalError 64778
-#define JvResources_RsRootValueReplaceFmt 64779
-#define JvResources_RsEInvalidType 64780
-#define JvResources_RsEUnknownBaseType 64781
-#define JvResources_RsEInvalidPath 64782
-#define JvResources_RsENotAUniqueRootPath 64783
-#define JclResources_RsIntelCacheDescrD1 64784
-#define JclResources_RsIntelCacheDescrD2 64785
-#define JclResources_RsIntelCacheDescrD6 64786
-#define JclResources_RsIntelCacheDescrD7 64787
-#define JclResources_RsIntelCacheDescrD8 64788
-#define JclResources_RsIntelCacheDescrDC 64789
-#define JclResources_RsIntelCacheDescrDD 64790
-#define JclResources_RsIntelCacheDescrDE 64791
-#define JclResources_RsIntelCacheDescrE2 64792
-#define JclResources_RsIntelCacheDescrE3 64793
-#define JclResources_RsIntelCacheDescrE4 64794
-#define JclResources_RsIntelCacheDescrEA 64795
-#define JclResources_RsIntelCacheDescrEB 64796
-#define JclResources_RsIntelCacheDescrEC 64797
-#define JclResources_RsIntelCacheDescrF0 64798
-#define JclResources_RsIntelCacheDescrF1 64799
-#define JclResources_RsIntelCacheDescr80 64800
-#define JclResources_RsIntelCacheDescr82 64801
-#define JclResources_RsIntelCacheDescr83 64802
-#define JclResources_RsIntelCacheDescr84 64803
-#define JclResources_RsIntelCacheDescr85 64804
-#define JclResources_RsIntelCacheDescr86 64805
-#define JclResources_RsIntelCacheDescr87 64806
-#define JclResources_RsIntelCacheDescrB0 64807
-#define JclResources_RsIntelCacheDescrB1 64808
-#define JclResources_RsIntelCacheDescrB2 64809
-#define JclResources_RsIntelCacheDescrB3 64810
-#define JclResources_RsIntelCacheDescrB4 64811
-#define JclResources_RsIntelCacheDescrBA 64812
-#define JclResources_RsIntelCacheDescrC0 64813
-#define JclResources_RsIntelCacheDescrCA 64814
-#define JclResources_RsIntelCacheDescrD0 64815
-#define JclResources_RsIntelCacheDescr60 64816
-#define JclResources_RsIntelCacheDescr66 64817
-#define JclResources_RsIntelCacheDescr67 64818
-#define JclResources_RsIntelCacheDescr68 64819
-#define JclResources_RsIntelCacheDescr70 64820
-#define JclResources_RsIntelCacheDescr71 64821
-#define JclResources_RsIntelCacheDescr72 64822
-#define JclResources_RsIntelCacheDescr73 64823
-#define JclResources_RsIntelCacheDescr76 64824
-#define JclResources_RsIntelCacheDescr78 64825
-#define JclResources_RsIntelCacheDescr79 64826
-#define JclResources_RsIntelCacheDescr7A 64827
-#define JclResources_RsIntelCacheDescr7B 64828
-#define JclResources_RsIntelCacheDescr7C 64829
-#define JclResources_RsIntelCacheDescr7D 64830
-#define JclResources_RsIntelCacheDescr7F 64831
-#define JclResources_RsIntelCacheDescr4B 64832
-#define JclResources_RsIntelCacheDescr4C 64833
-#define JclResources_RsIntelCacheDescr4D 64834
-#define JclResources_RsIntelCacheDescr4E 64835
-#define JclResources_RsIntelCacheDescr4F 64836
-#define JclResources_RsIntelCacheDescr50 64837
-#define JclResources_RsIntelCacheDescr51 64838
-#define JclResources_RsIntelCacheDescr52 64839
-#define JclResources_RsIntelCacheDescr55 64840
-#define JclResources_RsIntelCacheDescr56 64841
-#define JclResources_RsIntelCacheDescr57 64842
-#define JclResources_RsIntelCacheDescr59 64843
-#define JclResources_RsIntelCacheDescr5A 64844
-#define JclResources_RsIntelCacheDescr5B 64845
-#define JclResources_RsIntelCacheDescr5C 64846
-#define JclResources_RsIntelCacheDescr5D 64847
-#define JclResources_RsIntelCacheDescr3A 64848
-#define JclResources_RsIntelCacheDescr3B 64849
-#define JclResources_RsIntelCacheDescr3C 64850
-#define JclResources_RsIntelCacheDescr3D 64851
-#define JclResources_RsIntelCacheDescr3E 64852
-#define JclResources_RsIntelCacheDescr40 64853
-#define JclResources_RsIntelCacheDescr41 64854
-#define JclResources_RsIntelCacheDescr42 64855
-#define JclResources_RsIntelCacheDescr43 64856
-#define JclResources_RsIntelCacheDescr44 64857
-#define JclResources_RsIntelCacheDescr45 64858
-#define JclResources_RsIntelCacheDescr46 64859
-#define JclResources_RsIntelCacheDescr47 64860
-#define JclResources_RsIntelCacheDescr48 64861
-#define JclResources_RsIntelCacheDescr49 64862
-#define JclResources_RsIntelCacheDescr4A 64863
-#define JclResources_RsIntelCacheDescr06 64864
-#define JclResources_RsIntelCacheDescr08 64865
-#define JclResources_RsIntelCacheDescr09 64866
-#define JclResources_RsIntelCacheDescr0A 64867
-#define JclResources_RsIntelCacheDescr0B 64868
-#define JclResources_RsIntelCacheDescr0C 64869
-#define JclResources_RsIntelCacheDescr0D 64870
-#define JclResources_RsIntelCacheDescr0E 64871
-#define JclResources_RsIntelCacheDescr21 64872
-#define JclResources_RsIntelCacheDescr22 64873
-#define JclResources_RsIntelCacheDescr23 64874
-#define JclResources_RsIntelCacheDescr25 64875
-#define JclResources_RsIntelCacheDescr29 64876
-#define JclResources_RsIntelCacheDescr2C 64877
-#define JclResources_RsIntelCacheDescr30 64878
-#define JclResources_RsIntelCacheDescr39 64879
-#define JclResources_RsRTTIMethodKind 64880
-#define JclResources_RsRTTIParamCount 64881
-#define JclResources_RsRTTIReturnType 64882
-#define JclResources_RsRTTIMaxLen 64883
-#define JclResources_RsRTTIElSize 64884
-#define JclResources_RsRTTIElType 64885
-#define JclResources_RsRTTIElNeedCleanup 64886
-#define JclResources_RsRTTIVarType 64887
-#define JclResources_RsDeclarationFormat 64888
-#define JclResources_RsBlankSearchString 64889
-#define JclResources_RsIntelCacheDescr00 64890
-#define JclResources_RsIntelCacheDescr01 64891
-#define JclResources_RsIntelCacheDescr02 64892
-#define JclResources_RsIntelCacheDescr03 64893
-#define JclResources_RsIntelCacheDescr04 64894
-#define JclResources_RsIntelCacheDescr05 64895
-#define JclResources_RsRTTIDefault 64896
-#define JclResources_RsRTTIName 64897
-#define JclResources_RsRTTIType 64898
-#define JclResources_RsRTTIFlags 64899
-#define JclResources_RsRTTIGUID 64900
-#define JclResources_RsRTTITypeKind 64901
-#define JclResources_RsRTTIOrdinalType 64902
-#define JclResources_RsRTTIMinValue 64903
-#define JclResources_RsRTTIMaxValue 64904
-#define JclResources_RsRTTINameList 64905
-#define JclResources_RsRTTIClassName 64906
-#define JclResources_RsRTTIParent 64907
-#define JclResources_RsRTTIPropCount 64908
-#define JclResources_RsRTTIUnitName 64909
-#define JclResources_RsRTTIBasedOn 64910
-#define JclResources_RsRTTIFloatType 64911
-#define JclResources_RsRTTIVar 64912
-#define JclResources_RsRTTIConst 64913
-#define JclResources_RsRTTIArrayOf 64914
-#define JclResources_RsRTTIOut 64915
-#define JclResources_RsRTTIOrdinal 64916
-#define JclResources_RsRTTITrue 64917
-#define JclResources_RsRTTIFalse 64918
-#define JclResources_RsRTTITypeError 64919
-#define JclResources_RsRTTITypeInfoAt 64920
-#define JclResources_RsRTTIPropRead 64921
-#define JclResources_RsRTTIPropWrite 64922
-#define JclResources_RsRTTIPropStored 64923
-#define JclResources_RsRTTIField 64924
-#define JclResources_RsRTTIStaticMethod 64925
-#define JclResources_RsRTTIVirtualMethod 64926
-#define JclResources_RsRTTIIndex 64927
+#define Vcl_VDBConsts_SInsertRecord 64624
+#define Vcl_VDBConsts_SDeleteRecord 64625
+#define Vcl_VDBConsts_SEditRecord 64626
+#define Vcl_VDBConsts_SPostEdit 64627
+#define Vcl_VDBConsts_SCancelEdit 64628
+#define Vcl_VDBConsts_SRefreshRecord 64629
+#define Vcl_VDBConsts_SApplyUpdates 64630
+#define Vcl_VDBConsts_SCancelUpdates 64631
+#define Vcl_VDBConsts_SDeleteRecordQuestion 64632
+#define Vcl_VDBConsts_SDeleteMultipleRecordsQuestion 64633
+#define Vcl_VDBConsts_SDataSourceFixed 64634
+#define Vcl_VDBConsts_SPropDefByLookup 64635
+#define Vcl_VDBConsts_STooManyColumns 64636
+#define Vcl_VDBConsts_SRemoteLogin 64637
+#define JvResources_RsCl3DLight 64640
+#define JvResources_RsClInfoText 64641
+#define JvResources_RsClInfoBk 64642
+#define JvResources_RsGradientActiveCaption 64643
+#define JvResources_RsGradientInactiveCaption 64644
+#define JvResources_RsHotLight 64645
+#define JvResources_RsMenuBar 64646
+#define JvResources_RsMenuHighlight 64647
+#define JvResources_RsDestroyingArrangeSettingsNotAllowed 64648
+#define Vcl_Imaging_JConsts_sChangeJPGSize 64649
+#define Vcl_Imaging_JConsts_sJPEGError 64650
+#define Vcl_Imaging_JConsts_sJPEGImageFile 64651
+#define Vcl_VDBConsts_SFirstRecord 64652
+#define Vcl_VDBConsts_SPriorRecord 64653
+#define Vcl_VDBConsts_SNextRecord 64654
+#define Vcl_VDBConsts_SLastRecord 64655
+#define JvResources_RsClWindowFrame 64656
+#define JvResources_RsClMenuText 64657
+#define JvResources_RsClWindowText 64658
+#define JvResources_RsClCaptionText 64659
+#define JvResources_RsClActiveBorder 64660
+#define JvResources_RsClInactiveBorder 64661
+#define JvResources_RsClAppWorkSpace 64662
+#define JvResources_RsClHighlight 64663
+#define JvResources_RsClHighlightText 64664
+#define JvResources_RsClBtnFace 64665
+#define JvResources_RsClBtnShadow 64666
+#define JvResources_RsClGrayText 64667
+#define JvResources_RsClBtnText 64668
+#define JvResources_RsClInactiveCaptionText 64669
+#define JvResources_RsClBtnHighlight 64670
+#define JvResources_RsCl3DDkShadow 64671
+#define JvResources_RsClTurquoise 64672
+#define JvResources_RsClPlum 64673
+#define JvResources_RsClGray25 64674
+#define JvResources_RsClRose 64675
+#define JvResources_RsClTan 64676
+#define JvResources_RsClLightYellow 64677
+#define JvResources_RsClLightGreen 64678
+#define JvResources_RsClLightTurquoise 64679
+#define JvResources_RsClPaleBlue 64680
+#define JvResources_RsClLavender 64681
+#define JvResources_RsClScrollBar 64682
+#define JvResources_RsClBackground 64683
+#define JvResources_RsClActiveCaption 64684
+#define JvResources_RsClInactiveCaption 64685
+#define JvResources_RsClMenu 64686
+#define JvResources_RsClWindow 64687
+#define JvResources_RsClDarkBlue 64688
+#define JvResources_RsClIndigo 64689
+#define JvResources_RsClGray80 64690
+#define JvResources_RsClDarkRed 64691
+#define JvResources_RsClOrange 64692
+#define JvResources_RsClDarkYellow 64693
+#define JvResources_RsClBlueGray 64694
+#define JvResources_RsClGray50 64695
+#define JvResources_RsClLightOrange 64696
+#define JvResources_RsClSeaGreen 64697
+#define JvResources_RsClLightBlue 64698
+#define JvResources_RsClViolet 64699
+#define JvResources_RsClGray40 64700
+#define JvResources_RsClPink 64701
+#define JvResources_RsClGold 64702
+#define JvResources_RsClBrightGreen 64703
+#define JvResources_RsClSilver 64704
+#define JvResources_RsClRed 64705
+#define JvResources_RsClLime 64706
+#define JvResources_RsClYellow 64707
+#define JvResources_RsClBlue 64708
+#define JvResources_RsClFuchsia 64709
+#define JvResources_RsClAqua 64710
+#define JvResources_RsClWhite 64711
+#define JvResources_RsClMoneyGreen 64712
+#define JvResources_RsClSkyBlue 64713
+#define JvResources_RsClCream 64714
+#define JvResources_RsClMedGray 64715
+#define JvResources_RsClBrown 64716
+#define JvResources_RsClOliveGreen 64717
+#define JvResources_RsClDarkGreen 64718
+#define JvResources_RsClDarkTeal 64719
+#define JvResources_RsEJvDBGridBadFieldKind 64720
+#define JvResources_RsEJvDBGridIndexPropertyMissing 64721
+#define JvResources_RsEJvDBGridIndexMissing 64722
+#define JvResources_RsEJvDBGridUserSortNotAssigned 64723
+#define JvResources_RsEInvalidFormatNotAllowed 64724
+#define JvResources_RsEInvalidFormatsNotAllowed 64725
+#define JvResources_RsEInvalidControlSelection 64726
+#define JvResources_RsUnknown 64727
+#define JvResources_RsClBlack 64728
+#define JvResources_RsClMaroon 64729
+#define JvResources_RsClGreen 64730
+#define JvResources_RsClOlive 64731
+#define JvResources_RsClNavy 64732
+#define JvResources_RsClPurple 64733
+#define JvResources_RsClTeal 64734
+#define JvResources_RsClGray 64735
+#define JvResources_RsEYouMustSpecifyAProviderBeforeSettin_ 64736
+#define JvResources_RsEItemNotFoundInTheSelectedContext 64737
+#define JvResources_RsEViewListOutOfSync 64738
+#define JvResources_RsEExtensibleIntObjDuplicateClass 64739
+#define JvResources_RsEExtensibleIntObjCollectionExpected 64740
+#define JvResources_RsEExtensibleIntObjClassNameExpected 64741
+#define JvResources_RsEExtensibleIntObjInvalidClass 64742
+#define JvResources_RsInactiveData 64743
+#define JvResources_RsBrowseData 64744
+#define JvResources_RsEditData 64745
+#define JvResources_RsInsertData 64746
+#define JvResources_RsSetKeyData 64747
+#define JvResources_RsCalcFieldsData 64748
+#define JvResources_RsJvDBGridSelectTitle 64749
+#define JvResources_RsJvDBGridSelectWarning 64750
+#define JvResources_RsEJvDBGridControlPropertyNotAssigned 64751
+#define JvResources_RsButtonOKCaption 64752
+#define JvResources_RsDataItemRenderHasNoText 64753
+#define JvResources_RsEInternalError 64754
+#define JvResources_RsRootValueReplaceFmt 64755
+#define JvResources_RsEInvalidType 64756
+#define JvResources_RsEUnknownBaseType 64757
+#define JvResources_RsEInvalidPath 64758
+#define JvResources_RsENotAUniqueRootPath 64759
+#define JvResources_RsECircularReferenceOfStorages 64760
+#define JvResources_RsEItemCanNotBeDeleted 64761
+#define JvResources_RsEAContextWithThatNameAlreadyExists 64762
+#define JvResources_RsECannotCreateAContextWithoutAContext 64763
+#define JvResources_RsEYouMustSpecifyAProviderBeforeSettin 64764
+#define JvResources_RsEProviderHasNoContextNameds 64765
+#define JvResources_RsEProviderDoesNotSupportContexts 64766
+#define JvResources_RsETheSpecifiedContextIsNotPartOfTheSa 64767
+#define JclResources_RsIntelCacheDescrE2 64768
+#define JclResources_RsIntelCacheDescrE3 64769
+#define JclResources_RsIntelCacheDescrE4 64770
+#define JclResources_RsIntelCacheDescrEA 64771
+#define JclResources_RsIntelCacheDescrEB 64772
+#define JclResources_RsIntelCacheDescrEC 64773
+#define JclResources_RsIntelCacheDescrF0 64774
+#define JclResources_RsIntelCacheDescrF1 64775
+#define JclResources_RsIntelCacheDescrFF 64776
+#define JclResources_RsOSVersionWin8 64777
+#define JclResources_RsOSVersionWinServer2012 64778
+#define JclResources_RsOSVersionWin81 64779
+#define JclResources_RsOSVersionWinServer2012R2 64780
+#define JclResources_RsWin32Error 64781
+#define JclResources_RsELibraryNotFound 64782
+#define JclResources_RsEFunctionNotFound 64783
+#define JclResources_RsIntelCacheDescrB1 64784
+#define JclResources_RsIntelCacheDescrB2 64785
+#define JclResources_RsIntelCacheDescrB3 64786
+#define JclResources_RsIntelCacheDescrB4 64787
+#define JclResources_RsIntelCacheDescrBA 64788
+#define JclResources_RsIntelCacheDescrC0 64789
+#define JclResources_RsIntelCacheDescrCA 64790
+#define JclResources_RsIntelCacheDescrD0 64791
+#define JclResources_RsIntelCacheDescrD1 64792
+#define JclResources_RsIntelCacheDescrD2 64793
+#define JclResources_RsIntelCacheDescrD6 64794
+#define JclResources_RsIntelCacheDescrD7 64795
+#define JclResources_RsIntelCacheDescrD8 64796
+#define JclResources_RsIntelCacheDescrDC 64797
+#define JclResources_RsIntelCacheDescrDD 64798
+#define JclResources_RsIntelCacheDescrDE 64799
+#define JclResources_RsIntelCacheDescr76 64800
+#define JclResources_RsIntelCacheDescr78 64801
+#define JclResources_RsIntelCacheDescr79 64802
+#define JclResources_RsIntelCacheDescr7A 64803
+#define JclResources_RsIntelCacheDescr7B 64804
+#define JclResources_RsIntelCacheDescr7C 64805
+#define JclResources_RsIntelCacheDescr7D 64806
+#define JclResources_RsIntelCacheDescr7F 64807
+#define JclResources_RsIntelCacheDescr80 64808
+#define JclResources_RsIntelCacheDescr82 64809
+#define JclResources_RsIntelCacheDescr83 64810
+#define JclResources_RsIntelCacheDescr84 64811
+#define JclResources_RsIntelCacheDescr85 64812
+#define JclResources_RsIntelCacheDescr86 64813
+#define JclResources_RsIntelCacheDescr87 64814
+#define JclResources_RsIntelCacheDescrB0 64815
+#define JclResources_RsIntelCacheDescr55 64816
+#define JclResources_RsIntelCacheDescr56 64817
+#define JclResources_RsIntelCacheDescr57 64818
+#define JclResources_RsIntelCacheDescr59 64819
+#define JclResources_RsIntelCacheDescr5A 64820
+#define JclResources_RsIntelCacheDescr5B 64821
+#define JclResources_RsIntelCacheDescr5C 64822
+#define JclResources_RsIntelCacheDescr5D 64823
+#define JclResources_RsIntelCacheDescr60 64824
+#define JclResources_RsIntelCacheDescr66 64825
+#define JclResources_RsIntelCacheDescr67 64826
+#define JclResources_RsIntelCacheDescr68 64827
+#define JclResources_RsIntelCacheDescr70 64828
+#define JclResources_RsIntelCacheDescr71 64829
+#define JclResources_RsIntelCacheDescr72 64830
+#define JclResources_RsIntelCacheDescr73 64831
+#define JclResources_RsIntelCacheDescr43 64832
+#define JclResources_RsIntelCacheDescr44 64833
+#define JclResources_RsIntelCacheDescr45 64834
+#define JclResources_RsIntelCacheDescr46 64835
+#define JclResources_RsIntelCacheDescr47 64836
+#define JclResources_RsIntelCacheDescr48 64837
+#define JclResources_RsIntelCacheDescr49 64838
+#define JclResources_RsIntelCacheDescr4A 64839
+#define JclResources_RsIntelCacheDescr4B 64840
+#define JclResources_RsIntelCacheDescr4C 64841
+#define JclResources_RsIntelCacheDescr4D 64842
+#define JclResources_RsIntelCacheDescr4E 64843
+#define JclResources_RsIntelCacheDescr4F 64844
+#define JclResources_RsIntelCacheDescr50 64845
+#define JclResources_RsIntelCacheDescr51 64846
+#define JclResources_RsIntelCacheDescr52 64847
+#define JclResources_RsIntelCacheDescr21 64848
+#define JclResources_RsIntelCacheDescr22 64849
+#define JclResources_RsIntelCacheDescr23 64850
+#define JclResources_RsIntelCacheDescr25 64851
+#define JclResources_RsIntelCacheDescr29 64852
+#define JclResources_RsIntelCacheDescr2C 64853
+#define JclResources_RsIntelCacheDescr30 64854
+#define JclResources_RsIntelCacheDescr39 64855
+#define JclResources_RsIntelCacheDescr3A 64856
+#define JclResources_RsIntelCacheDescr3B 64857
+#define JclResources_RsIntelCacheDescr3C 64858
+#define JclResources_RsIntelCacheDescr3D 64859
+#define JclResources_RsIntelCacheDescr3E 64860
+#define JclResources_RsIntelCacheDescr40 64861
+#define JclResources_RsIntelCacheDescr41 64862
+#define JclResources_RsIntelCacheDescr42 64863
+#define JclResources_RsSynchCreateEvent 64864
+#define JclResources_RsSynchOpenEvent 64865
+#define JclResources_RsIntelCacheDescr00 64866
+#define JclResources_RsIntelCacheDescr01 64867
+#define JclResources_RsIntelCacheDescr02 64868
+#define JclResources_RsIntelCacheDescr03 64869
+#define JclResources_RsIntelCacheDescr04 64870
+#define JclResources_RsIntelCacheDescr05 64871
+#define JclResources_RsIntelCacheDescr06 64872
+#define JclResources_RsIntelCacheDescr08 64873
+#define JclResources_RsIntelCacheDescr09 64874
+#define JclResources_RsIntelCacheDescr0A 64875
+#define JclResources_RsIntelCacheDescr0B 64876
+#define JclResources_RsIntelCacheDescr0C 64877
+#define JclResources_RsIntelCacheDescr0D 64878
+#define JclResources_RsIntelCacheDescr0E 64879
+#define JclResources_RsRTTIParent 64880
+#define JclResources_RsRTTIPropCount 64881
+#define JclResources_RsRTTIUnitName 64882
+#define JclResources_RsRTTIBasedOn 64883
+#define JclResources_RsRTTIFloatType 64884
+#define JclResources_RsRTTIMethodKind 64885
+#define JclResources_RsRTTIParamCount 64886
+#define JclResources_RsRTTIReturnType 64887
+#define JclResources_RsRTTIMaxLen 64888
+#define JclResources_RsRTTIElSize 64889
+#define JclResources_RsRTTIElType 64890
+#define JclResources_RsRTTIElNeedCleanup 64891
+#define JclResources_RsRTTIVarType 64892
+#define JclResources_RsDeclarationFormat 64893
+#define JclResources_RsInvalidSID 64894
+#define JclResources_RsBlankSearchString 64895
+#define JclResources_RsRTTIPropStored 64896
+#define JclResources_RsRTTIField 64897
+#define JclResources_RsRTTIStaticMethod 64898
+#define JclResources_RsRTTIVirtualMethod 64899
+#define JclResources_RsRTTIIndex 64900
+#define JclResources_RsRTTIDefault 64901
+#define JclResources_RsRTTIName 64902
+#define JclResources_RsRTTIType 64903
+#define JclResources_RsRTTIFlags 64904
+#define JclResources_RsRTTIGUID 64905
+#define JclResources_RsRTTITypeKind 64906
+#define JclResources_RsRTTIOrdinalType 64907
+#define JclResources_RsRTTIMinValue 64908
+#define JclResources_RsRTTIMaxValue 64909
+#define JclResources_RsRTTINameList 64910
+#define JclResources_RsRTTIClassName 64911
+#define JclResources_RsWrongDataType 64912
+#define JclResources_RsInconsistentPath 64913
+#define JclResources_RsRTTIValueOutOfRange 64914
+#define JclResources_RsRTTIUnknownIdentifier 64915
+#define JclResources_RsRTTINoStringValue 64916
+#define JclResources_RsRTTIVar 64917
+#define JclResources_RsRTTIConst 64918
+#define JclResources_RsRTTIArrayOf 64919
+#define JclResources_RsRTTIOut 64920
+#define JclResources_RsRTTIOrdinal 64921
+#define JclResources_RsRTTITrue 64922
+#define JclResources_RsRTTIFalse 64923
+#define JclResources_RsRTTITypeError 64924
+#define JclResources_RsRTTITypeInfoAt 64925
+#define JclResources_RsRTTIPropRead 64926
+#define JclResources_RsRTTIPropWrite 64927
 #define JclResources_RsEWindowsVersionNotSupported 64928
 #define JclResources_RsEWindowNotValid 64929
 #define JclResources_RsEProcessNotValid 64930
@@ -307,13 +315,13 @@
 #define JclResources_RsFileUtilsLanguageIndex 64934
 #define JclResources_RsFileUtilsEmptyValue 64935
 #define JclResources_RsFileUtilsValueNotFound 64936
-#define JclResources_RsUnableToOpenKeyRead 64937
-#define JclResources_RsUnableToAccessValue 64938
-#define JclResources_RsWrongDataType 64939
-#define JclResources_RsInconsistentPath 64940
-#define JclResources_RsRTTIValueOutOfRange 64941
-#define JclResources_RsRTTIUnknownIdentifier 64942
-#define JclResources_RsRTTINoStringValue 64943
+#define JclResources_RsCreateFileMapping 64937
+#define JclResources_RsCreateFileMappingView 64938
+#define JclResources_RsLoadFromStreamSize 64939
+#define JclResources_RsViewNeedsMapping 64940
+#define JclResources_RsFailedToObtainSize 64941
+#define JclResources_RsUnableToOpenKeyRead 64942
+#define JclResources_RsUnableToAccessValue 64943
 #define Datasnap_MidConst_SField 64944
 #define Datasnap_MidConst_SReadOnlyProvider 64945
 #define Datasnap_MidConst_SNoKeySpecified 64946
@@ -908,20 +916,6 @@
 #define System_SysConst_SInvalidOp 65535
 STRINGTABLE
 BEGIN
-	Vcl_VDBConsts_SDeleteRecordQuestion,	L"Datensatz l\x00f6schen?"
-	Vcl_VDBConsts_SDeleteMultipleRecordsQuestion,	L"Alle markierten Datens\x00e4tze l\x00f6schen?"
-	Vcl_VDBConsts_SDataSourceFixed,	L"Operation in einem DBCtrlGrid nicht erlaubt"
-	Vcl_VDBConsts_SPropDefByLookup,	L"Eigenschaft bereits durch Lookup-Feld definiert"
-	Vcl_VDBConsts_STooManyColumns,	L"Gitter soll mehr als 256 Spalten darstellen"
-	Vcl_VDBConsts_SRemoteLogin,	L"Externe Anmeldung"
-	JvResources_RsDestroyingArrangeSettingsNotAllowed,	L"Your code tried to destroy the TJvPanel.ArrangeSettings objects leaving the panel in a broken state. Please fix your code by adding\r\n\r\n    if not ((Components[I] is TJvArrangeSettings) or\r\n            (Components[I] is TJvPanelHotTrackOptions)) then\r\n\r\nor by using the Controls[] array property if possible."
-	Vcl_Imaging_JConsts_sChangeJPGSize,	L"Die Gr\x00f6\x00dfe einer JPEG-Grafik kann nicht ver\x00e4ndert werden"
-	Vcl_Imaging_JConsts_sJPEGError,	L"JPEG-Fehler #%d"
-	Vcl_Imaging_JConsts_sJPEGImageFile,	L"JPEG-Grafikdatei"
-	Vcl_VDBConsts_SFirstRecord,	L"Erster Datensatz"
-	Vcl_VDBConsts_SPriorRecord,	L"Vorheriger Datensatz"
-	Vcl_VDBConsts_SNextRecord,	L"N\x00e4chster Datensatz"
-	Vcl_VDBConsts_SLastRecord,	L"Letzter Datensatz"
 	Vcl_VDBConsts_SInsertRecord,	L"Datensatz einf\x00fcgen"
 	Vcl_VDBConsts_SDeleteRecord,	L"Datensatz l\x00f6schen"
 	Vcl_VDBConsts_SEditRecord,	L"Datensatz bearbeiten"
@@ -930,14 +924,12 @@ BEGIN
 	Vcl_VDBConsts_SRefreshRecord,	L"Daten aktualisieren"
 	Vcl_VDBConsts_SApplyUpdates,	L"Aktualisierung durchf\x00fchren"
 	Vcl_VDBConsts_SCancelUpdates,	L"Aktualisierungen abbrechen"
-	JvResources_RsClHighlightText,	L"Selection text"
-	JvResources_RsClBtnFace,	L"Button face"
-	JvResources_RsClBtnShadow,	L"Button shadow"
-	JvResources_RsClGrayText,	L"Dimmed text"
-	JvResources_RsClBtnText,	L"Button text"
-	JvResources_RsClInactiveCaptionText,	L"Inactive window title bar text"
-	JvResources_RsClBtnHighlight,	L"Button highlight"
-	JvResources_RsCl3DDkShadow,	L"Dark shadow 3D elements"
+	Vcl_VDBConsts_SDeleteRecordQuestion,	L"Datensatz l\x00f6schen?"
+	Vcl_VDBConsts_SDeleteMultipleRecordsQuestion,	L"Alle markierten Datens\x00e4tze l\x00f6schen?"
+	Vcl_VDBConsts_SDataSourceFixed,	L"Operation in einem DBCtrlGrid nicht erlaubt"
+	Vcl_VDBConsts_SPropDefByLookup,	L"Eigenschaft bereits durch Lookup-Feld definiert"
+	Vcl_VDBConsts_STooManyColumns,	L"Gitter soll mehr als 256 Spalten darstellen"
+	Vcl_VDBConsts_SRemoteLogin,	L"Externe Anmeldung"
 	JvResources_RsCl3DLight,	L"Highlight 3D elements"
 	JvResources_RsClInfoText,	L"Tooltip text"
 	JvResources_RsClInfoBk,	L"Tooltip background"
@@ -946,14 +938,14 @@ BEGIN
 	JvResources_RsHotLight,	L"Hot Light"
 	JvResources_RsMenuBar,	L"Menu Bar"
 	JvResources_RsMenuHighlight,	L"Menu Highlight"
-	JvResources_RsClPaleBlue,	L"Pale Blue"
-	JvResources_RsClLavender,	L"Lavender"
-	JvResources_RsClScrollBar,	L"Scrollbar"
-	JvResources_RsClBackground,	L"Desktop background"
-	JvResources_RsClActiveCaption,	L"Active window title bar"
-	JvResources_RsClInactiveCaption,	L"Inactive window title bar"
-	JvResources_RsClMenu,	L"Menu background"
-	JvResources_RsClWindow,	L"Window background"
+	JvResources_RsDestroyingArrangeSettingsNotAllowed,	L"Your code tried to destroy the TJvPanel.ArrangeSettings objects leaving the panel in a broken state. Please fix your code by adding\r\n\r\n    if not ((Components[I] is TJvArrangeSettings) or\r\n            (Components[I] is TJvPanelHotTrackOptions)) then\r\n\r\nor by using the Controls[] array property if possible."
+	Vcl_Imaging_JConsts_sChangeJPGSize,	L"Die Gr\x00f6\x00dfe einer JPEG-Grafik kann nicht ver\x00e4ndert werden"
+	Vcl_Imaging_JConsts_sJPEGError,	L"JPEG-Fehler #%d"
+	Vcl_Imaging_JConsts_sJPEGImageFile,	L"JPEG-Grafikdatei"
+	Vcl_VDBConsts_SFirstRecord,	L"Erster Datensatz"
+	Vcl_VDBConsts_SPriorRecord,	L"Vorheriger Datensatz"
+	Vcl_VDBConsts_SNextRecord,	L"N\x00e4chster Datensatz"
+	Vcl_VDBConsts_SLastRecord,	L"Letzter Datensatz"
 	JvResources_RsClWindowFrame,	L"Window frame"
 	JvResources_RsClMenuText,	L"Menu text"
 	JvResources_RsClWindowText,	L"Window text"
@@ -962,14 +954,14 @@ BEGIN
 	JvResources_RsClInactiveBorder,	L"Inactive window border"
 	JvResources_RsClAppWorkSpace,	L"Application workspace"
 	JvResources_RsClHighlight,	L"Selection background"
-	JvResources_RsClLightOrange,	L"Light Orange"
-	JvResources_RsClSeaGreen,	L"Sea Green"
-	JvResources_RsClLightBlue,	L"Light Blue"
-	JvResources_RsClViolet,	L"Violet"
-	JvResources_RsClGray40,	L"Gray 40%"
-	JvResources_RsClPink,	L"Pink"
-	JvResources_RsClGold,	L"Gold"
-	JvResources_RsClBrightGreen,	L"Bright Green"
+	JvResources_RsClHighlightText,	L"Selection text"
+	JvResources_RsClBtnFace,	L"Button face"
+	JvResources_RsClBtnShadow,	L"Button shadow"
+	JvResources_RsClGrayText,	L"Dimmed text"
+	JvResources_RsClBtnText,	L"Button text"
+	JvResources_RsClInactiveCaptionText,	L"Inactive window title bar text"
+	JvResources_RsClBtnHighlight,	L"Button highlight"
+	JvResources_RsCl3DDkShadow,	L"Dark shadow 3D elements"
 	JvResources_RsClTurquoise,	L"Turquoise"
 	JvResources_RsClPlum,	L"Plum"
 	JvResources_RsClGray25,	L"Gray 25%"
@@ -978,14 +970,14 @@ BEGIN
 	JvResources_RsClLightYellow,	L"Light Yellow"
 	JvResources_RsClLightGreen,	L"Light Green"
 	JvResources_RsClLightTurquoise,	L"Light Turquoise"
-	JvResources_RsClMoneyGreen,	L"Money green"
-	JvResources_RsClSkyBlue,	L"Sky blue"
-	JvResources_RsClCream,	L"Cream"
-	JvResources_RsClMedGray,	L"Medium gray"
-	JvResources_RsClBrown,	L"Brown"
-	JvResources_RsClOliveGreen,	L"Olive Green"
-	JvResources_RsClDarkGreen,	L"Dark Green"
-	JvResources_RsClDarkTeal,	L"Dark Teal"
+	JvResources_RsClPaleBlue,	L"Pale Blue"
+	JvResources_RsClLavender,	L"Lavender"
+	JvResources_RsClScrollBar,	L"Scrollbar"
+	JvResources_RsClBackground,	L"Desktop background"
+	JvResources_RsClActiveCaption,	L"Active window title bar"
+	JvResources_RsClInactiveCaption,	L"Inactive window title bar"
+	JvResources_RsClMenu,	L"Menu background"
+	JvResources_RsClWindow,	L"Window background"
 	JvResources_RsClDarkBlue,	L"Dark Blue"
 	JvResources_RsClIndigo,	L"Indigo"
 	JvResources_RsClGray80,	L"Gray 80%"
@@ -994,14 +986,14 @@ BEGIN
 	JvResources_RsClDarkYellow,	L"Dark Yellow"
 	JvResources_RsClBlueGray,	L"Blue Gray"
 	JvResources_RsClGray50,	L"Gray 50%"
-	JvResources_RsClBlack,	L"Black"
-	JvResources_RsClMaroon,	L"Maroon"
-	JvResources_RsClGreen,	L"Green"
-	JvResources_RsClOlive,	L"Olive green"
-	JvResources_RsClNavy,	L"Navy blue"
-	JvResources_RsClPurple,	L"Purple"
-	JvResources_RsClTeal,	L"Teal"
-	JvResources_RsClGray,	L"Gray"
+	JvResources_RsClLightOrange,	L"Light Orange"
+	JvResources_RsClSeaGreen,	L"Sea Green"
+	JvResources_RsClLightBlue,	L"Light Blue"
+	JvResources_RsClViolet,	L"Violet"
+	JvResources_RsClGray40,	L"Gray 40%"
+	JvResources_RsClPink,	L"Pink"
+	JvResources_RsClGold,	L"Gold"
+	JvResources_RsClBrightGreen,	L"Bright Green"
 	JvResources_RsClSilver,	L"Silver"
 	JvResources_RsClRed,	L"Red"
 	JvResources_RsClLime,	L"Lime"
@@ -1010,14 +1002,14 @@ BEGIN
 	JvResources_RsClFuchsia,	L"Fuchsia"
 	JvResources_RsClAqua,	L"Aqua"
 	JvResources_RsClWhite,	L"White"
-	JvResources_RsBrowseData,	L"Browse"
-	JvResources_RsEditData,	L"Edit"
-	JvResources_RsInsertData,	L"Insert"
-	JvResources_RsSetKeyData,	L"Search"
-	JvResources_RsCalcFieldsData,	L"Calculate"
-	JvResources_RsJvDBGridSelectTitle,	L"Select columns"
-	JvResources_RsJvDBGridSelectWarning,	L"At least one column must be visible!"
-	JvResources_RsEJvDBGridControlPropertyNotAssigned,	L"JvDBGrid.EditControls: property Control not assigned"
+	JvResources_RsClMoneyGreen,	L"Money green"
+	JvResources_RsClSkyBlue,	L"Sky blue"
+	JvResources_RsClCream,	L"Cream"
+	JvResources_RsClMedGray,	L"Medium gray"
+	JvResources_RsClBrown,	L"Brown"
+	JvResources_RsClOliveGreen,	L"Olive Green"
+	JvResources_RsClDarkGreen,	L"Dark Green"
+	JvResources_RsClDarkTeal,	L"Dark Teal"
 	JvResources_RsEJvDBGridBadFieldKind,	L"Cannot sort a binary or special field"
 	JvResources_RsEJvDBGridIndexPropertyMissing,	L"Cannot sort. An index property is missing"
 	JvResources_RsEJvDBGridIndexMissing,	L"Cannot sort. The corresponding index is missing"
@@ -1026,14 +1018,14 @@ BEGIN
 	JvResources_RsEInvalidFormatsNotAllowed,	L"Invalid format: %s not allowed"
 	JvResources_RsEInvalidControlSelection,	L"Invalid control selection"
 	JvResources_RsUnknown,	L"Unknown"
-	JvResources_RsECircularReferenceOfStorages,	L"Circular reference of storages"
-	JvResources_RsEItemCanNotBeDeleted,	L"Item cannot be deleted"
-	JvResources_RsEAContextWithThatNameAlreadyExists,	L"A context with that name already exists"
-	JvResources_RsECannotCreateAContextWithoutAContext,	L"Cannot create a context without a context list owner"
-	JvResources_RsEYouMustSpecifyAProviderBeforeSettin,	L"You must specify a provider before setting the context"
-	JvResources_RsEProviderHasNoContextNameds,	L"Provider has no context named \"%s\""
-	JvResources_RsEProviderDoesNotSupportContexts,	L"Provider does not support contexts"
-	JvResources_RsETheSpecifiedContextIsNotPartOfTheSa,	L"The specified context is not part of the same provider"
+	JvResources_RsClBlack,	L"Black"
+	JvResources_RsClMaroon,	L"Maroon"
+	JvResources_RsClGreen,	L"Green"
+	JvResources_RsClOlive,	L"Olive green"
+	JvResources_RsClNavy,	L"Navy blue"
+	JvResources_RsClPurple,	L"Purple"
+	JvResources_RsClTeal,	L"Teal"
+	JvResources_RsClGray,	L"Gray"
 	JvResources_RsEYouMustSpecifyAProviderBeforeSettin_,	L"You must specify a provider before setting the item"
 	JvResources_RsEItemNotFoundInTheSelectedContext,	L"Item not found in the selected context"
 	JvResources_RsEViewListOutOfSync,	L"ViewList out of sync"
@@ -1042,14 +1034,14 @@ BEGIN
 	JvResources_RsEExtensibleIntObjClassNameExpected,	L"Missing ClassName property"
 	JvResources_RsEExtensibleIntObjInvalidClass,	L"Invalid class type"
 	JvResources_RsInactiveData,	L"Closed"
-	JclResources_RsIntelCacheDescrFF,	L"CPUID leaf 2 does not report cache descriptor information, use CPUID leaf 4 to query cache parameters"
-	JclResources_RsOSVersionWin8,	L"Windows 8"
-	JclResources_RsOSVersionWinServer2012,	L"Windows Server 2012"
-	JclResources_RsOSVersionWin81,	L"Windows 8.1"
-	JclResources_RsOSVersionWinServer2012R2,	L"Windows Server 2012 R2"
-	JclResources_RsWin32Error,	L"Win32 error: %s (%u)%s%s"
-	JclResources_RsELibraryNotFound,	L"Library not found: %s"
-	JclResources_RsEFunctionNotFound,	L"Function not found: %s.%s"
+	JvResources_RsBrowseData,	L"Browse"
+	JvResources_RsEditData,	L"Edit"
+	JvResources_RsInsertData,	L"Insert"
+	JvResources_RsSetKeyData,	L"Search"
+	JvResources_RsCalcFieldsData,	L"Calculate"
+	JvResources_RsJvDBGridSelectTitle,	L"Select columns"
+	JvResources_RsJvDBGridSelectWarning,	L"At least one column must be visible!"
+	JvResources_RsEJvDBGridControlPropertyNotAssigned,	L"JvDBGrid.EditControls: property Control not assigned"
 	JvResources_RsButtonOKCaption,	L"&OK"
 	JvResources_RsDataItemRenderHasNoText,	L"(item does not support the IJvDataItemText interface)"
 	JvResources_RsEInternalError,	L"internal error"
@@ -1058,14 +1050,14 @@ BEGIN
 	JvResources_RsEUnknownBaseType,	L"Unknown base type for given set"
 	JvResources_RsEInvalidPath,	L"Invalid path"
 	JvResources_RsENotAUniqueRootPath,	L"'%s' is not a unique root path"
-	JclResources_RsIntelCacheDescrD1,	L"3rd-level cache: 1 MByte, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrD2,	L"3rd-level cache: 2 MByte, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrD6,	L"3rd-level cache: 1 MByte, 8-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrD7,	L"3rd-level cache: 2 MByte, 8-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrD8,	L"3rd-level cache: 4 MByte, 8-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrDC,	L"3rd-level cache: 1.5 MByte, 12-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrDD,	L"3rd-level cache: 3 MByte, 12-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrDE,	L"3rd-level cache: 6 MByte, 12-way set associative, 64 byte line size"
+	JvResources_RsECircularReferenceOfStorages,	L"Circular reference of storages"
+	JvResources_RsEItemCanNotBeDeleted,	L"Item cannot be deleted"
+	JvResources_RsEAContextWithThatNameAlreadyExists,	L"A context with that name already exists"
+	JvResources_RsECannotCreateAContextWithoutAContext,	L"Cannot create a context without a context list owner"
+	JvResources_RsEYouMustSpecifyAProviderBeforeSettin,	L"You must specify a provider before setting the context"
+	JvResources_RsEProviderHasNoContextNameds,	L"Provider has no context named \"%s\""
+	JvResources_RsEProviderDoesNotSupportContexts,	L"Provider does not support contexts"
+	JvResources_RsETheSpecifiedContextIsNotPartOfTheSa,	L"The specified context is not part of the same provider"
 	JclResources_RsIntelCacheDescrE2,	L"3rd-level cache: 2 MByte, 16-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescrE3,	L"3rd-level cache: 4 MByte, 16-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescrE4,	L"3rd-level cache: 8 MByte, 16-way set associative, 64 byte line size"
@@ -1074,14 +1066,14 @@ BEGIN
 	JclResources_RsIntelCacheDescrEC,	L"3rd-level cache: 24 MByte, 24-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescrF0,	L"64-Byte Prefetching"
 	JclResources_RsIntelCacheDescrF1,	L"128-Byte Prefetching"
-	JclResources_RsIntelCacheDescr80,	L"2nd-level cache: 512 KBytes, 8-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr82,	L"2nd-level cache: 256 KBytes, 8-way associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr83,	L"2nd-level cache: 512 KBytes, 8-way associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr84,	L"2nd-level cache: 1 MBytes, 8-way associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr85,	L"2nd-level cache: 2 MBytes, 8-way associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr86,	L"2nd-level cache: 512 KByte, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr87,	L"2nd-level cache: 1 MByte, 8-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescrB0,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 128 entries"
+	JclResources_RsIntelCacheDescrFF,	L"CPUID leaf 2 does not report cache descriptor information, use CPUID leaf 4 to query cache parameters"
+	JclResources_RsOSVersionWin8,	L"Windows 8"
+	JclResources_RsOSVersionWinServer2012,	L"Windows Server 2012"
+	JclResources_RsOSVersionWin81,	L"Windows 8.1"
+	JclResources_RsOSVersionWinServer2012R2,	L"Windows Server 2012 R2"
+	JclResources_RsWin32Error,	L"Win32 error: %s (%u)%s%s"
+	JclResources_RsELibraryNotFound,	L"Library not found: %s"
+	JclResources_RsEFunctionNotFound,	L"Function not found: %s.%s"
 	JclResources_RsIntelCacheDescrB1,	L"Instruction TLB: 2 MByte pages, 4-way, 8 entries or 4 MByte pages, 4-way, 4 entries"
 	JclResources_RsIntelCacheDescrB2,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 64 entries"
 	JclResources_RsIntelCacheDescrB3,	L"Data TLB: 4 KByte pages, 4-way set associative, 128 entries"
@@ -1090,14 +1082,14 @@ BEGIN
 	JclResources_RsIntelCacheDescrC0,	L"Data TLB: 4 KByte and 4 MByte pages, 4-way set associative, 8 entries"
 	JclResources_RsIntelCacheDescrCA,	L"Shared 2nd-Level TLB: 4 KByte pages, 4-way associative, 512 entries"
 	JclResources_RsIntelCacheDescrD0,	L"3rd-level cache: 512 KByte, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr60,	L"1st-level data cache: 16 KByte, 8-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr66,	L"1st-level data cache: 8 KBytes, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr67,	L"1st-level data cache: 16 KBytes, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr68,	L"1st-level data cache: 32 KBytes, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr70,	L"Trace cache: 12 K-Ops, 8-way set associative"
-	JclResources_RsIntelCacheDescr71,	L"Trace cache: 16 K-Ops, 8-way set associative"
-	JclResources_RsIntelCacheDescr72,	L"Trace cache: 32 K-Ops, 8-way set associative"
-	JclResources_RsIntelCacheDescr73,	L"Trace cache: 64 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescrD1,	L"3rd-level cache: 1 MByte, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD2,	L"3rd-level cache: 2 MByte, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD6,	L"3rd-level cache: 1 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD7,	L"3rd-level cache: 2 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD8,	L"3rd-level cache: 4 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrDC,	L"3rd-level cache: 1.5 MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrDD,	L"3rd-level cache: 3 MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrDE,	L"3rd-level cache: 6 MByte, 12-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescr76,	L"Instruction TLB: 2M/4M pages, fully associative, 8 entries"
 	JclResources_RsIntelCacheDescr78,	L"2nd-level cache: 1 MBytes, 4-way set associative, 64 bytes line size"
 	JclResources_RsIntelCacheDescr79,	L"2nd-level cache: 128 KBytes, 8-way set associative, 64 bytes line size, 2 lines per sector"
@@ -1106,14 +1098,14 @@ BEGIN
 	JclResources_RsIntelCacheDescr7C,	L"2nd-level cache: 1 MBytes, 8-way set associative, 64 bytes line size, 2 lines per sector"
 	JclResources_RsIntelCacheDescr7D,	L"2nd-level cache: 2 MBytes, 8-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescr7F,	L"2nd-level cache: 512 KBytes, 2-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr4B,	L"3rd-level cache: 8MByte, 16-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr4C,	L"3rd-level cache: 12MByte, 12-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr4D,	L"3rd-level cache: 16MByte, 16-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr4E,	L"2nd-level cache: 6MByte, 24-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr4F,	L"Instruction TLB: 4 KByte pages, 32 Entries"
-	JclResources_RsIntelCacheDescr50,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 64 Entries"
-	JclResources_RsIntelCacheDescr51,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 128 Entries"
-	JclResources_RsIntelCacheDescr52,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 256 Entries"
+	JclResources_RsIntelCacheDescr80,	L"2nd-level cache: 512 KBytes, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr82,	L"2nd-level cache: 256 KBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr83,	L"2nd-level cache: 512 KBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr84,	L"2nd-level cache: 1 MBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr85,	L"2nd-level cache: 2 MBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr86,	L"2nd-level cache: 512 KByte, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr87,	L"2nd-level cache: 1 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrB0,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 128 entries"
 	JclResources_RsIntelCacheDescr55,	L"Instruction TLB: 2-MByte or 4-MByte pages, fully associative, 7 entries"
 	JclResources_RsIntelCacheDescr56,	L"Data TLB0: 4 MByte pages, 4-way set associative, 16 entries"
 	JclResources_RsIntelCacheDescr57,	L"Data TLB0: 4 KByte pages, 4-way associative, 16 entries"
@@ -1122,14 +1114,14 @@ BEGIN
 	JclResources_RsIntelCacheDescr5B,	L"Data TLB: 4 KByte and 4 MByte pages, 64 Entries"
 	JclResources_RsIntelCacheDescr5C,	L"Data TLB: 4 KByte and 4 MByte pages, 128 Entries"
 	JclResources_RsIntelCacheDescr5D,	L"Data TLB: 4 KByte and 4 MByte pages, 256 Entries"
-	JclResources_RsIntelCacheDescr3A,	L"2nd-level cache: 192 KBytes, 6-way set associative, sectored cache, 64-byte line size"
-	JclResources_RsIntelCacheDescr3B,	L"2nd-level cache: 128 KBytes, 2-way set associative, sectored cache, 64-byte line size"
-	JclResources_RsIntelCacheDescr3C,	L"2nd-level cache: 256 KBytes, 4-way set associative, sectored cache, 64-byte line size"
-	JclResources_RsIntelCacheDescr3D,	L"2nd-level cache: 384 KBytes, 6-way set associative, sectored cache, 64-byte line size"
-	JclResources_RsIntelCacheDescr3E,	L"2nd-level cache: 512 KBytes, 4-way set associative, sectored cache, 64-byte line size"
-	JclResources_RsIntelCacheDescr40,	L"No 2nd-level cache or, if processor contains a valid 2nd-level cache, no 3rd-level cache"
-	JclResources_RsIntelCacheDescr41,	L"2nd-level cache: 128 KBytes, 4-way set associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr42,	L"2nd-level cache: 256 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr60,	L"1st-level data cache: 16 KByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr66,	L"1st-level data cache: 8 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr67,	L"1st-level data cache: 16 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr68,	L"1st-level data cache: 32 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr70,	L"Trace cache: 12 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescr71,	L"Trace cache: 16 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescr72,	L"Trace cache: 32 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescr73,	L"Trace cache: 64 K-Ops, 8-way set associative"
 	JclResources_RsIntelCacheDescr43,	L"2nd-level cache: 512 KBytes, 4-way set associative, 32 byte line size"
 	JclResources_RsIntelCacheDescr44,	L"2nd-level cache: 1 MBytes, 4-way set associative, 32 byte line size"
 	JclResources_RsIntelCacheDescr45,	L"2nd-level cache: 2 MBytes, 4-way set associative, 32 byte line size"
@@ -1138,14 +1130,14 @@ BEGIN
 	JclResources_RsIntelCacheDescr48,	L"3rd-level cache: 8 MByte, 8-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescr49,	L"2nd-level cache: 4 MBytes, 16-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescr4A,	L"3rd-level cache: 6MByte, 12-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr06,	L"1st level instruction cache: 8 KBytes, 4-way set associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr08,	L"1st level instruction cache: 16 KBytes, 4-way set associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr09,	L"1st level instruction cache: 32 KBytes, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr0A,	L"1st level data cache: 8 KBytes, 2-way set associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr0B,	L"Instruction TLB: 4 MByte pages, 4-way set associative, 4 entries"
-	JclResources_RsIntelCacheDescr0C,	L"1st level data cache: 16 KBytes, 4-way set associative, 32 byte line size"
-	JclResources_RsIntelCacheDescr0D,	L"1st level data cache: 16 KBytes, 4-way set associative, 64 byte line size"
-	JclResources_RsIntelCacheDescr0E,	L"1st level data cache: 24 KBytes, 6-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4B,	L"3rd-level cache: 8MByte, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4C,	L"3rd-level cache: 12MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4D,	L"3rd-level cache: 16MByte, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4E,	L"2nd-level cache: 6MByte, 24-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4F,	L"Instruction TLB: 4 KByte pages, 32 Entries"
+	JclResources_RsIntelCacheDescr50,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 64 Entries"
+	JclResources_RsIntelCacheDescr51,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 128 Entries"
+	JclResources_RsIntelCacheDescr52,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 256 Entries"
 	JclResources_RsIntelCacheDescr21,	L"2nd level cache: 256 KBytes, 8-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescr22,	L"3rd level cache: 512 KBytes, 4-way set associative, 64 byte line size, 2 lines per sector"
 	JclResources_RsIntelCacheDescr23,	L"3rd level cache: 1 MBytes, 8-way set associative, 64 byte line size, 2 lines per sector"
@@ -1154,6 +1146,35 @@ BEGIN
 	JclResources_RsIntelCacheDescr2C,	L"1st level data cache: 32 KBytes, 8-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescr30,	L"1st level instruction cache: 32 KBytes, 8-way set associative, 64 byte line size"
 	JclResources_RsIntelCacheDescr39,	L"2nd-level cache: 128 KBytes, 4-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3A,	L"2nd-level cache: 192 KBytes, 6-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3B,	L"2nd-level cache: 128 KBytes, 2-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3C,	L"2nd-level cache: 256 KBytes, 4-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3D,	L"2nd-level cache: 384 KBytes, 6-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3E,	L"2nd-level cache: 512 KBytes, 4-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr40,	L"No 2nd-level cache or, if processor contains a valid 2nd-level cache, no 3rd-level cache"
+	JclResources_RsIntelCacheDescr41,	L"2nd-level cache: 128 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr42,	L"2nd-level cache: 256 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsSynchCreateEvent,	L"Failed to create event"
+	JclResources_RsSynchOpenEvent,	L"Failed to open event"
+	JclResources_RsIntelCacheDescr00,	L"Null descriptor"
+	JclResources_RsIntelCacheDescr01,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 32 entries"
+	JclResources_RsIntelCacheDescr02,	L"Instruction TLB: 4 MByte pages, 4-way set associative, 2 entries"
+	JclResources_RsIntelCacheDescr03,	L"Data TLB: 4 KByte pages, 4-way set associative, 64 entries"
+	JclResources_RsIntelCacheDescr04,	L"Data TLB: 4 MByte pages, 4-way set associative, 8 entries"
+	JclResources_RsIntelCacheDescr05,	L"Data TLB1: 4 MByte pages, 4-way set associative, 32 entries"
+	JclResources_RsIntelCacheDescr06,	L"1st level instruction cache: 8 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr08,	L"1st level instruction cache: 16 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr09,	L"1st level instruction cache: 32 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr0A,	L"1st level data cache: 8 KBytes, 2-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr0B,	L"Instruction TLB: 4 MByte pages, 4-way set associative, 4 entries"
+	JclResources_RsIntelCacheDescr0C,	L"1st level data cache: 16 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr0D,	L"1st level data cache: 16 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr0E,	L"1st level data cache: 24 KBytes, 6-way set associative, 64 byte line size"
+	JclResources_RsRTTIParent,	L"Parent: "
+	JclResources_RsRTTIPropCount,	L"Property count: "
+	JclResources_RsRTTIUnitName,	L"Unit name: "
+	JclResources_RsRTTIBasedOn,	L"Based on: "
+	JclResources_RsRTTIFloatType,	L"Float type: "
 	JclResources_RsRTTIMethodKind,	L"Method kind: "
 	JclResources_RsRTTIParamCount,	L"Parameter count: "
 	JclResources_RsRTTIReturnType,	L"Return type: "
@@ -1163,13 +1184,13 @@ BEGIN
 	JclResources_RsRTTIElNeedCleanup,	L"Elements need clean up: "
 	JclResources_RsRTTIVarType,	L"Variant type: "
 	JclResources_RsDeclarationFormat,	L"// Declaration for '%s' not supported."
+	JclResources_RsInvalidSID,	L"Invalid SID"
 	JclResources_RsBlankSearchString,	L"Search string cannot be blank"
-	JclResources_RsIntelCacheDescr00,	L"Null descriptor"
-	JclResources_RsIntelCacheDescr01,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 32 entries"
-	JclResources_RsIntelCacheDescr02,	L"Instruction TLB: 4 MByte pages, 4-way set associative, 2 entries"
-	JclResources_RsIntelCacheDescr03,	L"Data TLB: 4 KByte pages, 4-way set associative, 64 entries"
-	JclResources_RsIntelCacheDescr04,	L"Data TLB: 4 MByte pages, 4-way set associative, 8 entries"
-	JclResources_RsIntelCacheDescr05,	L"Data TLB1: 4 MByte pages, 4-way set associative, 32 entries"
+	JclResources_RsRTTIPropStored,	L"stored"
+	JclResources_RsRTTIField,	L"field"
+	JclResources_RsRTTIStaticMethod,	L"static method"
+	JclResources_RsRTTIVirtualMethod,	L"virtual method"
+	JclResources_RsRTTIIndex,	L"index"
 	JclResources_RsRTTIDefault,	L"default"
 	JclResources_RsRTTIName,	L"Name: "
 	JclResources_RsRTTIType,	L"Type: "
@@ -1181,11 +1202,11 @@ BEGIN
 	JclResources_RsRTTIMaxValue,	L"Max value: "
 	JclResources_RsRTTINameList,	L"Names: "
 	JclResources_RsRTTIClassName,	L"Class name: "
-	JclResources_RsRTTIParent,	L"Parent: "
-	JclResources_RsRTTIPropCount,	L"Property count: "
-	JclResources_RsRTTIUnitName,	L"Unit name: "
-	JclResources_RsRTTIBasedOn,	L"Based on: "
-	JclResources_RsRTTIFloatType,	L"Float type: "
+	JclResources_RsWrongDataType,	L"\"%s\\%s\\%s\" is of wrong kind or size"
+	JclResources_RsInconsistentPath,	L"\"%s\" does not match RootKey"
+	JclResources_RsRTTIValueOutOfRange,	L"Value %s out of range %s..%s."
+	JclResources_RsRTTIUnknownIdentifier,	L"Unknown identifier '%s'."
+	JclResources_RsRTTINoStringValue,	L"The property %s of type %s has no string value"
 	JclResources_RsRTTIVar,	L"var "
 	JclResources_RsRTTIConst,	L"const "
 	JclResources_RsRTTIArrayOf,	L"array of "
@@ -1197,11 +1218,6 @@ BEGIN
 	JclResources_RsRTTITypeInfoAt,	L"Type info: %p"
 	JclResources_RsRTTIPropRead,	L"read"
 	JclResources_RsRTTIPropWrite,	L"write"
-	JclResources_RsRTTIPropStored,	L"stored"
-	JclResources_RsRTTIField,	L"field"
-	JclResources_RsRTTIStaticMethod,	L"static method"
-	JclResources_RsRTTIVirtualMethod,	L"virtual method"
-	JclResources_RsRTTIIndex,	L"index"
 	JclResources_RsEWindowsVersionNotSupported,	L"This windows version is not supported"
 	JclResources_RsEWindowNotValid,	L"The window with handle %d is not valid"
 	JclResources_RsEProcessNotValid,	L"The process with ID %d is not valid"
@@ -1211,13 +1227,13 @@ BEGIN
 	JclResources_RsFileUtilsLanguageIndex,	L"Illegal language index"
 	JclResources_RsFileUtilsEmptyValue,	L"No value was supplied"
 	JclResources_RsFileUtilsValueNotFound,	L"The value %s was not found."
+	JclResources_RsCreateFileMapping,	L"Failed to create FileMapping"
+	JclResources_RsCreateFileMappingView,	L"Failed to create FileMappingView"
+	JclResources_RsLoadFromStreamSize,	L"Not enough space in View in procedure LoadFromStream"
+	JclResources_RsViewNeedsMapping,	L"FileMap argument of TJclFileMappingView constructor cannot be nil"
+	JclResources_RsFailedToObtainSize,	L"Failed to obtain size of file"
 	JclResources_RsUnableToOpenKeyRead,	L"Unable to open key \"%s\\%s\" for read"
 	JclResources_RsUnableToAccessValue,	L"Unable to open key \"%s\\%s\" and access value \"%s\""
-	JclResources_RsWrongDataType,	L"\"%s\\%s\\%s\" is of wrong kind or size"
-	JclResources_RsInconsistentPath,	L"\"%s\" does not match RootKey"
-	JclResources_RsRTTIValueOutOfRange,	L"Value %s out of range %s..%s."
-	JclResources_RsRTTIUnknownIdentifier,	L"Unknown identifier '%s'."
-	JclResources_RsRTTINoStringValue,	L"The property %s of type %s has no string value"
 	Datasnap_MidConst_SField,	L"Feld"
 	Datasnap_MidConst_SReadOnlyProvider,	L"Ein schreibgesch\x00fctzter Provider kann nicht aktualisiert werden"
 	Datasnap_MidConst_SNoKeySpecified,	L"Datensatz nicht gefunden; es wurde kein Schl\x00fcssel angegeben"

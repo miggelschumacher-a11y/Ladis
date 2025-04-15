@@ -57,19 +57,15 @@ procedure TTcpClientManager.Abmelden(aMitarbeitNr: Integer; const aVorname, aNac
 var
   mJSON: TlkJSONobject;
 begin
-  MitarbeiterNr := aMitarbeitNr;
-  MitarbeiterVorname := aVorname;
-  MitarbeiterNachname := aNachname;
-  PC_Nr := aPC_Nr;
   mJSON := TlkJSONobject.Create();
   try
     MessageHeader(mJSON);
-    mJSON.Add('MessageKategorie',Integer(TMessageKategorie.mkgAbmelden));
+    mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgAbmelden));
     TcpData.Senden(mJSON,
-                  HostIP,
-                  ServerPort,
-                  ClientIP,
-                  ClientPort);
+                   HostIP,
+                   ServerPort,
+                   ClientIP,
+                   ClientPort);
   finally
     mJSON.Free;
   end;
