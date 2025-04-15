@@ -18,7 +18,6 @@ type
     srcClient: TJvDataSource;
     JvDBNavigator1: TJvDBNavigator;
     Timer1: TTimer;
-    TrayIcon1: TTrayIcon;
     JvPanel3: TJvPanel;
     JvPanel4: TJvPanel;
     cmbPcNr: TJvComboBox;
