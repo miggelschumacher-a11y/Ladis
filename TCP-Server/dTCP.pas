@@ -54,6 +54,7 @@ type
     function GetIP_of_PC1(const HostName: string): string;
     procedure Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer);
     procedure DoTicker;
+    procedure DoClientLifeSign(aClient: TClient);
     procedure DoReplyFromClient(aClient: TClient);
     property WinHandle: Integer read fWinHandle write fWinHandle;
     property Lock: TCriticalSection read fLock;
@@ -216,6 +217,34 @@ begin
     mEingetragenAm := now;
     mTcpMessage:= TTcpMessage.Create;
     mTcpMessage.Info := Format('%s -> %s %s hat Ladis mit PC-Nr %d gestartet.',
+                              [ FormatDatetime('dd.mm.yyyy hh:nn:ss',mEingetragenAm)
+                               ,TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
+                               ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value
+                               ,aClient.PcNr]);
+    PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
+    NeuerClient(aClient.IP,
+                TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value,
+                TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value,
+                mEingetragenAm,
+                aClient.PcNr);
+  finally
+    Lock.Release;
+  end;
+end;
+
+procedure TTCPdata.DoClientLifeSign(aClient: TClient);
+var
+  mTcpMessage: TTcpMessage;
+  mEingetragenAm: TDateTime;
+begin
+  if not aClient.Neu
+  then exit;
+
+  Lock.Acquire;
+  try
+    mEingetragenAm := now;
+    mTcpMessage:= TTcpMessage.Create;
+    mTcpMessage.Info := Format('%s -> %s %s mit PC-Nr %d in die Liste aufgenommen.',
                               [ FormatDatetime('dd.mm.yyyy hh:nn:ss',mEingetragenAm)
                                ,TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
                                ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value
@@ -395,6 +424,7 @@ begin
         if not Assigned(mClient)
         then begin
           mClient:= TClient.Create;
+          mClient.Neu := true;
           mClient.IP := TlkJSONstring(mJSONbase.Field[cJSON_ClientIP]).Value;
           mClient.Port := StrToInt(TlkJSONstring(mJSONbase.Field[cJSON_ClientPort]).Value);
           mClient.PcNr := mClientPcNr;
@@ -406,7 +436,8 @@ begin
           finally
             Lock.Release;
           end;
-        end;//if
+        end
+        else mClient.Neu := false;
 
         case TMessageKategorie((mItem as TlkJSONnumber).Value) of
           TMessageKategorie.mkgAnmelden:
@@ -426,9 +457,16 @@ begin
                             DoAbmelden(mClient);
                           end);
           end;// TMessageKategorie.mkgAbmelden
+          TMessageKategorie.mkgClientLifeSign:
+          begin
+            TThread.Queue(nil,
+                          procedure
+                          begin
+                            DoClientLifeSign(mClient);
+                          end);
+          end;//TMessageKategorie.mkgClientLifeSign
           TMessageKategorie.mkgClientReplyToServerPing:
           begin
-            mClient.LastClientReply := now;
             TThread.Queue(nil,
                           procedure
                           begin
@@ -463,6 +501,7 @@ end;
 
 
 end.
+
 
 
 

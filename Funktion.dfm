@@ -779,7 +779,7 @@ object Main: TMain
     Enabled = False
     Interval = 300000
     OnTimer = TimerHauptMenuTimer
-    Left = 216
+    Left = 232
     Top = 32
   end
   object ApplicationEvents1: TApplicationEvents
@@ -791,5 +791,12 @@ object Main: TMain
     OnTimer = tmPbVersandOrdnerTimer
     Left = 160
     Top = 24
+  end
+  object TcpTimer: TTimer
+    Enabled = False
+    Interval = 5000
+    OnTimer = TcpTimerTimer
+    Left = 336
+    Top = 8
   end
 end

@@ -11,6 +11,7 @@ type
                         mkgAbmelden,
                         mkgClientPingToServer,
                         mkgClientReplyToServerPing,
+                        mkgClientLifeSign,
                         mkgServerPingToClient,
                         mkgServerReplyToClientPing
                          );

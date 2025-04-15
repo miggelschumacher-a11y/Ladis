@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpServerManager,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls,
-  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvComponentBase, JvThreadTimer, JvTrayIcon;
+  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvComponentBase, JvThreadTimer, JvTrayIcon, JvExStdCtrls, JvCombobox;
 
 type
   TMainForm = class(TForm)
@@ -19,14 +19,21 @@ type
     JvDBNavigator1: TJvDBNavigator;
     Timer1: TTimer;
     TrayIcon1: TTrayIcon;
+    JvPanel3: TJvPanel;
+    JvPanel4: TJvPanel;
+    cmbPcNr: TJvComboBox;
+    Label1: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure Timer1Timer(Sender: TObject);
+    procedure cmbPcNrChange(Sender: TObject);
+    procedure cmbPcNrEnter(Sender: TObject);
   private
     fTcpServerManager : TTcpServerManager;
     procedure DoInfo(aTcpMessage: TTcpMessage);
     procedure DoHost(const aHost: string);
     procedure DoPort(const aPort: integer);
+    procedure FuellePcNrCombo();
   protected
     procedure WndProc(var msg : TMessage); override;
   public
@@ -48,6 +55,22 @@ uses uMessages;
 {
 **************************************************************************************************************************************************************************************************************************************************** TMainForm *****************************************************************************************************************************************************************************************************************************************************
 }
+procedure TMainForm.cmbPcNrChange(Sender: TObject);
+begin
+  srcClient.DataSet.Filtered := false;
+  srcClient.DataSet.Filter := '';
+
+  if(Trim(cmbPcNr.Text) <> '')
+  then srcClient.DataSet.Filter := Format('PC_NR = %s',[cmbPcNr.Text]);
+
+  srcClient.DataSet.Filtered := (Trim(srcClient.DataSet.Filter) <> '');
+end;
+
+procedure TMainForm.cmbPcNrEnter(Sender: TObject);
+begin
+  FuellePcNrCombo();
+end;
+
 procedure TMainForm.DoHost(const aHost: string);
 begin
   StatusBar.Panels[0].Text := 'Host: ' + Trim(aHost);
@@ -57,6 +80,7 @@ procedure TMainForm.DoInfo(aTcpMessage: TTcpMessage);
 begin
   Memo1.Lines.Add(Format('%d. %s',[Memo1.Lines.Count+1,aTcpMessage.Info]));
   aTcpMessage.Free;
+  FuellePcNrCombo();
 end;
 
 procedure TMainForm.DoPort(const aPort: integer);
@@ -70,6 +94,7 @@ begin
   fTcpServerManager := TTcpServerManager.Create(Handle);
   fTcpServerManager.Init;
   srcClient.DataSet := fTcpServerManager.TCPdata.cdsClient;
+  FuellePcNrCombo();
 end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
@@ -77,9 +102,45 @@ begin
   fTcpServerManager.Free;
 end;
 
+procedure TMainForm.FuellePcNrCombo;
+var
+  mPcNummern: TStringList;
+  mID, mIndex: integer;
+  mCmbPcNrText: string;
+  I: Integer;
+begin
+  mPcNummern:= TStringList.Create;
+  fTcpServerManager.TCPdata.Lock.Acquire;
+  try
+    mPcNummern.Sorted := true;
+    mPcNummern.Duplicates := TDuplicates.dupIgnore;
+    cmbPcNr.OnChange := nil;
+
+    for I := 0 to fTcpServerManager.TCPdata.ClientList.Count - 1
+    do mPcNummern.Add(IntToStr(fTcpServerManager.TCPdata.ClientList[i].PcNr));
+
+    mCmbPcNrText := cmbPcNr.Text;
+    cmbPcNr.Items.Clear;
+    mPcNummern.Sorted := false;
+    mPcNummern.Insert(0,'');
+    cmbPcNr.Items.AddStrings(mPcNummern);
+    mIndex := cmbPcNr.Items.IndexOf(mCmbPcNrText);
+
+    if(mIndex > -1)
+    then cmbPcNr.ItemIndex := mIndex;
+
+    srcClient.DataSet.EnableControls;
+    cmbPcNr.OnChange := cmbPcNrChange;
+  finally
+    fTcpServerManager.TCPdata.Lock.Release;
+    mPcNummern.Free;
+  end;
+end;
+
 procedure TMainForm.Timer1Timer(Sender: TObject);
 begin
 //  fTcpServerManager.TCPdata.DoTicker();
+  FuellePcNrCombo();
 end;
 
 procedure TMainForm.WndProc(var msg : TMessage);

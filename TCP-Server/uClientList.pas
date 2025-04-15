@@ -14,6 +14,7 @@ type
     fPort: Integer;
     fPcNr: Integer;
     fLastClientReply: TDateTime;
+    fNeu: Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -22,6 +23,7 @@ type
     property Port: Integer read fPort write fPort;
     property PcNr: Integer read fPcNr write fPcNr;
     property LastClientReply: TDateTime read fLastClientReply write fLastClientReply;
+    property Neu: Boolean read fNeu write fNeu;
   end;
 
   TClientList = class(TBasisList<TClient>)

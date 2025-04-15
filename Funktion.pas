@@ -293,6 +293,7 @@ type
     InitKundenXML1: TMenuItem;
     DBKundeninitialsieren1: TMenuItem;
     AbgrenzungoffenePB1: TMenuItem;
+    TcpTimer: TTimer;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -458,6 +459,7 @@ type
     procedure InitKundenXML1Click(Sender: TObject);
     procedure DBKundeninitialsieren1Click(Sender: TObject);
     procedure AbgrenzungoffenePB1Click(Sender: TObject);
+    procedure TcpTimerTimer(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -595,7 +597,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON;
 
 
 {$R *.DFM}
@@ -3287,13 +3289,13 @@ begin
 
       mnDBAuswahl.Enabled := CheckZugriff(281);
 
-      if  (Zugriff.Nummer > 0)
+      if(Zugriff.Nummer > 0)
       then begin
         gTcpClientManager.Anmelden(Zugriff.Nummer,
                                    Strip(Zugriff.Vorname),
                                    Strip(Zugriff.Nachname),
                                    pcnr);
-
+        TcpTimer.Enabled := true;
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
                                                            Strip(Zugriff.Email)
                                                            );
@@ -19932,9 +19934,20 @@ begin
   //
   trace('LaDIS SENDTAGPINACHDB - Laufende PI:' + stri(ldfPIs) + ' - Sent to DB:' + stri(sentPIs));
 end;
-//
 
-//
+procedure TMain.TcpTimerTimer(Sender: TObject);
+begin
+  TThread.Queue(nil,
+               procedure
+               begin
+                 if Assigned(gTcpClientManager)
+                 then gTcpClientManager.LifeSignToServer(Zugriff.Nummer,
+                                                         Strip(Zugriff.Vorname),
+                                                         Strip(Zugriff.Nachname),
+                                                         PCnr);
+               end);
+end;
+
 Procedure TMain.XML_Herstellen;
 var KuSatz  : KundenType;
     Data    : ProbenType;

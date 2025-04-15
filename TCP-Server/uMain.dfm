@@ -75,76 +75,120 @@ object MainForm: TMainForm
       Align = alRight
       BevelOuter = bvNone
       TabOrder = 2
-      object JvDBUltimGrid1: TJvDBUltimGrid
+      object JvPanel3: TJvPanel
+        AlignWithMargins = True
+        Left = 0
+        Top = 41
+        Width = 532
+        Height = 422
+        Margins.Left = 0
+        Margins.Top = 0
+        Margins.Right = 0
+        Margins.Bottom = 0
+        Align = alClient
+        BevelOuter = bvNone
+        TabOrder = 0
+        object JvDBNavigator1: TJvDBNavigator
+          Left = 0
+          Top = 0
+          Width = 532
+          Height = 422
+          DataSource = srcClient
+          VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+          Align = alClient
+          Kind = dbnHorizontal
+          TabOrder = 0
+        end
+        object JvDBUltimGrid1: TJvDBUltimGrid
+          Left = 0
+          Top = 0
+          Width = 532
+          Height = 422
+          Align = alClient
+          BorderStyle = bsNone
+          DataSource = srcClient
+          Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
+          TabOrder = 1
+          TitleFont.Charset = DEFAULT_CHARSET
+          TitleFont.Color = clWindowText
+          TitleFont.Height = -11
+          TitleFont.Name = 'Tahoma'
+          TitleFont.Style = []
+          BevelInner = bvNone
+          SelectColumnsDialogStrings.Caption = 'Select columns'
+          SelectColumnsDialogStrings.OK = '&OK'
+          SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+          EditControls = <>
+          RowsHeight = 17
+          TitleRowHeight = 17
+          Columns = <
+            item
+              Expanded = False
+              FieldName = 'IP'
+              Width = 100
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'Vorname'
+              Width = 80
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'Nachname'
+              Width = 100
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'EingetragenAm'
+              Title.Caption = 'Eingetragen am'
+              Width = 110
+              Visible = True
+            end
+            item
+              Expanded = False
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'PC_NR'
+              Title.Caption = 'PC-Nr'
+              Width = 35
+              Visible = True
+            end>
+        end
+      end
+      object JvPanel4: TJvPanel
+        AlignWithMargins = True
         Left = 0
         Top = 0
         Width = 532
-        Height = 438
-        Align = alClient
-        BorderStyle = bsNone
-        DataSource = srcClient
-        Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
-        TabOrder = 0
-        TitleFont.Charset = DEFAULT_CHARSET
-        TitleFont.Color = clWindowText
-        TitleFont.Height = -11
-        TitleFont.Name = 'Tahoma'
-        TitleFont.Style = []
-        BevelInner = bvNone
-        SelectColumnsDialogStrings.Caption = 'Select columns'
-        SelectColumnsDialogStrings.OK = '&OK'
-        SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
-        EditControls = <>
-        RowsHeight = 17
-        TitleRowHeight = 17
-        Columns = <
-          item
-            Expanded = False
-            FieldName = 'IP'
-            Width = 100
-            Visible = True
-          end
-          item
-            Expanded = False
-            FieldName = 'Vorname'
-            Width = 80
-            Visible = True
-          end
-          item
-            Expanded = False
-            FieldName = 'Nachname'
-            Width = 100
-            Visible = True
-          end
-          item
-            Expanded = False
-            FieldName = 'EingetragenAm'
-            Title.Caption = 'Eingetragen am'
-            Width = 110
-            Visible = True
-          end
-          item
-            Expanded = False
-            Visible = True
-          end
-          item
-            Expanded = False
-            FieldName = 'PC_NR'
-            Title.Caption = 'PC-Nr'
-            Width = 35
-            Visible = True
-          end>
-      end
-      object JvDBNavigator1: TJvDBNavigator
-        Left = 0
-        Top = 438
-        Width = 532
-        Height = 25
-        DataSource = srcClient
-        VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
-        Align = alBottom
-        Kind = dbnHorizontal
+        Height = 41
+        Margins.Left = 0
+        Margins.Top = 0
+        Margins.Right = 0
+        Margins.Bottom = 0
+        Align = alTop
+        BevelOuter = bvNone
         TabOrder = 1
+        object Label1: TLabel
+          Left = 8
+          Top = 14
+          Width = 56
+          Height = 13
+          Caption = 'PC-Nr-Filter'
+        end
+        object cmbPcNr: TJvComboBox
+          Left = 70
+          Top = 11
+          Width = 67
+          Height = 21
+          Style = csDropDownList
+          TabOrder = 0
+          OnChange = cmbPcNrChange
+        end
       end
     end
   end
@@ -153,7 +197,6 @@ object MainForm: TMainForm
     Top = 176
   end
   object Timer1: TTimer
-    Interval = 10000
     OnTimer = Timer1Timer
     Left = 224
     Top = 248

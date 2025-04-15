@@ -19,6 +19,7 @@ type
     constructor Create(aWinHandle: THandle; const aClientIP: string = '');
     procedure Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
+    procedure LifeSignToServer(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure MessageHeader(aJSON: TlkJSONobject);
     procedure ReplyToServerPing(aJSONbase: TlkJSONbase);
     property MitarbeiterNachname: string read fMitarbeiterNachname write fMitarbeiterNachname;
@@ -83,6 +84,28 @@ begin
   try
     MessageHeader(mJSON);
     mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgAnmelden));
+    TCPdata.Senden(mJSON,
+                   HostIP,
+                   ServerPort,
+                   ClientIP,
+                   ClientPort);
+  finally
+    mJSON.Free;
+  end;
+end;
+
+procedure TTcpClientManager.LifeSignToServer(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
+var
+  mJSON: TlkJSONobject;
+begin
+  MitarbeiterNr := aMitarbeitNr;
+  MitarbeiterVorname := aVorname;
+  MitarbeiterNachname := aNachname;
+  PC_Nr := aPC_Nr;
+  mJSON := TlkJSONobject.Create();
+  try
+    MessageHeader(mJSON);
+    mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgClientLifeSign));
     TCPdata.Senden(mJSON,
                    HostIP,
                    ServerPort,
