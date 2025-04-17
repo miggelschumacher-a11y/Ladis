@@ -32,7 +32,8 @@ begin
   TCPdata.onSendServerPingToClient := SendServerPingToClient;
   HostIP := TcpData.GetIP_of_PC(GetLocalComputerName);
   fThread := TTcpThread.Create();
-//  fThread.Priority := tpNormal;
+  fThread.SuspendWork();
+  fThread.Priority := tpNormal;
   fThread.onExecute := TCPdata.DoTicker;
   fThread.ContinueWork();
 end;
