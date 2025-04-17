@@ -676,7 +676,7 @@ begin
             // Faktur-Datum aus Faktu-Datensatz holen.
             mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
 
-            if(mFakturDatum > 0)
+            if (mFakturDatum > 0)
             // Das Faktur-Datum ist grösser 0.
             // Es wurde also fakturiert.
             // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
@@ -773,7 +773,7 @@ begin
 
         ProbPiVz.NextStr(ky,sn,found);
       end; //while
-      Protokoll.AddProtokollEintrag('Prüfung laufende Proben angeschlossend.');
+      Protokoll.AddProtokollEintrag('Prüfung laufende Proben abgeschlossen.');
     except
       on E: Exception
       do Protokoll.AddFehlerEintrag('DoWorkInProgress -> '+ E.Message);
