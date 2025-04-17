@@ -71,12 +71,13 @@ end;
 
 procedure TTcpServerManager.SendServerPingToClient(aClient: TClient);
 begin
-  if not TcpData.PingClient(aClient.IP,
-                            aClient.Port)
-  then TcpData.DoAbmelden(aClient,
-                          Format('Konnte keine Verbindung zu Ladis-Instanz von %s %s aufbauen.'+#13+#10+'Aus Liste entfernt',
-                                 [ TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
-                                  ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value]));
+  TThread.Synchronize(nil,
+                      procedure
+                      begin
+                        if not TcpData.PingClient(aClient.IP,
+                                                  aClient.Port)
+                        then TcpData.DoAbmelden(aClient);
+                      end);
 end;
 
 

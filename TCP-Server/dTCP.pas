@@ -50,7 +50,7 @@ type
     procedure PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
     procedure DoAnmelden(aClient: TClient);
   public
-    procedure DoAbmelden(aClient: TClient; const aMessageTxt: string);
+    procedure DoAbmelden(aClient: TClient);
     function PingClient(const aClientIP: string; aClientPort: Integer; aNoConnectToClientPrc: TNoConnectToClientPrc = nil): Boolean;
     procedure DeleteClient(const aIP: string; aPC_Nr: Integer);
     procedure NeuerClient(const aIP, aVorname, aNachname: string; aEingetragenAm: TDateTime; aPC_Nr: Integer);
@@ -212,7 +212,7 @@ begin
   then cdsClient.Delete;
 end;
 
-procedure TTCPdata.DoAbmelden(aClient: TClient; const aMessageTxt: string);
+procedure TTCPdata.DoAbmelden(aClient: TClient);
 var
   mTcpMessage: TTcpMessage;
 begin
@@ -224,21 +224,6 @@ begin
   mTcpMessage.PcNr := aClient.PcNr;
   PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
 end;
-
-//  TThread.Synchronize(nil,
-//                      procedure
-//                      var
-//                        mTcpMessage: TTcpMessage;
-//                      begin
-//                        mTcpMessage:= TTcpMessage.Create;
-//                        mTcpMessage.MessageKategorie := TMessageKategorie.mkgAbmelden;
-//                        mTcpMessage.Vorname := TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value;
-//                        mTcpMessage.Nachname := TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value;
-//                        mTcpMessage.IP := aClient.IP;
-//                        mTcpMessage.PcNr := aClient.PcNr;
-//                        PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
-//                      end);
-//end;
 
 procedure TTCPdata.DoAnmelden(aClient: TClient);
 begin
@@ -494,38 +479,20 @@ begin
             end;//TMessageKategorie.mkgAnmelden
             TMessageKategorie.mkgAbmelden:
             begin
-              DoAbmelden(mClient,
-                         Format('%s %s hat Ladis mit PC-Nr %d beendet.',
-                                [ TlkJSONstring(mClient.Message.Field[cJSON_Vorname]).Value
-                                 ,TlkJSONstring(mClient.Message.Field[cJSON_Nachname]).Value
-                                 ,mClient.PcNr]));
-//              TThread.Queue(nil,
-//                            procedure
-//                            begin
-//                              DoAbmelden(mClient,
-//                                         Format('%s %s hat Ladis mit PC-Nr %d beendet.',
-//                                                [ TlkJSONstring(mClient.Message.Field[cJSON_Vorname]).Value
-//                                                 ,TlkJSONstring(mClient.Message.Field[cJSON_Nachname]).Value
-//                                                 ,mClient.PcNr]));
-//                            end);
+//              DoAbmelden(mClient);
+//              TThread.Synchronize(nil,
+//                                  procedure
+//                                  begin
+//                                    DoAbmelden(mClient);
+//                                  end);
             end;// TMessageKategorie.mkgAbmelden
             TMessageKategorie.mkgClientLifeSign:
             begin
               DoClientLifeSign(mClient);
-//              TThread.Queue(nil,
-//                            procedure
-//                            begin
-//                              DoClientLifeSign(mClient);
-//                            end);
             end;//TMessageKategorie.mkgClientLifeSign
             TMessageKategorie.mkgClientReplyToServerPing:
             begin
               DoReplyFromClient(mClient);
-//              TThread.Queue(nil,
-//                            procedure
-//                            begin
-//                              DoReplyFromClient(mClient);
-//                            end);
             end;//TMessageKategorie.mkgServerReplyToClientPing
           end;//case
         finally
@@ -544,18 +511,7 @@ begin
   end;
 end;
 
-
-//  if (WaitForSingleObject(FTickEvent, 1000) = WAIT_TIMEOUT)
-//  then begin
-//    for I := 0 to ClientList.Count - 1
-//    do begin
-//
-//    end;//for
-//  end;//if
-
-
 end.
-
 
 
 
