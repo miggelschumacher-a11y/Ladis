@@ -56,6 +56,7 @@ type
     procedure DoTicker;
     procedure DoClientLifeSign(aClient: TClient);
     procedure DoReplyFromClient(aClient: TClient);
+    procedure CheckPcNr(aClient: TClient);
     property WinHandle: Integer read fWinHandle write fWinHandle;
     property Lock: TCriticalSection read fLock;
     property ClientList: TClientList read fClientList write fClientList;
@@ -76,6 +77,26 @@ uses JclStrings, Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle,
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTCPdata ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TTCPdata.CheckPcNr(aClient: TClient);
+var
+  mFindList: TClientList;
+begin
+  mFindList:= TClientList.Create;
+  try
+    ClientList.FindPcNr(aClient.PcNr,
+                        mFindList,
+                        false // Liste ist nicht nach PcNr sortiert
+                        );
+    if(mFindList.Count > 1)
+    then begin
+      // Die PcNr ist mehr als einmal in der Liste
+
+    end;//if
+  finally
+    mFindList.Free;
+  end;
+end;
+
 procedure TTCPdata.ClientExecute(AContext: TIdContext);
 var
   s: string;
@@ -267,7 +288,7 @@ begin
   Lock.Acquire;
   try
     mTcpMessage:= TTcpMessage.Create;
-    mTcpMessage.Info := Format('%s -> PING gesendet an: %s %s PC-Nr %d --- Alles OK!',
+    mTcpMessage.Info := Format('%s -> PING gesendet an: %s %s PC-Nr %d --- Client ist aktiv!',
                               [ FormatDatetime('dd.mm.yyyy hh:nn:ss',now)
                                ,TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
                                ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value
@@ -439,6 +460,9 @@ begin
         end
         else mClient.Neu := false;
 
+        if mClient.Neu
+        then CheckPcNr(mClient);
+
         case TMessageKategorie((mItem as TlkJSONnumber).Value) of
           TMessageKategorie.mkgAnmelden:
           begin
@@ -501,6 +525,8 @@ end;
 
 
 end.
+
+
 
 
 

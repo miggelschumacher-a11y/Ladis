@@ -3192,7 +3192,6 @@ begin
 end;
 //ES 03.03.2016 Ende
 begin
-  gTcpClientManager:= TTcpClientManager.Create(Handle);
   Visible:=true;        // aber nicht sichtbar, rechts versteckt
   NetUnlock(-1,-1,-1);  // vergessene Locks erst einmal freigeben
   fTagesstatistikInDB := false;
@@ -3291,6 +3290,7 @@ begin
 
       if(Zugriff.Nummer > 0)
       then begin
+        gTcpClientManager:= TTcpClientManager.Create(Handle);
         gTcpClientManager.Anmelden(Zugriff.Nummer,
                                    Strip(Zugriff.Vorname),
                                    Strip(Zugriff.Nachname),
@@ -4140,12 +4140,15 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
   JclRemoveExceptNotifier(LogException);
   FExcLog.Free;
 
-  if (Zugriff.Nummer > 0)
-  then gTcpClientManager.Abmelden(Zugriff.Nummer,
-                                  Strip(Zugriff.Vorname),
-                                  Strip(Zugriff.Nachname),
-                                  pcnr);
-  gTcpClientManager.Free;
+  if Assigned(gTcpClientManager)
+  then begin
+    if (Zugriff.Nummer > 0)
+    then gTcpClientManager.Abmelden(Zugriff.Nummer,
+                                    Strip(Zugriff.Vorname),
+                                    Strip(Zugriff.Nachname),
+                                    pcnr);
+    gTcpClientManager.Free;
+  end;//if
 end;
 
 procedure TMain.PrgBeenden(Sender: TObject);

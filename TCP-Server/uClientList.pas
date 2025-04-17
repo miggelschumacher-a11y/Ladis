@@ -13,7 +13,7 @@ type
     fMessage: TlkJSONbase;
     fPort: Integer;
     fPcNr: Integer;
-    fLastClientReply: TDateTime;
+    fAngelegtAm: TDateTime;
     fNeu: Boolean;
   public
     constructor Create;
@@ -22,7 +22,7 @@ type
     property Message: TlkJSONbase read fMessage write fMessage;
     property Port: Integer read fPort write fPort;
     property PcNr: Integer read fPcNr write fPcNr;
-    property LastClientReply: TDateTime read fLastClientReply write fLastClientReply;
+    property AngelegtAm: TDateTime read fAngelegtAm write fAngelegtAm;
     property Neu: Boolean read fNeu write fNeu;
   end;
 
@@ -34,15 +34,31 @@ type
         function Compare(const aClient1, aClient2: TClient): Integer; override;
       end;
 
+      TSortPcNr = class(TComparer<TClient>)
+      public
+        function Compare(const aClient1, aClient2: TClient): Integer; override;
+      end;
+
+      TSortAngelegtAm = class(TComparer<TClient>)
+      public
+        function Compare(const aClient1, aClient2: TClient): Integer; override;
+      end;
+
+
     function FindIP_PcNr(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): TClient; overload;
     function FindIP_PcNr(const aIP: string; aPcNr: Integer; aFindList: TClientList; aSorted: Boolean = true): Boolean; overload;
     function IP_PcNrExists(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): Boolean;
+    function FindPcNr(aPcNr: Integer; aFindList: TClientList; aSorted: Boolean = true): Boolean;
     procedure SortIP_PcNr;
+    procedure SortAngelegtAm;
     procedure DeleteAll_IP_PcNr(const aIP: string; aPcNr: Integer);
   end;
 
 
 implementation
+
+uses
+  System.Types, System.DateUtils;
 
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TClient ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -50,7 +66,7 @@ implementation
 constructor TClient.Create;
 begin
   inherited Create;
-  fLastClientReply := now
+  AngelegtAm := now
 end;
 
 destructor TClient.Destroy;
@@ -117,6 +133,22 @@ begin
   end;
 end;
 
+function TClientList.FindPcNr(aPcNr: Integer; aFindList: TClientList; aSorted: Boolean): Boolean;
+var
+  mClient: TClient;
+  mSorter: TSortPcNr;
+begin
+  mClient := TClient.Create();
+  mSorter:= TSortPcNr.Create;
+  try
+    mClient.PcNr := aPcNr;
+    result := Find(mClient, aFindList, mSorter, aSorted);
+  finally
+    mSorter.Free;
+    mClient.Free;
+  end;
+end;
+
 function TClientList.IP_PcNrExists(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): Boolean;
 var
   mFindList: TClientList;
@@ -127,6 +159,11 @@ begin
   finally
     mFindList.Free;
   end;
+end;
+
+procedure TClientList.SortAngelegtAm;
+begin
+  Sort((TComparer<TClient>(TSortAngelegtAm.Create)));
 end;
 
 procedure TClientList.SortIP_PcNr;
@@ -147,5 +184,23 @@ begin
   result := aClient1.PcNr - aClient2.PcNr;
 end;
 
+
+{ TClientList.TSortPcNr }
+
+function TClientList.TSortPcNr.Compare(const aClient1, aClient2: TClient): Integer;
+begin
+  result := aClient1.PcNr - aClient2.PcNr;
+end;
+
+{ TClientList.TSortAngelegtAm }
+
+function TClientList.TSortAngelegtAm.Compare(const aClient1, aClient2: TClient): Integer;
+begin
+  case CompareDateTime(aClient1.AngelegtAm,aClient2.AngelegtAm) of
+    LessThanValue: result := -1;
+    GreaterThanValue: result := 1;
+    else result := 0;
+  end;
+end;
 
 end.

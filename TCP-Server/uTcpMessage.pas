@@ -9,11 +9,10 @@ type
   TMessageZiel = ( mzlToServer, mzlToClient);
   TMessageKategorie = ( mkgAnmelden,
                         mkgAbmelden,
-                        mkgClientPingToServer,
                         mkgClientReplyToServerPing,
                         mkgClientLifeSign,
                         mkgServerPingToClient,
-                        mkgServerReplyToClientPing
+                        mkgPcNrInUseToClient
                          );
 
   ITcpMessage = interface(IInterface)
