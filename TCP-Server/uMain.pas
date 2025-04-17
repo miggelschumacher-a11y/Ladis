@@ -32,7 +32,7 @@ type
     procedure TrayIcon1Click(Sender: TObject);
   private
     fTcpServerManager : TTcpServerManager;
-    procedure DoInfo(aTcpMessage: TTcpMessage);
+    procedure DoTcpMessage(aTcpMessage: TTcpMessage);
     procedure DoHost(const aHost: string);
     procedure DoPort(const aPort: integer);
     procedure FuellePcNrCombo();
@@ -78,11 +78,39 @@ begin
   StatusBar.Panels[0].Text := 'Host: ' + Trim(aHost);
 end;
 
-procedure TMainForm.DoInfo(aTcpMessage: TTcpMessage);
+procedure TMainForm.DoTcpMessage(aTcpMessage: TTcpMessage);
 begin
-  Memo1.Lines.Add(Format('%d. %s',[Memo1.Lines.Count+1,aTcpMessage.Info]));
+  Memo1.Lines.Add(Format('--- %s ---',[FormatDatetime('dd.mm.yyyy hh:nn:ss',now)]));
+  case aTcpMessage.MessageKategorie of
+    TMessageKategorie.mkgAnmelden:
+    begin
+      TcpServerManager.TCPdata.NeuerClient(aTcpMessage.IP,
+                                           aTcpMessage.Vorname,
+                                           aTcpMessage.Nachname,
+                                           now,
+                                           aTcpMessage.PcNr);
+      Memo1.Lines.Add(Format('%s %s mit PC-Nr %d in die Liste aufgenommen.',
+                             [ aTcpMessage.Vorname
+                              ,aTcpMessage.Nachname
+                              ,aTcpMessage.PcNr]));
+      FuellePcNrCombo();
+    end;//TMessageKategorie.mkgAnmelden
+    TMessageKategorie.mkgAbmelden:
+    begin
+    begin
+      TcpServerManager.TCPdata.DeleteClient(aTcpMessage.IP,
+                                            aTcpMessage.PcNr);
+      Memo1.Lines.Add(Format('%s %s mit PC-Nr %d aus der Liste entfernt.',
+                             [ aTcpMessage.Vorname
+                              ,aTcpMessage.Nachname
+                              ,aTcpMessage.PcNr]));
+      FuellePcNrCombo();
+    end;//TMessageKategorie.mkgAnmelden
+    end; // TMessageKategorie.mkgAbmelden
+  end;//case
+
   aTcpMessage.Free;
-  FuellePcNrCombo();
+  Application.ProcessMessages;
 end;
 
 procedure TMainForm.DoPort(const aPort: integer);
@@ -146,7 +174,6 @@ end;
 
 procedure TMainForm.Timer1Timer(Sender: TObject);
 begin
-//  fTcpServerManager.TCPdata.DoTicker();
   FuellePcNrCombo();
 end;
 
@@ -161,7 +188,7 @@ begin
   case msg.Msg of
 //    cOnIPaddress: DoHost(PChar(msg.WParam));
     cOnPort: DoPort(msg.WParam);
-    cOnInfo: DoInfo(TTcpMessage(msg.WParam));
+    cOnInfo: DoTcpMessage(TTcpMessage(msg.WParam));
     //cOnPort: DoPort(msg.WParam);
     else inherited;
   end;//case

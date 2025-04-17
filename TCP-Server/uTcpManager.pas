@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uLkJson,dTcp,IdContext;
+  uLkJson,dTcp,IdContext,uBasisThreads;
 
 type
   TTcpManager = class(TInterfacedObject)
@@ -20,10 +20,23 @@ type
     fDefaultClientPort: Integer;
     function GetDefaultHostPort: Integer;
     function GetDefaultClientPort: Integer;
+  protected
+    type
+      TonExecute = procedure of object;
+      TTcpThread = class(TBasisThread)
+      private
+        fonExecute: TonExecute;
+      protected
+        procedure ExecutePrim; override;
+      public
+        property onExecute: TonExecute read fonExecute write fonExecute;
+      end;
+
+  protected
+    fThread: TTcpManager.TTcpThread;
   public
     constructor Create(aWinHandle: THandle);
     destructor Destroy; override;
-    procedure MessageHeader(aJSON: TlkJSONobject); virtual;
     function ChildValueStr(aChild: TlkJSONbase; const aName: string; aDefaultValue: string = ''): string;
     property DefaultHostPort: Integer read GetDefaultHostPort write fDefaultHostPort;
     property ClientPort: Integer read fClientPort write fClientPort;
@@ -99,8 +112,16 @@ begin
   result := 55021;
 end;
 
-procedure TTcpManager.MessageHeader(aJSON: TlkJSONobject);
+{
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTcpManager.TTcpThread ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+procedure TTcpManager.TTcpThread.ExecutePrim;
 begin
+  if Assigned(onExecute)
+  then begin
+    onExecute();
+    Sleep(1000);
+  end;//if
 end;
 
 end.

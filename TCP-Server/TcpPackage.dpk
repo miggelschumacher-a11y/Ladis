@@ -42,7 +42,8 @@ requires
   IndyProtocols,
   Intraweb_120_160,
   JvCore,
-  JvCustom;
+  JvCustom,
+  LoginUser;
 
 contains
   dTCP in 'dTCP.pas' {TCPdata: TDataModule},
@@ -50,6 +51,7 @@ contains
   uTcpClientManager in 'uTcpClientManager.pas',
   uTcpManager in 'uTcpManager.pas',
   uTcpMessage in 'uTcpMessage.pas',
-  uTcpServerManager in 'uTcpServerManager.pas';
+  uTcpServerManager in 'uTcpServerManager.pas',
+  uBasisThreads in '..\uBasisThreads.pas';
 
 end.

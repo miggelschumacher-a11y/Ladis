@@ -4,12 +4,15 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uTcpManager, uTcpMessage, IdContext,uLkJson, uClientList ;
+  uTcpManager, uTcpMessage, IdContext,uLkJson, uClientList, uBasisThreads;
 
 type
   TTcpServerManager = class(TTcpManager)
+  private
+    procedure DoThreadExecute;
   public
     constructor Create(aWinHandle: THandle);
+    destructor Destroy; override;
     procedure Init; stdcall;
     procedure SendServerPingToClient(aClient: TClient);
   end;
@@ -28,6 +31,25 @@ begin
   inherited Create(aWinHandle);
   TCPdata.onSendServerPingToClient := SendServerPingToClient;
   HostIP := TcpData.GetIP_of_PC(GetLocalComputerName);
+  fThread := TTcpThread.Create();
+//  fThread.Priority := tpNormal;
+  fThread.onExecute := TCPdata.DoTicker;
+  fThread.ContinueWork();
+end;
+
+destructor TTcpServerManager.Destroy;
+begin
+  if Assigned(fThread)
+  then FreeAndNil(fThread);
+
+  inherited Destroy;
+end;
+
+procedure TTcpServerManager.DoThreadExecute;
+var
+  s: integer;
+begin
+  s :=  0;
 end;
 
 procedure TTcpServerManager.Init;
@@ -48,25 +70,14 @@ begin
 end;
 
 procedure TTcpServerManager.SendServerPingToClient(aClient: TClient);
-var
-  mJSON: TlkJSONobject;
 begin
-   mJSON:= TlkJSONobject.Create;
-  try
-    mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgServerPingToClient));
-    mJSON.Add(cJSON_HostIP, HostIP);
-    mJSON.Add(cJSON_HostPort, ServerPort);
-    TcpData.Senden(mJSON,
-                   aClient.IP,
-                   aClient.Port,
-                   HostIP,
-                   ServerPort
-                   );
-  finally
-    mJSON.Free;
-  end;
+  if not TcpData.PingClient(aClient.IP,
+                            aClient.Port)
+  then TcpData.DoAbmelden(aClient,
+                          Format('Konnte keine Verbindung zu Ladis-Instanz von %s %s aufbauen.'+#13+#10+'Aus Liste entfernt',
+                                 [ TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
+                                  ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value]));
 end;
-
 
 
 end.

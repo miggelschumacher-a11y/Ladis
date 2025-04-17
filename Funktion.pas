@@ -3295,17 +3295,20 @@ begin
                                    Strip(Zugriff.Vorname),
                                    Strip(Zugriff.Nachname),
                                    pcnr);
-        TcpTimer.Enabled := true;
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
-                                                           Strip(Zugriff.Email)
-                                                           );
-        TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
+                                                           Strip(Zugriff.Email));
+        TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer,
+                                                 TOrdnerTyp.otPruefbericht,
+                                                 mPbOutOrdner);
         mPbOutOrdner := ExpandUNCFileName(Trim(mPbOutOrdner));
         fPbVersandManager.OutOrdner := mPbOutOrdner;
         // Thread-Init
         //fPbEmailVersand := TPbEmailVersand.Create(CurrentConString);
         // Thread-Init
-        fPbVersandOrdner := TPbVersandOrdner.Create(mPbOutOrdner,TPbVersandManager.StaticGetLocalOUT,Zugriff.Nummer, fPbVersandManager );
+        fPbVersandOrdner := TPbVersandOrdner.Create(mPbOutOrdner,
+                                                    TPbVersandManager.StaticGetLocalOUT,
+                                                    Zugriff.Nummer,
+                                                    fPbVersandManager );
         tmPbVersandOrdner.Interval := TKonfig.StaticHoleArchivOrdnerIntervall();
         tmPbVersandOrdner.Enabled := (Trim(mPbOutOrdner) <> '');
 
@@ -19940,15 +19943,8 @@ end;
 
 procedure TMain.TcpTimerTimer(Sender: TObject);
 begin
-  TThread.Queue(nil,
-               procedure
-               begin
-                 if Assigned(gTcpClientManager)
-                 then gTcpClientManager.LifeSignToServer(Zugriff.Nummer,
-                                                         Strip(Zugriff.Vorname),
-                                                         Strip(Zugriff.Nachname),
-                                                         PCnr);
-               end);
+//  if Assigned(gTcpClientManager)
+//  then gTcpClientManager.LifeSignToServer;
 end;
 
 Procedure TMain.XML_Herstellen;

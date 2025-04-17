@@ -27,8 +27,18 @@ type
   TTcpMessage = class(TInterfacedObject)
   private
     fInfo: string;
+    fIP: string;
+    fNachname: string;
+    fPcNr: Integer;
+    fVorname: string;
+    fMessageKategorie: TMessageKategorie;
   public
     property Info: string read fInfo write fInfo;
+    property IP: string read fIP write fIP;
+    property Nachname: string read fNachname write fNachname;
+    property PcNr: Integer read fPcNr write fPcNr;
+    property Vorname: string read fVorname write fVorname;
+    property MessageKategorie: TMessageKategorie read fMessageKategorie write fMessageKategorie;
   end;
 
 

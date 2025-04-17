@@ -793,10 +793,8 @@ object Main: TMain
     Top = 24
   end
   object TcpTimer: TTimer
-    Enabled = False
-    Interval = 5000
     OnTimer = TcpTimerTimer
-    Left = 336
+    Left = 344
     Top = 8
   end
 end
