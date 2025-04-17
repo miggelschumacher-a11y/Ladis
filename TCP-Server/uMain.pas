@@ -108,7 +108,7 @@ begin
     end;//TMessageKategorie.mkgAnmelden
     end; // TMessageKategorie.mkgAbmelden
   end;//case
-
+  Memo1.Lines.Add('');
   aTcpMessage.Free;
   Application.ProcessMessages;
 end;
