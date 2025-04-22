@@ -318,7 +318,7 @@ begin
       mContext := mContextList[i];
 
       if((mContext.Binding.PeerIP = aClient.IP)
-      and(mContext.Binding.PeerPort = aClient.Port)
+      and(mContext.Binding.PeerPort = aClient.Port))
       then begin
         result := true;
         exit;
