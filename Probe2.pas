@@ -9110,6 +9110,7 @@ begin
   else if nr > 0
   then FaktuAnlegen(nr, KuNr, Data.PiDat);
 
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben.
   mEvalData := TEvalData.create;
   try
     for i := 1 to MaxPruefAuftrag
@@ -9169,17 +9170,17 @@ begin
     begin
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle,
+      PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
                   0);
     end; // if
-  finally
-    mEvalData.Free;
+  except
+    on E:Exception
+    do begin
+      mEvalData.Free;
+      raise ELadisException.Create('TProbeEin.PANummerndern1Click'+#13#10+E.Message);
+    end;
   end;
 
   // SaveProbe(snr,Data);
