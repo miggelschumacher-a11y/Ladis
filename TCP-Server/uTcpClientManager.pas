@@ -86,7 +86,12 @@ begin
   try
     MessageHeader(mJSON);
     mJSON.Add(cJSON_MessageKategorie, Integer(TMessageKategorie.mkgAbmelden));
-    TCPdata.Senden(mJSON, HostIP, ServerPort, ClientIP, ClientPort);
+    TCPdata.Senden(mJSON,
+                   HostIP,
+                   ServerPort,
+                   ClientIP,
+                   ClientPort,
+                   cDisconnect);
   finally
     mJSON.Free;
   end;
@@ -104,7 +109,12 @@ begin
   try
     MessageHeader(mJSON);
     mJSON.Add(cJSON_MessageKategorie, Integer(TMessageKategorie.mkgAnmelden));
-    TCPdata.Senden(mJSON, HostIP, ServerPort, ClientIP, ClientPort);
+    TCPdata.Senden(mJSON,
+                   HostIP,
+                   ServerPort,
+                   ClientIP,
+                   ClientPort,
+                   not cDisconnect);
   finally
     mJSON.Free;
   end;
@@ -118,7 +128,12 @@ begin
   try
     MessageHeader(mJSON);
     mJSON.Add(cJSON_MessageKategorie,Integer(TMessageKategorie.mkgClientLifeSign));
-    TCPdata.Senden(mJSON, HostIP, ServerPort, ClientIP, ClientPort);
+    TCPdata.Senden(mJSON,
+                   HostIP,
+                   ServerPort,
+                   ClientIP,
+                   ClientPort,
+                   not cDisconnect);
   finally
     mJSON.Free;
   end;
@@ -157,7 +172,8 @@ begin
                   TlkJSONstring(aJSONbase.Field[cJSON_HostIP]).Value,
                   StrToInt(TlkJSONstring(aJSONbase.Field[cJSON_HostPort]).Value),
                   ClientIP,
-                  ClientPort);
+                  ClientPort,
+                  not cDisconnect);
   finally
     mJSON.Free;
   end;

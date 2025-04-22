@@ -9,7 +9,6 @@ uses
 type
   TTcpServerManager = class(TTcpManager)
   private
-    procedure DoThreadExecute;
   public
     constructor Create(aWinHandle: THandle);
     destructor Destroy; override;
@@ -46,13 +45,6 @@ begin
   inherited Destroy;
 end;
 
-procedure TTcpServerManager.DoThreadExecute;
-var
-  s: integer;
-begin
-  s :=  0;
-end;
-
 procedure TTcpServerManager.Init;
 var mIdSocketHandle: TIdSocketHandle;
 begin
@@ -72,13 +64,12 @@ end;
 
 procedure TTcpServerManager.SendServerPingToClient(aClient: TClient);
 begin
-  TThread.Synchronize(nil,
-                      procedure
-                      begin
-                        if not TcpData.PingClient(aClient.IP,
-                                                  aClient.Port)
-                        then TcpData.DoAbmelden(aClient);
-                      end);
+  TThread.Queue(nil,
+                procedure
+                begin
+                  if not TcpData.PingClient(aClient)
+                  then TcpData.DoAbmelden(aClient);
+                end);
 end;
 
 
