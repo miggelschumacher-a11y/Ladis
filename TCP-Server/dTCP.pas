@@ -21,6 +21,7 @@ const
   cJSON_HostPort = 'HostPort';
 
 type
+  TonPostMessage = reference to function(aTcpMessage: TTcpMessage):Boolean;
   TonReplyToServerPing = procedure (aJSONbase: TlkJSONbase) of object;
   TonSendServerPingToClient = procedure (aClient: TClient) of object;
   TNoConnectToClientPrc = reference to procedure;
@@ -39,6 +40,8 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure ClientExecute(AContext: TIdContext);
     procedure ServerExecute(AContext: TIdContext);
+    procedure ServerOnConnect(AContext: TIdContext);
+    procedure ServerOnDisConnect(AContext: TIdContext);
     function GetIP_of_PC(const HostName: string): string;
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -54,13 +57,14 @@ type
   public
     procedure DoAbmelden(aClient: TClient);
     function PingClient(aClient: TClient; aNoConnectToClientPrc: TNoConnectToClientPrc = nil): Boolean;
-    procedure DeleteClient(const aIP: string; aPC_Nr: Integer);
+    function DeleteClient(const aIP: string; aPC_Nr: Integer): Boolean;
     procedure NeuerClient(const aIP, aVorname, aNachname: string; aEingetragenAm: TDateTime; aPC_Nr: Integer);
     procedure Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer; aDisConnect: Boolean);
     procedure DoTicker;
     procedure DoClientLifeSign(aClient: TClient);
     procedure DoReplyFromClient(aClient: TClient);
     procedure CheckPcNr(aClient: TClient);
+    procedure DoPostMessage(aClient: TClient; aMessageKategorie: TMessageKategorie; aPostMessagePrc: TonPostMessage);
     property WinHandle: Integer read fWinHandle write fWinHandle;
     property Lock: TCriticalSection read fLock;
     property ClientList: TClientList read fClientList write fClientList;
@@ -188,45 +192,61 @@ var
   i: integer;
 begin
   CloseHandle(fTickEvent);
-  if Assigned(Server)
-  then begin
-    if Server.Contexts.LockList.Count > 0
-    then begin
-      for i := Server.Contexts.LockList.Count - 1 downto 0 do
-      begin
-        TIdContext(Server.Contexts.LockList[i]).Connection.Disconnect;
-        TIdContext(Server.Contexts.LockList[i]).Connection.IOHandler.DiscardAll;
-      end;
-    end;
-    Server.Contexts.UnlockList;
-    Server.Active := false;
+  Lock.Acquire;
+  try
+    fClientList.Free;
+  finally
+    Lock.Release;
   end;
   fLock.Free;
-  fClientList.Free;
+
+//  if Assigned(Server)
+//  then begin
+//    if Server.Contexts.LockList.Count > 0
+//    then begin
+//      for i := Server.Contexts.LockList.Count - 1 downto 0 do
+//      begin
+//        TIdContext(Server.Contexts.LockList[i]).Connection.Disconnect;
+////        TIdContext(Server.Contexts.LockList[i]).Connection.IOHandler.DiscardAll;
+//      end;
+//    end;
+//    Server.Contexts.UnlockList;
+//    Server.Active := false;
+//  end;
 end;
 
-procedure TTCPdata.DeleteClient(const aIP: string; aPC_Nr: Integer);
+function TTCPdata.DeleteClient(const aIP: string; aPC_Nr: Integer): Boolean;
 begin
-  ClientList.DeleteAll_IP_PcNr(aIP,aPc_Nr);
 
-  if cdsClient.Locate('IP;PC_NR',VarArrayOf([aIP,aPC_Nr]), [])
-  then cdsClient.Delete;
+  Lock.Acquire;
+  try
+    result := ClientList.DeleteAll_IP_PcNr(aIP,aPc_Nr);
+  finally
+    Lock.Release;
+  end;
 end;
 
 procedure TTCPdata.DoAbmelden(aClient: TClient);
 begin
-  PostMessage(fWinHandle,
-              cOnInfo,
-              Integer(PrepMessage(aClient, TMessageKategorie.mkgAbmelden)),
-              0);
+  DoPostMessage(aClient,
+                TMessageKategorie.mkgAbmelden,
+                // TonPostMessage
+                function(aTcpMessage: TTcpMessage):Boolean
+                begin
+                  result := DeleteClient(aTcpMessage.IP,
+                                         aTcpMessage.PcNr);
+                end);
 end;
 
 procedure TTCPdata.DoAnmelden(aClient: TClient);
 begin
-  PostMessage(fWinHandle,
-              cOnInfo,
-              Integer(PrepMessage(aClient, TMessageKategorie.mkgAnmelden)),
-              0);
+  DoPostMessage(aClient,
+                TMessageKategorie.mkgAnmelden,
+                // TonPostMessage
+                function(aTcpMessage: TTcpMessage):Boolean
+                begin
+                  result := (aTcpMessage.PcNr > 0);
+                end);
 end;
 
 procedure TTCPdata.DoClientLifeSign(aClient: TClient);
@@ -236,6 +256,22 @@ begin
   then exit;
 
   DoAnmelden(aClient);
+end;
+
+procedure TTCPdata.DoPostMessage(aClient: TClient; aMessageKategorie: TMessageKategorie; aPostMessagePrc: TonPostMessage);
+var
+  mTcpMessage: TTcpMessage;
+begin
+  // mTcpMessage wird vom Message-Handler freigegeben, wenn Postmessage ausgeführt wird.
+  // Wenn nicht, erfolgt die Freigabe im Else-Teil der If-Bedingung.
+  mTcpMessage := PrepMessage(aClient, aMessageKategorie);
+
+  if aPostMessagePrc(mTcpMessage)
+  then PostMessage(fWinHandle,
+                   cOnInfo,
+                   Integer(mTcpMessage),
+                   0)
+  else mTcpMessage.Free;
 end;
 
 procedure TTCPdata.DoReplyFromClient(aClient: TClient);
@@ -260,6 +296,7 @@ var
   I: Integer;
   mClient: TClient;
 begin
+exit;
   if not Assigned(onSendServerPingToClient)
   then exit;
 
@@ -310,7 +347,8 @@ var
   mContext: TIdContext;
   i: integer;
 begin
-  result := false;
+  result := true;
+exit;
   mContextList := Server.Contexts.LockList;
   try
     for I := 0 to  mContextList.Count - 1
@@ -337,8 +375,11 @@ function TTCPdata.PrepMessage(aClient: TClient; aMessageKategorie: TMessageKateg
 begin
   result := TTcpMessage.Create;
   result.MessageKategorie := aMessageKategorie;
-  result.Vorname := TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value;
-  result.Nachname := TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value;
+  try
+    result.Vorname := TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value;
+    result.Nachname := TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value;
+  except
+  end;
   result.IP := aClient.IP;
   result.PcNr := aClient.PcNr;
 end;
@@ -382,94 +423,111 @@ end;
 procedure TTCPdata.ServerExecute(AContext: TIdContext);
 var
   s: string;
-  //i,
   i,mBufferSize: integer;
   mItem: TlkJSONbase;
   mJSONlist: TlkJSONlist;
   mJSONnumber: TlkJSONobject;
   mJSONtype: TlkJSONtypes;
-  mData: TStringlist;
   mClient: TClient;
   mClientPcNr: integer;
   mJSONbase: TlkJSONbase;
 begin
-  mData:= TStringlist.Create;
   try
+    mBufferSize := AContext.Connection.IOHandler.InputBuffer.Size;
+    if (mBufferSize <= 0)
+    then exit;
+
+    s := AContext.Connection.IOHandler.ReadString(mBufferSize);
+    // Nur zum Prüfen. Speicher wird am Schluss der Thread-Queue-Routine freigegeben.
+    mJSONbase := TlkJSON.ParseText(s);
     try
-      mBufferSize := AContext.Connection.IOHandler.InputBuffer.Size;
-      if (mBufferSize <= 0)
+      if not Assigned(mJSONbase)
       then exit;
 
-      s := AContext.Connection.IOHandler.ReadString(mBufferSize);
-      // Nur zum Prüfen. Speicher wird am Schluss der Thread-Queue-Routine freigegeben.
-      mJSONbase := TlkJSON.ParseText(s);
+      mItem := mJSONbase.Field[cJSON_MessageKategorie];
+      if not Assigned(mItem)
+      then exit;
+
+      mJSONtype := mItem.SelfType;
+      if(mJSONtype <> TlkJSONtypes.jsNumber)
+      then exit;
+
+      Lock.Acquire;
       try
-        if not Assigned(mJSONbase)
-        then exit;
+        ClientList.SortIP_PcNr();
+        mClient:= ClientList.FindIP_PcNr(aContext.Connection.Socket.Binding.PeerIP, 0);
 
-        mItem := mJSONbase.Field[cJSON_MessageKategorie];
-        if not Assigned(mItem)
-        then exit;
-
-        mJSONtype := mItem.SelfType;
-        if(mJSONtype <> TlkJSONtypes.jsNumber)
+        if not Assigned(mClient)
         then exit;
 
         mClientPcNr := StrToInt(TlkJSONstring(mJSONbase.Field[cJSON_PC_Nr]).Value);
-        ClientList.SortIP_PcNr();
-        mClient:= ClientList.FindIP_PcNr(TlkJSONstring(mJSONbase.Field[cJSON_ClientIP]).Value, mClientPcNr);
-        if not Assigned(mClient)
-        then begin
-          mClient:= TClient.Create;
-          mClient.Neu := true;
-          mClient.IP := AContext.Connection.Socket.Binding.PeerIP;
-          mClient.Port := AContext.Connection.Socket.Binding.PeerPort;
-          mClient.PcNr := mClientPcNr;
-          // Neues TlkJSON-Object erzeugen
-          mClient.Message := TlkJSON.ParseText(s);
-          Lock.Acquire;
-          try
-            ClientList.Add(mClient);
-          finally
-            Lock.Release;
-          end;
-        end
-        else mClient.Neu := false;
+        mClient.PcNr := mClientPcNr;
+        // Neues TlkJSON-Object erzeugen
+        mClient.Message := TlkJSON.ParseText(s);
 
-//        if mClient.Neu
-//        then CheckPcNr(mClient);
-
-        case TMessageKategorie((mItem as TlkJSONnumber).Value) of
-          TMessageKategorie.mkgAnmelden:
-            TThread.Queue(nil,
-                          procedure
-                          begin
-                            DoAnmelden(mClient);
-                          end);
-          TMessageKategorie.mkgClientLifeSign:
-            TThread.Queue(nil,
-                          procedure
-                          begin
-                            DoClientLifeSign(mClient);
-                          end);
-//          TMessageKategorie.mkgClientReplyToServerPing: DoReplyFromClient(mClient);
-        end;//case
+        if mClient.Neu
+        then DoAnmelden(mClient);
+        mClient.Neu := false;
       finally
-        FreeAndNil(mJSONbase);
+        Lock.Release;
       end;
-    except
-      on E: Exception
-      do begin
-        AContext.Connection.Socket.Close;
-        raise Exception.Create(E.Message);
-      end;
+    finally
+      FreeAndNil(mJSONbase);
     end;
-  finally
-    mData.Free;
+  except
+    on E: Exception
+    do begin
+      AContext.Connection.Socket.Close;
+      raise Exception.Create(E.Message);
+    end;
   end;
 end;
 
+procedure TTCPdata.ServerOnConnect(AContext: TIdContext);
+var
+  mClient: TClient;
+begin
+  ClientList.SortIP();
+  mClient:= ClientList.FindIP(aContext.Connection.Socket.Binding.PeerIP);
+
+  if Assigned(mClient)
+  then exit;
+
+  mClient:= TClient.Create;
+  mClient.Neu := true;
+  mClient.IP := AContext.Connection.Socket.Binding.PeerIP;
+  mClient.Port := AContext.Connection.Socket.Binding.PeerPort;
+  ClientList.Add(mClient);
+end;
+
+procedure TTCPdata.ServerOnDisConnect(AContext: TIdContext);
+var
+  mClient: TClient;
+begin
+  Lock.Acquire;
+  try
+    ClientList.SortIP();
+    mClient:= ClientList.FindIP(aContext.Connection.Socket.Binding.PeerIP);
+
+    if not Assigned(mClient)
+    then exit;
+
+    DoAbmelden(mClient);
+  finally
+    Lock.Release;
+  end;
+end;
+
+
 end.
+
+
+
+
+
+
+
+
 
 
 

@@ -29,6 +29,11 @@ type
   TClientList = class(TBasisList<TClient>)
   public
     type
+      TSortIP = class(TComparer<TClient>)
+      public
+        function Compare(const aClient1, aClient2: TClient): Integer; override;
+      end;
+
       TSortIP_PcNr = class(TComparer<TClient>)
       public
         function Compare(const aClient1, aClient2: TClient): Integer; override;
@@ -44,14 +49,16 @@ type
         function Compare(const aClient1, aClient2: TClient): Integer; override;
       end;
 
-
+    function FindIP(const aIP: string; aSorted: Boolean = true): TClient; overload;
+    function FindIP(const aIP: string; aFindList: TClientList; aSorted: Boolean = true): Boolean; overload;
     function FindIP_PcNr(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): TClient; overload;
     function FindIP_PcNr(const aIP: string; aPcNr: Integer; aFindList: TClientList; aSorted: Boolean = true): Boolean; overload;
     function IP_PcNrExists(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): Boolean;
     function FindPcNr(aPcNr: Integer; aFindList: TClientList; aSorted: Boolean = true): Boolean;
+    procedure SortIP;
     procedure SortIP_PcNr;
     procedure SortAngelegtAm;
-    procedure DeleteAll_IP_PcNr(const aIP: string; aPcNr: Integer);
+    function DeleteAll_IP_PcNr(const aIP: string; aPcNr: Integer): Boolean;
   end;
 
 
@@ -77,12 +84,13 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TClientList **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TClientList.DeleteAll_IP_PcNr(const aIP: string; aPcNr: Integer);
+function TClientList.DeleteAll_IP_PcNr(const aIP: string; aPcNr: Integer): Boolean;
 var
   mFindList: TClientList;
   mClient: TClient;
   I, mIndex: Integer;
 begin
+  result := false;
   mFindList:= TClientList.Create;
   try
     if FindIP_PcNr(aIP,aPcNr,mFindList)
@@ -92,7 +100,10 @@ begin
         mIndex := IndexOf(mFindList[i]);
 
         if(mIndex > -1)
-        then self.Remove(mFindList[i]);
+        then begin
+          self.Remove(mFindList[i]);
+          result := true;
+        end;
       end; //for
     end;//if
   finally
@@ -100,10 +111,43 @@ begin
   end;
 end;
 
+function TClientList.FindIP(const aIP: string; aSorted: Boolean = true): TClient;
+var
+  mClient: TClient;
+  mFindList: TClientList;
+begin
+  mFindList:= TClientList.Create;
+  try
+    if FindIP(aIP, mFindList, aSorted)
+    then result := mFindList.First
+    else result := nil;
+  finally
+    mFindList.Free;
+  end;
+end;
+
+function TClientList.FindIP(const aIP: string; aFindList: TClientList; aSorted: Boolean = true): Boolean;
+var
+  mClient: TClient;
+  mSorter: TSortIP;
+begin
+  mSorter:= TSortIP.Create;
+  mClient:= TClient.Create;
+  try
+    mClient.IP := aIP;
+    result := Find(mClient,
+                   aFindList,
+                   mSorter,
+                   aSorted);
+  finally
+    mSorter.Free;
+    mClient.Free;
+  end;
+end;
+
 function TClientList.FindIP_PcNr(const aIP: string; aPcNr: Integer; aSorted: Boolean = true): TClient;
 var
   mClient: TClient;
-  mSorter: TSortIP_PcNr;
   mFindList: TClientList;
 begin
   mFindList:= TClientList.Create;
@@ -133,7 +177,7 @@ begin
   end;
 end;
 
-function TClientList.FindPcNr(aPcNr: Integer; aFindList: TClientList; aSorted: Boolean): Boolean;
+function TClientList.FindPcNr(aPcNr: Integer; aFindList: TClientList; aSorted: Boolean = true): Boolean;
 var
   mClient: TClient;
   mSorter: TSortPcNr;
@@ -162,13 +206,59 @@ begin
 end;
 
 procedure TClientList.SortAngelegtAm;
+var
+  mSortAngelegtAm: TSortAngelegtAm;
 begin
-  Sort((TComparer<TClient>(TSortAngelegtAm.Create)));
+  mSortAngelegtAm:= TSortAngelegtAm.Create;
+  try
+    Sort((TComparer<TClient>(mSortAngelegtAm)));
+  finally
+    mSortAngelegtAm.Free;
+  end;
+end;
+
+procedure TClientList.SortIP;
+var
+  mSortIP: TSortIP;
+begin
+  mSortIP:= TSortIP.Create;
+  try
+    Sort((TComparer<TClient>(mSortIP)));
+  finally
+    mSortIP.Free;
+  end;
 end;
 
 procedure TClientList.SortIP_PcNr;
+var
+  mSortIP_PcNr: TSortIP_PcNr;
 begin
-  Sort((TComparer<TClient>(TSortIP_PcNr.Create)));
+  mSortIP_PcNr:= TSortIP_PcNr.Create;
+  try
+    Sort((TComparer<TClient>(TSortIP_PcNr.Create)));
+  finally
+    mSortIP_PcNr.Free;
+  end;
+end;
+
+{
+***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TClientList.TSortAngelegtAm ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TClientList.TSortAngelegtAm.Compare(const aClient1, aClient2: TClient): Integer;
+begin
+  case CompareDateTime(aClient1.AngelegtAm,aClient2.AngelegtAm) of
+    LessThanValue: result := -1;
+    GreaterThanValue: result := 1;
+    else result := 0;
+  end;
+end;
+
+{
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TClientList.TSortIP **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TClientList.TSortIP.Compare(const aClient1, aClient2: TClient): Integer;
+begin
+  result := CompareStr(aClient1.IP,aClient2.IP);
 end;
 
 {
@@ -184,23 +274,20 @@ begin
   result := aClient1.PcNr - aClient2.PcNr;
 end;
 
-
-{ TClientList.TSortPcNr }
-
+{
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TClientList.TSortPcNr *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
 function TClientList.TSortPcNr.Compare(const aClient1, aClient2: TClient): Integer;
 begin
   result := aClient1.PcNr - aClient2.PcNr;
 end;
 
+
+
+{ TClientList.TSortPcNr }
+
 { TClientList.TSortAngelegtAm }
 
-function TClientList.TSortAngelegtAm.Compare(const aClient1, aClient2: TClient): Integer;
-begin
-  case CompareDateTime(aClient1.AngelegtAm,aClient2.AngelegtAm) of
-    LessThanValue: result := -1;
-    GreaterThanValue: result := 1;
-    else result := 0;
-  end;
-end;
+{ TClientList.TSortIP }
 
 end.

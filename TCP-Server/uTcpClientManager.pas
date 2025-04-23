@@ -18,12 +18,12 @@ type
     procedure DoThreadExecute;
   public
     constructor Create(aWinHandle: THandle; const aClientIP: string = '');
-    destructor Destroy; override;
     procedure Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure Anmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
     procedure LifeSignToServer;
     procedure MessageHeader(aJSON: TlkJSONobject);
     procedure ReplyToServerPing(aJSONbase: TlkJSONbase);
+    procedure StopLifeSign;
     property MitarbeiterNachname: string read fMitarbeiterNachname write fMitarbeiterNachname;
     property MitarbeiterNr: Integer read fMitarbeiterNr write fMitarbeiterNr;
     property MitarbeiterVorname: string read fMitarbeiterVorname write fMitarbeiterVorname;
@@ -68,14 +68,6 @@ begin
     fThread.OnExecute := DoThreadExecute;
     fThread.ContinueWork;
   end; // if
-end;
-
-destructor TTcpClientManager.Destroy;
-begin
-  if Assigned(fThread)
-  then FreeAndNil(fThread);
-
-  inherited Destroy;
 end;
 
 procedure TTcpClientManager.Abmelden(aMitarbeitNr: Integer; const aVorname, aNachname: string; aPC_Nr: Integer);
@@ -141,12 +133,7 @@ end;
 
 procedure TTcpClientManager.LifeSignToServer;
 begin
-//  fThread.ContinueWork;
-  try
-    DoThreadExecute
-  finally
-  //  fThread.SuspendWork;
-  end;
+  DoThreadExecute
 end;
 
 procedure TTcpClientManager.MessageHeader(aJSON: TlkJSONobject);
@@ -177,6 +164,11 @@ begin
   finally
     mJSON.Free;
   end;
+end;
+
+procedure TTcpClientManager.StopLifeSign;
+begin
+  fThread.OnExecute := nil;
 end;
 
 end.

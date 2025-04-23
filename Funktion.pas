@@ -293,7 +293,6 @@ type
     InitKundenXML1: TMenuItem;
     DBKundeninitialsieren1: TMenuItem;
     AbgrenzungoffenePB1: TMenuItem;
-    TcpTimer: TTimer;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -459,7 +458,6 @@ type
     procedure InitKundenXML1Click(Sender: TObject);
     procedure DBKundeninitialsieren1Click(Sender: TObject);
     procedure AbgrenzungoffenePB1Click(Sender: TObject);
-    procedure TcpTimerTimer(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -4145,6 +4143,7 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
 
   if Assigned(gTcpClientManager)
   then begin
+    gTcpClientManager.StopLifeSign;
     if (Zugriff.Nummer > 0)
     then gTcpClientManager.Abmelden(Zugriff.Nummer,
                                     Strip(Zugriff.Vorname),
@@ -19939,12 +19938,6 @@ begin
   end;
   //
   trace('LaDIS SENDTAGPINACHDB - Laufende PI:' + stri(ldfPIs) + ' - Sent to DB:' + stri(sentPIs));
-end;
-
-procedure TMain.TcpTimerTimer(Sender: TObject);
-begin
-//  if Assigned(gTcpClientManager)
-//  then gTcpClientManager.LifeSignToServer;
 end;
 
 Procedure TMain.XML_Herstellen;

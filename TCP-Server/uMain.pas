@@ -98,8 +98,11 @@ begin
     TMessageKategorie.mkgAbmelden:
     begin
     begin
-      TcpServerManager.TCPdata.DeleteClient(aTcpMessage.IP,
-                                            aTcpMessage.PcNr);
+      srcClient.DataSet.DisableControls;
+      if srcClient.DataSet.Locate('IP;PC_NR',VarArrayOf([aTcpMessage.IP ,aTcpMessage.PcNr]), [])
+      then srcClient.DataSet.Delete;
+      srcClient.DataSet.EnableControls;
+
       Memo1.Lines.Add(Format('%s %s mit PC-Nr %d aus der Liste entfernt.',
                              [ aTcpMessage.Vorname
                               ,aTcpMessage.Nachname

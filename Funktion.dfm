@@ -792,9 +792,4 @@ object Main: TMain
     Left = 160
     Top = 24
   end
-  object TcpTimer: TTimer
-    OnTimer = TcpTimerTimer
-    Left = 344
-    Top = 8
-  end
 end

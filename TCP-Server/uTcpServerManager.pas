@@ -8,10 +8,8 @@ uses
 
 type
   TTcpServerManager = class(TTcpManager)
-  private
   public
     constructor Create(aWinHandle: THandle);
-    destructor Destroy; override;
     procedure Init; stdcall;
     procedure SendServerPingToClient(aClient: TClient);
   end;
@@ -29,20 +27,14 @@ constructor TTcpServerManager.Create(aWinHandle: THandle);
 begin
   inherited Create(aWinHandle);
   TCPdata.onSendServerPingToClient := SendServerPingToClient;
+  TCPdata.Server.OnConnect := TcpData.ServerOnConnect;
+  TCPdata.Server.OnDisconnect := TcpData.ServerOnDisConnect;
   HostIP := TcpData.GetIP_of_PC(GetLocalComputerName);
   fThread := TTcpThread.Create();
   fThread.SuspendWork();
   fThread.Priority := tpNormal;
   fThread.onExecute := TCPdata.DoTicker;
   fThread.ContinueWork();
-end;
-
-destructor TTcpServerManager.Destroy;
-begin
-  if Assigned(fThread)
-  then FreeAndNil(fThread);
-
-  inherited Destroy;
 end;
 
 procedure TTcpServerManager.Init;

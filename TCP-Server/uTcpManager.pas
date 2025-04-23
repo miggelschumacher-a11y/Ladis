@@ -77,6 +77,13 @@ end;
 
 destructor TTcpManager.Destroy;
 begin
+  if Assigned(fThread)
+  then begin
+    fThread.Terminate;
+    fThread.WaitFor;
+    FreeAndNil(fThread);
+  end;
+
   FreeAndNil(fTCPdata);
   inherited Destroy;
 end;
@@ -119,9 +126,10 @@ procedure TTcpManager.TTcpThread.ExecutePrim;
 begin
   if Assigned(onExecute)
   then begin
+    Sleep(500);
     onExecute();
-    Sleep(1000);
   end;//if
 end;
+
 
 end.
