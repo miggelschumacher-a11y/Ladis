@@ -48,7 +48,6 @@ type
     fWinHandle: Integer;
     fLock: TCriticalSection;
     fClientList: TClientList;
-    fTickEvent: THandle;
     fonReplyToServerPing: TonReplyToServerPing;
     fonSendServerPingToClient: TonSendServerPingToClient;
     procedure PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
@@ -114,7 +113,6 @@ var
   mJSONnumber: TlkJSONobject;
   mJSONtype: TlkJSONtypes;
   mData: TStringlist;
-  mMustClose: Boolean;
   mClientPcNr: integer;
   mJSONbase: TlkJSONbase;
   mClient: TClient;
@@ -122,8 +120,6 @@ begin
   mData:= TStringlist.Create;
   try
     try
-      mMustClose := false;
-
       mBufferSize := AContext.Connection.IOHandler.InputBuffer.Size;
       if (mBufferSize <= 0)
       then exit;
@@ -184,14 +180,10 @@ begin
   cdsClient.CreateDataSet;
   fLock := TCriticalSection.Create;
   ClientList := TClientList.Create;
-  fTickEvent := CreateEvent(nil, true, false, nil);
 end;
 
 procedure TTCPdata.DataModuleDestroy(Sender: TObject);
-var
-  i: integer;
 begin
-  CloseHandle(fTickEvent);
   Lock.Acquire;
   try
     fClientList.Free;
@@ -441,17 +433,21 @@ begin
       Lock.Acquire;
       try
         ClientList.SortIP_PcNr();
+        // Nach der IP Mit der PC-Nummer 0 suchen.
         mClient:= ClientList.FindIP_PcNr(aContext.Connection.Socket.Binding.PeerIP, 0);
 
+        // Die Routine verlassen, wenn kein Datensatz gefunden wurde.
         if not Assigned(mClient)
         then exit;
 
+        // Die PC Nummer eintragen.
         mClientPcNr := StrToInt(TlkJSONstring(mJSONbase.Field[cJSON_PC_Nr]).Value);
         mClient.PcNr := mClientPcNr;
         // Neues TlkJSON-Object erzeugen
         mClient.Message := TlkJSON.ParseText(s);
 
         if mClient.Neu
+        // Es handelt sich um eine Neu-Anmeldung.
         then DoAnmelden(mClient);
         mClient.Neu := false;
       finally
@@ -502,6 +498,7 @@ end;
 
 
 end.
+
 
 
 
