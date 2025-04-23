@@ -97,7 +97,6 @@ begin
     end;//TMessageKategorie.mkgAnmelden
     TMessageKategorie.mkgAbmelden:
     begin
-    begin
       srcClient.DataSet.DisableControls;
       if srcClient.DataSet.Locate('IP;PC_NR',VarArrayOf([aTcpMessage.IP ,aTcpMessage.PcNr]), [])
       then srcClient.DataSet.Delete;
@@ -108,7 +107,6 @@ begin
                               ,aTcpMessage.Nachname
                               ,aTcpMessage.PcNr]));
       FuellePcNrCombo();
-    end;//TMessageKategorie.mkgAnmelden
     end; // TMessageKategorie.mkgAbmelden
   end;//case
   Memo1.Lines.Add('');
@@ -189,10 +187,8 @@ end;
 procedure TMainForm.WndProc(var msg : TMessage);
 begin
   case msg.Msg of
-//    cOnIPaddress: DoHost(PChar(msg.WParam));
     cOnPort: DoPort(msg.WParam);
     cOnInfo: DoTcpMessage(TTcpMessage(msg.WParam));
-    //cOnPort: DoPort(msg.WParam);
     else inherited;
   end;//case
 
