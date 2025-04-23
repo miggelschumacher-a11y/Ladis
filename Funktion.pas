@@ -4143,13 +4143,19 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
 
   if Assigned(gTcpClientManager)
   then begin
-    gTcpClientManager.StopLifeSign;
-    if (Zugriff.Nummer > 0)
-    then gTcpClientManager.Abmelden(Zugriff.Nummer,
-                                    Strip(Zugriff.Vorname),
-                                    Strip(Zugriff.Nachname),
-                                    pcnr);
-    gTcpClientManager.Free;
+    try
+      gTcpClientManager.StopLifeSign;
+      if (Zugriff.Nummer > 0)
+      then gTcpClientManager.Abmelden(Zugriff.Nummer,
+                                      Strip(Zugriff.Vorname),
+                                      Strip(Zugriff.Nachname),
+                                      pcnr);
+      gTcpClientManager.Free;
+    except
+       // Die Exception kann ausgelöst werden, wenn Ladis mehrfach auf demselben Computer läuft.
+       // Das wird beim Terminalserver sicher der Fall sein.
+       // Die Exception aber ignorieren, da das Programm ohnehin beendet wird.
+    end;
   end;//if
 end;
 

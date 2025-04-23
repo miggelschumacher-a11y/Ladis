@@ -476,8 +476,8 @@ begin
   ClientList.SortIP();
   mClient:= ClientList.FindIP(aContext.Connection.Socket.Binding.PeerIP);
 
-  if Assigned(mClient)
-  then exit;
+//  if Assigned(mClient)
+//  then exit;
 
   mClient:= TClient.Create;
   mClient.Neu := true;
