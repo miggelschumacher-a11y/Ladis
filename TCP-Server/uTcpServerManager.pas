@@ -11,7 +11,6 @@ type
   public
     constructor Create(aWinHandle: THandle);
     procedure Init; stdcall;
-    procedure SendServerPingToClient(aClient: TClient);
   end;
 
 
@@ -26,7 +25,6 @@ uses
 constructor TTcpServerManager.Create(aWinHandle: THandle);
 begin
   inherited Create(aWinHandle);
-  TCPdata.onSendServerPingToClient := SendServerPingToClient;
   TCPdata.Server.OnConnect := TcpData.ServerOnConnect;
   TCPdata.Server.OnDisconnect := TcpData.ServerOnDisConnect;
   HostIP := TcpData.GetIP_of_PC(GetLocalComputerName);
@@ -52,16 +50,6 @@ begin
               cOnPort,
               Integer(Pointer(TCPdata.Server.DefaultPort)),
               0);
-end;
-
-procedure TTcpServerManager.SendServerPingToClient(aClient: TClient);
-begin
-  TThread.Queue(nil,
-                procedure
-                begin
-                  if not TcpData.PingClient(aClient)
-                  then TcpData.DoAbmelden(aClient);
-                end);
 end;
 
 
