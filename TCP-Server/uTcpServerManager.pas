@@ -31,7 +31,6 @@ begin
   fThread := TTcpThread.Create();
   fThread.SuspendWork();
   fThread.Priority := tpNormal;
-  fThread.onExecute := TCPdata.DoTicker;
   fThread.ContinueWork();
 end;
 

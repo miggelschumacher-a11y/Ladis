@@ -111,7 +111,6 @@ begin
   end;//case
   Memo1.Lines.Add('');
   aTcpMessage.Free;
-  Application.ProcessMessages;
 end;
 
 procedure TMainForm.DoPort(const aPort: integer);

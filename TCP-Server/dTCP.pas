@@ -55,13 +55,9 @@ type
     function PrepMessage(aClient: TClient; aMessageKategorie: TMessageKategorie): TTcpMessage;
   public
     procedure DoAbmelden(aClient: TClient);
-    function PingClient(aClient: TClient; aNoConnectToClientPrc: TNoConnectToClientPrc = nil): Boolean;
     function DeleteClient(const aIP: string; aPC_Nr: Integer): Boolean;
     procedure NeuerClient(const aIP, aVorname, aNachname: string; aEingetragenAm: TDateTime; aPC_Nr: Integer);
     procedure Senden(aJSON: TlkJSONobject; aHostIP: string; aHostPort: Integer; aClientIP: string; aClientPort: Integer; aDisConnect: Boolean);
-    procedure DoTicker;
-    procedure DoClientLifeSign(aClient: TClient);
-    procedure DoReplyFromClient(aClient: TClient);
     procedure CheckPcNr(aClient: TClient);
     procedure DoPostMessage(aClient: TClient; aMessageKategorie: TMessageKategorie; aPostMessagePrc: TonPostMessage);
     property WinHandle: Integer read fWinHandle write fWinHandle;
@@ -227,15 +223,6 @@ begin
                 end);
 end;
 
-procedure TTCPdata.DoClientLifeSign(aClient: TClient);
-begin
-  if not aClient.Neu
-  or not PingClient(aClient)
-  then exit;
-
-  DoAnmelden(aClient);
-end;
-
 procedure TTCPdata.DoPostMessage(aClient: TClient; aMessageKategorie: TMessageKategorie; aPostMessagePrc: TonPostMessage);
 var
   mTcpMessage: TTcpMessage;
@@ -250,44 +237,6 @@ begin
                    Integer(mTcpMessage),
                    0)
   else mTcpMessage.Free;
-end;
-
-procedure TTCPdata.DoReplyFromClient(aClient: TClient);
-begin
-exit;
-  TThread.Queue(nil,
-                procedure
-                var
-                  mTcpMessage: TTcpMessage;
-                begin
-                  mTcpMessage:= TTcpMessage.Create;
-                  mTcpMessage.Info := Format('PING gesendet an: %s %s PC-Nr %d --- Client ist aktiv!',
-                                            [ TlkJSONstring(aClient.Message.Field[cJSON_Vorname]).Value
-                                             ,TlkJSONstring(aClient.Message.Field[cJSON_Nachname]).Value
-                                             ,aClient.PcNr]);
-                  PostMessage(fWinHandle,cOnInfo,Integer(mTcpMessage),0);
-               end);
-end;
-
-procedure TTCPdata.DoTicker;
-var
-  I: Integer;
-  mClient: TClient;
-begin
-exit;
-  if not Assigned(onSendServerPingToClient)
-  then exit;
-
-  Lock.Acquire;
-  try
-    for I := 0 to ClientList.Count - 1
-    do begin
-      mClient := ClientList[i];
-      onSendServerPingToClient(mClient);
-    end;//for
-  finally
-    Lock.Release;
-  end;
 end;
 
 function TTCPdata.GetIP_of_PC(const HostName: string): string;
@@ -317,36 +266,6 @@ begin
   cdsClient['PC_Nr'] := aPC_Nr;
   cdsClient.Post;
   cdsClient.EnableControls;
-end;
-
-function TTCPdata.PingClient(aClient: TClient; aNoConnectToClientPrc: TNoConnectToClientPrc = nil): Boolean;
-var
-  mContextList: TList;
-  mContext: TIdContext;
-  i: integer;
-begin
-  result := true;
-exit;
-  mContextList := Server.Contexts.LockList;
-  try
-    for I := 0 to  mContextList.Count - 1
-    do begin
-      mContext := mContextList[i];
-
-      if((mContext.Binding.PeerIP = aClient.IP)
-      and(mContext.Binding.PeerPort = aClient.Port))
-      then begin
-        result := true;
-        exit;
-      end;//if
-    end;//for
-
-    if not Client.Connected
-    and Assigned(aNoConnectToClientPrc)
-    then aNoConnectToClientPrc();
-  finally
-    Server.Contexts.UnlockList;
-  end;
 end;
 
 function TTCPdata.PrepMessage(aClient: TClient; aMessageKategorie: TMessageKategorie): TTcpMessage;
@@ -498,6 +417,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 
