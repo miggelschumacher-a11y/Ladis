@@ -199,20 +199,6 @@ begin
     Lock.Release;
   end;
   fLock.Free;
-
-//  if Assigned(Server)
-//  then begin
-//    if Server.Contexts.LockList.Count > 0
-//    then begin
-//      for i := Server.Contexts.LockList.Count - 1 downto 0 do
-//      begin
-//        TIdContext(Server.Contexts.LockList[i]).Connection.Disconnect;
-////        TIdContext(Server.Contexts.LockList[i]).Connection.IOHandler.DiscardAll;
-//      end;
-//    end;
-//    Server.Contexts.UnlockList;
-//    Server.Active := false;
-//  end;
 end;
 
 function TTCPdata.DeleteClient(const aIP: string; aPC_Nr: Integer): Boolean;

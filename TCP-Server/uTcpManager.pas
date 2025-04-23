@@ -37,7 +37,6 @@ type
   public
     constructor Create(aWinHandle: THandle);
     destructor Destroy; override;
-    function ChildValueStr(aChild: TlkJSONbase; const aName: string; aDefaultValue: string = ''): string;
     property DefaultHostPort: Integer read GetDefaultHostPort write fDefaultHostPort;
     property ClientPort: Integer read fClientPort write fClientPort;
     property DefaultClientPort: Integer read GetDefaultClientPort write fDefaultClientPort;
@@ -72,7 +71,6 @@ begin
   finally
     mIniFile.Free;
   end;
-//  Server-IP=172.16.80.1
 end;
 
 destructor TTcpManager.Destroy;
@@ -86,27 +84,6 @@ begin
 
   FreeAndNil(fTCPdata);
   inherited Destroy;
-end;
-
-function TTcpManager.ChildValueStr(aChild: TlkJSONbase; const aName: string; aDefaultValue: string = ''): string;
-var
-  tmpIndex: integer;
-  tmpStr: {$IF CompilerVersion>=26}WideString{$ELSE}AnsiString{$IFEND};
-begin
-//  Result:= aDefaultValue;
-//
-//  if not Assigned(aChild)
-//  then exit;
-//
-//  tmpStr:= (aChild as TlkJSONobject).getString(aName);//{$IF CompilerVersion>=26}getWideString{$ELSE}getString{$IFEND}(Name);
-//
-//  if tmpStr = '' then
-//  begin
-//    tmpIndex := (AChild as TlkJSONobject).IndexOfName(aName);
-//    if tmpIndex <> -1
-//    then Result := (AChild as TlkJSONobject).getString(tmpIndex);
-//  end
-//  else Result:= tmpStr;
 end;
 
 function TTcpManager.GetDefaultClientPort: Integer;
