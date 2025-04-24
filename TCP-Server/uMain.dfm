@@ -1,7 +1,7 @@
 object MainForm: TMainForm
   Left = 0
   Top = 0
-  Caption = 'TCP/IP-Server'
+  Caption = 'Ladis-User-Controller'
   ClientHeight = 492
   ClientWidth = 1056
   Color = clBtnFace
