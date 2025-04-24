@@ -999,7 +999,10 @@ begin
     mEvalData.MessageWin := Self.Handle;
     mEvalData.MessageType := cOnGanzePI_Geloescht;
 //    TProbeData.StaticLoescheProbeEx(GetPiKey(Data.PIDat,Data.PILfd));
-    PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    PostMessage(Application.MainFormHandle,
+                cOnEvalDB_Call,
+                Integer(mEvalData),
+                Integer(cEvalDataFreeMem));
 //    Application.ProcessMessages;
   finally
     NetUnlock(fProben,snr,NetJobNr);
@@ -3071,7 +3074,10 @@ begin
       end;
 
      if (mEvalData.PA_ProbenAnalyseListe.Count > 0)
-     then PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+     then PostMessage(Application.MainFormHandle,
+                      cOnEvalDB_Call,
+                      Integer(mEvalData),
+                      Integer(cEvalDataFreeMem));
   finally
     //mEvalData.Free;
   end;

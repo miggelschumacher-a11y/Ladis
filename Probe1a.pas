@@ -1266,7 +1266,10 @@ begin
             end;
       end;
     if (mEvalData.PA_ProbenAnalyseListe.Count > 0)
-    then PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    then PostMessage(Application.MainFormHandle,
+                     cOnEvalDB_Call,
+                     Integer(mEvalData),
+                     Integer(cEvalDataFreeMem));
   finally
 //    mEvalData.Free;
   end;

@@ -2234,8 +2234,10 @@ begin
         then begin
           mEvalData.Probe.LadisProbe := mLadisProbe;
           // PostMessage sendet die Daten "mEvalaLadisProbe" für die Synchronisation der DB
-          // und wartet auf die vollständige Abarbeitung der Nachricht.
-          PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+          PostMessage(Application.MainFormHandle,
+                      cOnEvalDB_Call,
+                      Integer(mEvalData),
+                      Integer(cEvalDataFreeMem));
         end;//if
       finally
 //        mEvalData.Free;

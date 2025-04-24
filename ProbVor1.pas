@@ -1701,7 +1701,7 @@ begin
             SetStr(Produkt.Text,Data.Produkt,Sizeof(Data.Produkt));
             SetStr(Format('Probencode: %s - Artikelnummer: %s',
                           [prpUniLab.srcMaster.DataSet.FieldByName('SampleCode').AsString,
-                          prpUniLab.srcMaster.DataSet.FieldByName('Artikelnummer').AsString] ),
+                           prpUniLab.srcMaster.DataSet.FieldByName('Artikelnummer').AsString] ),
                    Data.Charge1,Sizeof(Data.Charge1));
             SetStr('Artikelbezeichnung: ' + prpUniLab.srcMaster.DataSet.FieldByName('ArtikelBez').AsString,
                    Data.Charge2,Sizeof(Data.Charge2));
@@ -1784,16 +1784,17 @@ begin
       ms.Read(Rec,Sizeof(Rec));
       NeuSnr:=Rec.snr;
       LfdNr:=Rec.lfd;
-
       ms.Free;
 
       for I := 0 to mProbenListe.Count-1 do
       begin
         mEvalData.Probe.LadisProbe := mProbenListe[i].LadisProbe;
-        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-        // und wartet auf die vollständige Abarbeitung der Nachricht.
         // Hier werden jetzt nur noch die Proben versendet.
-        PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+        SendMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    Integer(mEvalData),
+                    // Speicher von mEvalData wird nicht in Message-Ziel-Routine freigegeben
+                    Integer(not cEvalDataFreeMem));
         TPrognose.StaticDoPrognose(mProbenListe[i],
                                    Zugriff.Nummer,
                                    false // false ->  // Ohne Prognose-Protokoll
@@ -1858,7 +1859,7 @@ begin
     FreeAndNil(mNeuPI_List);
     FreeAndNil(mProbenAnalysenListe);
     FreeAndNil(mProbeManager);
-//    FreeAndNil(mEvalData);
+    FreeAndNil(mEvalData);
     FreeAndNil(mAnalysenNrListe);
     FreeAndNil(mSatzListe);
     FreeAndNil(mCsmPara);
