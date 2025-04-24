@@ -752,7 +752,8 @@ begin
 
     fEvalDB.SyncDB(mEvalData);
   finally
-    mEvalData.Free;
+    if(Boolean(Msg.LParam) = cEvalDataFreeMem)
+    then mEvalData.Free;
   end;
 end;
 

@@ -3710,7 +3710,10 @@ begin
         // Daten für DB-Synchronisation per Thread
         TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         // Nachricht an Mainform zur DB-Synchronisation senden.
-        PostMessage(Application.MainFormHandle, cOnEvalDB_Call,integer(mEvalData), 0);
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    Integer(cEvalDataFreeMem));
 
         if Sender = nil
         then exit;

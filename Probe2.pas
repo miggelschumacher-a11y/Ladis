@@ -1251,9 +1251,10 @@ begin
 
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-        // und wartet auf die vollständige Abarbeitung der Nachricht.
-        PostMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    Integer(cEvalDataFreeMem));
         InitProbenAnalysen(mKuSatz);
         mProbe.LadisProbe := Data;
 
@@ -1502,7 +1503,7 @@ begin
       PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
-                  0);
+                  integer(cEvalDataFreeMem));
     finally
 //      mEvalData.Free;
     end;
@@ -8079,8 +8080,10 @@ begin
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.MessageWin := Handle;
     // Sendet die Daten "mEvalData" für die Synchronisation der DB
-    // und wartet auf die vollständige Abarbeitung der Nachricht.
-    PostMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
+    PostMessage(Application.MainFormHandle,
+                cOnEvalDB_Call,
+                integer(mEvalData),
+                Integer(cEvalDataFreeMem));
   finally
 //    mEvalData.Free;
   end;
@@ -9173,7 +9176,7 @@ begin
       PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
-                  0);
+                  integer(cEvalDataFreeMem));
     end; // if
   except
     on E:Exception
@@ -9409,11 +9412,10 @@ begin
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
       // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
       PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
-                  0);
+                  integer(cEvalDataFreeMem));
 
       // Prognose
       mProbe.LadisProbe := Data;
@@ -10441,10 +10443,10 @@ begin
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
         // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-        // und wartet auf die vollständige Abarbeitung der Nachricht.
         SendMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
-                    integer(mEvalData), 0);
+                    integer(mEvalData),
+                    integer(cEvalDataFreeMem));
       end; // if
     finally
       if Assigned(Drucker4)
@@ -12389,11 +12391,10 @@ begin
 
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten (mEvalData.Free)
-      PostMessage(Application.MainFormHandle, cOnEvalDB_Call,  integer(mEvalData), 0);
+      PostMessage(Application.MainFormHandle,
+                  cOnEvalDB_Call,
+                  integer(mEvalData),
+                  Integer(cEvalDataFreeMem));
       mProbe.LadisProbe := Data;
 
       if (mProbe.KundenListe.Count > 0)

@@ -11,6 +11,9 @@ uses
   uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,dPerformanceInfo,
   System.Generics.Defaults, uProbenAnalysePA, uBarcode;
 
+const
+  cEvalDataFreeMem = true;
+
 type
   EEvalDB = class(Exception)
   end;
