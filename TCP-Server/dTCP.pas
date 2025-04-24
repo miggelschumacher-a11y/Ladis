@@ -36,7 +36,6 @@ type
     cdsClientNachname: TStringField;
     cdsClientEingetragenAm: TDateTimeField;
     cdsClientPC_Nr: TSmallintField;
-    IdSchedulerOfThreadPool1: TIdSchedulerOfThreadPool;
     procedure DataModuleCreate(Sender: TObject);
     procedure ClientExecute(AContext: TIdContext);
     procedure ServerExecute(AContext: TIdContext);
@@ -191,7 +190,6 @@ end;
 
 function TTCPdata.DeleteClient(const aIP: string; aPC_Nr: Integer): Boolean;
 begin
-
   Lock.Acquire;
   try
     result := ClientList.DeleteAll_IP_PcNr(aIP,aPc_Nr);

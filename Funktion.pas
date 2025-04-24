@@ -4137,27 +4137,22 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
             exit;  // erledigt mit eigenem Programm
            //WinExec(pc1,sw_showNormal); // zwar alte Funktion, funktioniert aber
           end;
+
+  if Assigned(gTcpClientManager)
+  then begin
+    gTcpClientManager.StopLifeSign;
+    if (Zugriff.Nummer > 0)
+    then gTcpClientManager.Abmelden(Zugriff.Nummer,
+                                    Strip(Zugriff.Vorname),
+                                    Strip(Zugriff.Nachname),
+                                    pcnr);
+    gTcpClientManager.Free;
+  end;//if
+
   Dispose(SprachenArray);
   fInfoTextListe.Free;
   JclRemoveExceptNotifier(LogException);
   FExcLog.Free;
-
-  if Assigned(gTcpClientManager)
-  then begin
-    try
-      gTcpClientManager.StopLifeSign;
-      if (Zugriff.Nummer > 0)
-      then gTcpClientManager.Abmelden(Zugriff.Nummer,
-                                      Strip(Zugriff.Vorname),
-                                      Strip(Zugriff.Nachname),
-                                      pcnr);
-      gTcpClientManager.Free;
-    except
-       // Die Exception kann ausgelöst werden, wenn Ladis mehrfach auf demselben Computer läuft.
-       // Das wird beim Terminalserver sicher der Fall sein.
-       // Die Exception aber ignorieren, da das Programm ohnehin beendet wird.
-    end;
-  end;//if
 end;
 
 procedure TMain.PrgBeenden(Sender: TObject);

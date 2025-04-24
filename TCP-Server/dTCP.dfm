@@ -23,7 +23,6 @@ object TCPdata: TTCPdata
   object Server: TIdTCPServer
     Bindings = <>
     DefaultPort = 0
-    Scheduler = IdSchedulerOfThreadPool1
     OnExecute = ServerExecute
     Left = 96
     Top = 40
@@ -55,10 +54,5 @@ object TCPdata: TTCPdata
     object cdsClientPC_Nr: TSmallintField
       FieldName = 'PC_Nr'
     end
-  end
-  object IdSchedulerOfThreadPool1: TIdSchedulerOfThreadPool
-    MaxThreads = 0
-    Left = 216
-    Top = 120
   end
 end

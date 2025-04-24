@@ -34,6 +34,7 @@ type
 
   protected
     fThread: TTcpManager.TTcpThread;
+    procedure StopThread;
   public
     constructor Create(aWinHandle: THandle);
     destructor Destroy; override;
@@ -75,14 +76,13 @@ end;
 
 destructor TTcpManager.Destroy;
 begin
-  if Assigned(fThread)
-  then begin
-    fThread.Terminate;
-    fThread.WaitFor;
+  try
+    StopThread;
     FreeAndNil(fThread);
+    FreeAndNil(fTCPdata);
+  except
+    raise Exception.Create('TTcpManager.Destroy');
   end;
-
-  FreeAndNil(fTCPdata);
   inherited Destroy;
 end;
 
@@ -94,6 +94,15 @@ end;
 function TTcpManager.GetDefaultHostPort: Integer;
 begin
   result := 55021;
+end;
+
+procedure TTcpManager.StopThread;
+begin
+  if Assigned(fThread)
+  then begin
+    fThread.Terminate;
+    fThread.WaitFor;
+  end;
 end;
 
 {

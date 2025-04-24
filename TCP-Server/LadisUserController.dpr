@@ -14,6 +14,7 @@ begin
   JclAppInstances.CheckSingleInstance;
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
+  TStyleManager.TrySetStyle('Cobalt XEMedia');
   Application.CreateForm(TMainForm, MainForm);
   Application.Run;
 end.

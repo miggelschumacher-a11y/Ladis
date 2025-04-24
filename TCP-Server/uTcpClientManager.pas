@@ -15,6 +15,7 @@ type
     fMitarbeiterVorname: string;
     fClientIP: string;
     fPC_Nr: Integer;
+    StopSendingLifeSigns: Boolean;
     procedure DoThreadExecute;
   public
     constructor Create(aWinHandle: THandle; const aClientIP: string = '');
@@ -116,6 +117,9 @@ procedure TTcpClientManager.DoThreadExecute;
 var
   mJSON: TlkJSONobject;
 begin
+  if StopSendingLifeSigns
+  then exit;
+
   mJSON := TlkJSONobject.Create();
   try
     MessageHeader(mJSON);
@@ -133,7 +137,7 @@ end;
 
 procedure TTcpClientManager.LifeSignToServer;
 begin
-  DoThreadExecute
+  DoThreadExecute;
 end;
 
 procedure TTcpClientManager.MessageHeader(aJSON: TlkJSONobject);
@@ -168,7 +172,8 @@ end;
 
 procedure TTcpClientManager.StopLifeSign;
 begin
-  fThread.OnExecute := nil;
+  StopSendingLifeSigns := true;
+  StopThread;
 end;
 
 end.
