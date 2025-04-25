@@ -76,13 +76,9 @@ end;
 
 destructor TTcpManager.Destroy;
 begin
-  try
-    StopThread;
-    FreeAndNil(fThread);
-    FreeAndNil(fTCPdata);
-  except
-    raise Exception.Create('TTcpManager.Destroy');
-  end;
+  StopThread;
+  FreeAndNil(fThread);
+  FreeAndNil(fTCPdata);
   inherited Destroy;
 end;
 
