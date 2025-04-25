@@ -362,10 +362,12 @@ begin
         mClient.PcNr := mClientPcNr;
         // Neues TlkJSON-Object erzeugen
         mClient.Message := TlkJSON.ParseText(s);
-
+        // In der Routine „ServerOnConnect“ wird ein neuer Clientdatensatz erzeugt.
+        // Dabei wird die Eigenschaft neu auf „true“ gesetzt.
         if mClient.Neu
         // Es handelt sich um eine Neu-Anmeldung.
         then DoAnmelden(mClient);
+        // Die Eigenschaft „neu“ jetzt auf „false“ setzen.
         mClient.Neu := false;
       finally
         Lock.Release;
