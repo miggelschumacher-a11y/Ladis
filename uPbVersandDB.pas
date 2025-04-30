@@ -72,6 +72,10 @@ type
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; const aNurDatei: string; aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; const aNurDatei: string; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer; aFormularTyp: TFormularTyp; aQuery: TADOQuery = nil): Boolean; overload;
+    {{
+    Lädt alle Versand-Daten mit den Status aus dem Array „aPbVersandStatus“, „aPI“ und „ulfd“.
+    }
+    function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeMitarbeiter(aPbVersandStatus: array of TPbVersandStatus): Boolean;
@@ -140,10 +144,11 @@ type
 implementation
 
 uses
-  System.IOUtils, Calls, System.Generics.Collections, Variants, JclStrings, dDB, uException;
+  System.IOUtils, Sonstig, Calls, System.Generics.Collections, Variants, JclStrings, dDB, uException, Funktion,
+  dMitarbeiter, uEMail,outlook2000,dSyncDB,ComObj, ActiveX ;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TPbVersandDB ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPbVersandDB *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPbVersandDB.Create(aConnection: TAdoConnection);
 begin
@@ -378,7 +383,7 @@ begin
     //fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
     fD_Proc01.ExecProc;
   except
-    on E: Exception
+    on E: SysUtils.Exception
     do LadisMessage(['DeleteDbEntryPrim',E.Message]);
   end;
 end;
@@ -398,7 +403,7 @@ begin
       DeleteFormularTyp(aDateiListe,aNotReturnFiles);
       Break;
     except
-      on E : Exception
+      on E : SysUtils.Exception
       do begin
         if(StrFind('Die Verbindung ist mit Ergebnissen eines anderen Befehls beschäftigt',E.Message) > -1)
         then begin
@@ -426,7 +431,7 @@ begin
     fProcCleanup03.Parameters.ParamByName('@PB').Value := aPbNr;
     DeleteFormularTyp(aDateiListe,aNotReturnFiles);
   except
-    on E : Exception
+    on E : SysUtils.Exception
     do LadisMessage(['DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
   end;
 end;
@@ -683,8 +688,8 @@ begin
       aQuery.Open;
       result := aQuery.Active;
     except
-      on E : Exception
-      do raise Exception.CreateFmt('TPbVersandDB.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : SysUtils.Exception
+      do raise SysUtils.Exception.CreateFmt('TPbVersandDB.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;
@@ -789,6 +794,33 @@ begin
                       0, // aUlfd
                       0,  // aAnalyseNr
                       TFormularTyp.ftUnbestimmt
+                      );
+end;
+
+{{
+Lädt alle Versand-Daten mit den Status aus dem Array „aPbVersandStatus“, „aPI“ und „ulfd“.
+}
+function TPbVersandDB.LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPI_WhereSql;
+  PrepUlfdWhereSql;
+  PrepStatusWhereSql(aPbVersandStatus);
+  if not Assigned(aQuery )
+  then aQuery := fSelectQuery;
+  result := LadeDaten(aQuery,
+                      0, // ID
+                      [], // aMitarbeiterNr
+                      aPbVersandStatus,
+                      TADOLockType.ltOptimistic,
+                      '', // PbNr
+                      '', // NurDatei
+                      0, // FileTimeStamp
+                      0, // KundeNr,
+                      aPI,
+                      aUlfd,
+                      0, // AnalyseNr,
+                      TFormularTyp.ftUnbestimmt // Dummy
                       );
 end;
 
@@ -996,6 +1028,7 @@ begin
   fSelectSql.Add(',V.KomplettDatei');
   fSelectSql.Add(',V.Ulfd');
   fSelectSql.Add(',V.FormularTyp');
+  fSelectSql.Add(',V.AngelegtAm');
   fSelectSql.Add('FROM PbVersand_V V');
   fSelectSql.Add('join Zugriff on Zugriff.Nummer = V.MitarbeiterNr');
   fSelectSql.Add('left join Kunden K on K.Nummer = V.KundeNr');
@@ -1042,7 +1075,7 @@ end;
 
 procedure TPbVersandDB.SelectSqlBeforePost(aDataset: TDataset);
 begin
-  raise Exception.Create('SelectSqlBeforePost');
+  raise SysUtils.Exception.Create('SelectSqlBeforePost');
 end;
 
 class procedure TPbVersandDB.StaticDeleteDbEntry(aConnection: TAdoConnection; aPI: Int64; aUlfd, aAnalyseNr: Integer);
@@ -1161,8 +1194,5 @@ begin
   fUpdateStatusProc.Parameters.ParamByName('@Status').Value := Integer(aStatus);
   fUpdateStatusProc.ExecProc;
 end;
-
-
-
 
 end.

@@ -24,7 +24,7 @@ type
     Z.B Kundennummer
     }
     fChangeHistoryKategorie02: Variant;
-    procedure CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime; const aInfoPrefix: string);
+    procedure CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime);
     property OnCheckLadis: TCheckLadis read fOnCheckLadis write fOnCheckLadis;
   public
     constructor Create(aChangeHistoryKategorie01: TChangeLogKategorie01; const aChangeHistoryKategorie02: Variant);
@@ -98,7 +98,7 @@ begin
   end;//for
 end;
 
-procedure TChangeLogManager.CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime; const aInfoPrefix: string);
+procedure TChangeLogManager.CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime);
 var
   mNewValue,
   mOldValue: string;

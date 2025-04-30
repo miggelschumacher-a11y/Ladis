@@ -95,7 +95,7 @@ uses
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
   JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
-  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton;
+  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt;
 
 type
   TProbeEin = class(TForm)
@@ -546,7 +546,7 @@ type
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
-    procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
+    procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aNeuErstelltePB: TPBneuErstelltList);
     procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
     procedure DoPollenCsvDatei(aKundeEx: TKundeEx = nil);
     procedure SetBarcode(aBarCode: TfrxBarcodeType);
@@ -564,6 +564,7 @@ type
     procedure ResetPruefauftragGedruckt;
     procedure SetPruefauftragGedruckt;
     procedure CheckPruefauftragDruckKz;
+    procedure CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -1083,6 +1084,7 @@ var
   mKuSatz: KundenType;
 begin
   // j:=ErgebnisGrid.Selection.Top;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;
   mProbe := TProbe.create;
   try
@@ -1249,12 +1251,10 @@ begin
 
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-        // und wartet auf die vollständige Abarbeitung der Nachricht.
-        // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-        // Sie unten (mEvalData.Free)
-        SendMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
-
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    Integer(cEvalDataFreeMem));
         InitProbenAnalysen(mKuSatz);
         mProbe.LadisProbe := Data;
 
@@ -1310,7 +1310,7 @@ begin
 
   finally
     mProbe.Free;
-    mEvalData.Free;
+  //  mEvalData.Free;
   end;
   PostMessage(Handle, cProbeGridRefresh, 0, 0);
   // Main.gKundenauftrag := '';                                                      //MD 24.11.2011
@@ -1395,6 +1395,7 @@ begin
       then exit;
     end;
 
+    // Speicher wird in TMain.OnEvalDB_Call freigegeben
     mEvalData := TEvalData.create;
     try
       for j := mVon to mBis do
@@ -1499,12 +1500,12 @@ begin
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.Probe.KundenListe.Add(TKunde.create(mKuSatz));
       mEvalData.MessageWin := Handle;
-      SendMessage(Application.MainFormHandle,
+      PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
-                  0);
+                  integer(cEvalDataFreeMem));
     finally
-      mEvalData.Free;
+//      mEvalData.Free;
     end;
 
     // mProbe := TProbe.Create;
@@ -4189,7 +4190,46 @@ begin
                                       ); // <- TPbVersandManager.StaticCheckBruker
 end;
 
-procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
+procedure TProbeEin.CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
+var
+  i: integer;
+  mNeuPB: TPBneuErstellt;
+  mRecipients: TStringlist;
+begin
+  mRecipients:= TStringlist.Create;
+  try
+    for I := 0 to aNeuErstelltePB.Count - 1
+    do begin
+      mNeuPB := aNeuErstelltePB[i];
+      if (mNeuPB.EmailBody.Count > 0)
+      then begin
+        // Die folgenden Texte vor den bereits bestehenden Text in aEmailBody einfügen
+        mNeuPB.EmailBody.Insert(0,'<h2>Prüfbericht ist geändert worden!</h2>');
+        mNeuPB.EmailBody.Insert(1,'Hallo,');
+        mNeuPB.EmailBody.insert(2,'<br>');
+        mNeuPB.EmailBody.Insert(3,Format('Ich habe am %s einen neuen Prüfbericht mit der Nummer <strong>%s</strong> für folgende Analysen erstellt',
+                                   [FormatDateTime('dd.mm.yyyy hh:nn',now),aPB]));
+        // Die folgenden Texte an den bereits bestehenden Text in aEmailBody anhängen
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add('Alle Dateien bezüglich der oben aufgeführten Analysen sind aus deinem OUT-Ordner und aus der DB entfernt worden.<br>');
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add('Die Daten im Versand-Tool bitte per Klick auf <strong>"Ordner durchsuchen"</strong> auffrischen.<br>');
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add('Viele Grüße');
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add(Strip(Zugriff.Kuerzel));
+        mRecipients.Add(mNeuPB.EmailAdresse);
+        TEmail.StaticSendeEmailMapi(mNeuPB.EmailBody,
+                                    'PB wurde neu erstellt',
+                                    mRecipients);
+      end;//if
+    end;//for
+  finally
+    mRecipients.Free;
+  end;
+end;
+
+procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer; aNeuErstelltePB: TPBneuErstelltList);
 var
   mPI64: Int64;
   mCheckFileDelete: TPbVersandDB.TCheckFileDelete;
@@ -4230,10 +4270,11 @@ begin
     mCheckFileDeleteListe.Add(mCheckFileDelete);
 
     TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPI64);
-    mPbVersandManager.DeleteMitarbeiterDateien(mPI64,
-                                               aPruefsatz.ULfd,
-                                               Zugriff.Nummer,
-                                               mCheckFileDeleteListe);
+    mPbVersandManager.DeletePI_Ulfd_Dateien(mPI64,
+                                            aPruefsatz.ULfd,
+                                            aPruefsatz.Analyseart,
+                                            mCheckFileDeleteListe,
+                                            aNeuErstelltePB);
   finally
     mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
@@ -8033,17 +8074,18 @@ begin
   SaveProbe(snr, Data);
 
   Merk := Data;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
   try
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.MessageWin := Handle;
-    // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-    // und wartet auf die vollständige Abarbeitung der Nachricht.
-    // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-    // Sie unten (mEvalData.Free)
-    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
+    // Sendet die Daten "mEvalData" für die Synchronisation der DB
+    PostMessage(Application.MainFormHandle,
+                cOnEvalDB_Call,
+                integer(mEvalData),
+                Integer(cEvalDataFreeMem));
   finally
-    mEvalData.Free;
+//    mEvalData.Free;
   end;
 
   fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
@@ -9071,6 +9113,7 @@ begin
   else if nr > 0
   then FaktuAnlegen(nr, KuNr, Data.PiDat);
 
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben.
   mEvalData := TEvalData.create;
   try
     for i := 1 to MaxPruefAuftrag
@@ -9130,17 +9173,17 @@ begin
     begin
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle,
+      PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
-                  0);
+                  integer(cEvalDataFreeMem));
     end; // if
-  finally
-    mEvalData.Free;
+  except
+    on E:Exception
+    do begin
+      mEvalData.Free;
+      raise ELadisException.Create('TProbeEin.PANummerndern1Click'+#13#10+E.Message);
+    end;
   end;
 
   // SaveProbe(snr,Data);
@@ -9173,7 +9216,7 @@ var
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mPruefSatzListe: TStringListEx;
   mExportParameterList: TExportParameterList;
-  mKundeEx: TKundeEx;
+  mNeuErstelltePB: TPBneuErstelltList;
 begin
   { TProbeEin.PBaufanderenKundendrucken1Click }
   fKundenToCsvPB.Clear;
@@ -9200,10 +9243,12 @@ begin
     (mAndererKunde.Nummer);
 
   mProbe := TProbe.create;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;;
   mSprachenListePB := TStringlist.create;
   mPapierDrucker := TDru.create();
   mPruefSatzListe := TStringListEx.create();
+  mNeuErstelltePB:= TPBneuErstelltList.Create;
   try
     mPapierDrucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
     mPapierDrucker.Reset(DrNr);
@@ -9291,7 +9336,9 @@ begin
             mPruefSatzListe.AddObject(IntToStr(i), mPruefSatz);
 
             // Alte Formulare löschen
-            CheckFormulare(PSatz, mAndererKunde.Nummer);
+            CheckFormulare(PSatz,
+                           mAndererKunde.Nummer,
+                           mNeuErstelltePB);
 
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
                                                            TAnalyse.create(AnSatz),
@@ -9364,14 +9411,11 @@ begin
 
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle,
+      // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+      PostMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
-                  0);
+                  integer(cEvalDataFreeMem));
 
       // Prognose
       mProbe.LadisProbe := Data;
@@ -9384,17 +9428,15 @@ begin
 
     if Assigned(mPDF_Drucker) then
     begin
-      if (mPDF_Drucker.PrintPageNr > 0) then
-        mPDF_Drucker.Print;
+      if (mPDF_Drucker.PrintPageNr > 0)
+      then mPDF_Drucker.Print;
     end; // if
 
     if (mPruefSatzListe.Count > 0) then
     begin
       for i := 0 to mPruefSatzListe.Count - 1 do
       begin
-        GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i])
-          .LadisPruefsatz.Analyseart, AnSatz);
-
+        GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart, AnSatz);
         mDruckeAI := TDru.create();
         try
           mDruckeAI.ProbenAnalysenListePtr := ProbenAnalysenListe;
@@ -9433,21 +9475,24 @@ begin
       end; // for
     end; // if
 
-    if mPapierDrucker.PrintPageNr > 0 then
-      mPapierDrucker.Preview;
+    if (mPapierDrucker.PrintPageNr > 0)
+    then mPapierDrucker.Preview;
 
+    CheckEmailPB_Aenderung(mNeuErstelltePB,
+                           TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
   finally
+    mNeuErstelltePB.Free;
     mPruefSatzListe.Free;
 
-    if Assigned(mPapierDrucker) then
-      mPapierDrucker.Free;
+    if Assigned(mPapierDrucker)
+    then mPapierDrucker.Free;
 
-    if Assigned(mPDF_Drucker) then
-      mPDF_Drucker.Free;
+    if Assigned(mPDF_Drucker)
+    then mPDF_Drucker.Free;
 
     mSprachenListePB.Free;
     mProbe.Free;
-    mEvalData.Free;
+  //  mEvalData.Free;
   end;
 
   // MS 11.07.2021
@@ -9542,6 +9587,7 @@ var
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
   mHoneytracePtr: TProbenAnalyse;
+  mNeuErstelltePB: TPBneuErstelltList;
 begin
 //  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
 //  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
@@ -9557,9 +9603,11 @@ begin
   FillChar(mHatStandardZusatzInfo, Length(mHatStandardZusatzInfo), false);
   F_PB_PruefenInXML := TStringlist.create;
   FPI_XML_Data := TPI_XML_Data.create;
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;
   mCheckedKomplettPDF := TStringlist.create;
   mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.create();
+  mNeuErstelltePB:= TPBneuErstelltList.Create;
   try
     mSprachenListePB := TStringlist.create;
     mAktuelleSprache := TStringlist.create;
@@ -9610,7 +9658,7 @@ begin
 
         TProbeDelThread.StaticExecuteLock.Acquire;
         try
-            if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
+          if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
             then srcProbeEx.Dataset.Post;
             srcProbeEx.DataSetEdit;
         finally
@@ -9649,6 +9697,7 @@ begin
         try
           if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
           then srcProbeEx.Dataset.Post;
+
           srcProbeEx.DataSetEdit;
         finally
           TProbeDelThread.StaticExecuteLock.Release;
@@ -9724,10 +9773,8 @@ begin
             if Assigned(Drucker) then
             begin
               Drucker.TitelSpracheKuerzel := '';
-              if mSprachenListePB.Count > 1 then
-              begin
-                Drucker.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
-              end;
+              if mSprachenListePB.Count > 1
+              then Drucker.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
             end;
 
             case PrNr of
@@ -9736,18 +9783,17 @@ begin
                   Drucker4 := TDru.create(); // Fax und PDF
                   Drucker4.MsgWin := Handle;
                   Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
-                  if MultiKunde then
-                    st := Stri(k + 1)
-                  else
-                    st := '';
+
+                  if MultiKunde
+                  then st := Stri(k + 1)
+                  else st := '';
+
                   Drucker4.Reset(4);
                   Drucker4.Titel := cxPI + GetPiKey(Data.PiDat,Data.PiLfd) + st;
                   Drucker4.TitelSpracheKuerzel := '';
 
-                  if mSprachenListePB.Count > 1 then
-                  begin
-                    Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
-                  end;
+                  if mSprachenListePB.Count > 1
+                  then Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
                 end;
               2:
                 ; // kein PDF-Druck während des Druckens
@@ -9789,24 +9835,20 @@ begin
 
                   GetAnalyseart(Data.PruefAuftrag[i].Art, AnSatz);
                   if ArchivMj = 0 then
-                    sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat,
-                      Data.PiLfd, i))
+                    sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd, i))
                   else
                   begin
                     OpenArchiv(ArchivMj);
-                    sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat,
-                      Data.PiLfd, i))
+                    sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd, i))
                   end;
 
                   if sn > 0 then
                   begin
-                    if ArchivMj = 0 then
-                      ReadDatenSatz(fPruef, sn, PSatz)
-                    else
-                      ReadDatenSatz(fArPruef, sn, PSatz);
+                    if ArchivMj = 0
+                    then ReadDatenSatz(fPruef, sn, PSatz)
+                    else ReadDatenSatz(fArPruef, sn, PSatz);
 
-                    if not PasstPruefsatzZuPruefauftrag(PSatz, Data, i,
-                      mPSatzFehlerInfo) then
+                    if not PasstPruefsatzZuPruefauftrag(PSatz, Data, i,mPSatzFehlerInfo) then
                     begin
                       mPSatzFehlerInfo.Insert(0,'Der Prüfsatz scheint nicht in Ordnung zu sein!');
                       mPSatzFehlerInfo.Insert(1,'Die Aktion wird abgebrochen.');
@@ -9817,14 +9859,11 @@ begin
 
                     GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
                     // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
-                    if (mCheckedKomplettPDF.IndexOf
-                      (IntToStr(mKundeInZeile.Nummer)) < 0) and
-                      not PruefeKomplettPB(mKundeInZeile, ProbenAnalysenListe,
-                      DruckAnalysenListe) then
-                      exit;
+                    if (mCheckedKomplettPDF.IndexOf(IntToStr(mKundeInZeile.Nummer)) < 0)
+                    and not PruefeKomplettPB(mKundeInZeile, ProbenAnalysenListe,DruckAnalysenListe)
+                    then exit;
 
                     mCheckedKomplettPDF.Add(IntToStr(mKundeInZeile.Nummer));
-
                     case PrNr of
                       2:
                         begin
@@ -9940,10 +9979,13 @@ begin
                           // "sp" ist die Schleifenvariable der Sprachen
                           // Die Bruker nur einmal drucken, also wenn "sp" = 0 ist
                           if (sp = 0) then
-                            CheckBruker(mEvalData, PSatz, Drucker4,
-                              mKundeInZeile, AnSatz, true
-                            // MitInfo -> Wenn Fehler auftritt
-                              );
+                            CheckBruker(mEvalData,
+                                        PSatz,
+                                        Drucker4,
+                                        mKundeInZeile,
+                                        AnSatz,
+                                        true// MitInfo -> Wenn Fehler auftritt
+                                        );
 
                           // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
                           if mKundeInZeile.Heristo then
@@ -9962,11 +10004,11 @@ begin
                               // Die Parameter der aktuellen Analyse sind nicht im Heristo-Format hinterlegt.
                               // Fehler in Liste aufnehmen, die weiter unten ausgegeben wird.
                               mTmpListe.Insert(0,
-                                (Format('PB für Zeile: %d Analyse: %d kann nicht erstellt werden!'
-                                + #13#10 +
-                                'Kunde "%s" benötigt die PB-Daten im Heristo-Format!',
-                                [i, Data.PruefAuftrag[i].Art,
-                                Strip(mKundeInZeile.Firma)])));
+                                              (Format('PB für Zeile: %d Analyse: %d kann nicht erstellt werden!'
+                                              + #13#10 +
+                                              'Kunde "%s" benötigt die PB-Daten im Heristo-Format!',
+                                              [i, Data.PruefAuftrag[i].Art,
+                                              Strip(mKundeInZeile.Firma)])));
                               mHeristoFehlerListe.AddStrings(mTmpListe);
                               // Sofort mit der nächsten Analyen weitermachen
                               continue;
@@ -10010,31 +10052,38 @@ begin
                           // Die Routinen "DruckePruefBericht" bzw. "DruckePruefBericht2" werden mit einem zusätzlichen Parameter für Sprachen aufgerufen.
                           mAuoXML := BestimmeAutoXML(mKundeInZeile);
                           if (not mAuoXML) then
-                            DruckePruefBericht(true, false,
-                              mKundeInZeile.Nummer, Data, PSatz, AnSatz,
-                              Drucker4, (Sender = PbDruckButton),
-                              mAktuelleSprache, mSeite) // pdf
+                            DruckePruefBericht(true,
+                                               false,
+                                               mKundeInZeile.Nummer,
+                                               Data,
+                                               PSatz,
+                                               AnSatz,
+                                               Drucker4,
+                                               (Sender = PbDruckButton),
+                                               mAktuelleSprache, mSeite) // pdf
                           else
-                            DruckePruefBericht2(true, false,
-                              mKundeInZeile.Nummer, Data, PSatz, AnSatz,
-                              Drucker4, mAuoXML, (Sender = PbDruckButton),
-                              mAktuelleSprache, mSeite); // pdf + XML
+                            DruckePruefBericht2(true,
+                                                false,
+                                                mKundeInZeile.Nummer,
+                                                Data,
+                                                PSatz,
+                                                AnSatz,
+                                                Drucker4,
+                                                mAuoXML, (Sender = PbDruckButton),
+                                                mAktuelleSprache, mSeite); // pdf + XML
 
-                          if (AnSatz.AdditionalInfo = 1) then
-                            AiArr[i] := 1; // gleich noch AI erstellen
+                          if (AnSatz.AdditionalInfo = 1)
+                          then AiArr[i] := 1; // gleich noch AI erstellen
 
                           // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                          if (not TKundeEx.StaticZusatzInfoWeglassen
-                            (mKundeInZeile.Nummer)) then
+                          if (not TKundeEx.StaticZusatzInfoWeglassen(mKundeInZeile.Nummer)) then
                           begin
                             // MS 16.12.2020
                             // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
                             // Das passiert nicht in Ladis, sondern extern. (Excel-VBA)
                             // Es werden bis zu drei Kennz-Zahlen fuer die Zusatzinformationen in eine DB-Tabelle geschrieben,
                             // die dann in Ladis ausgelesen wird.
-                            mHatZusatzInfoC13[i] :=
-                              (TC13data.StaticFindZusatzInfo(Vali(getPI_Nr),
-                              AnSatz.Nummer));
+                            mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(Vali(getPI_Nr),AnSatz.Nummer));
                             // MS 05.01.2021
                             // Die AI koennen jetzt auch manuell bestimmt werden.
                             TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
@@ -10051,17 +10100,16 @@ begin
                                                                          DataDB.MainCon);
 
                           mMesswertPara.Clear;
-                          mMesswertPara.Values['Status'] :=
-                            IntToStr(integer(TMesswertInfoStatus.misErledigt));
-
+                          mMesswertPara.Values['Status'] := IntToStr(integer(TMesswertInfoStatus.misErledigt));
                           TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),
                                                                    i,
                                                                    TMesswertInfoStatus.misInLadisEingetragen,
                                                                    mMesswertPara);
-
                           // Formulare nur beim ersten Sprachen-Durchlauf prüfen
-                          if (sp = 0) then
-                            CheckFormulare(PSatz, mKundeInZeile.Nummer);
+                          if (sp = 0)
+                          then CheckFormulare(PSatz,
+                                              mKundeInZeile.Nummer,
+                                              mNeuErstelltePB);
 
                           MessageAllForms(cOnRefreshMesswertInfo, []);
                           mExcelDateiname := Drucker4.Titel;
@@ -10080,16 +10128,14 @@ begin
                             CheckKundeToCsvList(mKundeInZeile.Nummer);
                             Drucker4.Reset(4);
                             Drucker4.Titel := cxPI + GetPiKey(PSatz.PiDat,
-                              PSatz.PiLfd) + '-' + cxPB +
-                              GetPiKey(PSatz.PBDat, PSatz.PBLfd);
+                                                              PSatz.PiLfd) + '-' +
+                                                              cxPB +
+                                                              GetPiKey(PSatz.PBDat, PSatz.PBLfd);
                             // zunächst PI 30.06.2009
                             Drucker4.TitelSpracheKuerzel := '';
 
                             if (mSprachenListePB.Count > 1) then
-                              Drucker4.TitelSpracheKuerzel :=
-                                cSpracheKurzText
-                                [TSprache(GetEnumValue(TypeInfo(TSprache),
-                                mSprachenListePB[sp]))];
+                              Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
 
                             Drucker4.Sprachen := mSprachenListePB;
 
@@ -10156,8 +10202,10 @@ begin
                             Dr4;
 
                             // Formulare nur beim ersten Sprachen-Durchlauf prüfen
-                            if (sp = 0) then
-                              CheckFormulare(PSatz, mKundeInZeile.Nummer);
+                            if (sp = 0)
+                            then CheckFormulare(PSatz,
+                                                mKundeInZeile.Nummer,
+                                                mNeuErstelltePB);
 
                             for j := 0 to fKundenToExcelPB.Count - 1 do
                             begin
@@ -10394,27 +10442,30 @@ begin
       begin
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-        // und wartet auf die vollständige Abarbeitung der Nachricht.
-        // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-        // Sie unten (mEvalData.Free)
+        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
         SendMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
-                    integer(mEvalData), 0);
+                    integer(mEvalData),
+                    integer(cEvalDataFreeMem));
       end; // if
     finally
-      if Assigned(Drucker4) then
-        Drucker4.Free;
-      if Assigned(mSprachenListePB) then
-        mSprachenListePB.Free;
-      if Assigned(mAktuelleSprache) then
-        mAktuelleSprache.Free;
-      if Assigned(mPSatzFehlerInfo) then
-        mPSatzFehlerInfo.Free;
-      if Assigned(mHeristoFehlerListe) then
-        mHeristoFehlerListe.Free;
-      if Assigned(mTmpListe) then
-        mTmpListe.Free;
+      if Assigned(Drucker4)
+      then Drucker4.Free;
+
+      if Assigned(mSprachenListePB)
+      then mSprachenListePB.Free;
+
+      if Assigned(mAktuelleSprache)
+      then mAktuelleSprache.Free;
+
+      if Assigned(mPSatzFehlerInfo)
+      then mPSatzFehlerInfo.Free;
+
+      if Assigned(mHeristoFehlerListe)
+      then mHeristoFehlerListe.Free;
+
+      if Assigned(mTmpListe)
+      then mTmpListe.Free;
 
       FreeAndNil(mMesswertPara);
     end;
@@ -10446,15 +10497,17 @@ begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
       for i := 0 to fKundenToExcelPB.Count - 1 do
       begin
-        mExportToExcelNevis :=
-          (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
+        mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
         mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
       end;
     end;
 
     DoCsvDatei(fKundeEx);
     DoPollenCsvDatei(fKundeEx);
+    CheckEmailPB_Aenderung(mNeuErstelltePB,
+                           TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
   finally
+    mNeuErstelltePB.Free;
     mCheckedKomplettPDF.Free;
     mWirkstoff_PDF_List.Free;
 
@@ -10466,7 +10519,7 @@ begin
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);
-    FreeAndNil(mEvalData);
+//    FreeAndNil(mEvalData);
   end;
 end;
 
@@ -12162,6 +12215,7 @@ begin
 
     TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
     mProbe := TProbe.create;
+    // Speicher wird in TMain.OnEvalDB_Call freigegeben
     mEvalData := TEvalData.create;
     try
       SaveProbe(snr, Data);
@@ -12337,11 +12391,10 @@ begin
 
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call,  integer(mEvalData), 0);
+      PostMessage(Application.MainFormHandle,
+                  cOnEvalDB_Call,
+                  integer(mEvalData),
+                  Integer(cEvalDataFreeMem));
       mProbe.LadisProbe := Data;
 
       if (mProbe.KundenListe.Count > 0)
@@ -12377,7 +12430,7 @@ begin
         TProbeDelThread.StaticExecuteLock.Release;
       end;
     finally
-      mEvalData.Free;
+    //  mEvalData.Free;
       mProbe.Free;
     end;
   except
@@ -13356,6 +13409,11 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
+
+
+
+
 
 
 

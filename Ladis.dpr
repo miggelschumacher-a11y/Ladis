@@ -310,7 +310,9 @@ uses
   uProbeManager in 'uProbeManager.pas',
   uHoneytraceManager in 'uHoneytraceManager.pas' {/  dVorblatt in 'dVorblatt.pas' {VorblattDB: TDataModule},
   uChangeLogManager in 'uChangeLogManager.pas',
-  dChangeLog in 'dChangeLog.pas' {ChangeLogData: TDataModule};
+  dChangeLog in 'dChangeLog.pas' {ChangeLogData: TDataModule},
+  dMitarbeiter in 'dMitarbeiter.pas' {MitarbeiterData: TDataModule},
+  uPBneuErstellt in 'uPBneuErstellt.pas';
 
 {$R *.RES}
 

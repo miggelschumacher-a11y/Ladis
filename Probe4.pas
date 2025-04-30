@@ -3689,6 +3689,7 @@ begin
     //
    if CheckImport then
     begin
+      // Speicher wird in TMain.OnEvalDB_Call freigegeben
       mEvalData := TEvalData.create;
       try
         SeiteEinpacken; // mit neuer lokaler Bewertung dieser Eingabe
@@ -3709,9 +3710,11 @@ begin
         // Daten für DB-Synchronisation per Thread
         TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         // Nachricht an Mainform zur DB-Synchronisation senden.
-        SendMessage(Application.MainFormHandle, cOnEvalDB_Call,integer(mEvalData), 0);
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    Integer(cEvalDataFreeMem));
 
-        //
         if Sender = nil
         then exit;
 
@@ -3719,7 +3722,7 @@ begin
         Load;
         Merk := PSatz;
       finally
-        mEvalData.Free;
+//        mEvalData.Free;
       end;
     end;
   finally

@@ -746,10 +746,15 @@ begin
 
   // Die Daten kommen aus verschiedenen Units.
   mEvalData := TEvalData(Pointer(Msg.WParam));
-  if InSendMessage
-  then ReplyMessage(1);
+  try
+    if InSendMessage
+    then ReplyMessage(1);
 
-  fEvalDB.SyncDB(mEvalData);
+    fEvalDB.SyncDB(mEvalData);
+  finally
+    if(Boolean(Msg.LParam) = cEvalDataFreeMem)
+    then mEvalData.Free;
+  end;
 end;
 
 procedure TMain.OnParaNichtGefunden(var Msg : TMessage);

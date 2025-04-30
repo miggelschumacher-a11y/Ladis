@@ -12,7 +12,7 @@ uses
   uPbVersand, uStringlistEx, JvThreadTimer,
   System.Generics.Collections, System.Generics.Defaults,
   uPB_XML, XMLDoc, XMLIntf, uPbVersandDB, Data.Win.ADODB, uException, uPbVersandFehler, uFehlerForm, uFehler,
-  uBasisList, uFehlerMemData, uBrukerProbenAnalyse, uProbeManager,dPDF;
+  uBasisList, uFehlerMemData, uBrukerProbenAnalyse, uProbeManager,dPDF, uPBneuErstellt;
 
 type
   IVersandCheck = interface(IPbVersand)
@@ -529,6 +529,16 @@ type
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
     procedure DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+    {{
+    Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+    Die PI ist gleich der aus dem Übergabeparameter.
+    Ulfd ist gleich der aus dem Übergabeparameter.
+    Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+    Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+    Falls die zu löschenden Versand-Datensätze von einem anderen Anwender angelegt worden sind,
+    wird die entsprechende Info zu diesen in „aEmailBody“ geschrieben.
+    }
+    procedure DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aNeuErstelltePB: TPBneuErstelltList);
     class procedure StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset; aShowFehlerForm: Boolean);
     procedure ErmittleNotizenPerPB;
@@ -580,7 +590,7 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
   uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV, uLkJSON,
-  uHoneytrace;
+  uHoneytrace, dMitarbeiter;
 
 const
   cDummyKundeNr = -1;
@@ -1665,6 +1675,122 @@ begin
                                          );
 end;
 
+{{
+Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+Die PI ist gleich der aus dem Übergabeparameter.
+Ulfd ist gleich der aus dem Übergabeparameter.
+Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+Falls die zu löschenden Versand-Datensätze von einem anderen Anwender angelegt worden sind,
+wird ein Datensatz für die Liste aNeuErstelltePB erzeugt und eine entsprechende Info zu diesen in das Feld „EmailBody“ geschrieben.
+}
+procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aNeuErstelltePB: TPBneuErstelltList);
+var
+  mMailAnalysen: TStringlist;
+  i: integer;
+  mOkDeleteFile: Boolean;
+  mPtrCheckFileDelete: TpbVersandDB.TCheckFileDelete;
+  mMitarbeiterData: TMitarbeiterData;
+  mPI_Ulfd_List: TStringlist;
+  s, mPI_Ulfd: string;
+  mZugriffType: ZugriffType;
+  mNeuPB: TPBneuErstellt;
+  mEmailAdresse: string;
+begin
+  mPI_Ulfd := IntToStr(aPI)+IntToStr(aUlfd);
+  // Die Versanddaten gemäß der Parameter laden
+  fPbVersandDB.LadeVersandDaten([pbvsUnbestimmt,pbvsNeu]
+                                ,aPI
+                                ,aUlfd);
+  mPI_Ulfd_List:= TStringlist.Create;
+  mMailAnalysen:= TStringlist.Create;
+  try
+    mMailAnalysen.Sorted := true;
+    mMailAnalysen.Duplicates:= TDuplicates.dupIgnore;
+    fPbVersandDB.SelectQuery.First;
+    // Falls Daten gefunden wurden prüfen, ob auch die dazugehörigen Dateien gelöscht werden müssen.
+    while not fPbVersandDB.SelectQuery.Eof
+    do begin
+      // Zunächst davon ausgehen, dass die Datei, deren Dateipfad im Datensatz zu finden ist, gelöscht wird.
+      mOkDeleteFile := True;
+      // aCheckFileDeletes hat Einträge zur Prüfung, mit denen geprüft wird, ob der jeweilige Datensatz gelöscht werden muss
+      for i := 0 to aCheckFileDeletes.count-1
+      do begin
+        mPtrCheckFileDelete := aCheckFileDeletes[i];
+        // Entspricht der Formulartyp des Datensatzes dem aus dem Check-Eintrag?
+        if (TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger) = mPtrCheckFileDelete.FormularTyp)
+        then begin
+          // Der Formulartyp aus dem Check-Eintrag entspricht dem des Datensatzes.
+          // Jetzt wird die Kundennummer geprüft.
+          // Wenn sie 0 ist oder der Kundennummer aus dem Datensatz entspricht, wird die Datei nicht gelöscht
+          if((mPtrCheckFileDelete.KundePruefNr = 0)
+          or (mPtrCheckFileDelete.KundePruefNr = fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger))
+          then begin
+            mOkDeleteFile := false;
+            break;
+          end;
+        end; //if
+      end; //for
+
+      // Datei löschen
+      if mOkDeleteFile
+      then begin
+        DeleteFileWithLock(fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString);
+        DeleteFileWithLock(LokalOut + TPath.GetFileName(fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString));
+      end;
+
+      // Aktuellen Datenbankeintrag löschen
+      fPbVersandDB.DeleteDbEntry(fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger);
+
+      // Jetzt prüfen, ob die gelöschten Daten zu einem anderen Mitarbeiter gehören
+      if(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger <> Zugriff.Nummer)
+      and(mPI_Ulfd_List.IndexOf(mPI_Ulfd) < 0)
+      then begin
+        mMitarbeiterData:= TMitarbeiterData.Create(nil);
+        try
+          if mMitarbeiterData.LadePerMitarbeiterNr(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger)
+          then begin
+            GetZugriff(fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger, mZugriffType);
+            mEmailAdresse := Strip(mZugriffType.Email);
+
+            if(Trim(mEmailAdresse) <> '')
+            then begin
+              mNeuPB:= aNeuErstelltePB.FindEmailAdresse(mEmailAdresse);
+
+              if not Assigned(mNeuPB)
+              then begin
+                mNeuPB := TPBneuErstellt.Create;
+                mNeuPB.EmailAdresse := mEmailAdresse;
+                aNeuErstelltePB.Add(mNeuPB);
+              end;//if
+              mMailAnalysen.Add(IntToStr(aPI));
+            end;//if
+           end; //if
+        finally
+          mMitarbeiterData.Free;
+        end;
+      end;//if
+
+      mPI_Ulfd_List.Add(mPI_Ulfd);
+      fPbVersandDB.SelectQuery.Next;
+    end;//while
+
+    if (mMailAnalysen.Count > 0)
+    then begin
+      s := Format('PI<strong>%s</strong> Zeile-Nr. <strong>%d</strong> Analyse-Nr. <strong>%d</strong>',[IntToStr(aPI),aUlfd, aAnalyseNr]);
+
+      if (mNeuPB.EmailBody.IndexOf(s) < 0)
+      then begin
+        mNeuPB.EmailBody.Add('<br>');
+        mNeuPB.EmailBody.Add(s);
+      end;
+    end;//if
+  finally
+    mMailAnalysen.Free;
+    mPI_Ulfd_List.Free;
+  end;
+end;
+
 procedure TPbVersandManager.DoBrukerDateien;
 const
   cErrorPrefix = 'TPbVersandManager.DoBrukerDateien' + #13#10;
@@ -1838,7 +1964,6 @@ begin
       mMail.OnWrite := OnMailWrite;
       mMail.OnClose := OnMailClose;
       mMail.ConnectTo(mMailItem);
-
       mMail.Tag := Integer(aDateien);
       // Anhaenge
       TLadisProgressForm.StaticShowProgressSingleNoList('Erstelle Dateianhänge',
@@ -3623,32 +3748,34 @@ function TPbVersandManager.LadeEmailTemplate(aRemoveTags: array of string; aSpra
     I: Integer;
     mTemplate: TStringList;
 begin
-    mTemplate := TStringList.Create;
-    try
-      if (aSprache = TSprache.Deutsch) then
-      begin
-        if not FileExists(EmailTemplateDE) then
-          exit;
-        mTemplate.LoadFromFile(EmailTemplateDE);
-      end
-      else
-      begin
-        if not FileExists(EmailTemplateEN) then
-          exit;
-        mTemplate.LoadFromFile(EmailTemplateEN);
-      end;
+  result := '';
+  mTemplate := TStringList.Create;
+  try
+    if (aSprache = TSprache.Deutsch)
+    then begin
+      if not FileExists(EmailTemplateDE)
+      then exit;
 
-      result := TString.StaticUmlautHTML(mTemplate.Text);
-      for I := 0 to Length(aRemoveTags) - 1 do
-      begin
-        // Beginn-Tag entfernen
-        result := StringReplace(result, '<' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
-        // End-Tag entfernen
-        result := StringReplace(result, '</' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
-      end; // for
-    finally
-      mTemplate.Free;
+      mTemplate.LoadFromFile(EmailTemplateDE);
+    end
+    else begin
+      if not FileExists(EmailTemplateEN)
+      then exit;
+
+      mTemplate.LoadFromFile(EmailTemplateEN);
     end;
+
+    result := TString.StaticUmlautHTML(mTemplate.Text);
+    for I := 0 to Length(aRemoveTags) - 1 do
+    begin
+      // Beginn-Tag entfernen
+      result := StringReplace(result, '<' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
+      // End-Tag entfernen
+      result := StringReplace(result, '</' + aRemoveTags[I] + '>', '', [rfIgnoreCase]);
+    end; // for
+  finally
+    mTemplate.Free;
+  end;
 end;
 
 procedure TPbVersandManager.LadeMitarbeiter(aDatasource: TDatasource);
@@ -4376,6 +4503,8 @@ begin
     then mOk := false
     else mAlleGenehmigtInDatei := true;
 
+    // Die verschiedenen Bemerkungen und Notizen für den jeweiligen Datensatz aus „aAnalyseDataset“ suchen und ersetzen.
+    // „aAnalyseDataset“ ist die Datenmenge, die zum Darstellen der Daten im Versand Formular verwendet wird.
     aAnalyseDataset.First;
     while not aAnalyseDataset.Eof
     do begin
@@ -4518,7 +4647,6 @@ begin
               then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
                                           aDataset.FieldByname('Ulfd').AsLargeInt);
             end;//if
-
           end;//if
         finally
           if(aDataset.FindField('Genehmigt') <> nil)

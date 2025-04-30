@@ -193,7 +193,8 @@ begin
     if(i > 1)
     then break;
 
-    mKundeVerzeichnis := mKundeVerzeichnis + 'Honeytrace\';
+//    mKundeVerzeichnis := mKundeVerzeichnis + 'Honeytrace\';
+    //mKundeVerzeichnis := mKundeVerzeichnis + 'CSV\';
   until false;
 
   if (Trim(fDateiname) =  '')
