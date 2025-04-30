@@ -23,6 +23,21 @@ xcopy C:\Projekte\LaDIS_Test\Tilkal\*.dfm C:\Projekte\LaDIS_Test\SVN\%Jahr%%mona
 xcopy C:\Projekte\LaDIS_Test\Tilkal\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Tilkal\ /Y
 xcopy C:\Projekte\LaDIS_Test\Tilkal\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Tilkal\ /Y
 
+xcopy C:\Projekte\LaDIS_Test\Packages\*.pas C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\*.dfm C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\ /Y
+
+xcopy C:\Projekte\LaDIS_Test\Packages\Visio\*.pas C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Visio\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\Visio\*.dfm C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Visio\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\Visio\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Visio\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\Visio\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Visio\ /Y
+
+xcopy C:\Projekte\LaDIS_Test\Packages\Analyse\*.pas C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Analyse\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\Analyse\*.dfm C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Analyse\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\Analyse\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Analyse\ /Y
+xcopy C:\Projekte\LaDIS_Test\Packages\Analyse\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Analyse\ /Y
+
 set jahr=
 set tag=
 set monat=

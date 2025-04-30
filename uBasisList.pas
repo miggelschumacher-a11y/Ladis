@@ -35,6 +35,7 @@ begin
       if not TArray.BinarySearch<TAnyObject>(self.ToArray, aSuchObjekt, mIndex, aSorter, mIndex, self.count - mIndex) then
         // Der Suchwert ist nicht in der Liste
         exit;
+      result := true;
       // Der Suchwert ist in der Liste.
       // Object mit dem Suchwert in die Ergebnis-Liste aufnehmen.
       aFindList.Add(self.Items[mIndex]);
