@@ -1,0 +1,25 @@
+﻿<ConfigCollection>
+  <DBConnections>
+    <DBConnection name="SQLSRV">
+	  <Modus>Entwicklung</Modus>	
+      <DBName>LadisInSQL</DBName>
+      <SourceOrTarget>Source</SourceOrTarget>
+      <ServerIP>10.135.50.43</ServerIP>
+	  <ProdServerIP>10.135.50.43</ProdServerIP>
+	  <ProdSourceString>Data Source=10.135.50.43;Initial Catalog=ladisInSQL;User ID=Ladis;Password=Winter2015!</ProdSourceString>
+	  <DevServerIP>EDEUBREL0040</DevServerIP>
+	  <DevSourceString>Server=EDEUBREL0040\SQLEXPRESS;Database=LadisInSQL;Connection timeout=30;Integrated Security=SSPI;</DevSourceString>'
+    </DBConnection>
+  </DBConnections>
+  <AppParameters>
+    <AppParameter Name="FileFolder" Value="C:\TEMP\NorevoTilkal" />
+    <AppParameter Name="ErrorLog" Value="C:\TEMP\NorevoTilkal\NorevoTilkal_JSON.log" />
+    <AppParameter Name="JSONEventTemplate" Value=".\NorevoTilkal_EventTemplate.json" />
+    <AppParameter Name="MaxPermittedErrors" Value="200" />
+    <AppParameter Name="DebugMaxInsertsPerTable" Value="-1" />
+    <AppParameter Name="HowManyFewYears" Value="4" />
+    <AppParameter Name="MinTableNumber" Value="10" />
+    <AppParameter Name="MaxTableNumber" Value="10" />
+	<AppParameter Name="MaxProtkollDateien" Value="30" />
+  </AppParameters>
+</ConfigCollection>
