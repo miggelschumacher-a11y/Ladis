@@ -679,8 +679,8 @@ begin
             if (mFakturDatum > 0)
             // Das Faktur-Datum ist grösser 0.
             // Es wurde also fakturiert.
-            // Das Faktur-Datum in jedem Datensatz der Tabelle "ArchivedWIP" mit der PA -> mPA_Liste[i] setzen
             then begin
+              // Das Faktur-Datum in jedem Datensatz der Tabelle "WorkInProgress" mit der PA -> mPA_Liste[i] setzen
               WorkInProgressData.U_WIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
               Protokoll.AddProtokollEintrag(Format('PA %s -> Wurde in der Zwischenzeit abgerechnet. Faktur-Datum "%s" gesetzt!',
                                                    [mPA_Liste[i],FormatDateTime('dd.mm.yyyy', mFakturDatum)]));

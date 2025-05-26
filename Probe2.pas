@@ -226,7 +226,7 @@ type
       SBBeurteilungButton: TButton;
       pnlPGS: TPanel;
       pnlPA: TPanel;
-      pnlLabel: TPanel;
+    pnEtikettlLabel: TPanel;
       AlleProbenbegleitscheineeinesPA1: TMenuItem;
       btnPGSfPA: TButton;
       cbOnHold: TCheckBox;
@@ -441,6 +441,9 @@ type
       fAktuelleGridZeile: Integer;
       fHoneytraceSammelList: TProbenAnalysenListe;
     const
+      cPGS_DruckKz = 1;
+      cPruefauftragDruckKz = 2;
+      cEtikettDruckKz = 4;
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
       cGridErgebnis_Oberbegriff = cGridErgebnis_AnalyseArt + 1;
@@ -1047,7 +1050,7 @@ begin
                                    false,
                                    PaNr,
                                    mProbenListe[i]);
-        PiSatz.DruckKz := PiSatz.DruckKz or $1;
+        PiSatz.DruckKz := PiSatz.DruckKz or cPGS_DruckKz;
         mProbenListe[i].LadisProbe := PiSatz;
         mProbenListe[i].SaveProbe;
       end; // while
@@ -3960,8 +3963,7 @@ begin
   Drucker.PrintEx(true);
   Drucker.Free;
   // MD 13.06.2013 Beginn
-  Data.DruckKz := Data.DruckKz or $1;
-
+  Data.DruckKz := Data.DruckKz or cPGS_DruckKz;
   SaveButtonClick(Sender);
 end;
 
@@ -4529,7 +4531,7 @@ end;
 
 procedure TProbeEin.CheckPruefauftragDruckKz;
 begin
-  if (Data.DruckKz and 2) = 2
+  if (Data.DruckKz and cPruefauftragDruckKz) = cPruefauftragDruckKz
   then pnlPA.Color := clgreen
   else pnlPA.Color := clRed;
 end;
@@ -4951,7 +4953,7 @@ begin
 
   frxReport1.PrepareReport;
   frxReport1.Print;
-  Data.DruckKz := Data.DruckKz or $4;
+  Data.DruckKz := Data.DruckKz or cEtikettDruckKz;
   SaveButtonClick(nil);
 end;
 
@@ -5058,7 +5060,7 @@ begin
   if OkButton.CanFocus then
     ActiveControl := OkButton;
   // MD 13.06.2013 Beginn
-  Data.DruckKz := Data.DruckKz or $4;
+  Data.DruckKz := Data.DruckKz or cEtikettDruckKz;
   SaveButtonClick(Sender);
   // MD 13.06.2013 Ende
 end;
@@ -5089,7 +5091,7 @@ begin
   frxReport1.PrintOptions.Printer := Trim(WFix.DruckerAnschluss[6]);
   frxReport1.PrepareReport;
   frxReport1.Print;
-  Data.DruckKz := Data.DruckKz or $4;
+  Data.DruckKz := Data.DruckKz or cEtikettDruckKz;
   SaveButtonClick(Sender);
 end;
 
@@ -7313,15 +7315,15 @@ begin
 
   // MD 13.06.2013 Beginn
 
-  if (Data.DruckKz and 1) = 1
+  if (Data.DruckKz and cPGS_DruckKz) = cPGS_DruckKz
   then pnlPGS.Color := clgreen
   else pnlPGS.Color := clRed;
 
   CheckPruefauftragDruckKz();
 
-  if (Data.DruckKz and 4) = 4
-  then pnlLabel.Color := clgreen
-  else pnlLabel.Color := clRed;
+  if (Data.DruckKz and cEtikettDruckKz) = cEtikettDruckKz
+  then pnEtikettlLabel.Color := clgreen
+  else pnEtikettlLabel.Color := clRed;
 
   // MD 13.06.2013 Ende
   // MD 27.09.2013 Beginn
@@ -8219,7 +8221,7 @@ begin
           begin
             if ArchivMj > 0 then // zunächst diese PI in lfd. verschieben
             begin
-              Data.DruckKz := ((Data.DruckKz and $04) and $07);
+              Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
               // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
               OpenArchiv(ArchivMj);
               SaveArProbe(snr, Data);
@@ -8264,9 +8266,10 @@ begin
                   // Data.PruefAuftrag[j].TerminDat :=
                   // TKalenderData.KalkIntTermin(am,TKalenderData.KalkTerminTage(Data.PruefAuftrag[j].Art,am,getStandardTerminTage(termin - am)))
                   Data.PruefAuftrag[j].TerminDat :=
-                    TKalenderData.KalkTermin(Data.PruefAuftrag[j].Art, FHeute,
-                    Termin, TProbenTermin.StaticErmittleTerminTage
-                    (self.getStandardTerminTage));
+                    TKalenderData.KalkTermin(Data.PruefAuftrag[j].Art,
+                                             FHeute,
+                                             Termin, TProbenTermin.StaticErmittleTerminTage
+                                             (self.getStandardTerminTage));
                 end;
               end;
 
@@ -8275,8 +8278,8 @@ begin
             Data.NachuntersuchTab[Y].NachAm := am;
             Data.NachuntersuchTab[Y].TerminDat := Termin;
             Data.NachuntersuchTab[Y].TerminZeit := Zeit;
-            Data.DruckKz := ((Data.DruckKz and $04) and $07);
             // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
+            Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
             SaveButtonClick(Sender);
             AddAuftraege(mAnalysartenList);
             exit;
@@ -8373,6 +8376,7 @@ begin
     then raise ELadisException.Create('TProbeEin.OnCheckHoneytrace'+#13#10+'Honeytrace-Modus ist ungültig!');
 
     grpHoneytrace.Visible := (mHoneytraceMessagePtr.HoneytraceModus in [htmCreateProduction,htmCreateTest]);
+
     if not grpHoneytrace.Visible
     then ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := -1
     else ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := 20;
@@ -9655,12 +9659,12 @@ begin
 
       if ((Sender = PbPdfDruckButton)or (Sender = PdfDruckButton))
       then begin
-
         TProbeDelThread.StaticExecuteLock.Acquire;
         try
           if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
-            then srcProbeEx.Dataset.Post;
-            srcProbeEx.DataSetEdit;
+          then srcProbeEx.Dataset.Post;
+
+          srcProbeEx.DataSetEdit;
         finally
           TProbeDelThread.StaticExecuteLock.Release;
         end;
@@ -10623,7 +10627,7 @@ begin
   Drucker.PreviewModal;
   Drucker.Free;
   // MD 13.06.2013 Beginn
-  Data.DruckKz := Data.DruckKz or $1;
+  Data.DruckKz := Data.DruckKz or cPGS_DruckKz;
 
   SaveButtonClick(Sender);
   // MD 13.06.2013 Ende
@@ -10660,12 +10664,10 @@ begin
     try
       mMerkListe.AddRange(ProbenAnalysenListe);
       SaveButtonClick(Sender);
-
       // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
       // eine PA-Nr wird für max. 1 Tag, dann aber für alle PBs dieses Kunden vergeben.
       // eine PA-Nr für Nachuntersuchungen (z.B. nä.Tag) wird extra vergeben
       PaNrVergeben(Stl); // Rückgabe der Liste der verwendeten PaNummern
-
       Drucker := TDru.create();
       try
         Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
@@ -10762,7 +10764,7 @@ begin
         Drucker.Free;
       end;
 
-  //    Data.DruckKz := (Data.DruckKz or 2) and $7;
+  //    Data.DruckKz := (Data.DruckKz or cPruefauftraDruckKz) and $7;
       DoMemTablePA;
       SaveButtonClick(Sender);
       Load;
@@ -12179,10 +12181,9 @@ begin
     and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = ''))
     then LadisMessage('"Honeytrace Batch-ID" ist nicht gesetzt!');
 
-    if Sender = nil then
-      Einpacken(false)
-    else
-      Einpacken(true);
+    if Sender = nil
+    then Einpacken(false)
+    else Einpacken(true);
 
     if CheckZugriff(62) = false then
     begin
@@ -12411,11 +12412,11 @@ begin
         and (mtPA.Locate('PA', mProbenAnalysePtr.PA, []))
         then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
       end;//for
+
       fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
       fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
 
       srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
-
       TProbeDelThread.StaticExecuteLock.Acquire;
       try
         srcProbeEx.DataSetEdit;
@@ -12761,7 +12762,7 @@ end;
 
 procedure TProbeEin.SetPruefauftragGedruckt;
 begin
-  Data.DruckKz := (Data.DruckKz or 2);
+  Data.DruckKz := (Data.DruckKz or cPruefauftragDruckKz);
   CheckPruefauftragDruckKz;
 end;
 
@@ -13010,7 +13011,7 @@ begin
       begin
         // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
         // und das Kennzeichen "abgeschlossen" wieder wegnehmen
-        Data.DruckKz := ((Data.DruckKz and $04) and $07);
+        Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
         // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
         OpenArchiv(ArchivMj);
         SaveArProbe(snr, Data);
@@ -13018,7 +13019,7 @@ begin
         // einmal komplett ummodeln und neues snr+ArchivMJ merken
         LoadProbe(snr, Data); // aus dem neuen Datenspeicher holen
         // trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
-      end;
+      end;//if
 
       gr := mxwd; // nächste gewünschte Gruppe
       for i := 1 to 20 do
@@ -13074,7 +13075,7 @@ begin
         end;
       // Einpacken(false);
       // PbAnlegen(Data.PiDat,Data.PiLfd);
-      Data.DruckKz := ((Data.DruckKz and $04) and $07);
+      Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
       // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
       SaveButtonClick(nil);
       AddAuftraege(mAnalyseList);
