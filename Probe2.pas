@@ -3853,8 +3853,8 @@ end;
 
 procedure TProbeEin.btnBemerkungUebernehmenClick(Sender: TObject);
 begin
-  if (mtPA.IsEmpty) then
-    exit;
+  if (mtPA.IsEmpty)
+  then exit;
 
   mtPA.Edit;
   mtPA['Text'] := PaBemerkung.Lines.Text;
