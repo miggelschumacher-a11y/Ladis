@@ -1788,6 +1788,11 @@ begin
 
       for I := 0 to mProbenListe.Count-1 do
       begin
+        mProbeManager.NeuProbeEx(mProbenListe[i].GetPI,
+                                 now,
+                                 ZugriffKomplettName,
+                                 Strip(Data.Charge3) //aProduktbezeichnung3
+                                 );
         mEvalData.Probe.LadisProbe := mProbenListe[i].LadisProbe;
         // Hier werden jetzt nur noch die Proben versendet.
         SendMessage(Application.MainFormHandle,

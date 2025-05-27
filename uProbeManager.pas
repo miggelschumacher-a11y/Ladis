@@ -154,6 +154,7 @@ type
     }
     procedure DoProbenAnalysePA_Nachtragen;
     class procedure StaticDoProbenAnalysePA_Nachtragen; static;
+    function NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer; overload;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -2097,6 +2098,14 @@ end;
 procedure TProbeManager.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
 begin
   fProbeData.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID);
+end;
+
+function TProbeManager.NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer;
+begin
+  result := ProbeData.IU_ProbeEx(aPI,
+                                 aAngelegtAm,
+                                 aAngelegtVon,
+                                 aProduktbezeichnung3);
 end;
 
 procedure TProbeManager.onDestroyFehlerForm(aSender: TObject);

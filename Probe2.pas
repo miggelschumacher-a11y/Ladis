@@ -3853,8 +3853,8 @@ end;
 
 procedure TProbeEin.btnBemerkungUebernehmenClick(Sender: TObject);
 begin
-  if (mtPA.IsEmpty) then
-    exit;
+  if (mtPA.IsEmpty)
+  then exit;
 
   mtPA.Edit;
   mtPA['Text'] := PaBemerkung.Lines.Text;
@@ -4691,7 +4691,7 @@ begin
   mPA_Bemerkung := '';
   TryStrToInt64(aPI, mPI64);
 
-  if mtPA.Locate  ('PI;PA', VarArrayOf([mPI64, aPA]), [])
+  if mtPA.Locate('PI;PA', VarArrayOf([mPI64, aPA]), [])
   then mPA_Bemerkung := mtPA.FieldByName('Text').AsString
   else begin
     if (not fProbeManager.ProbeData.qrPA_MD.Active)
@@ -12187,9 +12187,9 @@ begin
 
     if CheckZugriff(62) = false then
     begin
-      if StrCmp(Data, Merk, Sizeof(Merk)) <> 0 then
-        ZurInfo(gx
-          ('2758:Zum Speichern der Probendaten haben Sie keine Berechtigung.'));
+      if StrCmp(Data, Merk, Sizeof(Merk)) <> 0
+      then ZurInfo(gx('2758:Zum Speichern der Probendaten haben Sie keine Berechtigung.'));
+
       Load;
       Merk := Data;
       exit;
@@ -12243,8 +12243,9 @@ begin
             // AnSatz.Akkreditiert;
             PSatz.Unterauftrag := AnSatz.Unterauftrag;
             try
-              if PSatz.Unterauftrag = 1 then
-                UnterauftragTerminBelegen(j, AnSatz);
+              if PSatz.Unterauftrag = 1
+              then UnterauftragTerminBelegen(j, AnSatz);
+
               if (PSatz.Unterauftrag = 1) and (PSatz.UnterauftragWer = 0) then
               begin
                 Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0,AnSatz.Nummer);
@@ -12297,85 +12298,88 @@ begin
           end;
           //
           Stl := TStringlist.create;
-          for i := 1 to AnSatz.AnzahlWerte do
-          begin
-            if AnSatz.Teil[i].FixListeNr > 0 then
+          try
+            for i := 1 to AnSatz.AnzahlWerte do
             begin
-              st := Stri(AnSatz.Teil[i].FixListeNr);
-              if Stl.IndexOf(st) = -1
-              then Stl.Add(st);
-            end;
-          end;
-
-          if (Stl.Count > 0) and (Sender <> btnMibiProbenbegl) then
-          begin
-            if NetLock(fPruef, sn, NetJobNr) then
-            begin
-              fSeek(fPruef, sn);
-              fRead(fPruef, PSatz);
-              mSatzListe := TStringlist.create;
-              try
-                for k := 0 to Stl.Count - 1 do
-                begin
-                  b := false;
-                  fl := ValNr(Stl[k]); // jetzt Liste fl prüfen, ob bereits belegt
-                  for i := 1 to AnSatz.AnzahlWerte do
-                  begin
-                    if AnSatz.Teil[i].FixListeNr = fl then
-                    begin
-                      if PSatz.Messwert[i].FixListItem > 0 then
-                        b := true;
-                    end;
-                  end;
-                  if b = false then
-                  begin
-                    mSatzListe.Clear;
-                    if prpSchwermetalleVorbelegen and
-                      (Data.PruefAuftrag[j].NachuntersuchNr = 0) and
-                      (Data.PruefAuftrag[j].WennDannTabNr = 0) then
-                    begin
-                      mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-                      FUniLabSql.loadSaetze(FUniLabSql.sucheAuftrag(mPiKey,
-                        PSatz.PiLfd), mSatzListe);
-                    end;
-                    //
-                    SchwermetalleFragen(fl, AnSatz, PSatz, mSatzListe);
-                    GetBestGrenzen(PSatz.Analyseart, PSatz, true);
-                    fSeek(fPruef, sn);
-                    fWrite(fPruef, PSatz);
-                  end;
-                end;
-              finally
-                NetUnLock(fPruef, sn, NetJobNr);
-                mSatzListe.Free;
+              if AnSatz.Teil[i].FixListeNr > 0 then
+              begin
+                st := Stri(AnSatz.Teil[i].FixListeNr);
+                if Stl.IndexOf(st) = -1
+                then Stl.Add(st);
               end;
             end;
+
+            if (Stl.Count > 0) and (Sender <> btnMibiProbenbegl) then
+            begin
+              if NetLock(fPruef, sn, NetJobNr) then
+              begin
+                fSeek(fPruef, sn);
+                fRead(fPruef, PSatz);
+                mSatzListe := TStringlist.create;
+                try
+                  for k := 0 to Stl.Count - 1 do
+                  begin
+                    b := false;
+                    fl := ValNr(Stl[k]); // jetzt Liste fl prüfen, ob bereits belegt
+                    for i := 1 to AnSatz.AnzahlWerte do
+                    begin
+                      if AnSatz.Teil[i].FixListeNr = fl then
+                      begin
+                        if PSatz.Messwert[i].FixListItem > 0 then
+                          b := true;
+                      end;
+                    end;
+                    if b = false then
+                    begin
+                      mSatzListe.Clear;
+                      if prpSchwermetalleVorbelegen and
+                        (Data.PruefAuftrag[j].NachuntersuchNr = 0) and
+                        (Data.PruefAuftrag[j].WennDannTabNr = 0) then
+                      begin
+                        mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
+                        FUniLabSql.loadSaetze(FUniLabSql.sucheAuftrag(mPiKey,
+                          PSatz.PiLfd), mSatzListe);
+                      end;
+                      //
+                      SchwermetalleFragen(fl, AnSatz, PSatz, mSatzListe);
+                      GetBestGrenzen(PSatz.Analyseart, PSatz, true);
+                      fSeek(fPruef, sn);
+                      fWrite(fPruef, PSatz);
+                    end;
+                  end;
+                finally
+                  NetUnLock(fPruef, sn, NetJobNr);
+                  mSatzListe.Free;
+                end;
+              end;
+            end;
+
+            // MS 20.04.2020
+            GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
+            // MS 28.06.2021
+            // Fuer den PB-Versand
+            mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
+                                         TAnalyse.create(AnSatz),
+                                         TKunde.create(mKuSatz)));
+
+            // Fuer die Prognose
+            if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
+            then mProbe.KundenListe.Add(TKunde.create(mKuSatz));
+
+            // Methode TEvalDB.AddPruefsatz ist statisch.
+            // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
+            if (Sender = PiProbenbegleitschein1)
+            then TEvalDB.AddPruefsatz( PSatz,
+                                       mEvalData.PruefListe,
+                                       TAktion.akPBSgedruckt,
+                                       Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)))
+            else TEvalDB.AddPruefsatz( PSatz,
+                                       mEvalData.PruefListe,
+                                       TAktion.akKeine,
+                                       Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
+          finally
+            Stl.Free;
           end;
-
-          // MS 20.04.2020
-          GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
-          // MS 28.06.2021
-          // Fuer den PB-Versand
-          mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-                                       TAnalyse.create(AnSatz),
-                                       TKunde.create(mKuSatz)));
-
-          // Fuer die Prognose
-          if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
-          then mProbe.KundenListe.Add(TKunde.create(mKuSatz));
-
-          // Methode TEvalDB.AddPruefsatz ist statisch.
-          // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
-          if (Sender = PiProbenbegleitschein1)
-          then TEvalDB.AddPruefsatz( PSatz,
-                                     mEvalData.PruefListe,
-                                     TAktion.akPBSgedruckt,
-                                     Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)))
-          else TEvalDB.AddPruefsatz( PSatz,
-                                     mEvalData.PruefListe,
-                                     TAktion.akKeine,
-                                     Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
-          Stl.Free;
         end; // if Data.PruefAuftrag[j].Art>0...
       end; // FOR...
       //

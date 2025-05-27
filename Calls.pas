@@ -5295,8 +5295,9 @@ begin
               then
                 begin
                   if PiSatz.Abgeschlossen=1
-                    then GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz)
-                    else GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz);
+                  then GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz)
+                  else GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz);
+
                   if PrSatz.PaNr=PaNr
                     then
                       begin
@@ -5338,81 +5339,94 @@ begin
       fWrite(fFaktu,FaSatz);
 
       Stl:=TStringlist.Create;
-      with Drucker do
-        begin
-          PrintPageNr:=0;
-          Kopf;
+      with Drucker
+      do begin
+        PrintPageNr:=0;
+        Kopf;
+        MinPrintNr:=PrintNr;
+        b:=true;
+        hStl:=TStringlist.Create;
+        try
+          GetStlFromBuffer(KuSatz.PaNotizen,Sizeof(KuSatz.PaNotizen),hStl);
 
-          MinPrintNr:=PrintNr;
+          if hStl.Count>0
+          then begin
+            if PrintNr+hStl.Count>68
+            then begin
+              PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
+              PrintNewpage;
+              Kopf;
+              PrintNr:=20;
+            end;//if
 
-                b:=true;
-                hStl:=TStringlist.Create;
-                GetStlFromBuffer(KuSatz.PaNotizen,Sizeof(KuSatz.PaNotizen),hStl);
-                if hStl.Count>0
-                      then
-                        begin
-                          if PrintNr+hStl.Count>68
-                           then
-                             begin
-                               PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
-                               PrintNewpage;
-                               Kopf;
-                               PrintNr:=20;
-                             end;
-                          b:=false;
-                          PrintNewline;
-                          PrintNewline;
-                          SetSchrift(44,0,0,'');
-                          SetStyle(1,0,0);
-                          PrintNewline;
-                          for i:=0 to hStl.Count-1 do
-                            begin
-                              PrintXY(2,PrintNr,hStl[i]);
-                              PrintNr:=PrintNr+1;
-                            end;
-                          SetStyle(-1,0,0);
-                          SetSchrift(40,0,0,'');
-                          MinPrintNr:=PrintNr+1;
-                        end;
-                hStl.Free;
+            b:=false;
+            PrintNewline;
+            PrintNewline;
+            SetSchrift(44,0,0,'');
+            SetStyle(1,0,0);
+            PrintNewline;
 
-                ms.Position:=0;
-                for k:=1 to mx do
-                  begin
-                    ms.Read(PiSatz,Sizeof(PiSatz));
-                    hStl:=TStringlist.Create;
-                    s := GetPiKey(PiSatz.PIDat,PiSatz.PILfd);
-                    hStl.Text := aGetPA_BemerkungFn(s,PaNr);
-                //    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
-  //                  if hStl.Count>0
-                    if (Trim(hStl.Text) <> '')
-                      then
-                        begin
-                          if PrintNr+hStl.Count>68
-                            then
-                              begin
-                                SetSchrift(38,0,0,'');
-                                PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
-                                PrintNewpage;
-                                Kopf;
-                                PrintNr:=20;
-                                b:=false;
-                              end;
-                          if b then   // 2 Leerzeilen vor dem ersten Eintrag
-                            begin b:=false; PrintNewline; PrintNewline; end;
-                          SetSchrift(40,0,0,'');
-                          PrintXY(2,PrintNr,'PI'+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+': ');
-                          SetStyle(1,0,0);
-                          for i:=0 to hStl.Count-1 do
-                            begin
-                              PrintXY(16,PrintNr,hStl[i]);
-                              PrintNr:=PrintNr+1;
-                            end;
-                          SetStyle(-1,0,0);
-                          MinPrintNr:=PrintNr+1;
-                        end;
-                    hStl.Free;
-                  end;
+            for i:=0 to hStl.Count-1
+            do begin
+                PrintXY(2,PrintNr,hStl[i]);
+                PrintNr:=PrintNr+1;
+            end;//for
+            SetStyle(-1,0,0);
+            SetSchrift(40,0,0,'');
+            MinPrintNr:=PrintNr+1;
+          end;//if
+        finally
+          hStl.Free;
+        end;
+
+        ms.Position:=0;
+        for k:=1 to mx
+        do begin
+          ms.Read(PiSatz,Sizeof(PiSatz));
+          hStl:=TStringlist.Create;
+          try
+            s := GetPiKey(PiSatz.PIDat,PiSatz.PILfd);
+            hStl.Text := aGetPA_BemerkungFn(s,PaNr);
+        //    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
+//                  if hStl.Count>0
+            if (Trim(hStl.Text) <> '')
+            then begin
+              if PrintNr+hStl.Count>68
+              then begin
+                SetSchrift(38,0,0,'');
+                PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
+                PrintNewpage;
+                Kopf;
+                PrintNr:=20;
+                b:=false;
+              end;//if
+
+              if b then
+              begin
+                b:=false;
+                // 2 Leerzeilen vor dem ersten Eintrag
+                PrintNewline;
+                PrintNewline;
+              end;
+
+              SetSchrift(40,0,0,'');
+              PrintXY(2,PrintNr,'PI'+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+': ');
+              SetStyle(1,0,0);
+
+              for i:=0 to hStl.Count-1
+              do begin
+                PrintXY(16,PrintNr,hStl[i]);
+                PrintNr:=PrintNr+1;
+              end;//for
+
+              SetStyle(-1,0,0);
+              MinPrintNr:=PrintNr+1;
+            end;
+          finally
+            hStl.Free;
+          end;
+        end;//for
+
           Stl.Clear;
           ms.Position:=0;
           i:=72-zz-PrintNr;
@@ -5521,7 +5535,7 @@ begin
       if Assigned(aDoPA_BemerkungPrc)
       then begin
         ms.Position:=0;
-        for i:=1 to mx
+              for i:=1 to mx
         do begin
           ms.Read(PiSatz,Sizeof(PiSatz));
           FillChar(mKuSatz,SizeOf(mKuSatz),0);

@@ -103,7 +103,7 @@ begin
         StaticExecuteLock.Acquire;
         try
           // Erste Probe aus der Arbeitsliste mit der entsprechenden PI löschen.
-          ProbeData.LoescheProbeEx(fWorkProbenListe.First.GetPI);
+          ProbeData.LoescheProbeExPI(fWorkProbenListe.First.GetPI);
           // Jetzt alle Einträge aus den SAfePA-Tabellen der Probe löschen.
           // Speicher-Freigabe erfolgt in Message-Procedure "TMain.DelProbenAnalysePA"
           mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
