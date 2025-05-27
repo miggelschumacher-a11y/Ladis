@@ -231,6 +231,8 @@ type
     class procedure StaticLoescheProbeEx(aID: Integer); overload; static;
     class procedure StaticLoescheProbeEx(const aPI: string); overload; static;
     procedure LoescheProbeExPI(const aPI: string);
+    function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm: TDateTime): Integer; overload;
+    function IU_ProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer; overload;
   end;
 
 implementation
@@ -311,6 +313,41 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.IU_Honeytrace'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm: TDateTime): Integer;
+begin
+  try
+    prcIU_ProbeEx.Parameters.Refresh;
+    prcIU_ProbeEx.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbeEx.Parameters.ParamByName('@PI').Value := aPI;
+    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
+    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+    prcIU_ProbeEx.Parameters.ParamByName('@Produktbezeichnung3').Value := aProduktbezeichnung3;
+    prcIU_ProbeEx.Parameters.ParamByName('@HoneytraceBatch').Value := aHoneytraceBatch;
+    prcIU_ProbeEx.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := aPruefauftragGedrucktAm;
+    prcIU_ProbeEx.ExecProc;
+    result := prcIU_ProbeEx.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.IU_ProbeEX'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.IU_ProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer;
+begin
+  try
+    prcIU_ProbeEx.Parameters.Refresh;
+    prcIU_ProbeEx.Parameters.ParamByName('@PI').Value := aPI;
+    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
+    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+    prcIU_ProbeEx.Parameters.ParamByName('@Produktbezeichnung3').Value := aProduktbezeichnung3;
+    prcIU_ProbeEx.ExecProc;
+    result := prcIU_ProbeEx.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.IU_ProbeEX'+#13#10+E.Message);
   end;
 end;
 
@@ -2386,6 +2423,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 
