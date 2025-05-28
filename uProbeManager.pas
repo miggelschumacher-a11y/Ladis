@@ -884,7 +884,7 @@ var
   mDruckPI: int64;
   mProbenAnalysePA: TProbenAnalysePA;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
-  mPaNr,mAnalyseNr: integer;
+  mPaNr,mAnalyseNr, mKundeNr : integer;
   mPA_Bemerkung,mPiNr: string;
   mPA_FindList: TProbenAnalysenListe;
   mExtraPA_List: TProbenAnalysenListe;
@@ -892,6 +892,22 @@ var
   mMasterID_Liste: TStringList;
   mPA_Version: integer;
   j: Integer;
+  //----
+  procedure ExtractKundeNrUndPA(const aPaKundeNrStr: string ; var aPaNr, aKundeNr: integer);
+  var
+    mSplit: TStringlist;
+  begin
+    mSplit:= TStringlist.Create;
+    try
+      mSplit.Delimiter := ';';
+      mSplit.DelimitedText := aPaKundeNrStr;
+      aPaNr := StrToInt(mSplit[0]);
+      aKundeNr := StrToInt(mSplit[1]);
+    finally
+      mSplit.Free;
+    end;
+  end;
+  //----
 begin
   if(aPA_ProbenanalysenListe.Count <= 0)
   then begin
@@ -909,28 +925,29 @@ begin
     // PA-Nummern einmal in die Liste aufnehmen.
     mPA_Liste.Sorted := true;
     mPA_Liste.Duplicates := TDuplicates.dupIgnore;
-    aPA_ProbenanalysenListe.Sort_PI_PA;
+    aPA_ProbenanalysenListe.Sort_PI_PA_Kunde;
     // In der folgenden Schleife wird geprüft, ob die PA-Nummern geändert wurden.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
       // Ist die PA-Nummer geändert worden?
-      if(mProbenAnalysePA_Ptr.AltPA <> mProbenAnalysePA_Ptr.PA)
+      if((mProbenAnalysePA_Ptr.AltPA <> mProbenAnalysePA_Ptr.PA)
+      or(mProbenAnalysePA_Ptr.AltKundeNr <> mProbenAnalysePA_Ptr.KundeNr))
       then begin
         // Die PA-Nummer ist geändert worden
-        mPaNr := mProbenAnalysePA_Ptr.AltPA;
-        // Jetzt prüfen, ob die alte PA-Nummer und die PI, aus der der Druck gestartet wurde,
+        // Jetzt prüfen, ob die PI, aus der der Druck gestartet wurde, die alte PA-Nummer und die KundenNr
         // noch in einem anderen Listenelement als gültige PA-Nummer vorhanden ist.
-        if not aPA_ProbenanalysenListe.FindPI_PA(mDruckPI,
-                                                 mPaNr,
-                                                 mPA_FindList,
-                                                 true // sorted
-                                                 )
+        if not aPA_ProbenanalysenListe.FindPI_PA_Kunde(mDruckPI,
+                                                       mProbenAnalysePA_Ptr.AltPA,
+                                                       mProbenAnalysePA_Ptr.AltKundeNr,
+                                                       mPA_FindList,
+                                                       true // sorted
+                                                       )
         then begin
-          // Es gibt den alten PA mit der Druck-PI NICHT nochmal in der Liste.
+          // Es gibt den alten PA mit der Druck-PI und der KundenNr NICHT nochmal in der Liste.
           // Da ein PA auch in mehr als einer PI vorkommen kann, müssen Sie in der DB gesucht und in die Liste aufgenommen werden.
           // Prüfen, ob es den alten PA in einer anderen PI gibt.
-          fProbeData.LadePA_MD_PA_Status(mPaNr, cAktiv);
+          fProbeData.LadePA_MD_PA_Status(mProbenAnalysePA_Ptr.AltPA, cAktiv);
           fProbeData.qrPA_MD.First;
           while not fProbeData.qrPA_MD.Eof
           do begin
@@ -946,7 +963,7 @@ begin
                                                mPA_FindList))
             then begin
               // Es gibt den alten PA noch in einer anderen PI
-              mProbenAnalysePA:= TProbenAnalysePA.Create(mPaNr,
+              mProbenAnalysePA:= TProbenAnalysePA.Create(mProbenAnalysePA_Ptr.AltPA,
                                                          fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt,
                                                          fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
                                                          fProbeData.qrPA_MD.FieldByName('Analyseart').AsInteger,
@@ -954,25 +971,23 @@ begin
                                                         );
               mProbenAnalysePA.PIPABemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
               mExtraPA_List.Add(mProbenAnalysePA);
-              // In mPaNr ist mProbenAnalysePA_Ptr.AltPA
-              mPA_Liste.Add(IntToStr(mPaNr));
+              mPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA)+';'+Trim(fProbeData.qrPA_MD.FieldByName('Kundennummer').AsString));
             end;//if
 
             fProbeData.qrPA_MD.Next;
           end;//while
           fProbeData.qrPA_MD.Close;
-          // In mPaNr ist mProbenAnalysePA_Ptr.AltPA
-          mPA_Liste.Add(IntToStr(mPaNr));
+          mPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA)+';'+IntToStr(mProbenAnalysePA_Ptr.AltKundeNr));
         end;
       end;
-      mPA_Liste.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
+      mPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.PA)+';'+IntToStr(mProbenAnalysePA_Ptr.KundeNr));
     end;//for
 
     aPA_ProbenanalysenListe.AddRange(mExtraPA_List);
 
     for I := 0 to mPA_Liste.Count - 1
     do begin
-      mPaNr := StrToInt(mPA_Liste[i]);
+      ExtractKundeNrUndPA(mPA_Liste[i],mPaNr,mKundeNr);
       mMasterID_Liste.Clear;
       fProbeData.LadePA_MD_PA_Status(mPaNr, cAktiv);
       fProbeData.qrPA_MD.First;
@@ -993,10 +1008,11 @@ begin
     // Liste mit den PA-Nummern abarbeiten
     for I := 0 to mPA_Liste.Count - 1
     do begin
-      mPaNr := StrToInt(mPA_Liste[i]);
+      ExtractKundeNrUndPA(mPA_Liste[i],mPaNr,mKundeNr);
       mPA_FindList.Clear;
 
-      if aPA_ProbenanalysenListe.FindPA(mPaNr,
+      if aPA_ProbenanalysenListe.FindPK(mPaNr,
+                                        mKundeNr,
                                         mPA_FindList,
                                         true // aSorted
                                         )
