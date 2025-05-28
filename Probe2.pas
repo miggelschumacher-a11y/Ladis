@@ -4674,8 +4674,9 @@ begin
         { if Length(Strip(PrSatz.KundenAuftrag))=0                             //MD 15.11.2012
           then                                                                //MD 15.11.2012
           begin                                                             //MD 15.11.2012
-        } SetStr(st, PrSatz.KundenAuftrag,
-          Sizeof(PrSatz.KundenAuftrag));
+        } SetStr(st,
+                 PrSatz.KundenAuftrag,
+                 Sizeof(PrSatz.KundenAuftrag));
         fSeek(fPruef, sn);
         fWrite(fPruef, PrSatz);
         ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] := st; // MD 30.08.2012
@@ -7151,10 +7152,10 @@ begin
   if bis > MaxPruefAuftrag then
     bis := MaxPruefAuftrag;
 
-  if Kubis = 1 then
-    GetKunde(Data.KundenNummer1, mKunde)
-  else if Kubis = 1 then
-    GetKunde(Data.KundenNummer2, mKunde);
+  if Kubis = 1
+  then GetKunde(Data.KundenNummer1, mKunde)
+  else if Kubis = 1
+  then GetKunde(Data.KundenNummer2, mKunde);
 
   // MS: 25.06.2019
   // Benötigt der aktuelle Kunde die Date nim Heristo-Format?
@@ -7178,7 +7179,7 @@ begin
     if not THeristoData.PruefeHeristoParameter(mTmpProbe) then
     begin
       LadisMessage(Format('Kunde "%s" benötigt die PB-Daten im Heristo-Format.'
-        + #13#10 + 'Vorgang wird abgebrochen!', [Strip(mKunde.Firma)]));
+                          + #13#10 + 'Vorgang wird abgebrochen!', [Strip(mKunde.Firma)]));
       exit;
     end;
   end;
@@ -7190,8 +7191,7 @@ begin
       // if Data.PruefAuftrag[i].FuerKunde<>Kubis
       // then Data.PruefAuftrag[i].PaNr:=0; // dringend geboten, diese PANr auf Null zu setzen!!!!
       Data.PruefAuftrag[i].FuerKunde := Kubis;
-      ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=
-        '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
+      ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
     end;
   end;
 end;
