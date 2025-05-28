@@ -913,11 +913,12 @@ begin
     // In der folgenden Schleife wird geprüft, ob die PA-Nummern geändert wurden.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
+      mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
       // Ist die PA-Nummer geändert worden?
-      if(aPA_ProbenanalysenListe[i].AltPA <> aPA_ProbenanalysenListe[i].PA)
+      if(mProbenAnalysePA_Ptr.AltPA <> mProbenAnalysePA_Ptr.PA)
       then begin
         // Die PA-Nummer ist geändert worden
-        mPaNr := aPA_ProbenanalysenListe[i].AltPA;
+        mPaNr := mProbenAnalysePA_Ptr.AltPA;
         // Jetzt prüfen, ob die alte PA-Nummer und die PI, aus der der Druck gestartet wurde,
         // noch in einem anderen Listenelement als gültige PA-Nummer vorhanden ist.
         if not aPA_ProbenanalysenListe.FindPI_PA(mDruckPI,
@@ -953,12 +954,14 @@ begin
                                                         );
               mProbenAnalysePA.PIPABemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
               mExtraPA_List.Add(mProbenAnalysePA);
+              // In mPaNr ist mProbenAnalysePA_Ptr.AltPA
               mPA_Liste.Add(IntToStr(mPaNr));
             end;//if
 
             fProbeData.qrPA_MD.Next;
           end;//while
           fProbeData.qrPA_MD.Close;
+          // In mPaNr ist mProbenAnalysePA_Ptr.AltPA
           mPA_Liste.Add(IntToStr(mPaNr));
         end;
       end;
@@ -992,6 +995,7 @@ begin
     do begin
       mPaNr := StrToInt(mPA_Liste[i]);
       mPA_FindList.Clear;
+
       if aPA_ProbenanalysenListe.FindPA(mPaNr,
                                         mPA_FindList,
                                         true // aSorted
@@ -1016,7 +1020,7 @@ begin
                                                 Now, // aCreatedOn
                                                 1, // aIsActive
                                                 mProbenAnalysePA_Ptr.RechnungNr,
-                                                aAnwenderNr, // aCreatedByID: Integer;
+                                                aAnwenderNr, // aCreatedByID
                                                 mProbenAnalysePA_Ptr.PA_Bemerkung,
                                                 mMasterID);
         // Jetzt Detail-Daten prüfen
