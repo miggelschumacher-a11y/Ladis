@@ -12,10 +12,11 @@ const
 type
   TPruefPara = class(TBasisThread)
   private
-    fLock: TCriticalSection;
-    fMsgWin: THandle;
-    fParameterDB: TParameterDB;
-    fParameterListe: TStringListEx;
+      fMsgWin: THandle;
+      fParameterDB: TParameterDB;
+      fParameterListe: TStringListEx;
+    class var
+      fStaticLock: TCriticalSection;
   protected
     procedure ExecutePrim; override;
   public
@@ -23,6 +24,7 @@ type
     destructor Destroy; override;
     procedure AddParameter(const aParameter: string; aPruefsatz: TPruefsatz); overload;
     procedure AddParameter(aParameterListe: TStringList); overload;
+    class property StaticLock: TCriticalSection read fStaticLock write fStaticLock;
   end;
 
 
@@ -32,7 +34,7 @@ uses
   Typen, uPruefsatzPara, uPruefsatzListeEx, Sonstig, Calls;
 
 {
-**************************************************************************************************************************************************************************************************************************************************** TPruefPara ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPruefPara **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPruefPara.Create(aMsgWin: THandle);
 begin
@@ -40,7 +42,6 @@ begin
   fMsgWin := aMsgWin;
   fParameterDB := TParameterDB.Create();
   fParameterListe := TStringlistEx.Create;
-  fLock := TCriticalSection.Create;
   FreeOnTerminate := true;
 //  if Status = TThreadStatus.thrAngehalten then
 //    ContinueWork;
@@ -48,7 +49,6 @@ end;
 
 destructor TPruefPara.Destroy;
 begin
-  fLock.Free;
   fParameterListe.Free;
   fParameterDB.Free;
   inherited Destroy;
@@ -60,7 +60,7 @@ var
   mKundeStr : string;
   mTmpListe : TStringlist;
 begin
-  fLock.Acquire;
+  StaticLock.Acquire;
   try
     mKundeStr := IntToStr(aPruefsatz.Kunde.LadisKunde.Nummer);
     mIndex := fParameterListe.IndexOf(mKundeStr);
@@ -70,11 +70,11 @@ begin
     mTmpListe := TStringlist(fParameterListe.Objects[mIndex]);
     mTmpListe.Add(aParameter);
   finally
-    fLock.Release;
+    StaticLock.Release;
   end;
 
-  if (Status = TThreadStatus.thrAngehalten) then
-    ContinueWork;
+  if (Status = TThreadStatus.thrAngehalten)
+  then ContinueWork;
 end;
 
 procedure TPruefPara.AddParameter(aParameterListe: TStringList);
@@ -88,7 +88,7 @@ var
   mParaDaten : TStringlistEx;
   k: Integer;
 begin
-  fLock.Acquire;
+  StaticLock.Acquire;
   try
     for i := 0 to aParameterListe.Count-1 do
     begin
@@ -134,7 +134,7 @@ begin
       end; //for
     end;
   finally
-    fLock.Release;
+    StaticLock.Release;
   end;
 
   if (Status = TThreadStatus.thrAngehalten) then
@@ -164,7 +164,7 @@ begin
     while fParameterListe.Count > 0 do
     begin
       // Hauptdaten-Liste sperren.
-      fLock.Acquire;
+      StaticLock.Acquire;
       try
         // Daten aus erstem Datensatz der Hauptdaten-Liste holen.
         // KundeNr ist der String in fParameterListe[0]
@@ -198,7 +198,7 @@ begin
       finally
         // Die Daten zum Prüfen sind aus dem ersten Eintrag aus fParameterListe in Arbeits-Strukturen kopiert.
         // fParameterListe muss jetzt wieder für die Aufnahme von neuen Daten freigegeben werden.
-        fLock.Release;
+        StaticLock.Release;
       end;
 
       if not Assigned(mArbeitsPruefsatzPara) then
@@ -255,6 +255,10 @@ begin
   end;
 end;
 
+initialization
+  TPruefPara.StaticLock := TCriticalSection.Create;
 
+finalization
+  TPruefPara.StaticLock.Free;
 
 end.

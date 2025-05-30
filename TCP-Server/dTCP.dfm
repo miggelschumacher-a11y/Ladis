@@ -1,7 +1,6 @@
 object TCPdata: TTCPdata
   OldCreateOrder = False
   OnCreate = DataModuleCreate
-  OnDestroy = DataModuleDestroy
   Height = 336
   Width = 577
   object Client: TIdTCPClient

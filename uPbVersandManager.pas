@@ -127,10 +127,6 @@ type
       im FehlerForm  gefaellt.
       }
       fPB_NichtmehrPruefenListe: TStringList;
-      fLockFile: TCriticalSection;
-      fLockInfo: TCriticalSection;
-      fLockDurchsuchen: TCriticalSection;
-      fLockProgress: TCriticalSection;
       fBrukerOrdner: string;
       fGreenFlag: TMemoryStream;
       fRedFlag: TMemoryStream;
@@ -140,6 +136,11 @@ type
       fProbeData: TProbeData;
       fPerformanceInfoData: TPerformanceInfoData;
       fProbeManager: TProbeManager;
+    class var
+      fStaticLockProgress: TCriticalSection;
+      fStaticLockDurchsuchen: TCriticalSection;
+      fStaticLockFile: TCriticalSection;
+      fStaticLockInfo: TCriticalSection;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -579,6 +580,10 @@ type
     property VersandData: TVersandData read fVersandData;
     property ProbeData: TProbeData read fProbeData;
     property ProbeManager: TProbeManager read fProbeManager write fProbeManager;
+    class property StaticLockInfo: TCriticalSection read fStaticLockInfo write fStaticLockInfo;
+    class property StaticLockFile: TCriticalSection read fStaticLockFile write fStaticLockFile;
+    class property StaticLockDurchsuchen: TCriticalSection read fStaticLockDurchsuchen write fStaticLockDurchsuchen;
+    class property StaticLockProgress: TCriticalSection read fStaticLockProgress write fStaticLockProgress;
   end;
 
 
@@ -692,14 +697,10 @@ begin
   fPB_NichtmehrPruefenListe := TStringList.Create();
   fPB_NichtmehrPruefenListe.Sorted := true;
   fPB_NichtmehrPruefenListe.Duplicates := TDuplicates.dupIgnore;
-  fLockProgress := TCriticalSection.Create();
-  fLockInfo := TCriticalSection.Create();
   fRedFlag := TMemoryStream.Create();
   fRedFlag.LoadFromFile(NormDirVz + 'icons\flag_red.png');
   fGreenFlag := TMemoryStream.Create();
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
-  fLockDurchsuchen := TCriticalSection.Create();
-  fLockFile := TCriticalSection.Create();
   fArchivEmailAdressen := TStringList.Create();
   fArchivEmailAdressen.Sorted := true;
   fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
@@ -720,12 +721,8 @@ begin
   FreeAndNil(fProbeData);
   FreeAndNil(fSyncData);
   FreeAndNil(fArchivEmailAdressen);
-  FreeAndNil(fLockFile);
-  FreeAndNil(fLockDurchsuchen);
   FreeAndNil(fGreenFlag);
   FreeAndNil(fRedFlag);
-  FreeAndNil(fLockInfo);
-  FreeAndNil(fLockProgress);
   FreeAndNil(fPB_NichtmehrPruefenListe);
   // fPbVersandFehler ist interface
   fPbVersandFehler := nil;
@@ -1630,12 +1627,12 @@ end;
 
 procedure TPbVersandManager.DeleteFileWithLock(const aDateiname: string);
 begin
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     if FileExists(aDateiname)
     then FileDelete(aDateiname);
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
   end;
 end;
 
@@ -1682,7 +1679,7 @@ Ulfd ist gleich der aus dem Übergabeparameter.
 Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
 Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
 Falls die zu löschenden Versand-Datensätze von einem anderen Anwender angelegt worden sind,
-wird ein Datensatz für die Liste aNeuErstelltePB erzeugt und eine entsprechende Info zu diesen in das Feld „EmailBody“ geschrieben.
+wird die entsprechende Info zu diesen in „aEmailBody“ geschrieben.
 }
 procedure TPbVersandManager.DeletePI_Ulfd_Dateien(aPI: Int64; aUlfd, aAnalyseNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe; aNeuErstelltePB: TPBneuErstelltList);
 var
@@ -2107,11 +2104,11 @@ begin
   if not MitInfo
   then exit;
 
-  fLockProgress.Acquire;
+  StaticLockProgress.Acquire;
   try
     aInfoFn;
   finally
-    fLockProgress.Release;
+    StaticLockProgress.Release;
   end;
 end;
 
@@ -2939,7 +2936,7 @@ begin
   aKundeNr := cDummyKundeNr;
   mAI_VersandListe:= TPbVersandListe.Create;
   mPdf:= TZusatzInfoPDF.CreatePDF_02(nil,nil,false,false);
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     mPdf.DateinamePDF := aDatei;
     mPdf.gtPDFDoc.LoadFromFile(aDatei);
@@ -2953,7 +2950,7 @@ begin
     if(mAI_VersandListe.Count > 0)
     then VersandListe.Add(mAI_VersandListe.First.Copy);
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
     mPdf.Free;
     mAI_VersandListe.Free;
   end;
@@ -3000,7 +2997,7 @@ begin
          end);
 
   mCsvReader := TCsvReader.Create(nil);
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     mCsvReader.CommaSeparator := ';';
     mCsvReader.QuoteDelimiter := ' ';
@@ -3012,7 +3009,7 @@ begin
       aPbListe.add(mCsvReader.GetValue(GetEnumName(TypeInfo(TExportPbCSV.TSpaltenTitel),Ord(TExportPbCSV.TSpaltenTitel.ReportID)),i));
     end;//for
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
     mCsvReader.Free;
   end;
 end;
@@ -3034,7 +3031,7 @@ begin
   aKundeNr := cDummyKundeNr;
   mExcel := TExcelApplication.Create(nil);
   mPbVersandListe := TPbVersandListe.Create;
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     try
       aPiListe.Clear;
@@ -3085,7 +3082,7 @@ begin
         raise EPbVersandManager.Create(E.Message);
     end;
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
     mPbVersandListe.Free;
     mExcelWorkbook.Close(false, aDatei, EmptyParam, mLCID);
     mExcel.Quit;
@@ -3179,7 +3176,7 @@ var
 begin
   aKundeNr := cDummyKundeNr;
   mPDFdm := TPDFdm.Create(nil);
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     if not mPDFdm.gtPDFDoc.LoadFromFile(aDatei)
     then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [aDatei]);
@@ -3200,7 +3197,7 @@ begin
     if not(TryStrToInt(mKundeNr, aKundeNr))
     then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
     mPDFdm.Free;
   end;
 end;
@@ -3227,7 +3224,7 @@ begin
          end);
 
   mCsvReader := TCsvReader.Create(nil);
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     mCsvReader.CommaSeparator := ';';
     mCsvReader.QuoteDelimiter := ' ';
@@ -3239,7 +3236,7 @@ begin
       aPbListe.add(mCsvReader.GetValue('Report #',i));
     end;//for
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
     mCsvReader.Free;
   end;
 end;
@@ -3255,7 +3252,7 @@ var
 begin
   oKundeNr := cDummyKundeNr;
   aAbgebrochen := false;
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     mNurDatei := Trim(TPath.GetFileName(aDatei));
     DoInfo(procedure
@@ -3276,7 +3273,7 @@ begin
       aPbListe.Add(Trim(mPB));
     end;
   finally
-    fLockFile.Release
+    StaticLockFile.Release
   end;
 end;
 
@@ -3305,7 +3302,7 @@ begin
          end);
 
   mXML := TXMLDocument.Create(nil);
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     mXML.LoadFromFile(aDatei);
     mXML.Active := true;
@@ -3351,7 +3348,7 @@ begin
       end; // if
     end; // for
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
   end;
 end;
 
@@ -3571,11 +3568,11 @@ end;
 
 function TPbVersandManager.GetMitInfo: Boolean;
 begin
-  fLockInfo.Acquire;
+  StaticLockInfo.Acquire;
   try
     Result := fMitInfo;
   finally
-    fLockInfo.Release;
+    StaticLockInfo.Release;
   end;
 end;
 
@@ -3890,11 +3887,11 @@ end;
 
 procedure TPbVersandManager.MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
 begin
-  fLockFile.Acquire;
+  StaticLockFile.Acquire;
   try
     FileMove(aQuellDateiname, aZielDateiName, aReplace);
   finally
-    fLockFile.Release;
+    StaticLockFile.Release;
   end;
 end;
 
@@ -4077,12 +4074,12 @@ begin
   then exit;
 
   try
-    fLockDurchsuchen.Enter;
+    StaticLockDurchsuchen.Enter;
     try
       // Damit gewartet wird, bis das Durchsuchen des Ordners fertig ist.
       ResetEvent(fDurchsuchenLaeuftEvent);
     finally
-      fLockDurchsuchen.Release;
+      StaticLockDurchsuchen.Release;
     end;
 
     fGestartetWann := now;
@@ -4173,12 +4170,12 @@ begin
       FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer], VersandListe);
     end;
   finally
-    fLockDurchsuchen.Enter;
+    StaticLockDurchsuchen.Enter;
     try
       // Das Ausfuehren dieser Routine wieder zulassen.
       SetEvent(fDurchsuchenLaeuftEvent);
     finally
-      fLockDurchsuchen.Release;
+      StaticLockDurchsuchen.Release;
     end;
     fInfoTimer.Enabled := false;
     Application.ProcessMessages;
@@ -4909,11 +4906,11 @@ end;
 
 procedure TPbVersandManager.SetMitInfo(Value: Boolean);
 begin
-  fLockInfo.Acquire;
+  StaticLockInfo.Acquire;
   try
     fMitInfo := Value;
   finally
-    fLockInfo.Release;
+    StaticLockInfo.Release;
   end;
 end;
 
@@ -5833,7 +5830,7 @@ begin
 
               mNurDateiName := TPath.GetFileName(mPbDateiListe[j]);
 
-              fLockFile.Acquire;
+              StaticLockFile.Acquire;
               try
                 if(FileExists(OutOrdner + mNurDateiName))
                 // Falls die Datei im Out-Ordner existiert, wird sie in das Archiv verschoben.
@@ -5852,7 +5849,7 @@ begin
                                                         TUniqueFileTyp.uqfNumber),
                                                         false (* Nicht ueberschreiben *) );
               finally
-                fLockFile.Release;
+                StaticLockFile.Release;
               end;
               // Egal woher die Datei ursprünglich gekommen ist, jetzt ist sie im Archivordner.
               // Die Datei im LocalOut-Ordner löschen.
@@ -6058,5 +6055,17 @@ begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
+
+initialization
+  TPbVersandManager.StaticLockInfo := TCriticalSection.Create;
+  TPbVersandManager.StaticLockFile := TCriticalSection.Create;
+  TPbVersandManager.StaticLockDurchsuchen := TCriticalSection.Create;
+  TPbVersandManager.StaticLockProgress := TCriticalSection.Create;
+
+finalization
+  TPbVersandManager.StaticLockInfo.Free;
+  TPbVersandManager.StaticLockFile.Free;
+  TPbVersandManager.StaticLockDurchsuchen.Free;
+  TPbVersandManager.StaticLockProgress.Free;
 
 end.

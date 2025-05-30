@@ -26,29 +26,29 @@ type
   TonSendServerPingToClient = procedure (aClient: TClient) of object;
   TNoConnectToClientPrc = reference to procedure;
   TTCPdata = class(TDataModule)
-    Client: TIdTCPClient;
-    IdIOHandlerStack1: TIdIOHandlerStack;
-    Server: TIdTCPServer;
-    cdsClient: TClientDataSet;
-    cdsClientID: TAutoIncField;
-    cdsClientIP: TStringField;
-    cdsClientVorname: TStringField;
-    cdsClientNachname: TStringField;
-    cdsClientEingetragenAm: TDateTimeField;
-    cdsClientPC_Nr: TSmallintField;
+      Client: TIdTCPClient;
+      IdIOHandlerStack1: TIdIOHandlerStack;
+      Server: TIdTCPServer;
+      cdsClient: TClientDataSet;
+      cdsClientID: TAutoIncField;
+      cdsClientIP: TStringField;
+      cdsClientVorname: TStringField;
+      cdsClientNachname: TStringField;
+      cdsClientEingetragenAm: TDateTimeField;
+      cdsClientPC_Nr: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ClientExecute(AContext: TIdContext);
     procedure ServerExecute(AContext: TIdContext);
     procedure ServerOnConnect(AContext: TIdContext);
     procedure ServerOnDisConnect(AContext: TIdContext);
     function GetIP_of_PC(const HostName: string): string;
-    procedure DataModuleDestroy(Sender: TObject);
   private
-    fWinHandle: Integer;
-    fLock: TCriticalSection;
-    fClientList: TClientList;
-    fonReplyToServerPing: TonReplyToServerPing;
-    fonSendServerPingToClient: TonSendServerPingToClient;
+      fWinHandle: Integer;
+      fClientList: TClientList;
+      fonReplyToServerPing: TonReplyToServerPing;
+      fonSendServerPingToClient: TonSendServerPingToClient;
+    class var
+      fStaticLock: TCriticalSection;
     procedure PrepSendData(aJSON: TlkJSONbase; aData: TStrings);
     procedure DoAnmelden(aClient: TClient);
     function PrepMessage(aClient: TClient; aMessageKategorie: TMessageKategorie): TTcpMessage;
@@ -60,7 +60,7 @@ type
     procedure CheckPcNr(aClient: TClient);
     procedure DoPostMessage(aClient: TClient; aMessageKategorie: TMessageKategorie; aPostMessagePrc: TonPostMessage);
     property WinHandle: Integer read fWinHandle write fWinHandle;
-    property Lock: TCriticalSection read fLock;
+    class property StaticLock: TCriticalSection read fStaticLock write fStaticLock;
     property ClientList: TClientList read fClientList write fClientList;
   published
     property onReplyToServerPing: TonReplyToServerPing read fonReplyToServerPing write fonReplyToServerPing;
@@ -173,28 +173,16 @@ procedure TTCPdata.DataModuleCreate(Sender: TObject);
 begin
   cdsClient.Close;
   cdsClient.CreateDataSet;
-  fLock := TCriticalSection.Create;
   ClientList := TClientList.Create;
-end;
-
-procedure TTCPdata.DataModuleDestroy(Sender: TObject);
-begin
-  Lock.Acquire;
-  try
-    fClientList.Free;
-  finally
-    Lock.Release;
-  end;
-  fLock.Free;
 end;
 
 function TTCPdata.DeleteClient(const aIP: string; aPC_Nr: Integer): Boolean;
 begin
-  Lock.Acquire;
+  StaticLock.Acquire;
   try
     result := ClientList.DeleteAll_IP_PcNr(aIP,aPc_Nr);
   finally
-    Lock.Release;
+    StaticLock.Release;
   end;
 end;
 
@@ -347,7 +335,7 @@ begin
       if(mJSONtype <> TlkJSONtypes.jsNumber)
       then exit;
 
-      Lock.Acquire;
+      StaticLock.Acquire;
       try
         ClientList.SortIP_PcNr();
         // Nach der IP Mit der PC-Nummer 0 suchen.
@@ -370,7 +358,7 @@ begin
         // Die Eigenschaft „neu“ jetzt auf „false“ setzen.
         mClient.Neu := false;
       finally
-        Lock.Release;
+        StaticLock.Release;
       end;
     finally
       FreeAndNil(mJSONbase);
@@ -401,7 +389,7 @@ procedure TTCPdata.ServerOnDisConnect(AContext: TIdContext);
 var
   mClient: TClient;
 begin
-  Lock.Acquire;
+  StaticLock.Acquire;
   try
     ClientList.SortIP();
     mClient:= ClientList.FindIP(aContext.Connection.Socket.Binding.PeerIP);
@@ -411,12 +399,18 @@ begin
 
     DoAbmelden(mClient);
   finally
-    Lock.Release;
+    StaticLock.Release;
   end;
 end;
 
+initialization
+  TTCPdata.StaticLock := TCriticalSection.Create;
+
+finalization
+  TTCPdata.StaticLock.Free;
 
 end.
+
 
 
 
