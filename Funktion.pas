@@ -3613,7 +3613,6 @@ begin
 
   if fEvalPA then
   begin
-    { TODO : fEvalPA }
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
     TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
     Close;
@@ -20348,7 +20347,6 @@ finalization
   Main.StaticGreenFlag.Free;
   JclStopExceptionTracking;
   CoUnInitialize();
-
 end.
 
 
