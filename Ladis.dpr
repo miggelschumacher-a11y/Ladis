@@ -265,7 +265,6 @@ uses
   uString in 'uString.pas',
   uStringlistEx in 'uStringlistEx.pas',
   uTCP in 'uTCP.pas',
-  uTestNummernKreis in 'uTestNummernKreis.pas',
   uTextbausteinData in 'uTextbausteinData.pas' {TextbausteinData: TDataModule},
   uTextbausteinManager in 'uTextbausteinManager.pas',
   uUniLabCSV in 'uUniLabCSV.pas',
