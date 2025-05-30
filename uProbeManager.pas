@@ -888,8 +888,8 @@ var
   mPA_Bemerkung,mPiNr: string;
   mPA_FindList: TProbenAnalysenListe;
   mExtraPA_List: TProbenAnalysenListe;
-  mPA_Liste: TStringList;
-  mMasterID_Liste: TStringList;
+  mPA_Kunde_Liste: TStringList;
+  mSchonErledigtListe: TStringList;
   mPA_Version: integer;
   j: Integer;
   //----
@@ -917,24 +917,24 @@ begin
 
   TryStrToInt64(aPruefAuftragDruckPI, mDruckPI);
   mCmpPI := -1;
-  mMasterID_Liste:= TStringList.Create;
-  mPA_Liste:= TStringList.Create;
+  mSchonErledigtListe:= TStringList.Create;
+  mPA_Kunde_Liste:= TStringList.Create;
   mPA_FindList := TProbenAnalysenListe.Create();
   mExtraPA_List := TProbenAnalysenListe.Create();
   try
-    // PA-Nummern einmal in die Liste aufnehmen.
-    mPA_Liste.Sorted := true;
-    mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+    // PA-und Kunden-Nummern nur einmal in die Liste aufnehmen.
+    mPA_Kunde_Liste.Sorted := true;
+    mPA_Kunde_Liste.Duplicates := TDuplicates.dupIgnore;
     aPA_ProbenanalysenListe.Sort_PI_PA_Kunde;
     // In der folgenden Schleife wird geprüft, ob die PA-Nummern geändert wurden.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
-      // Ist die PA-Nummer geändert worden?
+      // Sind die PA- oder die Kunden-Nummer geändert worden?
       if((mProbenAnalysePA_Ptr.AltPA <> mProbenAnalysePA_Ptr.PA)
       or(mProbenAnalysePA_Ptr.AltKundeNr <> mProbenAnalysePA_Ptr.KundeNr))
       then begin
-        // Die PA-Nummer ist geändert worden
+        // Die PA- oder Kunden-Nummer sind geändert worden
         // Jetzt prüfen, ob die PI, aus der der Druck gestartet wurde, die alte PA-Nummer und die KundenNr
         // noch in einem anderen Listenelement als gültige PA-Nummer vorhanden ist.
         if not aPA_ProbenanalysenListe.FindPI_PA_Kunde(mDruckPI,
@@ -971,31 +971,41 @@ begin
                                                         );
               mProbenAnalysePA.PIPABemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
               mExtraPA_List.Add(mProbenAnalysePA);
-              mPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA)+';'+Trim(fProbeData.qrPA_MD.FieldByName('Kundennummer').AsString));
+              // Die alte PA-Nummer und die Kundennummer in die Liste aufnehmen.
+              mPA_Kunde_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA)+';'+Trim(fProbeData.qrPA_MD.FieldByName('Kundennummer').AsString));
             end;//if
 
             fProbeData.qrPA_MD.Next;
           end;//while
           fProbeData.qrPA_MD.Close;
-          mPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA)+';'+IntToStr(mProbenAnalysePA_Ptr.AltKundeNr));
+          // Die alte PA-Nummer und die alte Kundennummer in die Liste aufnehmen.
+          mPA_Kunde_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA)+';'+IntToStr(mProbenAnalysePA_Ptr.AltKundeNr));
         end;
       end;
-      mPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.PA)+';'+IntToStr(mProbenAnalysePA_Ptr.KundeNr));
+      mPA_Kunde_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.PA)+';'+IntToStr(mProbenAnalysePA_Ptr.KundeNr));
     end;//for
 
     aPA_ProbenanalysenListe.AddRange(mExtraPA_List);
 
-    for I := 0 to mPA_Liste.Count - 1
+    // Jetzt alle Datensätze in der DB mit den PA-Nummern (auch die alten) deaktivieren.
+    for I := 0 to mPA_Kunde_Liste.Count - 1
     do begin
-      ExtractKundeNrUndPA(mPA_Liste[i],mPaNr,mKundeNr);
-      mMasterID_Liste.Clear;
+      ExtractKundeNrUndPA(mPA_Kunde_Liste[i],
+                          mPaNr,
+                          mKundeNr // Wird in der aktuellen Schleife nicht gebraucht
+                          );
+      mSchonErledigtListe.Clear;
+      // Lade alle aktiven Datensätze mit der PA-Nummer.
       fProbeData.LadePA_MD_PA_Status(mPaNr, cAktiv);
       fProbeData.qrPA_MD.First;
+
       while not fProbeData.qrPA_MD.Eof
       do begin
-        if (mMasterID_Liste.IndexOf(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsString) < 0)
+        // Ist der Datensatz schon erledigt?
+        if (mSchonErledigtListe.IndexOf(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsString) < 0)
         then begin
-          mMasterID_Liste.Add(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsString);
+          mSchonErledigtListe.Add(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsString);
+         // Datensatz deaktivieren.
           fProbeData.SetPA_Active(cNichtAktiv,
                                   fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
         end;//if
@@ -1005,17 +1015,18 @@ begin
     end;//for
 
     aPA_ProbenanalysenListe.Sort_PA_KundeNr;
-    // Liste mit den PA-Nummern abarbeiten
-    for I := 0 to mPA_Liste.Count - 1
+    // Liste mit den PA- und Kunden-Nummern abarbeiten
+    for I := 0 to mPA_Kunde_Liste.Count - 1
     do begin
-      ExtractKundeNrUndPA(mPA_Liste[i],mPaNr,mKundeNr);
+      ExtractKundeNrUndPA(mPA_Kunde_Liste[i],mPaNr,mKundeNr);
       mPA_FindList.Clear;
 
-      if aPA_ProbenanalysenListe.FindPK(mPaNr,
-                                        mKundeNr,
-                                        mPA_FindList,
-                                        true // aSorted
-                                        )
+      // Daten mit der PA- und Kunden-Nummer aus der Liste holen.
+      if aPA_ProbenanalysenListe.FindPA_Kunde(mPaNr,
+                                              mKundeNr,
+                                              mPA_FindList,
+                                              true // aSorted
+                                             )
       then begin
         // An dieser Stelle ist mindestens ein Eintrag vorhanden
         mProbenAnalysePA_Ptr:= TProbenAnalysePA(mPA_FindList.First);
@@ -1076,8 +1087,8 @@ begin
     fProbeData.qrPA_MD.Close;
   finally
     mExtraPA_List.Free;
-    mMasterID_Liste.Free;
-    mPA_Liste.Free;
+    mSchonErledigtListe.Free;
+    mPA_Kunde_Liste.Free;
     mPA_FindList.Free;
   end;
 
