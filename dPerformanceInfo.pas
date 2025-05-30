@@ -347,24 +347,32 @@ begin
         while not qrInfoSatz.Eof
         do begin
           try
-            mPruefKey := TPruefSatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(qrInfoSatz.FieldByName('PI').AsString),
-                                                      TProbe.StaticExtractPiLfd(qrInfoSatz.FieldByName('PI').AsString),
-                                                      qrInfoSatz.FieldByName('ULfdnr').AsInteger);
+            try
+              mPruefKey := TPruefSatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(qrInfoSatz.FieldByName('PI').AsString),
+                                                        TProbe.StaticExtractPiLfd(qrInfoSatz.FieldByName('PI').AsString),
+                                                        qrInfoSatz.FieldByName('ULfdnr').AsInteger);
+              // Lade Ladis-Prüfsatz
+              if not TPruefsatz.StaticLoadPruefsatz(mPruefKey,mLadisPruefSatz)
+              or (mLadisPruefSatz.PaNr <= 0)
+              // Ladis-Prüfsatz konnte NICHT geladen werden oder PA ist nicht gesetzt
+              then continue;
 
-            // Lade Ladis-Prüfsatz
-            if not TPruefsatz.StaticLoadPruefsatz(mPruefKey,mLadisPruefSatz)
-            or (mLadisPruefSatz.PaNr <= 0)
-            // Ladis-Prüfsatz konnte NICHT geladen werden oder PA ist nicht gesetzt
-            then continue;
-
-            prcU_PA_PerformanceInfo.Parameters.Refresh;
-            // Ladis-Prüfsatz konnte geladen werden und PA ist gesetzt
-            // PA aus Ladis-Prüfsatz in PerformanceInfo eintragen
-            prcU_PA_PerformanceInfo.Parameters.ParamByName('@PA').Value := mLadisPruefSatz.PaNr;
-            // Datensatz-Schlüssel aus Query setzen
-            prcU_PA_PerformanceInfo.Parameters.ParamByName('@ID').Value := qrInfoSatz.FieldByName('ID').AsInteger;
-            // PerformanceInfo mit PA-Nr. in DB zurückschreiben
-            prcU_PA_PerformanceInfo.ExecProc;
+              prcU_PA_PerformanceInfo.Parameters.Refresh;
+              // Ladis-Prüfsatz konnte geladen werden und PA ist gesetzt
+              // PA aus Ladis-Prüfsatz in PerformanceInfo eintragen
+              prcU_PA_PerformanceInfo.Parameters.ParamByName('@PA').Value := mLadisPruefSatz.PaNr;
+              // Datensatz-Schlüssel aus Query setzen
+              prcU_PA_PerformanceInfo.Parameters.ParamByName('@ID').Value := qrInfoSatz.FieldByName('ID').AsInteger;
+              // PerformanceInfo mit PA-Nr. in DB zurückschreiben
+              prcU_PA_PerformanceInfo.ExecProc;
+            except
+              { TODO : on E:EUngueltigePI }
+              on E:EUngueltigePI
+              do; // Nichts tun
+              { TODO : on E:EUngueltigesDatum }
+              on E:EUngueltigesDatum
+              do; // Nichts tun
+            end;
           finally
             qrInfoSatz.Next;
           end;
@@ -957,7 +965,7 @@ begin
 //      mPara.Value := aKundeNr;
 //    end;
 
- //     LadisSaveToFile(aQuery.SQL);
+//     LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
 

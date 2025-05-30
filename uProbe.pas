@@ -20,6 +20,10 @@ type
   EUngueltigesDatum = class(ELadisException)
   end;
 
+  EUngueltigePI = class(ELadisException)
+  end;
+
+
   //1 Pruefauftrag-Genehmigung
   TGenehmigung = class(TInterfacedObject)
   private
@@ -1245,8 +1249,8 @@ var
   mDatum : TDateTime;
 begin
   mLaenge := System.Length(aPI);
-  if(mLaenge <> 10)then
-    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> Länge des Parameters "aPI" ("%s") muss 10 sein und nicht %d',[aPI,mLaenge]);
+  if(mLaenge <> 10)
+  then raise EUngueltigePI.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> Länge des Parameters "aPI" ("%s") muss 10 sein und nicht %d',[aPI,mLaenge]);
 
   // Jahr aus PI
   s := System.Copy(aPi,1,2);
@@ -1289,8 +1293,8 @@ var
   s : string;
 begin
   mLaenge := System.Length(aPI);
-  if(mLaenge <> 10)then
-    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> Länge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
+  if(mLaenge <> 10)
+  then raise EUngueltigePI.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> Länge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
 
   s := System.Copy(aPi,7,Length(aPi));
   TryStrToInt(s,mLfd);
