@@ -99,42 +99,43 @@ type
   }
   TEvalDB = class(TBasisThread)
   private
-    fArbeitPruefSatz: PruefType;
-    fArbeitsProbe: ProbenType;
-    fBenutzer: string;
-    fBenutzerNr: Integer;
-    fDevMode: Boolean;
-    fInfo: TStringListEx;
-    fLock: TCriticalSection;
-    fMessageType: LongWord;
-    fMessageWin: THandle;
-    fprcMesswert: TADOStoredProc;
-    fprcD_Probe: TADOStoredProc;
-    fprcD_Pruef: TADOStoredProc;
-    fprcProbe: TADOStoredProc;
-    fprcProbePruefauftrag: TADOStoredProc;
-    fprcPruef: TADOStoredProc;
-    fProbenPruefauftragsListeDB: TStringList;
-    fPruefsatzliste: TStringList;
-    fqLoescheProbenPruefauftrag: TADOQuery;
-    fqLoeschePruefsatz: TADOQuery;
-    fqMesswerte: TADOQuery;
-    fqNU: TADOQuery;
-    fqProbe: TADOQuery;
-    fqProbePruefauftrag: TADOQuery;
-    fqPruef: TADOQuery;
-    fqWD: TADOQuery;
-    fPbVersandDB: TPbVersandDB;
-    fPbVersandManager: TPbVersandManager;
-    //1 Enthaelt Object von Typ TPruefsatz
-    fPruefsatzListeEx: TPruefsatzListe;
-    fEvalDataList: TEvalDataList;
-    fArbeitsEvalData: TEvalData;
-    fPbVersandListe: TPbVersandListe;
-    fConnection: TAdoConnection;
-    fPerformanceInfoData: TPerformanceInfoData;
-    fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
-    fBarcode: TBarcode;
+      fArbeitPruefSatz: PruefType;
+      fArbeitsProbe: ProbenType;
+      fBenutzer: string;
+      fBenutzerNr: Integer;
+      fDevMode: Boolean;
+      fInfo: TStringListEx;
+      fMessageType: LongWord;
+      fMessageWin: THandle;
+      fprcMesswert: TADOStoredProc;
+      fprcD_Probe: TADOStoredProc;
+      fprcD_Pruef: TADOStoredProc;
+      fprcProbe: TADOStoredProc;
+      fprcProbePruefauftrag: TADOStoredProc;
+      fprcPruef: TADOStoredProc;
+      fProbenPruefauftragsListeDB: TStringList;
+      fPruefsatzliste: TStringList;
+      fqLoescheProbenPruefauftrag: TADOQuery;
+      fqLoeschePruefsatz: TADOQuery;
+      fqMesswerte: TADOQuery;
+      fqNU: TADOQuery;
+      fqProbe: TADOQuery;
+      fqProbePruefauftrag: TADOQuery;
+      fqPruef: TADOQuery;
+      fqWD: TADOQuery;
+      fPbVersandDB: TPbVersandDB;
+      fPbVersandManager: TPbVersandManager;
+      //1 Enthaelt Object von Typ TPruefsatz
+      fPruefsatzListeEx: TPruefsatzListe;
+      fEvalDataList: TEvalDataList;
+      fArbeitsEvalData: TEvalData;
+      fPbVersandListe: TPbVersandListe;
+      fConnection: TAdoConnection;
+      fPerformanceInfoData: TPerformanceInfoData;
+      fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
+      fBarcode: TBarcode;
+    class var
+      fStaticLock: TCriticalSection;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -272,6 +273,7 @@ type
     property ArbeitPruefSatz: PruefType read fArbeitPruefSatz write fArbeitPruefSatz;
     property ArbeitsProbe: ProbenType read fArbeitsProbe write fArbeitsProbe;
     property Barcode: TBarcode read fBarcode;
+    class property StaticLock: TCriticalSection read fStaticLock write fStaticLock;
   end;
 
 implementation
@@ -401,9 +403,7 @@ begin
 //  fProbenliste := TStringlist.Create;
   fPruefsatzliste := TStringlist.Create;
   fProbenPruefauftragsListeDB := TStringlist.Create;
-  fLock:= TCriticalSection.Create;
   FreeOnTerminate := false;
-
   fPbVersandDB := TPbVersandDB.Create(fConnection);
 
   fprcD_Probe := TADOStoredProc.Create(nil);
@@ -706,7 +706,6 @@ begin
   fPruefsatzliste.Free;
   ClearListe(fProbenPruefauftragsListeDB);
   fProbenPruefauftragsListeDB.Free;
-  fLock.Free;
   fInfo.Free;
   fqMesswerte.Free;
   fqProbe.Free;
@@ -1007,7 +1006,7 @@ end;
 
 procedure TEvalDB.DoBarcode;
 begin
-  fLock.Acquire;
+  StaticLock.Acquire;
   try
     if Assigned(BarCode)
     then TKonfigData.StaticSaveBarcode( BarCode.Name,
@@ -1018,7 +1017,7 @@ begin
     if Assigned(BarCode)
     then FreeAndNil(fBarCode);
 
-    fLock.Release;
+    StaticLock.Release;
   end;
 end;
 
@@ -1334,12 +1333,12 @@ var
 begin
   mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
   try
-    fLock.Acquire;
+    StaticLock.Acquire;
     try
       mPA_ProbenAnalyseListe.AddRange(fPA_ProbenanalyseListe.toArray);
       fPA_ProbenAnalyseListe.Clear;
     finally
-      fLock.Release;
+      StaticLock.Release;
     end;
   finally
     mPA_ProbenanalyseListe.Free;
@@ -1578,7 +1577,7 @@ begin
   if not Assigned(fPbVersandManager)
   then exit;
 
-  fLock.Acquire;
+  StaticLock.Acquire;
   try
     for I := 0 to fPbVersandListe.Count - 1
     do begin
@@ -1675,7 +1674,7 @@ begin
     end;//for
     fPruefsatzListeEx.Clear;
   finally
-    fLock.Release
+    StaticLock.Release
   end;
 end;
 
@@ -1765,7 +1764,7 @@ begin
           // Damit keine Probleme auftreten, unbedingt sperren!
           // Siehe Methode "SyncDB"
           // Sperre anfordern
-          fLock.Acquire;
+          StaticLock.Acquire;
           try
             // Sind noch Proben in "fEvalDataList"
             if (fEvalDataList.Count > 0)
@@ -1780,7 +1779,7 @@ begin
             end; // if
           finally
             // Sperre freigeben
-            fLock.Release;
+            StaticLock.Release;
           end;
 
           // Lade alle ProbePruefauftraege, die bereits für die aktuelle PI in der DB sind.
@@ -1798,7 +1797,7 @@ begin
           // Damit keine Probleme auftreten, unbedingt sperren!
           // Siehe Methode "SyncDB"
           // Sperre anfordern
-          fLock.Acquire;
+          StaticLock.Acquire;
           try
             // Ist die Pruefsatz-Liste leer?
             if (fPruefsatzliste.Count > 0)
@@ -1816,7 +1815,7 @@ begin
               fPruefsatzliste.Delete(0);
             end; // if
           finally
-            fLock.Release;
+            StaticLock.Release;
           end;
 
           if mPruefsatzGefunden
@@ -1987,13 +1986,13 @@ begin
   if not Assigned(aPruefSatzListe)
   then exit;
 
-  fLock.Acquire;
+  StaticLock.Acquire;
   try
     fPruefsatzListeEx.AddRange(aPruefSatzListe.ToArray);
 //    for i := 0 to aPruefSatzListe.Count-1
 //    do fPruefsatzListeEx.Add(aPruefSatzListe[i].Copy);
   finally
-    fLock.Release;
+    StaticLock.Release;
   end;
 end;
 
@@ -2516,7 +2515,7 @@ begin
   // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
   // Damit keine Probleme auftreten, unbedingt sperren!
   // Siehe Methode "ExecutePrim"
-  fLock.Acquire;
+  StaticLock.Acquire;
   try
     // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
     AddProbeZuBearbeitungsListe(aEvalData);
@@ -2526,7 +2525,7 @@ begin
     FuelleVersandListe(aEvalData.PbVersandListe);
     FuelleBarcode(aEvalData.Barcode);
   finally
-    fLock.Release;
+    StaticLock.Release;
   end;
 
   if (Status = TThreadStatus.thrAngehalten)
@@ -2538,5 +2537,14 @@ begin
   result := (aWert1 <> aWert2);
 end;
 
+initialization
+  TEvalDB.StaticLock := TCriticalSection.Create;
+
+finalization
+  TEvalDB.StaticLock.Free;
 
 end.
+
+
+
+
