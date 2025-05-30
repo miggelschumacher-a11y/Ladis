@@ -116,7 +116,8 @@ type
                                                     aPaNr: integer;
                                                     aAltePaNr: integer;
                                                     aAnalyseNr: integer;
-                                                    aKuSatz: KundenType);
+                                                    aKuSatz: KundenType;
+                                                    aAlteKundeNr: integer);
   TGetPA_BemerkungFn = reference to function(const aPI: string; aPA: integer):string;
   TSaveProbenAnalysenListe = reference to procedure (uProbenAnalysenListe: TProbenAnalysenListe);
   THoleProbenAnalysePA_BemerkungDB = reference to function(aPI: int64; aULfd: integer):string;
@@ -5051,6 +5052,7 @@ var
   mIndex: integer;
   mKuSatz: KundenType;
   mAltePaNr: integer;
+  mAlteKundeNr: integer;
 begin
   if KuNr=0 then exit;
   if PiDat=0 then exit;
@@ -5538,8 +5540,6 @@ begin
               for i:=1 to mx
         do begin
           ms.Read(PiSatz,Sizeof(PiSatz));
-          FillChar(mKuSatz,SizeOf(mKuSatz),0);
-          GetKunde(PiSatz.KundenNummer0, mKuSatz);
           aProbenAnlysenListe.SortPI_Ulfd;
           for p:=1 to MaxPruefAuftrag
           do begin
@@ -5549,21 +5549,32 @@ begin
               if Assigned(aDoPA_BemerkungPrc)
               then begin
                 mSuchListe.Clear;
+                FillChar(mKuSatz,SizeOf(mKuSatz),0);
                 TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),mPI64);
+
                 if aProbenAnlysenListe.FindAnalysePI_Ulfd(mPI64,
                                                           p, //ulfd
                                                           mSuchListe,
-                                                          true // sorted
+                                                          true // sortiert
                                                           )
-                then mAltePaNr := mSuchListe.First.AltPA
-                else mAltePaNr := PaNr;
+                then begin
+                  mAltePaNr := mSuchListe.First.AltPA;
+                  mAlteKundeNr := mSuchListe.First.AltKundeNr;
+                  GetKunde(mSuchListe.First.KundeNr, mKuSatz);
+                end
+                else begin
+                  mAltePaNr := PaNr;
+                  mAlteKundeNr := KuNr;
+                  GetKunde(KuNr, mKuSatz);
+                end;//if
 
                 aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
                                    p, // aUlfd
                                    PaNr,
                                    mAltePaNr,
                                    PiSatz.PruefAuftrag[p].Art,
-                                   mKuSatz);
+                                   mKuSatz,
+                                   mAlteKundeNr);
               end;//if
 
               if (PiSatz.PruefAuftrag[p].Art>0)

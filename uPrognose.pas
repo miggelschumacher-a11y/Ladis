@@ -1206,42 +1206,41 @@ var
   I: Integer;
   mPI64: int64;
 begin
+  // Speicher wird in TMain.OnPrognosToDB freigegeben
   mPerformanceInfo := TPerformanceInfo.Create;
-  try
-    for I := 0 to aErgebnisse.Count - 1
-    do begin
-      try
-        mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
-        TryStrToInt64(aErgebnisse[i],mPI64);
-        mPerformanceInfo.PI := mPI64;
-        mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
-        mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cBezeichnung];
-        mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
-        mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
-        mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
-        mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
-        mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
-        mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
-        mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
-        mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
-        mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
-        mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
-        mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
-        mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
+  for I := 0 to aErgebnisse.Count - 1
+  do begin
+    try
+      mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
+      TryStrToInt64(aErgebnisse[i],mPI64);
+      mPerformanceInfo.PI := mPI64;
+      mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
+      mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cBezeichnung];
+      mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
+      mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
+      mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
+      mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
+      mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
+      mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
+      mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
+      mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
+      mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
+      mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
+      mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
+      mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
 
-        if Assigned(aPrognoseSaveFn)
-        then aPrognoseSaveFn(mPerformanceInfo)
-        else SendMessage(Application.MainFormHandle, cOnPrognoseToDB,Integer(mPerformanceInfo), 0);
+      if Assigned(aPrognoseSaveFn)
+      then aPrognoseSaveFn(mPerformanceInfo)
+      else PostMessage(Application.MainFormHandle,
+                       cOnPrognoseToDB,
+                       Integer(mPerformanceInfo), 0);
 
-        if aDoProtokoll
-        then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung]]));
-      except
-        on E: Exception
-        do Protokoll.AddFehlerEintrag(Format('PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung],E.Message]));
-      end;
+      if aDoProtokoll
+      then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung]]));
+    except
+      on E: Exception
+      do Protokoll.AddFehlerEintrag(Format('PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung],E.Message]));
     end;
-  finally
-    mPerformanceInfo.Free;
   end;
 end;
 
@@ -1291,6 +1290,8 @@ begin
 
     if aMitProtokoll
     then mPrognose.Protokoll.ProtokollEnde();
+
+    Application.ProcessMessages;
   finally
     mPrognose.Free;
   end;

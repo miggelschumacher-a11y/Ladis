@@ -20311,8 +20311,15 @@ begin
 end;
 
 procedure TMain.OnPrognosToDB(var Msg : TMessage);
+var
+  mPerformanceInfo: TPerformanceInfo;
 begin
-  fPrognoseDB.AddDaten(TPerformanceInfo(Msg.WParam).Copy);
+  mPerformanceInfo:= TPerformanceInfo(Msg.WParam);
+  try
+    fPrognoseDB.AddDaten(mPerformanceInfo.Copy);
+  finally
+    mPerformanceInfo.Free;
+  end;
 end;
 
 initialization

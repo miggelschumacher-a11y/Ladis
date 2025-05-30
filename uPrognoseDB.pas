@@ -10,12 +10,13 @@ uses
 type
   TPrognoseDB = class(TBasisThread)
   private
-    fInfo: TStringlistEx;
-    fLock: TCriticalSection;
-    fPerformanceInfoZeilen: TPerformanceInfoList;
-    fPerformanceInfoData: TPerformanceInfoData;
-    fConnection: TAdoConnection;
-    fConnectionPtr: TAdoConnection;
+      fInfo: TStringlistEx;
+      fPerformanceInfoZeilen: TPerformanceInfoList;
+      fPerformanceInfoData: TPerformanceInfoData;
+      fConnection: TAdoConnection;
+      fConnectionPtr: TAdoConnection;
+    class var
+      fStaticLock: TCriticalSection;
   protected
     procedure ExecutePrim; override;
   public
@@ -23,6 +24,7 @@ type
     destructor Destroy; override;
     function AddDaten(aDaten: TPerformanceInfo): Integer;
     function SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;
+    class property StaticLock: TCriticalSection read fStaticLock write fStaticLock;
   end;
 
 
@@ -32,14 +34,13 @@ uses
   Typen, uConvertDatum, dDB;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TPrognoseDB ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPrognoseDB **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPrognoseDB.Create(aConnection: TAdoConnection = nil);
 begin
   inherited Create;
 //  Status := TThreadStatus.thrAngehalten;
   FreeOnTerminate := false;
-  fLock := TCriticalSection.Create;
   fPerformanceInfoZeilen := TPerformanceInfoList.Create;
 
   fConnection := TAdoConnection.Create(Application);
@@ -64,17 +65,16 @@ begin
 //  fqPrognose.Free;
 //  fqPrognoseSQL.Free;
 //  fqPrognoseWhere.Free;
-  fLock.Free;
   inherited Destroy;
 end;
 
 function TPrognoseDB.AddDaten(aDaten: TPerformanceInfo): Integer;
 begin
-  fLock.Acquire;
+  StaticLock.Acquire;
   try
     fPerformanceInfoZeilen.Add(aDaten.Copy);
   finally
-    fLock.Leave;
+    StaticLock.Leave;
   end;
 
   if (Status = TThreadStatus.thrAngehalten)
@@ -89,7 +89,7 @@ begin
   try
     while (fPerformanceInfoZeilen.Count > 0)
     do begin
-      fLock.Acquire;
+      fStaticLock.Acquire;
       try
         if (fPerformanceInfoZeilen.Count > 0)
         then begin
@@ -97,7 +97,7 @@ begin
           fPerformanceInfoZeilen.Delete(0);
         end;
       finally
-        fLock.Leave;
+        fStaticLock.Leave;
       end;
 
       if Assigned(mPerformanceInfo)
@@ -214,6 +214,12 @@ begin
     fPerformanceInfoData.qrInfoSatz.Close;
   end;
 end;
+
+initialization
+  TPrognoseDB.StaticLock := TCriticalSection.Create;
+
+finalization
+  TPrognoseDB.StaticLock.Free;
 
 
 
