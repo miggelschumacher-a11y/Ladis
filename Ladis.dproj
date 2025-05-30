@@ -652,7 +652,6 @@
 			<DCCReference Include="uString.pas"/>
 			<DCCReference Include="uStringlistEx.pas"/>
 			<DCCReference Include="uTCP.pas"/>
-			<DCCReference Include="uTestNummernKreis.pas"/>
 			<DCCReference Include="uTextbausteinData.pas">
 				<Form>TextbausteinData</Form>
 				<DesignClass>TDataModule</DesignClass>
@@ -1823,17 +1822,17 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX64"/>
-					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSSimARM64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSXARM64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64x"/>
+					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSSimARM64"/>
 					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Linux64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSXARM64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64x"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
 					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice32"/>
 				</Deployment>
 				<UnitTesting>
