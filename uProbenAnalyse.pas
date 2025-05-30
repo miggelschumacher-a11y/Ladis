@@ -298,7 +298,7 @@ type
     function FindPI_PA_Kunde(aPI: int64; aPA: LongWord; aKundeNr: integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPA(aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function FindPK(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindPA_Kunde(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function Find_PPKAU(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPI(aPI: int64; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function ExistPI_Ulfd(aPI: int64; aUlfd: Integer; aSorted: Boolean = false): TProbenAnalyse;
@@ -942,6 +942,27 @@ begin
   result := Find(TProbenAnalyse.Create(0,'',0,'','',0,'',0, 0, aPA, false,''), aFindList, TSortPA.Create, aSorted, aStartIndex);
 end;
 
+function TProbenAnalysenListe.FindPA_Kunde(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TProbenAnalyse.Create(0, // aPB
+                                       '', // aPbVersion
+                                       0, // aPI,
+                                       '',// aAnalyseArt,
+                                       '', // aAnalyseName
+                                       aKundeNr,
+                                       '', // aKundeName
+                                       0, //ADataRowID
+                                       0, // aUlfd
+                                       aPA,
+                                       false,// Genehmigt
+                                       '' // aPortalNotizen
+                                       ),
+                                       aFindList,
+                                       TSort_PA_KundeNr.Create,
+                                       aSorted,
+                                       aStartIndex);
+end;
+
 function TProbenAnalysenListe.FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
   result := Find(TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
@@ -1021,27 +1042,6 @@ begin
                                        ),
                                        aFindList,
                                        TSortPIundULfd.Create,
-                                       aSorted,
-                                       aStartIndex);
-end;
-
-function TProbenAnalysenListe.FindPK(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-begin
-  result := Find(TProbenAnalyse.Create(0, // aPB
-                                       '', // aPbVersion
-                                       0, // aPI,
-                                       '',// aAnalyseArt,
-                                       '', // aAnalyseName
-                                       aKundeNr,
-                                       '', // aKundeName
-                                       0, //ADataRowID
-                                       0, // aUlfd
-                                       aPA,
-                                       false,// Genehmigt
-                                       '' // aPortalNotizen
-                                       ),
-                                       aFindList,
-                                       TSort_PA_KundeNr.Create,
                                        aSorted,
                                        aStartIndex);
 end;
