@@ -145,7 +145,7 @@ var
   I: Integer;
 begin
   mPcNummern:= TStringList.Create;
-  fTcpServerManager.TCPdata.Lock.Acquire;
+  fTcpServerManager.TCPdata.StaticLock.Acquire;
   try
     mPcNummern.Sorted := true;
     mPcNummern.Duplicates := TDuplicates.dupIgnore;
@@ -167,7 +167,7 @@ begin
     srcClient.DataSet.EnableControls;
     cmbPcNr.OnChange := cmbPcNrChange;
   finally
-    fTcpServerManager.TCPdata.Lock.Release;
+    fTcpServerManager.TCPdata.StaticLock.Release;
     mPcNummern.Free;
   end;
 end;
