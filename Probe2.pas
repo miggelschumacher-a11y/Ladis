@@ -663,14 +663,11 @@ begin
     WinShowIcon(1, 3, Control);
     if Control = 0 then
     begin
-      ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer0, Merk.PiDat,
-        Merk.PiLfd), snr);
+      ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer0, Merk.PiDat,Merk.PiLfd), snr);
       if Merk.KundenNummer1 > 0 then
-        ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer1, Merk.PiDat,
-          Merk.PiLfd), snr);
+        ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer1, Merk.PiDat,Merk.PiLfd), snr);
       if Merk.KundenNummer2 > 0 then
-        ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer2, Merk.PiDat,
-          Merk.PiLfd), snr);
+        ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer2, Merk.PiDat,Merk.PiLfd), snr);
       ProbPiVz.DeleteStr(GetPiKey(Merk.PiDat, Merk.PiLfd), snr);
       DeleteDatenSatz(fProben, snr);
       for j := 1 to MaxPruefAuftrag do
@@ -4531,9 +4528,10 @@ end;
 
 procedure TProbeEin.CheckPruefauftragDruckKz;
 begin
-  if (Data.DruckKz and cPruefauftragDruckKz) = cPruefauftragDruckKz
-  then pnlPA.Color := clgreen
-  else pnlPA.Color := clRed;
+//  if (Data.DruckKz and cPruefauftragDruckKz) = cPruefauftragDruckKz
+  if(srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull)
+  then pnlPA.Color := clRed
+  else pnlPA.Color := clGreen;
 end;
 
 function TProbeEin.CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: boolean): Boolean;
@@ -10787,6 +10785,29 @@ begin
       end;
 
   //    Data.DruckKz := (Data.DruckKz or cPruefauftraDruckKz) and $7;
+
+      srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
+      TProbeDelThread.StaticExecuteLock.Acquire;
+      try
+        srcProbeEx.DataSetEdit;
+        if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+        then begin
+          srcProbeEx.DataSet['PruefauftragGedrucktAm'] := now;
+          srcProbeEx.DataSet['PruefauftragGedrucktVon'] := Calls.ZugriffKomplettName;
+          srcProbeEx.DataSet.Post;
+          srcProbeEx.DataSetEdit;
+        end;
+      finally
+        TProbeDelThread.StaticExecuteLock.Release;
+      end;
+
+//      if (ArchivMj > 0)
+//      then begin
+//        Merk.DruckKz := (Data.DruckKz or cPruefauftragDruckKz);
+//        SaveArProbe(snr, Merk);
+//        Load;
+//      end;//if
+
       DoMemTablePA;
       SaveButtonClick(Sender);
       Load;
@@ -11733,9 +11754,9 @@ begin
     TProbeDelThread.StaticExecuteLock.Acquire;
     try
       fProbeData.LadeProbeEx(getPI_Nr);
-      srcProbeEx.DataSetEdit;
-      if (srcProbeEx.DataSet.State in [dsInsert])
+      if srcProbeEx.DataSet.IsEmpty
       then begin
+        srcProbeEx.DataSet.Insert;
         srcProbeEx.DataSet.Post;
         fProbeData.LadeProbeEx(getPI_Nr);
       end;
@@ -12231,8 +12252,7 @@ begin
     end;
     if k > 0 then
     begin
-      ZurInfo(gx('2759:Die Analyse in Zeile ') + Stri(k) +
-        gx('2760: ist doppelt vorhanden !'));
+      ZurInfo(gx('2759:Die Analyse in Zeile ') + Stri(k) + gx('2760: ist doppelt vorhanden !'));
     end;
     //
 
