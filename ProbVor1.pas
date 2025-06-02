@@ -1793,6 +1793,10 @@ begin
                                  ZugriffKomplettName,
                                  Strip(Data.Charge3) //aProduktbezeichnung3
                                  );
+      end;//for
+
+      for I := 0 to mProbenListe.Count-1 do
+      begin
         mEvalData.Probe.LadisProbe := mProbenListe[i].LadisProbe;
         // Hier werden jetzt nur noch die Proben versendet.
         SendMessage(Application.MainFormHandle,
@@ -1806,7 +1810,7 @@ begin
                                    );
         // Prüfsätze nicht nochmal versenden
         mEvalData.PruefListe.Clear;
-      end;
+      end;//for
 
       if Assigned(Info) then Info.Up;
       if Assigned(Info) then Info.Free;
