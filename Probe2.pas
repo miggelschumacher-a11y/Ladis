@@ -10676,6 +10676,9 @@ begin
     exit;
   end;
 
+  if mtPA.State in [dsInsert,dsEdit]
+  then mtPA.Post;
+
   PiPruefauftragButton.Enabled := false;
   Stl := TStringlist.create;
   mMerkListe := TProbenAnalysenListe.create;
