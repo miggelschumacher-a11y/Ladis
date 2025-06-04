@@ -482,14 +482,14 @@ begin
 
     mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
     try
-      mVonPI := mInifile.ReadString('SafePA','VonPI','2506010001');
+      mVonPI := mInifile.ReadString('SafePA','VonPI','2501010001');
     finally
       mInifile.Free;
     end;
 
+    // Fehlende Daten in mFehlendePAausDB eintragen
     if ProbeData.LadeFehlendeSafePA(mVonPI)
     then begin
-      // Fehlende Daten in mFehlendePAausDB eintragen
       while not ProbeData.qrFehlendeInSafePA.Eof
       do begin
         if (ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsInteger > 0)
@@ -523,6 +523,7 @@ begin
     // SafPA-Daten anlegen für jeden fehlenden PA, der schon mal aus der DB geladen wurde.
     for I := 0 to mAnlageListeSafePA.Count - 1
     do begin
+      // Proben-Prüfaufträge mit der PA-Nummer laden.
       if ProbeData.LadeProbenPruefauftragPA(StrToInt(mAnlageListeSafePA[i]))
       then begin
         while not ProbeData.qrProbePruefauftrag.Eof
@@ -534,11 +535,7 @@ begin
             then begin
               // Die Probe konnte nicht geladen werden.
               // Daher kann auch kein Kunde ermittelt werden.
-              // Keine SafePA-Daten angelegen.
-
-              // Der DB-PA ist noch nicht in die Datei geschrieben worden.
-              // In mAnlageListeDatei aufnehmen
-              // mAnlageListeDatei.Add(mAnlageListeSafePA[i]);
+              // Keine SafePA-Daten anlegen.
               Continue;
             end;//if
 
@@ -551,7 +548,7 @@ begin
               case ProbeData.qrProbePruefauftrag.FieldByName('FuerKunde').AsInteger of
                 0: mKundeNr := ProbeData.qrProbe.FieldByName('KundenNummer0').AsInteger;
                 1: mKundeNr := ProbeData.qrProbe.FieldByName('KundenNummer1').AsInteger;
-                else  mKundeNr := ProbeData.qrProbe.FieldByName('KundenNummer2').AsInteger;
+                else mKundeNr := ProbeData.qrProbe.FieldByName('KundenNummer2').AsInteger;
               end;//case
 
               mMasterID := fProbeData.SpeicherPA(ProbeData.qrProbePruefauftrag.FieldByName('PaNr').AsInteger,

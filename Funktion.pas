@@ -3613,9 +3613,9 @@ begin
 
   if fEvalPA then
   begin
+    TProbeManager.StaticCheckSafePA;
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
     TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
-    TProbeManager.StaticCheckSafePA;
     Close;
     Application.Terminate;
     exit;

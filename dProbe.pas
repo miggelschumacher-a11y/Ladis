@@ -648,6 +648,7 @@ begin
   try
     qrFehlendeInSafePA.Close;
     qrFehlendeInSafePA.Parameters.ParamValues['VonPI'] := aVonPI;
+//    LadisSaveToFile(qrFehlendeInSafePA.SQL);
     qrFehlendeInSafePA.Open;
     result := not qrFehlendeInSafePA.IsEmpty;
   except
