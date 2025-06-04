@@ -3615,6 +3615,7 @@ begin
   begin
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
     TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
+    TProbeManager.StaticCheckSafePA;
     Close;
     Application.Terminate;
     exit;
