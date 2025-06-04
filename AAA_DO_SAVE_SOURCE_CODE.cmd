@@ -38,6 +38,12 @@ xcopy C:\Projekte\LaDIS_Test\Packages\Analyse\*.dfm C:\Projekte\LaDIS_Test\SVN\%
 xcopy C:\Projekte\LaDIS_Test\Packages\Analyse\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Analyse\ /Y
 xcopy C:\Projekte\LaDIS_Test\Packages\Analyse\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Packages\Analyse\ /Y
 
+xcopy C:\Projekte\LaDIS_Test\TCP-Server\*.pas C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\TCP-Server\ /Y
+xcopy C:\Projekte\LaDIS_Test\TCP-Server\*.dfm C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\TCP-Server\ /Y
+xcopy C:\Projekte\LaDIS_Test\TCP-Server\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\TCP-Server\ /Y
+xcopy C:\Projekte\LaDIS_Test\TCP-Server\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\TCP-Server\ /Y
+
+
 set jahr=
 set tag=
 set monat=
