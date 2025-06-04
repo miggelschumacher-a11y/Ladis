@@ -112,7 +112,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
-			<Debugger_RunParams>/ISEB </Debugger_RunParams>
+			<Debugger_RunParams>/ISEB /EVAL_PA</Debugger_RunParams>
 			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
 			<DCC_UsePackage>AnalysePackage;$(DCC_UsePackage)</DCC_UsePackage>
@@ -127,12 +127,12 @@
 			<DCC_LongStrings>true</DCC_LongStrings>
 			<VerInfo_MinorVer>6</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
-			<VerInfo_Release>2</VerInfo_Release>
+			<VerInfo_Release>3</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.6.2.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.6.3.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 			<BT_BuildType>Debug</BT_BuildType>
 		</PropertyGroup>
@@ -755,6 +755,10 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uPBneuErstellt.pas"/>
+			<DCCReference Include="dProbe.pas">
+				<Form>ProbeData</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
@@ -970,7 +974,7 @@
 						<VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
 					</VersionInfoKeys>
 					<Excluded_Packages>
-						<Excluded_Packages Name="C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl">Datei C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl nicht gefunden</Excluded_Packages>
+						<Excluded_Packages Name="C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl">(Unbenannt)</Excluded_Packages>
 						<Excluded_Packages Name="$(BDSBIN)\dcloffice2k160.bpl">Microsoft Office 2000 Beispiele für gekapselte Komponenten für Automatisierungsserver</Excluded_Packages>
 						<Excluded_Packages Name="$(BDSBIN)\dclofficexp160.bpl">Microsoft Office XP Beispiele für gekapselte Komponenten für Automation Server</Excluded_Packages>
 					</Excluded_Packages>
@@ -994,11 +998,11 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="DependencyModule">
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
@@ -1214,11 +1218,11 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="DependencyFramework">
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<Operation>1</Operation>
 							<Extensions>.framework</Extensions>
 						</Platform>
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<Operation>1</Operation>
 							<Extensions>.framework</Extensions>
 						</Platform>
@@ -1351,7 +1355,7 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="ProjectOSXResource">
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<RemoteDir>Contents\Resources</RemoteDir>
 							<Operation>1</Operation>
 						</Platform>
@@ -1359,7 +1363,7 @@
 							<RemoteDir>Contents\Resources</RemoteDir>
 							<Operation>1</Operation>
 						</Platform>
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<RemoteDir>Contents\Resources</RemoteDir>
 							<Operation>1</Operation>
 						</Platform>
@@ -1466,7 +1470,7 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="DependencyPackage" Required="true">
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
@@ -1474,7 +1478,7 @@
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
@@ -1822,7 +1826,7 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
-					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice32"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Linux64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSSimARM64"/>
@@ -1831,9 +1835,9 @@
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64x"/>
 					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Linux64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
+					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>
