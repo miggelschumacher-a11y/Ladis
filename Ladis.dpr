@@ -311,7 +311,8 @@ uses
   uChangeLogManager in 'uChangeLogManager.pas',
   dChangeLog in 'dChangeLog.pas' {ChangeLogData: TDataModule},
   dMitarbeiter in 'dMitarbeiter.pas' {MitarbeiterData: TDataModule},
-  uPBneuErstellt in 'uPBneuErstellt.pas';
+  uPBneuErstellt in 'uPBneuErstellt.pas',
+  dProbe in 'dProbe.pas' {ProbeData: TDataModule};
 
 {$R *.RES}
 
