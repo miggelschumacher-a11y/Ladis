@@ -70,6 +70,10 @@ type
     prcIU_ProbeEX: TADOStoredProc;
     prcD_ProbeEx: TADOStoredProc;
     prcD_SafePAPIAnalyse_PI_Ulfd: TADOStoredProc;
+    qrFehlendeInSafePA: TADOQuery;
+    qrFehlendeInSafePAPIAnalyse: TADOQuery;
+    qrProbePruefauftrag: TADOQuery;
+    qrProbe: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -85,6 +89,8 @@ type
     fSafePA_MD_Where: TStringList;
     fProbenAnalyseWhere: TStringList;
     fProbeExWhere: TStringList;
+    fProbePruefauftragWhere: TStringList;
+    fProbeWhere: TStringList;
     function LadeProbeEx(aID: Integer; const aPI: string): Boolean; overload;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
@@ -94,6 +100,8 @@ type
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
     function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
+    function LadeProbe(aID: Integer; const aPI: string): Boolean;
+    function LadeProbenPruefauftrag(aID: Integer; const aPI: string; aUlfd, aPA: Integer): Boolean;
     function MakeSqlPA_Detail: string;
     function MakeSqlPA_Master: string;
     function MakeSqlPA_MD: string;
@@ -101,6 +109,7 @@ type
     procedure PrepSafePA_MD_AnalyseNr;
     procedure PrepSafePA_Detail_SafePA_ID;
     procedure PrepSafePA_MD_SafePA_ID;
+    procedure PrepProbeWherePI;
     procedure PrepSafePA_Detail_PI;
     procedure PrepSafePA_MD_PI;
     procedure PrepSafePA_Detail_Ulfd;
@@ -121,15 +130,21 @@ type
     procedure PrepProbenAnalyseWherePA;
     procedure PrepProbenAnalyseWherePI;
     procedure PrepProbenAnalyseWhereUlfd;
+    procedure PrepProbePruefauftragWherePA;
     procedure PrepPruefWherePA;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
     function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
     function MakeSqlHoneytrace(aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): string;
     function MakeSqlProbenAnalyse(aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): string;
+    function MakeSqlProbe: string;
+    function MakeSqlProbePruefauftrag: string;
     function IU_Honeytrace: Integer;
     function IU_ProbenAnalyse: Integer;
   public
+    function LadeProbePI(const aPI: string): Boolean;
+    function LadeProbenPruefauftragPA(aPA: Integer): Boolean;
+    function LadeFehlendeSafePA(const aVonPI: string): Boolean;
     function LadeProbeEx(aID: Integer): Boolean; overload;
     function LadeProbeEx(const aPI: string): Boolean; overload;
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -253,6 +268,8 @@ end;
 
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
+  fProbeWhere:= TStringList.Create;
+  fProbePruefauftragWhere:= TStringList.Create;
   fProbeExWhere:= TStringList.Create;
   fPruefWhere := TStringList.Create();
   fProbenAnalyseWhere := TStringList.Create();
@@ -275,6 +292,8 @@ end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
 begin
+  fProbeWhere.Free;
+  fProbePruefauftragWhere.Free;
   fProbeExWhere.Free;
   fPruefWhere.Free;
   fProbenAnalyseWhere.Free;
@@ -621,6 +640,19 @@ begin
   except
     on E : Exception
     do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_MD'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeFehlendeSafePA(const aVonPI: string): Boolean;
+begin
+  try
+    qrFehlendeInSafePA.Close;
+    qrFehlendeInSafePA.Parameters.ParamValues['VonPI'] := aVonPI;
+    qrFehlendeInSafePA.Open;
+    result := not qrFehlendeInSafePA.IsEmpty;
+  except
+    on E : Exception do
+    raise Exception.CreateFmt('TProdeData.LadeFehlendeSafePA'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -988,6 +1020,43 @@ begin
                                 );
 end;
 
+function TProbeData.LadeProbe(aID: Integer; const aPI: string): Boolean;
+var
+  mPara : TParameter;
+begin
+  result := false;
+  try
+    qrProbe.Close;
+    qrProbe.Sql.Clear;
+    qrProbe.Sql.Text := MakeSqlProbe();
+    qrProbe.Sql.AddStrings(fProbeWhere);
+    qrProbe.Prepared := true;
+
+    mPara := qrProbe.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrProbe.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftLargeint;
+      mPara.Value := aPI;
+    end;
+
+//    LadisSaveToFile(qrProbe.SQL);
+    qrProbe.Open;
+    result := not qrProbe.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadeProbe'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
 function TProbeData.LadeProbeEx(aID: Integer): Boolean;
 begin
   fProbeExWhere.clear;
@@ -1176,6 +1245,69 @@ begin
   end;
 end;
 
+function TProbeData.LadeProbenPruefauftrag(aID: Integer; const aPI: string; aUlfd, aPA: Integer): Boolean;
+var
+  mPara : TParameter;
+begin
+  result := false;
+  try
+    qrProbePruefauftrag.Close;
+    qrProbePruefauftrag.Sql.Clear;
+    qrProbePruefauftrag.Sql.Text := MakeSqlProbePruefauftrag();
+    qrProbePruefauftrag.Sql.AddStrings(fProbePruefauftragWhere);
+    qrProbePruefauftrag.Prepared := true;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftLargeint;
+      mPara.Value := aPI;
+    end;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('Ulfd');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('PANr');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPA;
+    end;
+
+//    LadisSaveToFile(qrProbePruefauftrag.SQL);
+    qrProbePruefauftrag.Open;
+    result := not qrProbePruefauftrag.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadeProbenPruefauftrag '+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeProbenPruefauftragPA(aPA: Integer): Boolean;
+begin
+  fProbePruefauftragWhere.Clear;
+  PrepProbePruefauftragWherePA;
+  result := LadeProbenPruefauftrag(0, //aID
+                                   '',  // aPI
+                                   0, //aUlfd
+                                   aPA);
+end;
+
 function TProbeData.LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
 var
   mQueryPtr: TADOQuery;
@@ -1192,6 +1324,20 @@ begin
   except
     on E:Exception
     do raise ELadisException.Create('TProbeData.LadeProbenPruefauftrgaDupAllRows'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.LadeProbePI(const aPI: string): Boolean;
+begin
+  fProbeWhere.Clear;
+  PrepProbeWherePI;
+  try
+    result := LadeProbe(0, // ID
+                        aPI
+                       );
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadeProbePI'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -1742,6 +1888,61 @@ begin
   end;
 end;
 
+function TProbeData.MakeSqlProbe: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('REC_ID');
+    mSql.Add(',PINr');
+    mSql.Add(',PIDat');
+    mSql.Add(',PILfd');
+    mSql.Add(',KundenNummer0');
+    mSql.Add(',KundenNummer1');
+    mSql.Add(',KundenNummer2');
+    mSql.Add(',KopieNr');
+    mSql.Add(',StrukturKey');
+    mSql.Add(',Abgeschlossen');
+    mSql.Add(',Gesamtergebnis');
+    mSql.Add(',VorlaeufigKz');
+    mSql.Add(',PVDat');
+    mSql.Add(',PVLfd');
+    mSql.Add(',ErfassKz');
+    mSql.Add(',ProbenEingang');
+    mSql.Add(',VerfallDat');
+    mSql.Add(',EingangPer');
+    mSql.Add(',Verpackung');
+    mSql.Add(',Anzahl');
+    mSql.Add(',Temperatur');
+    mSql.Add(',Sicherung');
+    mSql.Add(',Sichtpruefung');
+    mSql.Add(',Infos');
+    mSql.Add(',Produkt');
+    mSql.Add(',Charge1');
+    mSql.Add(',Charge2');
+    mSql.Add(',Probenentnahme');
+    mSql.Add(',TerminDat');
+    mSql.Add(',TerminZeit');
+    mSql.Add(',IntFirma');
+    mSql.Add(',IntLandKz');
+    mSql.Add(',LagerraumKz');
+    mSql.Add(',HerkunftslandKz');
+    mSql.Add(',IntKopierGrund');
+    mSql.Add(',PaBemerkung');
+    mSql.Add(',Siegelnummer');
+    mSql.Add(',Probenlagerzeit');
+    mSql.Add(',Historie');
+    mSql.Add(',VersenderLand');
+    mSql.Add('FROM proben');
+    mSql.Add('where 1=1');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
 function TProbeData.MakeSqlProbenAnalyse(aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): string;
 var
   mSql: TStringList;
@@ -1821,6 +2022,45 @@ begin
     if(Trim(s) <> '' )
     then mSql.Add(Format('and isActive in (%s)',[s]));
 
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+function TProbeData.MakeSqlProbePruefauftrag: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('REC_ID');
+    mSql.Add(',PINr');
+    mSql.Add(',P_ULfd');
+    mSql.Add(',Art');
+    mSql.Add(',PaNr');
+    mSql.Add(',PbDat');
+    mSql.Add(',PBLfd');
+    mSql.Add(',ULfd');
+    mSql.Add(',Status');
+    mSql.Add(',PruefErgebnis');
+    mSql.Add(',Abgesendet');
+    mSql.Add(',FibuAusgegeben_');
+    mSql.Add(',FuerKunde');
+    mSql.Add(',NachuntersuchNr');
+    mSql.Add(',WennDannTabNr');
+    mSql.Add(',TerminDat');
+    mSql.Add(',TerminZeit');
+    mSql.Add(',TempSnr');
+    mSql.Add(',ABSent');
+    mSql.Add(',StatusLabor');
+    mSql.Add(',FuerKundeZ1');
+    mSql.Add(',FuerKundeZ2');
+    mSql.Add(',Genehmigt');
+    mSql.Add(',ZusatzPB4KundNr');
+    mSql.Add('FROM probe_pruefauftrag');
+    mSql.Add('where 1=1');
     result := mSql.Text;
   finally
     mSql.Free;
@@ -1930,6 +2170,16 @@ end;
 procedure TProbeData.PrepProbenAnalyseWhereUlfd;
 begin
   fProbenAnalyseWhere.Add('and P.Ulfd = :Ulfd');
+end;
+
+procedure TProbeData.PrepProbePruefauftragWherePA;
+begin
+  fProbePruefauftragWhere.Add('and PaNr = :PaNr');
+end;
+
+procedure TProbeData.PrepProbeWherePI;
+begin
+  fProbeWhere.Add('and PiNr = :PI');
 end;
 
 procedure TProbeData.PrepPruefWherePA;
@@ -2423,6 +2673,19 @@ begin
 end;
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
