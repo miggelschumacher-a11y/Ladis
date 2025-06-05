@@ -4,7 +4,7 @@ interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx,
-     dKonfig;
+     dKonfig, Messages;
 
 type
   TLadisActionContext = (lacOhne,
@@ -33,6 +33,7 @@ type
       cProtokollDateiExt = 'txt';
       cNichtAktiv = 0;
       cAktiv = 1;
+      cMitPruefsaetze = true;
     var
       fLadisDB: TLadisDB;
       fLaufendeProbenListe: TProbenListe;
@@ -71,6 +72,7 @@ type
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
     procedure FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytraceModus: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aPB_PDF_Name: string; aPDF_DB_Ref: Integer; aProbenAnalyse: TProbenAnalyse);
+    procedure CheckSafePA_ReceiverPrc(var aMsg: TMessage);
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
@@ -182,7 +184,7 @@ implementation
 uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp,
-  Funktion;
+  Funktion, uMessageReceiver;
 
 
 {
@@ -574,31 +576,23 @@ end;
 
 procedure TProbeManager.CheckSafePA;
 var
-  mAnlageListeSafePA,
-  mAnlageListeDatei,
-  mFehlendePAausDatei,
-  mFehlendePAausDB: TStringList;
-  mVonPI,
-  mCmpPI,
-  mKontrollDatei: string;
-  mInifile: TInifile;
+  mFehlendePA: TStringList;
+  mVonPI,mCmpPI: string;
   mIndex: Integer;
   mMasterID,I,mKundeNr: Integer;
   mCmpPA: integer;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mMessageReceiver: TMessageReceiver;
+  mInifile: TInifile;
 begin
-  mAnlageListeDatei:= TStringList.Create();
-  mAnlageListeSafePA:= TStringList.Create();
-  mFehlendePAausDatei:= TStringList.Create();
-  mFehlendePAausDB := TStringList.Create();
+  mMessageReceiver:= TMessageReceiver.Create(CheckSafePA_ReceiverPrc);
+  mFehlendePA := TStringList.Create();
+  mProbe:= TProbe.Create;
   // Lade Kontroll-Daten
   try
-    mFehlendePAausDB.Sorted := true;
-    mFehlendePAausDB.Duplicates := TDuplicates.dupIgnore;
-    mKontrollDatei := IncludeTrailingPathDelimiter(NormDirVz) + 'SafePA-Kontroll.txt';
-
-    // Lade fehlende SafePA-Daten aus Datei
-    if FileExist(mKontrollDatei)
-    then mFehlendePAausDatei.LoadFromFile(mKontrollDatei);
+    mFehlendePA.Sorted := true;
+    mFehlendePA.Duplicates := TDuplicates.dupIgnore;
 
     mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
     try
@@ -613,33 +607,19 @@ begin
       while not ProbeData.qrFehlendeInSafePA.Eof
       do begin
         if (ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsInteger > 0)
-        then mFehlendePAausDB.Add(ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsString);
+        then mFehlendePA.Add(ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsString);
 
         ProbeData.qrFehlendeInSafePA.Next;
       end;//while
     end;//if
 
-    // Prüfen, ob die DB-PA in den Dateidaten vorhanden sind
-    for I := 0 to mFehlendePAausDB.Count - 1
-    do begin
-      mIndex := mFehlendePAausDatei.IndexOf(mFehlendePAausDB[i]);
-
-      if(mIndex > -1)
-      // Der DB-PA ist schon mal vorher in die Datei geschrieben worden.
-      // In mAnlageListeSafePA aufnehmen
-      then mAnlageListeSafePA.Add(mFehlendePAausDB[i])
-       // Der DB-PA ist noch nicht in die Datei geschrieben worden.
-       // In mAnlageListeDatei aufnehmen
-      else mAnlageListeDatei.Add(mFehlendePAausDB[i]);
-    end;//for
-
     mCmpPI := '';
     mCmpPA := 0;
-    // SafPA-Daten anlegen für jeden fehlenden PA, der schon mal aus der DB geladen wurde.
-    for I := 0 to mAnlageListeSafePA.Count - 1
+    // SafPA-Daten anlegen für jeden fehlenden PA.
+    for I := 0 to mFehlendePA.Count - 1
     do begin
       // Proben-Prüfaufträge mit der PA-Nummer laden.
-      if ProbeData.LadeProbenPruefauftragPA(StrToInt(mAnlageListeSafePA[i]))
+      if ProbeData.LadeProbenPruefauftragPA(StrToInt(mFehlendePA[i]))
       then begin
         while not ProbeData.qrProbePruefauftrag.Eof
         do begin
@@ -647,14 +627,20 @@ begin
             if ((mCmpPI = '')
             or  (mCmpPI <> ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString))
             and not ProbeData.LadeProbePI(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString)
-            then begin
-              // Die Probe konnte nicht geladen werden.
-              // Daher kann auch kein Kunde ermittelt werden.
-              // Keine SafePA-Daten anlegen.
-              Continue;
-            end;//if
+            // Die Probe konnte nicht geladen werden.
+            // Daher kann auch kein Kunde ermittelt werden.
+            // Keine SafePA-Daten anlegen.
+            then Continue;
 
             mCmpPI := Trim(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString);
+            mProbe.LoadProbe(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString, not cMitPruefsaetze);
+            mLadisProbe := mProbe.LadisProbe;
+
+            if not mProbe.LockRecord(mLadisProbe,
+                                     // Nur Dummy
+                                     mMessageReceiver.MsgReceiver
+                                     )
+            then continue;
 
             if (mCmpPA <> ProbeData.qrProbePruefauftrag.FieldByName('PaNr').AsInteger)
             then begin
@@ -685,19 +671,22 @@ begin
                                              ProbeData.qrProbePruefauftrag.FieldByName('Art').AsInteger);
           finally
             ProbeData.qrProbePruefauftrag.Next;
+
+            if mProbe.Locked
+            then mProbe.UnLockRecord;
           end;
         end;//while
       end;//if
     end;//for
-
-    // Fehlende PA-Daten, die zum ersten Mal aus der DB geladen wurden, in Datei speichern
-    mAnlageListeDatei.SaveToFile(mKontrollDatei);
   finally
-    mAnlageListeDatei.Free;
-    mFehlendePAausDatei.Free;
-    mFehlendePAausDB.Free;
-    mAnlageListeSafePA.Free;
+    mProbe.Free;
+    mFehlendePA.Free;
   end;
+end;
+
+procedure TProbeManager.CheckSafePA_ReceiverPrc(var aMsg: TMessage);
+begin
+  // Nur Dummy - Nichts tun
 end;
 
 procedure TProbeManager.CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
