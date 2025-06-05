@@ -144,6 +144,7 @@ type
   public
     function LadeProbePI(const aPI: string): Boolean;
     function LadeProbenPruefauftragPA(aPA: Integer): Boolean;
+    function LadeFehlendeSafeDetailPA(const aVonPI: string): Boolean;
     function LadeFehlendeSafePA(const aVonPI: string): Boolean;
     function LadeProbeEx(aID: Integer): Boolean; overload;
     function LadeProbeEx(const aPI: string): Boolean; overload;
@@ -640,6 +641,24 @@ begin
   except
     on E : Exception
     do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_MD'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeFehlendeSafeDetailPA(const aVonPI: string): Boolean;
+var
+  mPI: int64;
+begin
+  try
+    TryStrToInt64(aVonPI,mPI);
+    qrFehlendeInSafePAPIAnalyse.Close;
+    qrFehlendeInSafePAPIAnalyse.Parameters.ParamValues['VonPI1'] := mPI;
+    qrFehlendeInSafePAPIAnalyse.Parameters.ParamValues['VonPI2'] := mPI;
+//    LadisSaveToFile(qrFehlendeInSafePAPIAnalyse.SQL);
+    qrFehlendeInSafePAPIAnalyse.Open;
+    result := not qrFehlendeInSafePAPIAnalyse.IsEmpty;
+  except
+    on E : Exception do
+    raise Exception.CreateFmt('TProdeData.LadeFehlendeSafeDetailPA'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -2674,6 +2693,7 @@ begin
 end;
 
 end.
+
 
 
 

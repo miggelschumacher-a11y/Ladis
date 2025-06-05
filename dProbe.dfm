@@ -424,12 +424,14 @@ object ProbeData: TProbeData
     Connection = Connection
     Parameters = <
       item
-        Name = 'VonPI'
+        Name = 'VonPI1'
+        DataType = ftLargeint
         Size = -1
         Value = Null
       end
       item
-        Name = 'VonPI'
+        Name = 'VonPI2'
+        DataType = ftLargeint
         Size = -1
         Value = Null
       end>
@@ -441,7 +443,7 @@ object ProbeData: TProbeData
       #9', pp.P_ULfd'
       #9', pp.Art'
       'FROM dbo.probe_pruefauftrag pp'
-      'WHERE pp.PINr >= :VonPI'
+      'WHERE pp.PINr >= :VonPI1'
       #9'AND pp.PaNr IN (SELECT spv.PANr FROM dbo.SafePA_V spv)'
       'EXCEPT'
       '-- Nicht vorhandene Datens'#228'tze in SafePAPIAnalyse'
@@ -451,7 +453,7 @@ object ProbeData: TProbeData
       #9', spmdv.Ulfd AS P_ULfd'
       #9', spmdv.Analyseart AS Art'
       'FROM dbo.SafePA_MasterDetail_V spmdv'
-      'WHERE spmdv.PINr >= :VonPI) a'
+      'WHERE spmdv.PINr >= :VonPI2) a'
       'left join ProbeEx Px on Px.PI = a.PINr  '
       'ORDER BY PaNR, PiNr, P_ULfd ')
     Left = 816

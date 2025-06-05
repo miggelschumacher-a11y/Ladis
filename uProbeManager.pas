@@ -31,6 +31,8 @@ type
     const
       cProtokollDatei = 'Repair-Protokoll';
       cProtokollDateiExt = 'txt';
+      cNichtAktiv = 0;
+      cAktiv = 1;
     var
       fLadisDB: TLadisDB;
       fLaufendeProbenListe: TProbenListe;
@@ -155,6 +157,7 @@ type
     procedure DoProbenAnalysePA_Nachtragen;
     class procedure StaticDoProbenAnalysePA_Nachtragen; static;
     function NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer; overload;
+    procedure CheckSafeDetailPA;
     procedure CheckSafePA;
     class procedure StaticCheckSafePA; static;
     property LadisDB: TLadisDB read fLadisDB;
@@ -454,6 +457,121 @@ begin
   end;
 end;
 
+procedure TProbeManager.CheckSafeDetailPA;
+var
+  mAnlageListeSafePA,
+  mAnlageListeDatei,
+  mFehlendePAausDatei,
+  mFehlendePAausDB: TStringList;
+  mPI,mVonPI,
+  mKontrollDatei: string;
+  mIndex: Integer;
+  mMasterID,I, mKundeNr,
+  mPA, mCmpPA, mAnalyseArt, mUlfd: integer;
+  //----
+  procedure ExtractDaten(const aDaten: string; var aPiNr: string; var aPA, aUlfd, aAnalyseArt: integer);
+  var
+    mSplit: TStringlist;
+  begin
+    mSplit:= TStringlist.Create;
+    try
+      mSplit.Delimiter := ';';
+      mSplit.DelimitedText := aDaten;
+      aPA:= StrToInt(mSplit[0]);
+      aPiNr := mSplit[1];
+      aUlfd := StrToInt(mSplit[2]);
+      aAnalyseArt := StrToInt(mSplit[3]);
+    finally
+      mSplit.Free;
+    end;
+  end;
+  //----
+begin
+  mAnlageListeDatei:= TStringList.Create();
+  mAnlageListeSafePA:= TStringList.Create();
+  mFehlendePAausDatei:= TStringList.Create();
+  mFehlendePAausDB := TStringList.Create();
+  // Lade Kontroll-Daten
+  try
+    mFehlendePAausDB.Sorted := true;
+    mFehlendePAausDB.Duplicates := TDuplicates.dupIgnore;
+    mAnlageListeSafePA.Sorted := true;
+    mAnlageListeSafePA.Duplicates := TDuplicates.dupIgnore;
+    mKontrollDatei := IncludeTrailingPathDelimiter(NormDirVz) + 'SafeDetailPA-Kontroll.txt';
+    // Lade fehlende SafePA-Daten aus Datei
+    if FileExist(mKontrollDatei)
+    then mFehlendePAausDatei.LoadFromFile(mKontrollDatei);
+
+    // Fehlende Daten in mFehlendePAausDB eintragen
+    if ProbeData.LadeFehlendeSafeDetailPA(mVonPI)
+    then begin
+      while not ProbeData.qrFehlendeInSafePAPIAnalyse.Eof
+      do begin
+        if (ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsInteger > 0)
+        then begin
+          mFehlendePAausDB.Add(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsString+';'+
+                               ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PiNr').AsString+';'+
+                               ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('P_ULfd').AsString+';'+
+                               ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsString);
+        end;//if
+
+        ProbeData.qrFehlendeInSafePAPIAnalyse.Next;
+      end;//while
+    end;//if
+
+    // Prüfen, ob die DB-PA in den Dateidaten vorhanden sind
+    for I := 0 to mFehlendePAausDB.Count - 1
+    do begin
+      mIndex := mFehlendePAausDatei.IndexOf(mFehlendePAausDB[i]);
+
+      if(mIndex > -1)
+      // Die Daten sind schon mal vorher in die Datei geschrieben worden.
+      // In mAnlageListeSafePA aufnehmen
+      then mAnlageListeSafePA.Add(mFehlendePAausDB[i])
+       // Die Daten sind noch nicht in die Datei geschrieben worden.
+       // In mAnlageListeDatei aufnehmen
+      else mAnlageListeDatei.Add(mFehlendePAausDB[i]);
+    end;//for
+
+    mCmpPA := 0;
+    // SafeDetailPA-Daten anlegen für jeden fehlenden Datensatz, der schon mal aus der DB geladen wurde.
+    for I := 0 to mAnlageListeSafePA.Count - 1
+    do begin
+      ExtractDaten(mAnlageListeSafePA[i],
+                   mPI,
+                   mPA,
+                   mUlfd,
+                   mAnalyseArt);
+
+      if(mCmpPA <> mPA)
+      then begin
+        if not (ProbeData.LadePA_PaNr_isActive(mPA, cAktiv) or ProbeData.LadePA_PaNr_isActive(mPA, cNichtAktiv))
+           // Proben-Prüfaufträge mit der PA-Nummer laden.
+        or not ProbeData.LadeProbenPruefauftragPA(mPA)
+        // Die Master-SafePA oder die Pruefauftrage konnten nicht geladen werden.
+        then Continue
+        else mCmpPA := mPA;
+      end;//if
+
+      if ProbeData.qrProbePruefauftrag.Locate('PiNr;P_Ulfd;Art',
+                                              VarArrayOf([mPi,mUlfd,mAnalyseArt]), [])
+      then ProbeData.SpeicherPA_PI_Analyse(ProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
+                                           mPI,
+                                           '', // mPA_Bemerkung,
+                                           mUlfd,
+                                           mAnalyseArt);
+    end;//for
+
+    // Fehlende PA-Daten, die zum ersten Mal aus der DB geladen wurden, in Datei speichern
+    mAnlageListeDatei.SaveToFile(mKontrollDatei);
+  finally
+    mAnlageListeDatei.Free;
+    mFehlendePAausDatei.Free;
+    mFehlendePAausDB.Free;
+    mAnlageListeSafePA.Free;
+  end;
+end;
+
 procedure TProbeManager.CheckSafePA;
 var
   mAnlageListeSafePA,
@@ -474,6 +592,8 @@ begin
   mFehlendePAausDB := TStringList.Create();
   // Lade Kontroll-Daten
   try
+    mFehlendePAausDB.Sorted := true;
+    mFehlendePAausDB.Duplicates := TDuplicates.dupIgnore;
     mKontrollDatei := IncludeTrailingPathDelimiter(NormDirVz) + 'SafePA-Kontroll.txt';
 
     // Lade fehlende SafePA-Daten aus Datei
@@ -493,12 +613,7 @@ begin
       while not ProbeData.qrFehlendeInSafePA.Eof
       do begin
         if (ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsInteger > 0)
-        then begin
-          mIndex := mFehlendePAausDB.IndexOf(ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsString);
-
-          if (mIndex < 0)
-          then mFehlendePAausDB.Add(ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsString);
-        end;//if
+        then mFehlendePAausDB.Add(ProbeData.qrFehlendeInSafePA.FieldByName('PaNr').AsString);
 
         ProbeData.qrFehlendeInSafePA.Next;
       end;//while
@@ -1008,9 +1123,6 @@ begin
 end;
 
 procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
-const
-  cNichtAktiv = 0;
-  cAktiv = 1;
 var
   mMasterID,I: Integer;
   mCmpPI: int64;
@@ -2907,14 +3019,15 @@ begin
    end;
 end;
 
-
 class procedure TProbeManager.StaticCheckSafePA;
 var
   mProbeManager: TProbeManager;
 begin
   mProbeManager:= TProbeManager.Create;
   try
+    // Muss in dieser Reihenfolge ausgeführt werden
     mProbeManager.CheckSafePA;
+    mProbeManager.CheckSafeDetailPA;
   finally
     mProbeManager.Free;
   end;
@@ -3418,6 +3531,7 @@ exit;
                                               end
                                               );
 end;
+
 
 
 end.
