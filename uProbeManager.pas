@@ -461,116 +461,64 @@ end;
 
 procedure TProbeManager.CheckSafeDetailPA;
 var
-  mAnlageListeSafePA,
-  mAnlageListeDatei,
-  mFehlendePAausDatei,
-  mFehlendePAausDB: TStringList;
-  mPI,mVonPI,
-  mKontrollDatei: string;
-  mIndex: Integer;
-  mMasterID,I, mKundeNr,
-  mPA, mCmpPA, mAnalyseArt, mUlfd: integer;
-  //----
-  procedure ExtractDaten(const aDaten: string; var aPiNr: string; var aPA, aUlfd, aAnalyseArt: integer);
-  var
-    mSplit: TStringlist;
-  begin
-    mSplit:= TStringlist.Create;
-    try
-      mSplit.Delimiter := ';';
-      mSplit.DelimitedText := aDaten;
-      aPA:= StrToInt(mSplit[0]);
-      aPiNr := mSplit[1];
-      aUlfd := StrToInt(mSplit[2]);
-      aAnalyseArt := StrToInt(mSplit[3]);
-    finally
-      mSplit.Free;
-    end;
-  end;
-  //----
+  mVonPI: string;
+  mCmpPA: integer;
+  mProbe: TProbe;
+  mDummyReceiver: TMessageReceiver;
+  mInifile: TInifile;
 begin
-  mAnlageListeDatei:= TStringList.Create();
-  mAnlageListeSafePA:= TStringList.Create();
-  mFehlendePAausDatei:= TStringList.Create();
-  mFehlendePAausDB := TStringList.Create();
-  // Lade Kontroll-Daten
+  mDummyReceiver:= TMessageReceiver.Create(CheckSafePA_ReceiverPrc);
+  mProbe:= TProbe.Create;
   try
-    mFehlendePAausDB.Sorted := true;
-    mFehlendePAausDB.Duplicates := TDuplicates.dupIgnore;
-    mAnlageListeSafePA.Sorted := true;
-    mAnlageListeSafePA.Duplicates := TDuplicates.dupIgnore;
-    mKontrollDatei := IncludeTrailingPathDelimiter(NormDirVz) + 'SafeDetailPA-Kontroll.txt';
-    // Lade fehlende SafePA-Daten aus Datei
-    if FileExist(mKontrollDatei)
-    then mFehlendePAausDatei.LoadFromFile(mKontrollDatei);
+    mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+    try
+      mVonPI := mInifile.ReadString('SafePA','VonPI','2501010001');
+    finally
+      mInifile.Free;
+    end;
 
-    // Fehlende Daten in mFehlendePAausDB eintragen
+    mCmpPA := -1;
+    // Fehlende Daten eintragen
     if ProbeData.LadeFehlendeSafeDetailPA(mVonPI)
     then begin
       while not ProbeData.qrFehlendeInSafePAPIAnalyse.Eof
       do begin
         if (ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsInteger > 0)
         then begin
-          mFehlendePAausDB.Add(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsString+';'+
-                               ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PiNr').AsString+';'+
-                               ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('P_ULfd').AsString+';'+
-                               ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsString);
+          try
+            if not mProbe.LoadProbe(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PiNr').AsString)
+            then Continue;
+
+            if not mProbe.LockRecord(mDummyReceiver.MsgReceiver)
+            then Continue;
+
+            if(mCmpPA <> ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsInteger)
+            then begin
+              // Master-SafePA-Daten laden
+              if not (ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsInteger, cAktiv) or
+                      ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsInteger, cNichtAktiv))
+              then Continue
+              else mCmpPA := ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PaNr').AsInteger;
+            end;//if
+
+            ProbeData.SpeicherPA_PI_Analyse(// Master-SafePA-ID
+                                            ProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
+                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PiNr').AsString,
+                                            '', // mPA_Bemerkung,
+                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('P_ULfd').AsInteger,
+                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger);
+          finally
+            if mProbe.Locked
+            then mProbe.UnLockRecord;
+          end;
         end;//if
 
         ProbeData.qrFehlendeInSafePAPIAnalyse.Next;
       end;//while
     end;//if
-
-    // Prüfen, ob die DB-PA in den Dateidaten vorhanden sind
-    for I := 0 to mFehlendePAausDB.Count - 1
-    do begin
-      mIndex := mFehlendePAausDatei.IndexOf(mFehlendePAausDB[i]);
-
-      if(mIndex > -1)
-      // Die Daten sind schon mal vorher in die Datei geschrieben worden.
-      // In mAnlageListeSafePA aufnehmen
-      then mAnlageListeSafePA.Add(mFehlendePAausDB[i])
-       // Die Daten sind noch nicht in die Datei geschrieben worden.
-       // In mAnlageListeDatei aufnehmen
-      else mAnlageListeDatei.Add(mFehlendePAausDB[i]);
-    end;//for
-
-    mCmpPA := 0;
-    // SafeDetailPA-Daten anlegen für jeden fehlenden Datensatz, der schon mal aus der DB geladen wurde.
-    for I := 0 to mAnlageListeSafePA.Count - 1
-    do begin
-      ExtractDaten(mAnlageListeSafePA[i],
-                   mPI,
-                   mPA,
-                   mUlfd,
-                   mAnalyseArt);
-
-      if(mCmpPA <> mPA)
-      then begin
-        if not (ProbeData.LadePA_PaNr_isActive(mPA, cAktiv) or ProbeData.LadePA_PaNr_isActive(mPA, cNichtAktiv))
-           // Proben-Prüfaufträge mit der PA-Nummer laden.
-        or not ProbeData.LadeProbenPruefauftragPA(mPA)
-        // Die Master-SafePA oder die Pruefauftrage konnten nicht geladen werden.
-        then Continue
-        else mCmpPA := mPA;
-      end;//if
-
-      if ProbeData.qrProbePruefauftrag.Locate('PiNr;P_Ulfd;Art',
-                                              VarArrayOf([mPi,mUlfd,mAnalyseArt]), [])
-      then ProbeData.SpeicherPA_PI_Analyse(ProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
-                                           mPI,
-                                           '', // mPA_Bemerkung,
-                                           mUlfd,
-                                           mAnalyseArt);
-    end;//for
-
-    // Fehlende PA-Daten, die zum ersten Mal aus der DB geladen wurden, in Datei speichern
-    mAnlageListeDatei.SaveToFile(mKontrollDatei);
   finally
-    mAnlageListeDatei.Free;
-    mFehlendePAausDatei.Free;
-    mFehlendePAausDB.Free;
-    mAnlageListeSafePA.Free;
+    mDummyReceiver.Free;
+    mProbe.Free;
   end;
 end;
 
@@ -578,15 +526,13 @@ procedure TProbeManager.CheckSafePA;
 var
   mFehlendePA: TStringList;
   mVonPI,mCmpPI: string;
-  mIndex: Integer;
   mMasterID,I,mKundeNr: Integer;
   mCmpPA: integer;
   mProbe: TProbe;
-  mLadisProbe: ProbenType;
-  mMessageReceiver: TMessageReceiver;
+  mDummyReceiver: TMessageReceiver;
   mInifile: TInifile;
 begin
-  mMessageReceiver:= TMessageReceiver.Create(CheckSafePA_ReceiverPrc);
+  mDummyReceiver:= TMessageReceiver.Create(CheckSafePA_ReceiverPrc);
   mFehlendePA := TStringList.Create();
   mProbe:= TProbe.Create;
   // Lade Kontroll-Daten
@@ -614,7 +560,7 @@ begin
     end;//if
 
     mCmpPI := '';
-    mCmpPA := 0;
+    mCmpPA := -1;
     // SafPA-Daten anlegen für jeden fehlenden PA.
     for I := 0 to mFehlendePA.Count - 1
     do begin
@@ -626,20 +572,29 @@ begin
           try
             if ((mCmpPI = '')
             or  (mCmpPI <> ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString))
-            and not ProbeData.LadeProbePI(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString)
-            // Die Probe konnte nicht geladen werden.
-            // Daher kann auch kein Kunde ermittelt werden.
-            // Keine SafePA-Daten anlegen.
-            then Continue;
+            then begin
+              if not ProbeData.LadeProbePI(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString)
+              // Die Daten aus der Tabelle "Proben" konnten nicht geladen werden.
+              // Daher kann kein Kunde ermittelt werden.
+              // Keine SafePA-Daten anlegen.
+              then Continue;
+
+              if not ProbeData.LadeProbeEx(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString)
+              // Die Daten aus der Tabelle "ProbeEx" konnten nicht geladen werden.
+              // Daher kann nicht ermittelt werden, ob der Pruefauftrag gedruckt wurde.
+              // Keine SafePA-Daten anlegen.
+              then Continue;
+
+              if ProbeData.qrProbeEx.FieldByName('PruefauftragGedrucktAm').IsNull
+              // Pruefauftrag wurde noch nicht gedruckt
+              // Keine SafePA-Daten anlegen.
+              then Continue;
+            end;//if
 
             mCmpPI := Trim(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString);
             mProbe.LoadProbe(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString, not cMitPruefsaetze);
-            mLadisProbe := mProbe.LadisProbe;
 
-            if not mProbe.LockRecord(mLadisProbe,
-                                     // Nur Dummy
-                                     mMessageReceiver.MsgReceiver
-                                     )
+            if not mProbe.LockRecord(mDummyReceiver.MsgReceiver)
             then continue;
 
             if (mCmpPA <> ProbeData.qrProbePruefauftrag.FieldByName('PaNr').AsInteger)
