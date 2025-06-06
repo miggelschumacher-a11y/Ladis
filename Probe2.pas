@@ -4684,21 +4684,21 @@ end;
 
 procedure TProbeEin.DoBemerkungPA(const aPI: string; aULfd, aPA, aAltePA, aAnalyseNr: integer; aKuSatz: KundenType; aAlteKundeNr: Integer);
 var
-  mPA_Bemerkung: string;
+  mPIPA_Bemerkung: string;
   mPI64: Int64;
 begin
-  mPA_Bemerkung := '';
+  mPIPA_Bemerkung := '';
   TryStrToInt64(aPI, mPI64);
 
   if mtPA.Locate('PI;PA', VarArrayOf([mPI64, aPA]), [])
-  then mPA_Bemerkung := mtPA.FieldByName('Text').AsString
+  then mPIPA_Bemerkung := mtPA.FieldByName('Text').AsString
   else begin
     if (not fProbeManager.ProbeData.qrPA_MD.Active)
     or (not fProbeManager.ProbeData.qrPA_MD.Locate('PI', mPI64, []))
     then fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(mPI64), 1 (* Nur aktive *) );
 
     if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr', aPA, [])
-    then mPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+    then mPIPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
   end;
 
   fPA_ProbenAnalyseListe.AddPA_ProbenAnalyse(aPI,
@@ -4706,8 +4706,7 @@ begin
                                              aKuSatz,
                                              aPA,
                                              aAnalyseNr,
-                                             mPA_Bemerkung);
-
+                                             mPIPA_Bemerkung);
   fPA_ProbenAnalyseListe.SetzeAltPA(mPI64,
                                     aUlfd,
                                     aAltePA);
@@ -4718,7 +4717,7 @@ begin
 
   ProbenAnalysenListe.SetzePIPA_Bemerkung(mPI64,
                                           aULfd,
-                                          mPA_Bemerkung);
+                                          mPIPA_Bemerkung);
 
   ProbenAnalysenListe.SetzePA(mPI64,
                               aULfd,
