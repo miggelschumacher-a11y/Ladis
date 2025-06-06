@@ -133,6 +133,7 @@ type
     }
     function EvalAbschluss(aAbschlussWennKeineAnalysenVorhanden: Boolean; aLadisProgressForm: TLadisProgressForm = nil): Boolean;
     function LockRecord(aProbe: ProbenType; aMsgReceiver: THandle = 0): Boolean; overload;
+    function LockRecord(aMsgReceiver: THandle = 0): Boolean; overload;
     class function StaticExtractPiDat(const aPI: string): Integer; static;
     class function StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean; static;
     class function StaticExtractPiJahr(const aPI: string): Integer; static;
@@ -675,6 +676,11 @@ begin
 
     result := Locked;
 end;
+end;
+
+function TProbe.LockRecord(aMsgReceiver: THandle = 0): Boolean;
+begin
+  result := LockRecord(LadisProbe,aMsgReceiver);
 end;
 
 function TProbe.ProbeExists(const aPI: string; aMsgReceiver: THandle = 0): Boolean;
