@@ -2180,6 +2180,8 @@ var DrNr,KuNr : integer;
         st2: String;
         st1 : aString;
         Stl : TStringList;
+    mBewertung: Integer;
+    mAbgeschlossen: Integer;
         procedure MaschinenAusgabe;
         var i : integer;
             fs : TFileStream;
@@ -2242,6 +2244,12 @@ var DrNr,KuNr : integer;
       if NetLock(fProben,sn,NetJobNr)=false then exit;
       LoadProbe(sn,Data);
       osn:=sn; }
+
+      if not Assigned(Drucker)
+      then begin
+        LadisMessage('Kein Drucker zugewiesen', TMsgDlgType.mtWarning);
+        exit;
+      end;//if
 
       if DrNr=4 then Drucker.Titel:=cxPI+GetPiKey(Data.PiDat,Data.PiLfd);
       for i:=1 to MaxPruefAuftrag do
@@ -2331,26 +2339,40 @@ var DrNr,KuNr : integer;
             WinSet(gx('2521:Die Prüfaufträge sind erstellt, die Probe kann nun abgeschlossen werden.'));
             WinSet(sx1(gx('2522:Möchten Sie die Probe %1 nun abschließen ?'),cxPI+GetPiKey(Data.PiDat,Data.PiLfd)));
             WinShowIcon(3,3,i);
+
             if i=0
-              then
-                begin
-                  if sn<>osn then trace('Fremdkunde/Fehler verhindert #3 bei PI'+GetPiKey(Data.PiDat,Data.PiLfd)); //##
-                  sn:=osn;
-                  LoadProbe(sn,Data);
-                  k:=GetPiBewertung(Data);
-                  if k in [1,2,3]
-                    then
-                      begin
-                        Data.Gesamtergebnis:=k;  // vernünftiges Ergebnis nochmals setzen
-                        Data.Abgeschlossen:=1;
-                        SaveProbe(sn,Data);
-                      end;
-                  NetUnlock(fProben,sn,NetJobNr);
-                  if Data.Abgeschlossen=1
-                    then calls.MovePiLfdToArchiv(Data.PiDat,Data.PiLfd,sn,mj);  // nur falls wirklich abgeschlossen
-                  exit; // fertig
-                end;
-          end;
+            then begin
+              if sn<>osn then trace('Fremdkunde/Fehler verhindert #3 bei PI'+GetPiKey(Data.PiDat,Data.PiLfd)); //##
+              sn:=osn;
+              LoadProbe(sn,Data);
+              mBewertung :=GetPiBewertung(Data);
+
+              if mBewertung in [1,2,3]
+              then mAbgeschlossen := 1
+              else mAbgeschlossen := 0;
+
+              NetUnlock(fProben,sn,NetJobNr);
+
+              if Data.Abgeschlossen=1
+              then calls.MovePiLfdToArchiv(Data.PiDat,
+                                           Data.PiLfd,
+                                           sn,
+                                           mj,
+                                           procedure(var aProbe: ProbenType)
+                                           begin
+                                             if mBewertung in [1,2,3]
+                                             then begin
+                                               aProbe.Gesamtergebnis:=mBewertung;
+                                               aProbe.Abgeschlossen:=mAbgeschlossen;
+                                             end
+                                             else aProbe.Abgeschlossen:=0;
+
+                                             SaveProbe(sn,aProbe);
+                                           end
+                                           );  // nur falls wirklich abgeschlossen
+              exit; // fertig
+            end;//if
+          end;//if
       //SaveProbe(sn,Data);  05.08.09 nicht mehr hier speichern, sondern jeweils wo es geändert wurde
       NetUnlock(fProben,sn,NetJobNr);
     end;
@@ -4416,6 +4438,8 @@ var i,k,snr,control : integer;
     PiSt : string;
     n : TTreeNode;
     Drucker : TDru;
+  mAbgeschlossen: Integer;
+  mBewertung: Integer;
 begin
   if Lefts(MerkNode.Text,cxPBl)=cxPB
     then
@@ -4449,7 +4473,11 @@ begin
               if b
                 then    // das war der letzte Abschluss
                   begin
-                    calls.MovePiLfdToArchiv(Data.PiDat,Data.PiLfd,snr,ArchivMj);
+                    calls.MovePiLfdToArchiv(Data.PiDat,
+                                            Data.PiLfd,
+                                            snr,
+                                            ArchivMj,
+                                            nil);
                     if ArchivMj=0
                       then begin ZurInfo('Verschieben nicht möglich.'); exit; end;
                     n:=MerkNode.Parent;
@@ -4502,45 +4530,50 @@ begin
   WinSet(gx('2655:wieder rückgängig zu machen ist.'));
   WinSet(gx('2656:Soll diese Probe nun endgültig und unwiderruflich abgeschlossen werden ?'));
   WinShowIcon(1,3,control);
+
   if control=0
-    then
-      begin
-        if NetLock(fProben,snr,NetJobNr)
+  then begin
+    LoadProbe(snr,Data);
+    mBewertung :=calls.GetPiBewertung(Data);
+
+    if mBewertung in [1,2,3]
+    then mAbgeschlossen := 1
+    else mAbgeschlossen := 0;
+
+    if (mAbgeschlossen = 1)
+    then calls.MovePiLfdToArchiv(Data.PiDat,
+                                 Data.PiLfd,
+                                 snr,
+                                 ArchivMj,
+                                 procedure(var aProbe: ProbenType)
+                                 begin
+                                   if mBewertung in [1,2,3]
+                                   then begin
+                                     aProbe.Gesamtergebnis:=mBewertung;
+                                     aProbe.Abgeschlossen:=mAbgeschlossen;
+                                   end
+                                   else aProbe.Abgeschlossen:=0;
+
+                                   SaveProbe(snr,aProbe);
+                                 end)
+    else exit;   // nix abgeschlossen
+
+    //        Unstimmig bei Frau Blankenship ???
+    n:=MerkNode.getNextSibling;
+    while (n<>nil) and (Integer(n.Data)<>-10) do // gx('2657:<abgeschlossene Proben>')) do
+      n:=n.getNextSibling;
+    if n=nil
+      then MerkNode.Delete
+      else
+        if n.Text=gx('2658:<abgeschlossene Proben>')
           then
             begin
-              LoadProbe(snr,Data);
-              k:=calls.GetPiBewertung(Data);
-              if k in [1,2,3]
-                then
-                  begin
-                    Data.Gesamtergebnis:=k;
-                    Data.Abgeschlossen:=1;
-                  end
-                else Data.Abgeschlossen:=0;
-              SaveProbe(snr,Data);
-              NetUnlock(fProben,snr,NetJobNr);
-              if Data.Abgeschlossen=1
-                then calls.MovePiLfdToArchiv(Data.PiDat,Data.PiLfd,snr,ArchivMj)
-                else exit;   // nix abgeschlossen
-
-              //        Unstimmig bei Frau Blankenship ???
-              n:=MerkNode.getNextSibling;
-              while (n<>nil) and (Integer(n.Data)<>-10) do // gx('2657:<abgeschlossene Proben>')) do
-                n:=n.getNextSibling;
-              if n=nil
-                then MerkNode.Delete
-                else
-                  if n.Text=gx('2658:<abgeschlossene Proben>')
-                    then
-                      begin
-                        if n.Expanded
-                          then MerkNode.MoveTo(n,naAddChildFirst)
-                          else MerkNode.Delete;
-                      end
-                    else MerkNode.Delete;
-            end;
-      end;
-
+              if n.Expanded
+                then MerkNode.MoveTo(n,naAddChildFirst)
+                else MerkNode.Delete;
+            end
+          else MerkNode.Delete;
+  end;//if
 end;
 
 procedure TProbeAuswahl.SchnellsucheperPA1Click(Sender: TObject);  // neu ab 9.6.04
