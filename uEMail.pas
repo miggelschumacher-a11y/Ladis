@@ -587,7 +587,10 @@ var
 begin
   aKategorienListe.Clear;
   for I := Low(TEmail.TEmailTyp) to High(TEmail.TEmailTyp)
-  do aKategorienListe.Add(TEmail.cEmailTyp[i]);
+  do begin
+    if(i <> TEmail.TEmailTyp.Kein)
+    then aKategorienListe.Add(TEmail.cEmailTyp[i]);
+  end;//for
 
   aKategorienListe.Insert(0,'Keine');
 end;
