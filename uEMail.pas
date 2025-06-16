@@ -50,11 +50,12 @@ type
                 OhneBefund,
                 FaktuPaCheck,
                 TilkalVersand,
-                WIP // Work in Progress
+                WIP, // Work in Progress
+                Kein
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand', 'WIP' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand', 'WIP', 'Keine Email' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';

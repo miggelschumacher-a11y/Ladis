@@ -8468,7 +8468,8 @@ end;
 
 procedure TMain.DBKundeninitialsieren1Click(Sender: TObject);
 begin
-TParameterData.StaticInitFixPara;
+//TParameterData.StaticInitFixPara;
+ TKundeManager.StaticInitZahlziel;
 //  TKundeManager.StaticInitXML(CurrentConString);
 end;
 
