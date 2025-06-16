@@ -567,6 +567,7 @@ begin
       // Proben-Prüfaufträge mit der PA-Nummer laden.
       if ProbeData.LadeProbenPruefauftragPA(StrToInt(mFehlendePA[i]))
       then begin
+        ProbeData.qrProbePruefauftrag.First;
         while not ProbeData.qrProbePruefauftrag.Eof
         do begin
           try
@@ -1115,7 +1116,7 @@ begin
     mPA_Kunde_Liste.Sorted := true;
     mPA_Kunde_Liste.Duplicates := TDuplicates.dupIgnore;
     aPA_ProbenanalysenListe.Sort_PI_PA_Kunde;
-    // In der folgenden Schleife wird geprüft, ob die PA-Nummern geändert wurden.
+    // In der folgenden Schleife wird geprüft, ob die PA- oder die Kunden-Nummer geändert wurden.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);

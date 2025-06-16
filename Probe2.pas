@@ -4816,7 +4816,10 @@ begin
     end; // for
 
     if (fMerkPA > 0)
-    then mtPA.Locate('PA', fMerkPA, []);
+    then begin
+      mtPA.Locate('PA', fMerkPA, []);
+      fMerkPA := -1;
+    end;
 
     mtPA.BeforeInsert := mtPABeforeInsert;
     mtPA.EnableControls;
