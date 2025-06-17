@@ -1735,7 +1735,7 @@ begin
 
   if mRefresh
   then LadeProbenAnalysen(aPI,
-                          [], (* Keine PDF- oder Json-Datne laden *)
+                          [], (* Keine PDF- oder Json-Daten laden *)
                           [THoneytraceActive.htaAktiv]
                            );
 end;
