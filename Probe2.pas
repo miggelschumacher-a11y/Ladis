@@ -1235,7 +1235,6 @@ begin
         if ArchivMj > 0 then
         else SaveProbe(snr, Data);
 
-
         GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
         // Fuer den PB-Versand
         mEvalData.PruefsatzListe.Add(TPruefsatz.create(PrSatz, TAnalyse.create(AnSatz), TKunde.create(mKuSatz)));
@@ -1307,13 +1306,10 @@ begin
     finally
       Match.Free;
     end;
-
   finally
     mProbe.Free;
-  //  mEvalData.Free;
   end;
   PostMessage(Handle, cProbeGridRefresh, 0, 0);
-  // Main.gKundenauftrag := '';                                                      //MD 24.11.2011
 end;
 
 procedure TProbeEin.AnalyseperMatchcodesuchenF81Click(Sender: TObject);
@@ -4919,13 +4915,13 @@ var
 begin
   aDummySeitenZaehler := 0;
   // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-  if (not TKundeEx.StaticZusatzInfoWeglassen(aKusatz.Nummer)) then
-  begin
+  if (not TKundeEx.StaticZusatzInfoWeglassen(aKusatz.Nummer))
+  then begin
     // MS 17.03.2021 --- AI
     TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-    if TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, aPSatz.ULfd) or
-      TC13data.StaticFindZusatzInfo(Vali(getPI_Nr), aAnSatz.Nummer) then
-    begin
+    if TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, aPSatz.ULfd)
+    or TC13data.StaticFindZusatzInfo(mPI64, aAnSatz.Nummer)
+    then begin
       aDrucker.Titel := cxPI + GetPiKey(aPSatz.PiDat, aPSatz.PiLfd) + gx('2826:-AI') + GetPiKey(aPSatz.PBDat, aPSatz.PBLfd);
       // aDrucker.Sprachen := aSprachenListePB;
       DruckePruefBericht( true, // MitLogo
@@ -8145,6 +8141,7 @@ var
   hProbe: ProbenType;
   hAnSatz: AnalyseType;
   mAnalysartenList: TStringlist;
+  mKuSatz: KundenType;
 begin
   mAnalysartenList := TStringlist.create;
   try
@@ -8279,7 +8276,7 @@ begin
                   Clear(Data.PruefAuftrag[j], Sizeof(Data.PruefAuftrag[j]));
                   Data.PruefAuftrag[j].Art := hProbe.PruefAuftrag[k].Art;
                   mAnalysartenList.AddObject(IntToStr(j),
-                    NeueAnalyseZeile(hProbe.PruefAuftrag[k].Art));
+                                             NeueAnalyseZeile(hProbe.PruefAuftrag[k].Art));
                   Data.PruefAuftrag[j].NachuntersuchNr := Y;
                   Data.PruefAuftrag[j].TerminDat := Termin;
                   Data.PruefAuftrag[j].TerminZeit := Zeit;
@@ -8291,6 +8288,8 @@ begin
                                              FHeute,
                                              Termin, TProbenTermin.StaticErmittleTerminTage
                                              (self.getStandardTerminTage));
+                  GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
+                  InitProbenAnalysen(mKuSatz);
                 end;
               end;
 
@@ -9351,15 +9350,11 @@ begin
             mPapierDrucker.KundenIndex := cDruckAufAnderenKunden;
             // Drucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             mPapierDrucker.Titel := cxPI + GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-
             mProbe.KundenListe.Add(TKunde.create(mAndererKunde));
-
             mPapierDrucker.Sprachen := mSprachenListePB;
-
             // Freigabe erfolgt mit Aufruf mWirkStoffPruefSatzListe.Free
             mPruefSatz := TPruefsatz.create(PSatz, TAnalyse.create(AnSatz));
             mPruefSatzListe.AddObject(IntToStr(i), mPruefSatz);
-
             // Alte Formulare löschen
             CheckFormulare(PSatz,
                            mAndererKunde.Nummer,
@@ -9367,7 +9362,7 @@ begin
 
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
                                                            TAnalyse.create(AnSatz),
-                                         TKunde.create(KuSatz)));
+                                                           TKunde.create(KuSatz)));
 
             DruckePruefBericht(false, // Ohne Logo
                                false, // AI-Flag
@@ -10250,13 +10245,12 @@ begin
                             Drucker4 := nil;
                           end;
 
-                          if AnSatz.AdditionalInfo = 1 then
-                            AiArr[i] := 1; // gleich noch AI erstellen
+                          if AnSatz.AdditionalInfo = 1
+                          then AiArr[i] := 1; // gleich noch AI erstellen
 
                           // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                          if (not TKundeEx.StaticZusatzInfoWeglassen
-                            (mKundeInZeile.Nummer)) then
-                          begin
+                          if (not TKundeEx.StaticZusatzInfoWeglassen(mKundeInZeile.Nummer))
+                          then begin
                             // MS 16.12.2020
                             // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
                             // Das passiert nicht in Ladis, sondern extern.
@@ -10394,8 +10388,7 @@ begin
             // noch einmal nachsehen, ob Kunde einen AI haben will
             begin
               GetKunde(GetKuNrFuerAuftrag(i, Data), KuSatz);
-              if KuSatz.KeinAi = 1 then // 1=keine AI erstellen
-                b := false;
+              b := not TKundeEx.StaticZusatzInfoWeglassen(Kusatz.Nummer);
             end;
 
             if b or mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i] then
@@ -12406,8 +12399,8 @@ begin
             // MS 28.06.2021
             // Fuer den PB-Versand
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-                                         TAnalyse.create(AnSatz),
-                                         TKunde.create(mKuSatz)));
+                                                           TAnalyse.create(AnSatz),
+                                                           TKunde.create(mKuSatz)));
 
             // Fuer die Prognose
             if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
@@ -12466,7 +12459,7 @@ begin
 
       fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
       fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
-
+      DoMemTablePA;
       srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
       TProbeDelThread.StaticExecuteLock.Acquire;
       try
