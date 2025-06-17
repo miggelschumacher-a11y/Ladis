@@ -138,7 +138,6 @@ type
     CheckPbstempeln: TCheckBox;
     VorlaeufigKz: TCheckBox;
     SageDat: TEdit;
-    KeinAi: TCheckBox;
     ProbLagerZeit: TEdit;
     TabLieferadresse: TTabSheet;
     LieferBox: TGroupBox;
@@ -325,8 +324,6 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure rdgPbDateinameClick(Sender: TObject);
     procedure JvDBCheckBox2Changing(Sender: TObject; var Allow: Boolean);
-    procedure KeinAiEnter(Sender: TObject);
-    procedure KeinAiClick(Sender: TObject);
 
   private
     type
@@ -346,7 +343,6 @@ type
       Laenderliste : TStringlist;
       Eingabe : array[1..10000-9988] of byte;
       SWerEingabe : String;
-      fKeinAiOrg: Boolean;
       fChangeLogKunde: IChangeLog;
     // MS 21.01.2021
     procedure OnNewRecord(aDataset: TDataset);
@@ -571,7 +567,6 @@ begin
   CheckBrief.Checked:=Data.Brief>0;
   CheckPharma.Checked:=Data.PharmaFlag>0;
   CheckPbStempeln.Checked:=Data.PbStempeln>0;
-  KeinAI.Checked:=Data.KeinAi>0;
   CheckMail1.Checked:=Data.Mailing1>0;
   CheckMail2.Checked:=Data.Mailing2>0;
   SageDat.Text:=DatumStri(Data.LetztesAusgabeDatum);
@@ -936,7 +931,11 @@ begin
   Data.Brief:=0; if CheckBrief.Checked then Data.Brief:=1;
   Data.PharmaFlag:=0; if CheckPharma.Checked then Data.PharmaFlag:=1;
   Data.Pbstempeln:=0; if CheckPbstempeln.Checked then Data.Pbstempeln:=1;
-  Data.KeinAi:=0; if KeinAi.Checked then Data.KeinAi:=1;
+
+  if TKundeEx.StaticZusatzInfoWeglassen(Data.Nummer)
+  then Data.KeinAi:=1
+  else Data.KeinAi:=0;
+
   Data.Mailing1:=0; if CheckMail1.Checked then Data.Mailing1:=1;
   Data.Mailing2:=0; if CheckMail2.Checked then Data.Mailing2:=1;
   SetStr(Version.Text,Data.Version,Sizeof(Data.Version));
@@ -1051,21 +1050,6 @@ end;
 procedure TKundenStamm.JvDBCheckBox2Changing(Sender: TObject; var Allow: Boolean);
 begin
    Allow := CheckZugriffT(284);
-end;
-
-procedure TKundenStamm.KeinAiClick(Sender: TObject);
-begin
-  if not CheckZugriffT(284)
-  then begin
-    KeinAi.OnClick := nil;
-    KeinAi.Checked := fKeinAiOrg;
-    KeinAi.OnClick := KeinAiClick;
-  end;//if
-end;
-
-procedure TKundenStamm.KeinAiEnter(Sender: TObject);
-begin
-  fKeinAiOrg := KeinAi.Checked;
 end;
 
 procedure TKundenStamm.JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -1362,7 +1346,6 @@ begin
   SetFeld(CheckBrief  ,3,9);
   SetFeld(CheckPharma ,3,9);
   SetFeld(CheckPbstempeln,3,9);
-  SetFeld(KeinAi      ,3,9);
   SetFeld(CheckMail1  ,3,9);
   SetFeld(CheckMail2  ,3,9);
   SetFeld(SageDat     ,3,0);
