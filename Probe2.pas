@@ -1380,39 +1380,38 @@ begin
     mBis := ErgebnisGrid.Row;
   end;
 
+  if not FOhneFrageLoeschen
+  then begin
+    WinClr(gx('2863:Prüfauftrag entfernen'));
+    WinSet('Die ausgewählten Prüfaufträge aus dieser Liste wirklich entfernen ?');
+    WinShowIcon(3, 3, Control);
+
+    if Control <> 0
+    then exit;
+  end;
+
+  // Speicher wird in TMain.OnEvalDB_Call freigegeben
+  mEvalData := TEvalData.create;
   try
-    if not FOhneFrageLoeschen
-    then begin
-      WinClr(gx('2863:Prüfauftrag entfernen'));
-      WinSet('Die ausgewählten Prüfaufträge aus dieser Liste wirklich entfernen ?');
-      WinShowIcon(3, 3, Control);
+    for j := mVon to mBis do
+    begin
+      i := j; // ErgebnisGrid.Row;
 
-      if Control <> 0
+      if (i < 1) or (i > MaxPruefAuftrag)
       then exit;
-    end;
 
-    // Speicher wird in TMain.OnEvalDB_Call freigegeben
-    mEvalData := TEvalData.create;
-    try
-      for j := mVon to mBis do
-      begin
-        i := j; // ErgebnisGrid.Row;
+      if Calls.CheckZugriffT(62) = false
+      then exit;
 
-        if (i < 1) or (i > MaxPruefAuftrag)
-        then exit;
+      if (Data.PruefAuftrag[i].Art > 0) and (Data.PruefAuftrag[i].Status = 2)
+      then begin
+        // ZurInfo(gx('2862:Dieser Prüfauftrag ist bereits abgeschlossen.'));
+        ZurInfo(Format('Prüfauftrag %d ist bereits abgeschlossen.', [i]));
+        continue;
+      end;
 
-        if Calls.CheckZugriffT(62) = false
-        then exit;
-
-        if (Data.PruefAuftrag[i].Art > 0) and (Data.PruefAuftrag[i].Status = 2)
-        then begin
-          // ZurInfo(gx('2862:Dieser Prüfauftrag ist bereits abgeschlossen.'));
-          ZurInfo(Format('Prüfauftrag %d ist bereits abgeschlossen.', [i]));
-          continue;
-        end;
-
-        // Speicher-Freigabe erfolgt in Message-Procedure "TMain.DelProbenAnalysePA"
-        //mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
+      // Speicher-Freigabe erfolgt in Message-Procedure "TMain.DelProbenAnalysePA"
+      //mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
 //        mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.Add(TProbenAnalysePA.Create(Data.PruefAuftrag[i].PaNr,
 //                                                                                      fPI64,
 //                                                                                      i, // Ulfd
@@ -1423,95 +1422,82 @@ begin
 //                    cDelProbenAnalysePA,
 //                    integer(mProbenAnalysePA_ThreadData), 0);
 
-        fProbeData.LoescheSafePAPIAnalyse_PI_Ulfd(IntToStr(fPI64),i);
-
-        Clear(Data.PruefAuftrag[i], Sizeof(Data.PruefAuftrag[i]));
-        mPruefKey := GetPruefKey(Data.PiDat, Data.PiLfd, i);
-        sn := PruefVZ.ReadStr(mPruefKey);
-        if sn > 0 then
+      fProbeData.LoescheSafePAPIAnalyse_PI_Ulfd(IntToStr(fPI64),i);
+      Clear(Data.PruefAuftrag[i], Sizeof(Data.PruefAuftrag[i]));
+      mPruefKey := GetPruefKey(Data.PiDat, Data.PiLfd, i);
+      sn := PruefVZ.ReadStr(mPruefKey);
+      if sn > 0 then
+      begin
+        fSeek(fPruef, sn);
+        fRead(fPruef, mLadisPruefSatz);
+        mPruefSatz := TPruefsatz.CreateSimple();
+        mPruefSatz.LadisPruefsatz := mLadisPruefSatz;
+        mPruefSatz.WennDannNr := Data.PruefAuftrag[i].WennDannTabNr;
+        mPruefSatz.NachuntersuchNr := Data.PruefAuftrag[i].NachuntersuchNr;
+        PruefVZ.DeleteStr(mPruefKey, sn); // Schlüssel wegnehmen
+        mEvalData.LoeschPruefsatzListe.Add(mPruefSatz);
+        // Prüfen, ob die Ergebnis-Fenster geöffnet sind
+        for f := 0 to Screen.FormCount - 1 do
         begin
-          fSeek(fPruef, sn);
-          fRead(fPruef, mLadisPruefSatz);
-          mPruefSatz := TPruefsatz.CreateSimple();
-          mPruefSatz.LadisPruefsatz := mLadisPruefSatz;
-          mPruefSatz.WennDannNr := Data.PruefAuftrag[i].WennDannTabNr;
-          mPruefSatz.NachuntersuchNr := Data.PruefAuftrag[i].NachuntersuchNr;
-          PruefVZ.DeleteStr(mPruefKey, sn); // Schlüssel wegnehmen
-          mEvalData.LoeschPruefsatzListe.Add(mPruefSatz);
-          // Prüfen, ob die Ergebnis-Fenster geöffnet sind
-          for f := 0 to Screen.FormCount - 1 do
-          begin
-            if not(Screen.Forms[f] is TPruefEinzel)
-            then continue;
+          if not(Screen.Forms[f] is TPruefEinzel)
+          then continue;
 
-            mTempPruefEinzel := TPruefEinzel(Screen.Forms[f]);
-            if (GetPruefKey(mTempPruefEinzel.PSatz.PiDat,
-                            mTempPruefEinzel.PSatz.PiLfd,
-                            mTempPruefEinzel.PSatz.ULfd)= mPruefKey)
-            then begin
-              mTempPruefEinzel.Close;
-              break;
-            end;
-          end; // for
-
-          DeleteDatenSatz(fPruef, sn);
-          ProbenAnalysenListe.Loesche(fPI64, mLadisPruefSatz.ULfd);
-          fProbeManager.ProbeData.LoescheProbenAnalyse(fPI64,mLadisPruefSatz.ULfd);
-          fProbeManager.LadeProbenAnalysen(fPI64,
-                                           [], // Keine PDF- oder Json-Daten laden
-                                           [THoneytraceActive.htaAktiv]
-                                           );
-
-          // Genehmigung in Array "PruefAuftrag" zurücksetzen
-          Data.PruefAuftrag[i].Genehmigt := 0;
-          // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
-          TLaborDatum.StaticLoescheLaborzeit(fPI64, i);
-          // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
-          TSyncData.StaticLoescheGenehmigung(mPruefKey, i);
-          TSyncData.StaticSetGenehmigt( mPruefKey,
-                                        i, // aUlfd
-                                        0, // aPbNr
-                                        0, // aPbKorrNr,
-                                        0, // -> Nicht genehmigt
-                                        Zugriff.Nummer, 0, // aDatum
-                                        TGenehmigungAenderStatus.genKeineAenderung);
-
-          if Assigned(FUniLabSql) then
-          begin
-            FUniLabSql.deleteAnalyse(FUniLabSql.sucheAuftrag(GetPiKey(Data.PiDat, Data.PiLfd), i));
-            mMsg.Msg := cUniLabRefresh;
-            MessageAllForms(mMsg, []);
+          mTempPruefEinzel := TPruefEinzel(Screen.Forms[f]);
+          if (GetPruefKey(mTempPruefEinzel.PSatz.PiDat,
+                          mTempPruefEinzel.PSatz.PiLfd,
+                          mTempPruefEinzel.PSatz.ULfd)= mPruefKey)
+          then begin
+            mTempPruefEinzel.Close;
+            break;
           end;
+        end; // for
+
+        DeleteDatenSatz(fPruef, sn);
+        ProbenAnalysenListe.Loesche(fPI64, mLadisPruefSatz.ULfd);
+        fProbeManager.ProbeData.LoescheProbenAnalyse(fPI64,mLadisPruefSatz.ULfd);
+        fProbeManager.LadeProbenAnalysen(fPI64,
+                                         [], // Keine PDF- oder Json-Daten laden
+                                         [THoneytraceActive.htaAktiv]
+                                         );
+
+        // Genehmigung in Array "PruefAuftrag" zurücksetzen
+        Data.PruefAuftrag[i].Genehmigt := 0;
+        // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
+        TLaborDatum.StaticLoescheLaborzeit(fPI64, i);
+        // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
+        TSyncData.StaticLoescheGenehmigung(mPruefKey, i);
+        TSyncData.StaticSetGenehmigt( mPruefKey,
+                                      i, // aUlfd
+                                      0, // aPbNr
+                                      0, // aPbKorrNr,
+                                      0, // -> Nicht genehmigt
+                                      Zugriff.Nummer, 0, // aDatum
+                                      TGenehmigungAenderStatus.genKeineAenderung);
+
+        if Assigned(FUniLabSql) then
+        begin
+          FUniLabSql.deleteAnalyse(FUniLabSql.sucheAuftrag(GetPiKey(Data.PiDat, Data.PiLfd), i));
+          mMsg.Msg := cUniLabRefresh;
+          MessageAllForms(mMsg, []);
         end;
+      end;
 
-        Merk := Data;
-      end; // for
+      Merk := Data;
+    end; // for
 
-      ResetPruefauftragGedruckt;
-      TProbenTermin.StaticEvalLetztenTermin(Data);
-      SaveProbe(snr, Data);
-      Load;
-
-      GetKunde(Data.KundenNummer0, mKuSatz);
-      mEvalData.Probe.LadisProbe := Data;
-      mEvalData.Probe.KundenListe.Add(TKunde.create(mKuSatz));
-      mEvalData.MessageWin := Handle;
-      PostMessage(Application.MainFormHandle,
-                  cOnEvalDB_Call,
-                  integer(mEvalData),
-                  integer(cEvalDataFreeMem));
-    finally
-//      mEvalData.Free;
-    end;
-
-    // mProbe := TProbe.Create;
-    // try
-    // mProbe.LadisProbe := Data;
-    // mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
-    // TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
-    // finally
-    // mProbe.Free;
-    // end;
+    ResetPruefauftragGedruckt;
+    TProbenTermin.StaticEvalLetztenTermin(Data);
+    SaveProbe(snr, Data);
+    Load;
+    DoMemTablePA;
+    GetKunde(Data.KundenNummer0, mKuSatz);
+    mEvalData.Probe.LadisProbe := Data;
+    mEvalData.Probe.KundenListe.Add(TKunde.create(mKuSatz));
+    mEvalData.MessageWin := Handle;
+    PostMessage(Application.MainFormHandle,
+                cOnEvalDB_Call,
+                integer(mEvalData),
+                integer(cEvalDataFreeMem));
   finally
     ErgebnisGrid.Selection := cNoSelection;
   end;
@@ -10399,8 +10385,7 @@ begin
               Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
               Drucker4.Reset(4);
               Drucker4.KundenIndex := 0;
-              Drucker4.Titel := cxPI + GetPiKey(PSatz.PiDat, PSatz.PiLfd) +
-                gx('2826:-AI') + GetPiKey(PSatz.PBDat, PSatz.PBLfd);
+              Drucker4.Titel := cxPI + GetPiKey(PSatz.PiDat, PSatz.PiLfd) + gx('2826:-AI') + GetPiKey(PSatz.PBDat, PSatz.PBLfd);
               // zuerst PI 30.06.2009
               Drucker4.Sprachen := mSprachenListePB;
               // MS 28.03.2018 Beginn
@@ -13011,6 +12996,7 @@ var
   mAnsatz: AnalyseType;
   s: string;
   mPI64: Int64;
+  mKuSatz: KundenType;
 begin
   mAnalyseList := TStringlist.create;
   try
@@ -13069,8 +13055,7 @@ begin
       for i := 1 to 20 do
         // if (Data.WennDannTab[i].WdAnalyse>0) and (Data.WennDannTab[i].WdGrp=gr) and (ar[i]=0)
         if (Data.WennDannTab[i].Art > 0) and (Data.WennDannTab[i].WdGrp = gr)
-        then
-        begin
+        then begin
           Data.WennDannTab[i].WdDat := DatumVali(Datum);
           // MD 10.11.2011 Beginn
           if Data.WennDannTab[i].TerminDat = 0 then
@@ -13082,13 +13067,12 @@ begin
           if Zugriff.Nummer = -1 then
             Data.WennDannTab[i].WdWer := 1; // das bin ich
           WdGrid.Cells[3, i] := Datumstri(Data.WennDannTab[i].WdDat);
-          WdGrid.Cells[4, i] := Stri(Data.WennDannTab[i].WdWer) + ' ' +
-            GetMitarbeiterKuerzel(Data.WennDannTab[i].WdWer);
+          WdGrid.Cells[4, i] := Stri(Data.WennDannTab[i].WdWer) + ' ' + GetMitarbeiterKuerzel(Data.WennDannTab[i].WdWer);
           WdGrid.Cells[5, i] := Datumstri(Data.WennDannTab[i].TerminDat);
           WdGrid.Cells[6, i] := '';
           TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-          if not Assigned(FUniLabSql) or
-            checkAnalyseCSM(mPI64, Data.WennDannTab[i].Art) then
+          if not Assigned(FUniLabSql)
+          or checkAnalyseCSM(mPI64, Data.WennDannTab[i].Art) then
           begin
             for j := 1 to MaxPruefAuftrag do
               if Data.PruefAuftrag[j].Art = 0 then // freie Stelle gefunden
@@ -13099,24 +13083,21 @@ begin
                 // hier die Gruppe einspeichern
                 Data.PruefAuftrag[j].FuerKunde := 0; // immer vorgeben
                 s := Datumstri(Data.WennDannTab[i].TerminDat);
-
-                Data.PruefAuftrag[j].TerminDat :=
-                  TKalenderData.KalkTermin(Data.WennDannTab[i].Art, FHeute,
+                Data.PruefAuftrag[j].TerminDat := TKalenderData.KalkTermin(Data.WennDannTab[i].Art, FHeute,
                 // MS: 06.07.2018
                 // Data.WennDannTab[i].TerminDat nicht als
                 // BisDatum übergeben, sondern FHeute.
                 // Data.WennDannTab[i].TerminDat,
-                FHeute, TProbenTermin.StaticErmittleTerminTage
-                  (self.getStandardTerminTage));
-
-                Data.PruefAuftrag[j].TerminZeit := Data.WennDannTab[i]
-                  .TerminZeit;
+                FHeute, TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
+                Data.PruefAuftrag[j].TerminZeit := Data.WennDannTab[i].TerminZeit;
                 mAnalyseList.AddObject(IntToStr(j),
-                  NeueAnalyseZeile(Data.WennDannTab[i].Art));
+                                       NeueAnalyseZeile(Data.WennDannTab[i].Art));
+                GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
+                InitProbenAnalysen(mKuSatz);
                 break;
-              end;
-          end;
-        end;
+              end;//if
+          end;//if
+        end;// if
       // Einpacken(false);
       // PbAnlegen(Data.PiDat,Data.PiLfd);
       Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
