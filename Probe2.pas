@@ -4905,7 +4905,8 @@ begin
   then begin
     // MS 17.03.2021 --- AI
     TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-    if TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, aPSatz.ULfd)
+    if (aAnSatz.AdditionalInfo = 1)
+    or TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, aPSatz.ULfd)
     or TC13data.StaticFindZusatzInfo(mPI64, aAnSatz.Nummer)
     then begin
       aDrucker.Titel := cxPI + GetPiKey(aPSatz.PiDat, aPSatz.PiLfd) + gx('2826:-AI') + GetPiKey(aPSatz.PBDat, aPSatz.PBLfd);
@@ -9347,7 +9348,6 @@ begin
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
                                                            TAnalyse.create(AnSatz),
                                                            TKunde.create(KuSatz)));
-
             DruckePruefBericht(false, // Ohne Logo
                                false, // AI-Flag
                                mAndererKunde.Nummer,
@@ -9358,14 +9358,12 @@ begin
                                (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
                                nil, // aSprachen
                                mSeitenZaehler02);
-
             TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
                                                            PSatz.Analyseart,
                                                            PSatz.ULfd,
                                                            Calls.ZugriffKomplettName,
                                                            TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
                                                            DataDB.MainCon);
-
             if mPDF_Drucker <> nil then
             begin
               fKundenToExcelPB := TStringlist.create;
@@ -9385,7 +9383,6 @@ begin
               mPDF_Drucker.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
               mPDF_Drucker.PDF_Erstellen := true;
               mPDF_Drucker.Titel := cxPI + getPI_Nr;
-
               // Jetzt den PB drucken
               DruckePruefBericht(true,
                                  false, // AI-Flag
@@ -9397,7 +9394,6 @@ begin
                                  (Sender = PbDruckButton),
                                  mSprachenListePB,
                                  mSeitenZaehler02);
-
               // Wirkstoff -> Drucker4
               CheckWirkstoff(mEvalData,
                              PSatz,
@@ -9405,7 +9401,6 @@ begin
                              KuSatz,
                              AnSatz,
                              mWirkstoffeEinbindeninPB);
-
               // Bruker -Drucker4
               CheckBruker(mEvalData, PSatz, mPDF_Drucker, KuSatz, AnSatz);
             end; // if
@@ -9420,7 +9415,6 @@ begin
                   cOnEvalDB_Call,
                   integer(mEvalData),
                   integer(cEvalDataFreeMem));
-
       // Prognose
       mProbe.LadisProbe := Data;
       if (mProbe.KundenListe.Count > 0)
@@ -9436,10 +9430,10 @@ begin
       then mPDF_Drucker.Print;
     end; // if
 
-    if (mPruefSatzListe.Count > 0) then
-    begin
-      for i := 0 to mPruefSatzListe.Count - 1 do
-      begin
+    if (mPruefSatzListe.Count > 0)
+    then begin
+      for i := 0 to mPruefSatzListe.Count - 1
+      do begin
         GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart, AnSatz);
         mDruckeAI := TDru.create();
         try
@@ -9456,26 +9450,17 @@ begin
           mDruckeAI.ArchivierungsDoppel := false;
           mDruckeAI.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
           mDruckeAI.PDF_Erstellen := false;
-
           DruckeAI(KuSatz,
                    AnSatz,
                    mDruckeAI,
                    TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
                    (Sender = PbDruckButton) // aEinBerichtWennMehrsprachig
                   );
-
           if (mDruckeAI.PrintPageNr > 0)
           then mDruckeAI.Print;
         finally
           mDruckeAI.Free;
         end;
-
-        // DruckeAI(KuSatz,
-        // Ansatz,
-        // mPapierDrucker,
-        // TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
-        // (sender = PbDruckButton)// aEinBerichtWennMehrsprachig
-        // );
       end; // for
     end; // if
 
@@ -9498,12 +9483,11 @@ begin
     mProbe.Free;
   //  mEvalData.Free;
   end;
-
   // MS 11.07.2021
   // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
   // Im Moment allerdings nur für Kunde "Apisol", der die Daten in seiner Software "Nevis" einliest
-  if Assigned(fKundenToExcelPB) then
-  begin
+  if Assigned(fKundenToExcelPB)
+  then begin
     try
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
       for i := 0 to fKundenToExcelPB.Count - 1 do
@@ -9514,7 +9498,7 @@ begin
     finally
       FreeAndNil(fKundenToExcelPB);
     end;
-  end;
+  end;//if
 
   DoCsvDatei(fKundeEx);
   DoPollenCsvDatei(fKundeEx);
@@ -10355,24 +10339,22 @@ begin
 
               for k := 1 to AnSatz.AnzahlWerte do
               begin
-                if PSatz.Messwert[k].Eingetragen <> 2 then
-                begin
-                  if PSatz.BestGrenzen[k].Eingetragen <> 27 then
-                  begin
-                    if (PSatz.Messwert[k].Wert > 0) and
-                      (PSatz.Messwert[k].Wert < AnSatz.Teil[k].MaxWertNbV) then
-                      b := true;
+                if PSatz.Messwert[k].Eingetragen <> 2
+                then begin
+                  if PSatz.BestGrenzen[k].Eingetragen <> 27
+                  then begin
+                    if (PSatz.Messwert[k].Wert > 0)
+                    and (PSatz.Messwert[k].Wert < AnSatz.Teil[k].MaxWertNbV)
+                    then b := true;
                   end
-                  else
-                  begin
-                    if (PSatz.Messwert[k].Wert > 0) and
-                      (PSatz.Messwert[k].Wert < PSatz.BestGrenzen[k].MaxWertNb)
-                    then
-                      b := true;
+                  else begin
+                    if (PSatz.Messwert[k].Wert > 0)
+                    and (PSatz.Messwert[k].Wert < PSatz.BestGrenzen[k].MaxWertNb)
+                    then b := true;
                   end;
 
-                  if b then
-                    break;
+                  if b
+                  then break;
                 end;
               end; // for
             end; // if
@@ -10417,10 +10399,8 @@ begin
       end; // end for
 
       // Fehler bei Heristo vorhanden?
-      if mHeristoFehlerListe.Count > 0 then
-      begin
-        LadisMessage(mHeristoFehlerListe.Text);
-      end;
+      if mHeristoFehlerListe.Count > 0
+      then LadisMessage(mHeristoFehlerListe.Text);
 
       if (fHoneytraceSammelList.Count > 0)
       then begin
@@ -10482,35 +10462,30 @@ begin
     //
     Load; // zeigt alles neu an
 
-    if F_PB_PruefenInXML.Count > 0 then
-    begin
-      EntfernePIausVersandDaten();
-    end;
+    if F_PB_PruefenInXML.Count > 0
+    then EntfernePIausVersandDaten();
 
-    if Trim(FPI_XML_Data.PI) <> '' then
-    begin
-      FPI_XML_Data.ErstelleXML02;
-    end;
+    if Trim(FPI_XML_Data.PI) <> ''
+    then FPI_XML_Data.ErstelleXML02;
 
     // MS 13.06.2019
-    if Assigned(F_Heristo) and (F_Heristo.ImportListe.Count > 0) then
-    begin
-      // Dateien für Import in Heristo erstellen.
-      F_Heristo.ErstelleVersandDaten();
-    end;
+    if Assigned(F_Heristo)
+    and (F_Heristo.ImportListe.Count > 0)
+    // Dateien für Import in Heristo erstellen.
+    then F_Heristo.ErstelleVersandDaten();
 
     // MS 11.03.2020
     // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
     // Im Moment allerdings nur für Kunde "Apisol", der die Daten in seiner Software "Nevis" einliest
-    if Assigned(fKundenToExcelPB) then
-    begin
+    if Assigned(fKundenToExcelPB)
+    then begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
-      for i := 0 to fKundenToExcelPB.Count - 1 do
-      begin
+      for i := 0 to fKundenToExcelPB.Count - 1
+      do begin
         mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
         mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
-      end;
-    end;
+      end; //for
+    end;//if
 
     DoCsvDatei(fKundeEx);
     DoPollenCsvDatei(fKundeEx);
@@ -10521,15 +10496,14 @@ begin
     mCheckedKomplettPDF.Free;
     mWirkstoff_PDF_List.Free;
 
-    if Assigned(F_Heristo) then
-      FreeAndNil(F_Heristo);
+    if Assigned(F_Heristo)
+    then FreeAndNil(F_Heristo);
 
-    if Assigned(fKundenToExcelPB) then
-      FreeAndNil(fKundenToExcelPB);
+    if Assigned(fKundenToExcelPB)
+    then FreeAndNil(fKundenToExcelPB);
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);
-//    FreeAndNil(mEvalData);
   end;
 end;
 
