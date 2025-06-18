@@ -181,13 +181,16 @@ begin
   snr:=KundenNrVz.ReadInt(NeuNr);
   LoadKunde(snr,Data);
   if (Data.Nummer>0) and (Length(Strip(Data.KKuerzel))>0)
-    then AltNr:=NeuNr   // existiert bereits, nicht überschreiben!
-    else
-      // MS: 22.10.2018
-      // Laut Herrn Kastirr mit "Gedruckten Prüfbericht NICHT nötig" initialsieren.
-      Data.RechZeit_u_koPBn := Data.RechZeit_u_koPBn + 5;
-  Data.NettoTage := 14;
-  if AltNr=0 then AltNr:=NeuNr;
+  then AltNr:=NeuNr   // existiert bereits, nicht überschreiben!
+  else begin
+    // MS: 22.10.2018
+    // Laut Herrn Kastirr mit "Gedruckten Prüfbericht NICHT nötig" initialsieren.
+    Data.RechZeit_u_koPBn := Data.RechZeit_u_koPBn + 5;
+    Data.NettoTage := 14;
+  end;//if
+
+if AltNr=0
+then AltNr:=NeuNr;
 end;
 
 procedure TKundenAuswahl.NeuButtonClick(Sender: TObject);
@@ -237,6 +240,7 @@ begin
   Data.CreateUser:=Zugriff.Nummer;
   Data.CreateDate:=CurrDate;
   Data.KeineGedruckteRg := true;
+  Data.NettoTage := 14;
   SaveKunde(NeuSnr,Data);
   if Length(Strip(Data.KKuerzel))>0
     then KundenSuVz.InsertStr(Data.KKuerzel,NeuSnr);
