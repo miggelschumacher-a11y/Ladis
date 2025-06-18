@@ -4914,7 +4914,10 @@ begin
                           true, // AI
                           aKusatz.Nummer, // KuNr
                           Data, // ProbenType
-                          aPSatz, aAnSatz, aDrucker, aEinBerichtWennMehrsprachig,
+                          aPSatz,
+                          aAnSatz,
+                          aDrucker,
+                          aEinBerichtWennMehrsprachig,
                           // aEinBerichtWennMehrsprachig
                           nil, // aSprachen
                           aDummySeitenZaehler // aAktuelleSeite
@@ -9249,9 +9252,7 @@ begin
   end;
 
   // MS 10.03.2021
-  mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB
-    (mAndererKunde.Nummer);
-
+  mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mAndererKunde.Nummer);
   mProbe := TProbe.create;
   // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;;
@@ -9262,16 +9263,14 @@ begin
   try
     mPapierDrucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
     mPapierDrucker.Reset(DrNr);
-
     mPapierDrucker.Titel := gx('2526:Prüfberichte');
     mPDF_Drucker := nil;
 
     if DrNr = 2 then
     begin
-      if (Length(Strip(WFix.DruckerAnschluss[4])) > 0) and
-        (Strip(WFix.DruckerAnschluss[4]) <> Strip(WFix.DruckerAnschluss[2]))
-      then
-      begin
+      if (Length(Strip(WFix.DruckerAnschluss[4])) > 0)
+      and (Strip(WFix.DruckerAnschluss[4]) <> Strip(WFix.DruckerAnschluss[2]))
+      then begin
         mPDF_Drucker := TDru.create();
         mPDF_Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         mPDF_Drucker.Reset(cPDF_DruckerNr);
@@ -9281,16 +9280,15 @@ begin
       mSeitenZaehler01 := 0;
       mSeitenZaehler02 := 0;
 
-      for i := von to bis do
-      begin
-        if (Data.PruefAuftrag[i].Art > 0) and (Data.PruefAuftrag[i].Status > 0)
+      for i := von to bis
+      do begin
+        if (Data.PruefAuftrag[i].Art > 0)
+        and (Data.PruefAuftrag[i].Status > 0)
         // and (Data.PruefAuftrag[i].FuerKunde = mKundeIndex)
-        then
-        begin
-          if ArchivMj > 0 then
-            sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i))
-          else
-            sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
+        then begin
+          if ArchivMj > 0
+          then sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i))
+          else sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
 
           if sn > 0 then
           begin
@@ -9425,11 +9423,11 @@ begin
 
       // Prognose
       mProbe.LadisProbe := Data;
-      if (mProbe.KundenListe.Count > 0) then
-        TPrognose.StaticDoPrognose(mProbe,
-                                   Zugriff.Nummer,
-                                   false // false ->  // Ohne Prognose-Protokoll
-                                  );
+      if (mProbe.KundenListe.Count > 0)
+      then TPrognose.StaticDoPrognose(mProbe,
+                                      Zugriff.Nummer,
+                                      false // false ->  // Ohne Prognose-Protokoll
+                                     );
     end; // if
 
     if Assigned(mPDF_Drucker) then
@@ -10140,8 +10138,8 @@ begin
                             // zunächst PI 30.06.2009
                             Drucker4.TitelSpracheKuerzel := '';
 
-                            if (mSprachenListePB.Count > 1) then
-                              Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
+                            if (mSprachenListePB.Count > 1)
+                            then Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
 
                             Drucker4.Sprachen := mSprachenListePB;
 
@@ -10159,52 +10157,61 @@ begin
                             Drucker4.ZielTyp := mPOA_ZielTyp;
                             Drucker4.PDF_Erstellen := true;
                             Drucker4.ArchivierungsDoppel := true;
-                            Drucker4.DocuwareTyp :=
-                              TDocuwareTyp.dwtPruefbericht;
+                            Drucker4.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
                             Drucker4.KundeNr := mKundeInZeile.Nummer;
                             Drucker4.PI := getPI_Nr;
                             Drucker4.PB_Nr := GetPiKey(PSatz.PBDat, PSatz.PBLfd);
                             Drucker4.AnalyseNr := PSatz.Analyseart;
-
                             // Fuer den PB-Versand
-                            mEvalData.PruefsatzListe.Add
-                              (TPruefsatz.create(PSatz, TAnalyse.create(AnSatz),
-                              TKunde.create(mKundeInZeile)));
+                            mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
+                                                                           TAnalyse.create(AnSatz),
+                                                                           TKunde.create(mKundeInZeile)));
                             // Methode TEvalDB.AddPruefsatz ist statisch.
                             // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
-                            TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe,
-                              TAktion.akKeine,
-                              Trim(Strip(Zugriff.Vorname) + ' ' +
-                              Strip(Zugriff.Nachname)));
-
+                            TEvalDB.AddPruefsatz(PSatz,
+                                                 mEvalData.PruefListe,
+                                                 TAktion.akKeine,
+                                                 Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
                             // MS 11.02.2021
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
-                            mWirkstoffeEinbindeninPB :=
-                              TKundeEx.StaticWirkstoffeInPB
-                              (mKundeInZeile.Nummer);
-                            if (sp = 0) or mWirkstoffeEinbindeninPB then
-                              CheckWirkstoff(mEvalData, PSatz,
-                                Drucker4.WirkstoffListPDF,
-                              // mWirkStoff_PDF_List,
-                              mKundeInZeile, AnSatz, mWirkstoffeEinbindeninPB);
+                            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
+
+                            if (sp = 0) or
+                            mWirkstoffeEinbindeninPB
+                            then
+                              CheckWirkstoff(mEvalData,
+                                             PSatz,
+                                             Drucker4.WirkstoffListPDF,
+                                             // mWirkStoff_PDF_List,
+                                             mKundeInZeile,
+                                             AnSatz,
+                                             mWirkstoffeEinbindeninPB);
 
                             // MS 23.11.2021
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Bruker-Daten nur einmal drucken, also wenn "sp" = 0 ist
                             if (sp = 0) then
-                              CheckBruker(mEvalData, PSatz, Drucker4,
-                                mKundeInZeile, AnSatz, true
-                              // MitInfo -> Wenn Fehler auftritt
-                                );
+                              CheckBruker(mEvalData,
+                                          PSatz,
+                                          Drucker4,
+                                          mKundeInZeile,
+                                          AnSatz,
+                                          true  // MitInfo -> Wenn Fehler auftritt
+                                          );
 
                             // Die Routine "DruckePruefBericht2" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
                             // Nur die aktuelle Sprache übergeben.
-                            DruckePruefBericht2(true, false,
-                              mKundeInZeile.Nummer, Data, PSatz, AnSatz,
-                              Drucker4, BestimmeAutoXML(mKundeInZeile),
-                              (Sender = PbDruckButton), mAktuelleSprache,
-                              mSeite); // PB-pdf
+                            DruckePruefBericht2(true,
+                                                false,
+                                                mKundeInZeile.Nummer,
+                                                Data,
+                                                PSatz,
+                                                AnSatz,
+                                                Drucker4,
+                                                BestimmeAutoXML(mKundeInZeile),
+                                                (Sender = PbDruckButton), mAktuelleSprache,
+                                                mSeite); // PB-pdf
                             Dr4;
 
                             // Formulare nur beim ersten Sprachen-Durchlauf prüfen
