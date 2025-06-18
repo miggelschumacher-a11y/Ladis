@@ -186,6 +186,7 @@ begin
       // MS: 22.10.2018
       // Laut Herrn Kastirr mit "Gedruckten Prüfbericht NICHT nötig" initialsieren.
       Data.RechZeit_u_koPBn := Data.RechZeit_u_koPBn + 5;
+  Data.NettoTage := 14;
   if AltNr=0 then AltNr:=NeuNr;
 end;
 
