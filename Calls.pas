@@ -368,7 +368,7 @@ function holeErstenPruefleiter(aProbe : ProbenType; aAuftragLfdNr : Integer; aRe
 // Im KundenType und im ProbenType gibt es jeweils ein neues Feld PBSprache bzw. PBSpracheEx
 // Bisher konnte man für die Prüfberichte nur eine Sprache auswählen.
 // Durch die neuen Felder sind auch mehrere Sprachen (zurzeit Deutsch und Englisch) möglich.
-// Die neuen Felder müssen nallerdings vorbelegt werden.
+// Die neuen Felder müssen allerdings vorbelegt werden.
 // Dazu dient diese procedure -> ACHTUNG nur EINMAL laufen lassen
 procedure patchSpracheZuSprachePB;
 // MS: 25.02.2019
@@ -3787,11 +3787,16 @@ begin
   result := false;
   if ArchivMj=0 then exit;
   OpenArchiv(ArchivMj);
+
   if PiDat>0
-    then snr:=ArProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
-    else snr:=0;
-  if snr=0 then exit;  // totaler Blödsinn, ex. schon nicht mehr im Archiv
-  if NetLock(fArProben,snr,0)=false then exit; // keine Sperre möglich
+  then snr:=ArProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
+  else snr:=0;
+
+  if snr=0
+  then exit;  // totaler Blödsinn, ex. schon nicht mehr im Archiv
+
+  if NetLock(fArProben,snr,0)=false
+  then exit; // keine Sperre möglich
 
   LoadArProbe(snr,PiSatz);
   InsertIntegerSatz(fProben,snr,sa);   // hier den neuen Speicherplatz anfordern
@@ -3830,18 +3835,22 @@ begin
   PiSatz.Abgeschlossen:=0; // kann nicht mehr als abgeschlossen gelten
   SaveProbe(sa,PiSatz);
   ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),sa);
+
   if PiSatz.KundenNummer1>0
-    then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),sa);
+  then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),sa);
+
   if PiSatz.KundenNummer2>0
-    then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),sa);
+  then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),sa);
   ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),snr);
+
   if PiSatz.KundenNummer1>0
-    then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),snr);
+  then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),snr);
+
   if PiSatz.KundenNummer2>0
-    then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),snr);
+  then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),snr);
+
   ProbPiVz.InsertStr(GetPiKey(PiDat,PiLfd),sa);
   ArProbPiVz.DeleteStr(GetPiKey(PiDat,PiLfd),snr);
-
   NetUnlock(fArProben,snr,0);
   DeleteDatenSatz(fArProben,snr);
   snr:=sa;
