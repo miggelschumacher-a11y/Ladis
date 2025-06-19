@@ -334,9 +334,7 @@ var
   mInfoWin : TJvProgressDialog;
   mTagNr : integer;
   mTagMaxTage : integer;
-  mEvalData : TEvalData;
   mMaxLfdNr: integer;
-  mEvalDB: TEvalDB;
 begin
   if (aBisDatum = 0)
   then mBisDatum := Trunc(now)
@@ -346,14 +344,6 @@ begin
   then mInfoWin:= TJvProgressDialog.Create(nil)
   else mInfoWin:= nil;
 
-  mEvalDB := nil;
-//  if LaeuftAlsServerTask
-//  then mEvalDB := TEvalDB.CreateEvalDB( cOnEvalDB_Info,
-//                                        Application.MainFormHandle,
-//                                        Main.prpDevMode,
-//                                        'Server',
-//                                        Zugriff.Nummer,
-//                                        Main.PbVersandManager.OutOrdner);
   try
     fCancelPrognoseZeitraum := false;
     mDatum := Trunc(aVonDatum);
@@ -397,34 +387,21 @@ begin
         mPiStr := GetPiKey(mLadisDatum, mPiLfdNr);
         mProbe := TProbe.Create;
         try
-//          mPiStr := '2006020175';
           if Application.Terminated
           then exit;
 
           if mProbe.LoadProbe(mPiStr)
           then begin
-//            mEvalData := TEvalData.Create;
-            try
-              GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
-              mProbe.KundenListe.Add(TKunde.Create(mKusatz));
-              // Vor der Prognose die Daten synchronisieren
-//              mEvalData.Probe.LadisProbe := mProbe.LadisProbe;
-//              mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
+            GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
+            mProbe.KundenListe.Add(TKunde.Create(mKusatz));
 
-  //            if not LaeuftAlsServerTask
-    //          then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+            if Application.Terminated
+            then exit;
 
-              if Application.Terminated
-              then exit;
-
-      //        Application.ProcessMessages;
-              // Jetzt die Prognose durchfuehren.
-              DoPrognose(mProbe,
-                         true // aDoProtokoll
-                        );
-            finally
-        //      mEvalData.Free;
-            end;
+            // Jetzt die Prognose durchfuehren.
+            DoPrognose(mProbe,
+                       true // aDoProtokoll
+                      );
           end;
 
           if Application.Terminated
@@ -447,9 +424,6 @@ begin
   finally
     if Assigned(mInfoWin)
     then mInfoWin.Free;
-
-    if Assigned(mEvalDB)
-    then mEvalDB.Free;
 
     if MitProtokoll
     then Protokoll.ProtokollEnde();
@@ -1206,11 +1180,11 @@ var
   I: Integer;
   mPI64: int64;
 begin
-  // Speicher wird in TMain.OnPrognosToDB freigegeben
-  mPerformanceInfo := TPerformanceInfo.Create;
   for I := 0 to aErgebnisse.Count - 1
   do begin
     try
+      // Speicher wird in TMain.OnPrognosToDB freigegeben
+      mPerformanceInfo := TPerformanceInfo.Create;
       mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
       TryStrToInt64(aErgebnisse[i],mPI64);
       mPerformanceInfo.PI := mPI64;
@@ -1241,7 +1215,7 @@ begin
       on E: Exception
       do Protokoll.AddFehlerEintrag(Format('PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung],E.Message]));
     end;
-  end;
+  end;//for
 end;
 
 class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil);
