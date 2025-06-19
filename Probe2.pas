@@ -10465,7 +10465,7 @@ begin
       begin
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+        // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
         SendMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
                     integer(mEvalData),
@@ -12441,10 +12441,10 @@ begin
 
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
-      PostMessage(Application.MainFormHandle,
+      SendMessage(Application.MainFormHandle,
                   cOnEvalDB_Call,
                   integer(mEvalData),
-                  Integer(cEvalDataFreeMem));
+                  Integer(not cEvalDataFreeMem));
       mProbe.LadisProbe := Data;
 
       if (mProbe.KundenListe.Count > 0)
@@ -12480,7 +12480,7 @@ begin
         TProbeDelThread.StaticExecuteLock.Release;
       end;
     finally
-    //  mEvalData.Free;
+      mEvalData.Free;
       mProbe.Free;
     end;
   except
