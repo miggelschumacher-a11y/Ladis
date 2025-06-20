@@ -9583,7 +9583,9 @@ begin
 //  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
 //  and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo))
 //  then exit;
-
+  PdfDruckButton.Enabled := false;
+  PbPdfDruckButton.Enabled := false;
+  PbDruckButton.Enabled := False;
   fHoneytraceSammelList.Clear;
   mExcelDateiname := '';
   mCsvDateiname := '';
@@ -9591,7 +9593,7 @@ begin
   FillChar(mHatStandardZusatzInfo, Length(mHatStandardZusatzInfo), false);
   F_PB_PruefenInXML := TStringlist.create;
   FPI_XML_Data := TPI_XML_Data.create;
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
+  // Wenn (PrNr in [4, 5]) true ist, wird der Speicher in TMain.OnEvalDB_Call freigegeben sonst am Ende der Routine.
   mEvalData := TEvalData.create;
   mCheckedKomplettPDF := TStringlist.create;
   mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.create();
@@ -10428,17 +10430,20 @@ begin
         fHoneytraceSammelList.Clear;
       end;//if
 
-      if (PrNr in [4, 5]) then
-      begin
+      if (PrNr in [4, 5])
+      then begin
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+        // PostMessage sendet die Daten "mEvalData" fÃ¼r die Synchronisation der DB
         SendMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
                     integer(mEvalData),
                     integer(cEvalDataFreeMem));
       end; // if
     finally
+      if not(PrNr in [4, 5])
+      then mEvalData.Free;
+
       if Assigned(Drucker4)
       then Drucker4.Free;
 
@@ -10504,6 +10509,9 @@ begin
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);
+    PdfDruckButton.Enabled := true;
+    PbPdfDruckButton.Enabled := true;
+    PbDruckButton.Enabled := true;
   end;
 end;
 
@@ -13416,6 +13424,8 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
+
 
 
 
