@@ -127,12 +127,12 @@
 			<DCC_LongStrings>true</DCC_LongStrings>
 			<VerInfo_MinorVer>6</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
-			<VerInfo_Release>18</VerInfo_Release>
+			<VerInfo_Release>20</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.6.18.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.6.20.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 			<BT_BuildType>Debug</BT_BuildType>
 		</PropertyGroup>
@@ -759,6 +759,11 @@
 				<Form>ProbeData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
+			<DCCReference Include="dCheck.pas">
+				<Form>CheckData</Form>
+				<FormType>dfm</FormType>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
@@ -974,7 +979,7 @@
 						<VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
 					</VersionInfoKeys>
 					<Excluded_Packages>
-						<Excluded_Packages Name="C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl">Datei C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl nicht gefunden</Excluded_Packages>
+						<Excluded_Packages Name="C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl">(Unbenannt)</Excluded_Packages>
 						<Excluded_Packages Name="$(BDSBIN)\dcloffice2k160.bpl">Microsoft Office 2000 Beispiele für gekapselte Komponenten für Automatisierungsserver</Excluded_Packages>
 						<Excluded_Packages Name="$(BDSBIN)\dclofficexp160.bpl">Microsoft Office XP Beispiele für gekapselte Komponenten für Automation Server</Excluded_Packages>
 					</Excluded_Packages>

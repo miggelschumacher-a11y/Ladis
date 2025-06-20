@@ -4,7 +4,7 @@ interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx,
-     dKonfig, Messages;
+     dKonfig, Messages, dCheck;
 
 type
   TLadisActionContext = (lacOhne,
@@ -15,6 +15,7 @@ type
   TLadisProbeNullPiFn = reference to procedure(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
   TLadisPruefsatzDuplikateFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
   TLadisPruefsatzNullPiFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
+  TLoadFailFn = reference to procedure(aLoadFailList: TStringList);
 
   TProbeManagerInfo = class(TFehler)
   public
@@ -63,6 +64,7 @@ type
       fKundeEx: TKundeEx;
       fAnalyseDB: TAnalyseDB;
       fKonfigData: TKonfigData;
+      fCheckData: TCheckData;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
@@ -162,6 +164,8 @@ type
     procedure CheckSafeDetailPA;
     procedure CheckSafePA;
     class procedure StaticCheckSafePA; static;
+    procedure CheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn);
+    class procedure StaticCheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn); static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -177,6 +181,7 @@ type
     property KundeEx: TKundeEx read fKundeEx write fKundeEx;
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
     property KonfigData: TKonfigData read fKonfigData;
+    property CheckData: TCheckData read fCheckData;
   end;
 
 implementation
@@ -265,10 +270,12 @@ begin
   fAnalyseDB := TAnalyseDB.Create();
   fKonfigData := TKonfigData.Create(nil);
   fKonfigData.LadeKonfig();
+  fCheckData := TCheckData.Create(nil);
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fCheckData);
   FreeAndNil(fKonfigData);
   FreeAndNil(fAnalyseDB);
   FreeAndNil(fKundeEx);
@@ -456,6 +463,65 @@ begin
     mAnalyseNameListe.Free;
     mLoeschListe.Free;
     LadisDB.mtPruef.EnableControls;
+  end;
+end;
+
+procedure TProbeManager.CheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn);
+var
+  mPI_Liste: TStringList;
+  I: Integer;
+  mProbe: TProbe;
+  mLoadFailListe: TStringlist;
+begin
+  mProbe:= TProbe.Create;
+  mPI_Liste := TStringList.Create();
+  mLoadFailListe := TStringList.Create();
+  try
+    mPI_Liste.Sorted := true;
+    mPI_Liste.Duplicates := TDuplicates.dupIgnore;
+
+    CheckData.Lade_PI_PerformanceInfo_V(aVonPI);
+    while not CheckData.qrPI_PerformanceInfo_V.Eof
+    do begin
+      mPI_Liste.Add(CheckData.qrPI_PerformanceInfo_V.FieldByName('PI').AsString);
+      CheckData.qrPI_PerformanceInfo_V.Next;
+    end;//while
+
+    CheckData.Lade_PI_ProbenAnalyse_V(aVonPI);
+    while not CheckData.qrPI_ProbenAnalyse_V.Eof
+    do begin
+      mPI_Liste.Add(CheckData.qrPI_ProbenAnalyse_V.FieldByName('PI').AsString);
+      CheckData.qrPI_ProbenAnalyse_V.Next;
+    end;//while
+
+    CheckData.Lade_PI_Probe_pruefauftrag(aVonPI);
+    while not CheckData.qrPI_Probe_pruefauftrag.Eof
+    do begin
+      mPI_Liste.Add(CheckData.qrPI_Probe_pruefauftrag.FieldByName('PiNr').AsString);
+      CheckData.qrPI_Probe_pruefauftrag.Next;
+    end;//while
+
+    CheckData.Lade_PI_SafePA_MasterDetail_V(aVonPI);
+    while not CheckData.qrPI_SafePA_MasterDetail_V.Eof
+    do begin
+      mPI_Liste.Add(CheckData.qrPI_SafePA_MasterDetail_V.FieldByName('PiNr').AsString);
+      CheckData.qrPI_SafePA_MasterDetail_V.Next;
+    end;//while
+
+//    for I := 0 to mPI_Liste.Count - 1
+//    do begin
+//      if not mProbe.LoadProbe(mPI_Liste[i],
+//                              false // ohne Prüfsätze laden
+//                              )
+//      then mLoadFailListe.Add(mPI_Liste[i]);
+//    end;//for
+
+    if (mPI_Liste.Count > 0)
+    then aLoadFailFn(mPI_Liste);
+  finally
+    mLoadFailListe.Free;
+    mPI_Liste.Free;
+    mProbe.Free;
   end;
 end;
 
@@ -2962,6 +3028,18 @@ begin
     mPI_Liste.Free;
     mSuchListe.Free;
    end;
+end;
+
+class procedure TProbeManager.StaticCheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.CheckPI(aVonPI, aLoadFailFn);
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 class procedure TProbeManager.StaticCheckSafePA;

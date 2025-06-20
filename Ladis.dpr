@@ -312,7 +312,8 @@ uses
   dChangeLog in 'dChangeLog.pas' {ChangeLogData: TDataModule},
   dMitarbeiter in 'dMitarbeiter.pas' {MitarbeiterData: TDataModule},
   uPBneuErstellt in 'uPBneuErstellt.pas',
-  dProbe in 'dProbe.pas' {ProbeData: TDataModule};
+  dProbe in 'dProbe.pas' {ProbeData: TDataModule},
+  dCheck in 'dCheck.pas' {CheckData: TDataModule};
 
 {$R *.RES}
 
