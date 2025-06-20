@@ -11001,9 +11001,9 @@ begin
                                                                                 aLadisProgressForm.SetAktionButtonCaption('Schliessen');
                                                                               end;//if
                                                                             end
-                                              );
+                                                                          );
                               end
-                              );
+                             );
 //  TDatenCheck.StaticCheckDaten(1);
 end;
 
