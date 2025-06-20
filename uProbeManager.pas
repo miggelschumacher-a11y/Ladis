@@ -15,7 +15,7 @@ type
   TLadisProbeNullPiFn = reference to procedure(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
   TLadisPruefsatzDuplikateFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
   TLadisPruefsatzNullPiFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
-  TLoadFailFn = reference to procedure(aLoadFailList: TStringList);
+  TCheckPiFn = reference to procedure(aLoadFailList: TStringList);
 
   TProbeManagerInfo = class(TFehler)
   public
@@ -164,8 +164,8 @@ type
     procedure CheckSafeDetailPA;
     procedure CheckSafePA;
     class procedure StaticCheckSafePA; static;
-    procedure CheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn);
-    class procedure StaticCheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn); static;
+    procedure CheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn);
+    class procedure StaticCheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn); static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -466,7 +466,7 @@ begin
   end;
 end;
 
-procedure TProbeManager.CheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn);
+procedure TProbeManager.CheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn);
 var
   mPI_Liste: TStringList;
   I: Integer;
@@ -3030,7 +3030,7 @@ begin
    end;
 end;
 
-class procedure TProbeManager.StaticCheckPI(const aVonPI: string; aLoadFailFn: TLoadFailFn);
+class procedure TProbeManager.StaticCheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn);
 var
   mProbeManager: TProbeManager;
 begin
