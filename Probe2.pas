@@ -12209,7 +12209,7 @@ begin
       Merk := Data;
       exit;
     end;
-    //
+    // Prüfen, ob Analysen mehr in der Probe vorhanden sind
     k := 0;
     for i := 1 to MaxPruefAuftrag do
     begin
@@ -12233,6 +12233,40 @@ begin
     // Speicher wird in TMain.OnEvalDB_Call freigegeben
     mEvalData := TEvalData.create;
     try
+      // Fuer die Prognose
+      mProbe.LadisProbe := Data;
+      TPrognose.StaticDoPrognose(mProbe,
+                                 Zugriff.Nummer,
+                                 false // false ->  // Ohne Prognose-Protokoll
+                                 );
+
+      for I := 0 to ProbenAnalysenListe.Count - 1
+      do begin
+        mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[i]);
+
+        if (mProbenAnalysePtr.PI = fPI64)
+        and (mtPA.Locate('PA', mProbenAnalysePtr.PA, []))
+        then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
+      end;//for
+
+      fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
+      fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
+      DoMemTablePA;
+      srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
+      TProbeDelThread.StaticExecuteLock.Acquire;
+      try
+        srcProbeEx.DataSetEdit;
+        if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+        then begin
+          srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
+          srcProbeEx.DataSet['PI'] := getPI_Nr;
+          srcProbeEx.DataSet.Post;
+          srcProbeEx.DataSetEdit;
+        end;
+      finally
+        TProbeDelThread.StaticExecuteLock.Release;
+      end;
+
       SaveProbe(snr, Data);
       Merk := Data; // gespeicherten Zustand merken
       //
@@ -12375,11 +12409,6 @@ begin
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(mPruefSatz,
                                                            TAnalyse.create(AnSatz),
                                                            TKunde.create(mKuSatz)));
-
-            // Fuer die Prognose
-            if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
-            then mProbe.KundenListe.Add(TKunde.create(mKuSatz));
-
             // Methode TEvalDB.AddPruefsatz ist statisch.
             // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
             if (Sender = PiProbenbegleitschein1)
@@ -12414,40 +12443,33 @@ begin
                   cOnEvalDB_Call,
                   integer(mEvalData),
                   Integer(cEvalDataFreeMem));
-      mProbe.LadisProbe := Data;
-
-      if (mProbe.KundenListe.Count > 0)
-      then TPrognose.StaticDoPrognose(mProbe,
-                                      Zugriff.Nummer,
-                                      false // false ->  // Ohne Prognose-Protokoll
-                                     );
-
-      for I := 0 to ProbenAnalysenListe.Count - 1
-      do begin
-        mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[i]);
-
-        if (mProbenAnalysePtr.PI = fPI64)
-        and (mtPA.Locate('PA', mProbenAnalysePtr.PA, []))
-        then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
-      end;//for
-
-      fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
-      fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
-      DoMemTablePA;
-      srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
-      TProbeDelThread.StaticExecuteLock.Acquire;
-      try
-        srcProbeEx.DataSetEdit;
-        if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
-        then begin
-          srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
-          srcProbeEx.DataSet['PI'] := getPI_Nr;
-          srcProbeEx.DataSet.Post;
-          srcProbeEx.DataSetEdit;
-        end;
-      finally
-        TProbeDelThread.StaticExecuteLock.Release;
-      end;
+//      mProbe.LadisProbe := Data;
+//      for I := 0 to ProbenAnalysenListe.Count - 1
+//      do begin
+//        mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[i]);
+//
+//        if (mProbenAnalysePtr.PI = fPI64)
+//        and (mtPA.Locate('PA', mProbenAnalysePtr.PA, []))
+//        then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
+//      end;//for
+//
+//      fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
+//      fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
+//      DoMemTablePA;
+//      srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
+//      TProbeDelThread.StaticExecuteLock.Acquire;
+//      try
+//        srcProbeEx.DataSetEdit;
+//        if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+//        then begin
+//          srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
+//          srcProbeEx.DataSet['PI'] := getPI_Nr;
+//          srcProbeEx.DataSet.Post;
+//          srcProbeEx.DataSetEdit;
+//        end;
+//      finally
+//        TProbeDelThread.StaticExecuteLock.Release;
+//      end;
     finally
     //  mEvalData.Free;
       mProbe.Free;
