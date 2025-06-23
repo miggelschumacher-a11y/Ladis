@@ -1223,6 +1223,7 @@ class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: 
 var
   mPrognose: TPrognose;
   mKusatz: KundenType;
+  I: Integer;
 begin
   mPrognose := TPrognose.Create();
   try
@@ -1231,8 +1232,17 @@ begin
     if aMitProtokoll
     then mPrognose.Protokoll.ProtokollStart;
 
-    GetKunde(aProbe.LadisProbe.KundenNummer0, mKusatz);
-    aProbe.KundenListe.Add(TKunde.Create(mKusatz));
+    for I := 0 to Length(aProbe.LadisProbe.PruefAuftrag)
+    do begin
+      if aProbe.LadisProbe.PruefAuftrag[i].Art > 0
+      then begin
+        GetKunde(aProbe.LadisProbe.KundenNummer0, mKusatz);
+
+        if not Assigned(aProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
+        then aProbe.KundenListe.Add(TKunde.Create(mKusatz));
+      end;//if
+    end;//for
+
     mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
     mPrognose.DoPrognose(aProbe,
                          true, // aDoProtokoll
