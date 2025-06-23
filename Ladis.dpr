@@ -313,7 +313,8 @@ uses
   dMitarbeiter in 'dMitarbeiter.pas' {MitarbeiterData: TDataModule},
   uPBneuErstellt in 'uPBneuErstellt.pas',
   dProbe in 'dProbe.pas' {ProbeData: TDataModule},
-  dCheck in 'dCheck.pas' {CheckData: TDataModule};
+  dCheck in 'dCheck.pas' {CheckData: TDataModule},
+  uPrognosePI_List in 'uPrognosePI_List.pas' {PrognosePI_ListForm};
 
 {$R *.RES}
 

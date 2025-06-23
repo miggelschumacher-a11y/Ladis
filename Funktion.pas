@@ -293,6 +293,9 @@ type
     InitKundenXML1: TMenuItem;
     DBKundeninitialsieren1: TMenuItem;
     AbgrenzungoffenePB1: TMenuItem;
+    Monate1: TMenuItem;
+    PrognosePIListe2: TMenuItem;
+    Zeitraum1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -427,7 +430,6 @@ type
     procedure EinenodermehrereDatenstzeauslesen1Click(Sender: TObject);
     procedure EinenodermehrereDatenstzeeinlesen1Click(Sender: TObject);
     procedure EineodermehrerePBNummernnachtragen1Click(Sender: TObject);
-    procedure Prognose1Click(Sender: TObject);
     procedure mnImportVonGlobalClick(Sender: TObject);
     procedure DatenCheck1Click(Sender: TObject);
     procedure mnMesswertImportInfoClick(Sender: TObject);
@@ -448,7 +450,6 @@ type
     procedure mnVorblaetterClick(Sender: TObject);
     procedure mnProbenabschlussClick(Sender: TObject);
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
-    procedure Prognose2Click(Sender: TObject);
     procedure Proben1Click(Sender: TObject);
     procedure MehrerePANummerndern1Click(Sender: TObject);
     procedure RGAnlagesimulieren1Click(Sender: TObject);
@@ -458,6 +459,9 @@ type
     procedure InitKundenXML1Click(Sender: TObject);
     procedure DBKundeninitialsieren1Click(Sender: TObject);
     procedure AbgrenzungoffenePB1Click(Sender: TObject);
+    procedure Monate1Click(Sender: TObject);
+    procedure PrognosePIListe2Click(Sender: TObject);
+    procedure Zeitraum1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -595,7 +599,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List;
 
 
 {$R *.DFM}
@@ -4374,6 +4378,11 @@ begin
   TWirkstoffForm.StaticShow()
 end;
 
+procedure TMain.Monate1Click(Sender: TObject);
+begin
+  TPrognose.StaticDoPrognoseAktuellerMonat(true); // true ->  // Mit Prognose-Protokoll
+end;
+
 procedure TMain.LiesMichClick(Sender: TObject);
 var RM : TReadMeText;
 begin
@@ -4456,54 +4465,9 @@ begin
   Clear(FStatistik,SizeOf(FStatistik));
 end;
 
-procedure TMain.Prognose1Click(Sender: TObject);
-var
-  mVonDatum : TDateTime;
-  mMonateStr : String;
-  mAnzahlMonate : integer;
-  mJahr, mMonat, mTag : word;
+procedure TMain.PrognosePIListe2Click(Sender: TObject);
 begin
-  if not CheckZugriff(271) then
-  begin
-    LadisMessage(cKeineBerechtigung + ' (271)!');
-    exit;
-  end;
-
-  if not CheckUniqueUser
-  then exit;
-
-  repeat
-    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr)
-    then exit;
-
-    mAnzahlMonate := ValI(mMonateStr);
-
-    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0))
-    then begin
-      LadisMessage('Anzahl der Monate muss zwischen 0 und 12 sein!');
-      continue;
-    end;
-
-    if not StrIsDigit(mMonateStr)
-    then begin
-      LadisMessage('Eingabe ist keine Zahl!');
-      continue;
-    end;
-
-    break;
-  until false;
-
-  mVondatum := IncMonth(now,-mAnzahlMonate);
-  DecodeDate(mVonDatum, mJahr, mMonat, mTag);
-  mVonDatum := EncodeDate(mJahr, mMonat, 1);
-  TPrognose.StaticDoPrognoseZeitraum(mVondatum,
-                                     true // true ->  // Mit Prognose-Protokoll
-                                     );
-end;
-
-procedure TMain.Prognose2Click(Sender: TObject);
-begin
-  TPrognose.StaticDoPrognoseAktuellerMonat(true); // true ->  // Mit Prognose-Protokoll
+  TPrognosePI_ListForm.StaticExecute;
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);
@@ -20204,6 +20168,52 @@ begin
   //
   trace('LaDIS Start - XML_PBEXPORT - Vorende!');
 end;
+
+procedure TMain.Zeitraum1Click(Sender: TObject);
+var
+  mVonDatum : TDateTime;
+  mMonateStr : String;
+  mAnzahlMonate : integer;
+  mJahr, mMonat, mTag : word;
+begin
+  if not CheckZugriff(271) then
+  begin
+    LadisMessage(cKeineBerechtigung + ' (271)!');
+    exit;
+  end;
+
+  if not CheckUniqueUser
+  then exit;
+
+  repeat
+    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr)
+    then exit;
+
+    mAnzahlMonate := ValI(mMonateStr);
+
+    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0))
+    then begin
+      LadisMessage('Anzahl der Monate muss zwischen 0 und 12 sein!');
+      continue;
+    end;
+
+    if not StrIsDigit(mMonateStr)
+    then begin
+      LadisMessage('Eingabe ist keine Zahl!');
+      continue;
+    end;
+
+    break;
+  until false;
+
+  mVondatum := IncMonth(now,-mAnzahlMonate);
+  DecodeDate(mVonDatum, mJahr, mMonat, mTag);
+  mVonDatum := EncodeDate(mJahr, mMonat, 1);
+  TPrognose.StaticDoPrognoseZeitraum(mVondatum,
+                                     true // true ->  // Mit Prognose-Protokoll
+                                     );
+end;
+
 //
 // XF 12.05.2017 Beginn
 // PDF2PRINT.TXT

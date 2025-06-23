@@ -381,6 +381,10 @@ object Main: TMain
       object Prognose2: TMenuItem
         Caption = 'Prognose'
         Visible = False
+        object Monate1: TMenuItem
+          Caption = 'F'#252'r die letzen Tage (Wie in Ini hinterlegt)'
+          OnClick = Monate1Click
+        end
       end
       object est3: TMenuItem
         Caption = 'Test'
@@ -668,7 +672,14 @@ object Main: TMain
         end
         object Prognose1: TMenuItem
           Caption = 'Prognose'
-          OnClick = Prognose1Click
+          object PrognosePIListe2: TMenuItem
+            Caption = 'PI-Liste'
+            OnClick = PrognosePIListe2Click
+          end
+          object Zeitraum1: TMenuItem
+            Caption = 'Zeitraum'
+            OnClick = Zeitraum1Click
+          end
         end
         object DatenCheck1: TMenuItem
           Caption = 'Daten-Check'
