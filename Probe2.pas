@@ -8080,8 +8080,8 @@ begin
     end; //if
   end;//for
   ResetPruefauftragGedruckt;
+  fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
   SaveProbe(snr, Data);
-
   Merk := Data;
   // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
@@ -8097,7 +8097,6 @@ begin
 //    mEvalData.Free;
   end;
 
-  fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
   DoMemTablePA;
   Load;
 end;
