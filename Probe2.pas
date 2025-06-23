@@ -8067,7 +8067,6 @@ begin
         fSeek(fPruef, sn);
         fWrite(fPruef, PSatz);
         Data.PruefAuftrag[i].PaNr := nr;
-
         ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
         ProbenAnalysenListe.SetzePIPA_Bemerkung(fPI64, PSatz.ULfd, '');
 
@@ -8085,18 +8084,13 @@ begin
   Merk := Data;
   // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
-  try
-    mEvalData.Probe.LadisProbe := Data;
-    mEvalData.MessageWin := Handle;
-    // Sendet die Daten "mEvalData" für die Synchronisation der DB
-    PostMessage(Application.MainFormHandle,
-                cOnEvalDB_Call,
-                integer(mEvalData),
-                Integer(cEvalDataFreeMem));
-  finally
-//    mEvalData.Free;
-  end;
-
+  mEvalData.Probe.LadisProbe := Data;
+  mEvalData.MessageWin := Handle;
+  // Sendet die Daten "mEvalData" für die Synchronisation der DB
+  PostMessage(Application.MainFormHandle,
+              cOnEvalDB_Call,
+              integer(mEvalData),
+              Integer(cEvalDataFreeMem));
   DoMemTablePA;
   Load;
 end;
@@ -8502,23 +8496,23 @@ begin
       mResults := TStringlist(mData.Objects[i])
     else
       mResults := nil;
-    FPI_XML_Data.AddPB(mData.Values['PI'], mData.Values['Produkt'],
-      mData.Values['Description1'], mData.Values['Description2'],
-      mData.Values['RcvDatum'], mData.Values['RcvVia'],
-      mData.Values['RcvTemperatur'], mData.Values['RcvStored'],
-      mData.Values['RcvPackaging'], mData.Values['RcvQuantity'],
-      mData.Values['RcvSeal'], mData.Values['KundeNr'], mData.Values['Name'],
-      mData.Values['Adresse1'], mData.Values['Adresse2'],
-      mData.Values['Strasse'], mData.Values['Plz'], mData.Values['Stadt'],
-      mData.Values['Email'], mData.Values['FTP_Versand'], mData.Values['Fax'],
-      mData.Values['PB_ID'], mData.Values['PB_Datum'], mData.Values['Nummer'],
-      mData.Values['KorrNr'], mData.Values['PA_Nummer'],
-      mData.Values['ClientOrder'], mData.Values['Interpretation'],
-      mData.Values['Scientist'], mData.Values['XmlPath'],
-      mData.Values['XmlPathKunde'], mData.Values['AnalyseID'],
-      mData.Values['AnalyseLangID'], mData.Values['AnalyseBeschreibung'],
-      mData.Values['AnalyseKurzText'], mData.Values['AnalyseStart'],
-      mData.Values['AnalyseEnde'], mResults);
+    FPI_XML_Data.AddPB( mData.Values['PI'], mData.Values['Produkt'],
+                        mData.Values['Description1'], mData.Values['Description2'],
+                        mData.Values['RcvDatum'], mData.Values['RcvVia'],
+                        mData.Values['RcvTemperatur'], mData.Values['RcvStored'],
+                        mData.Values['RcvPackaging'], mData.Values['RcvQuantity'],
+                        mData.Values['RcvSeal'], mData.Values['KundeNr'], mData.Values['Name'],
+                        mData.Values['Adresse1'], mData.Values['Adresse2'],
+                        mData.Values['Strasse'], mData.Values['Plz'], mData.Values['Stadt'],
+                        mData.Values['Email'], mData.Values['FTP_Versand'], mData.Values['Fax'],
+                        mData.Values['PB_ID'], mData.Values['PB_Datum'], mData.Values['Nummer'],
+                        mData.Values['KorrNr'], mData.Values['PA_Nummer'],
+                        mData.Values['ClientOrder'], mData.Values['Interpretation'],
+                        mData.Values['Scientist'], mData.Values['XmlPath'],
+                        mData.Values['XmlPathKunde'], mData.Values['AnalyseID'],
+                        mData.Values['AnalyseLangID'], mData.Values['AnalyseBeschreibung'],
+                        mData.Values['AnalyseKurzText'], mData.Values['AnalyseStart'],
+                        mData.Values['AnalyseEnde'], mResults);
   end;
 end;
 
