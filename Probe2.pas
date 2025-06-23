@@ -12178,7 +12178,7 @@ var
   b: boolean;
   mPiKey, st: string;
   mSatzListe, Stl: TStringlist;
-  PSatz: PruefType;
+  mPruefSatz: PruefType;
   AnSatz: AnalyseType;
   mEvalData: TEvalData;
   mKuSatz: KundenType;
@@ -12246,37 +12246,37 @@ begin
           begin
             InsertIntegerSatz(fPruef, Data.KundenNummer0, sn);
             PruefVZ.InsertStr(GetPruefKey(Data.PiDat, Data.PiLfd, j), sn);
-            Clear(PSatz, Sizeof(PSatz));
-            PSatz.PiDat := Data.PiDat;
-            PSatz.PiLfd := Data.PiLfd;
-            PSatz.ULfd := j;
-            PSatz.StandardTextVerwenden := byte(true);
-            PSatz.Analyseart := Data.PruefAuftrag[j].Art;
-            SetStr(Main.gKundenAuftrag, PSatz.KundenAuftrag,Sizeof(PSatz.KundenAuftrag));
-            PSatz.Akkreditiert := integer(TAkkreditierStatus.akkAusAnalyse);
+            Clear(mPruefSatz, Sizeof(mPruefSatz));
+            mPruefSatz.PiDat := Data.PiDat;
+            mPruefSatz.PiLfd := Data.PiLfd;
+            mPruefSatz.ULfd := j;
+            mPruefSatz.StandardTextVerwenden := byte(true);
+            mPruefSatz.Analyseart := Data.PruefAuftrag[j].Art;
+            SetStr(Main.gKundenAuftrag, mPruefSatz.KundenAuftrag,Sizeof(mPruefSatz.KundenAuftrag));
+            mPruefSatz.Akkreditiert := integer(TAkkreditierStatus.akkAusAnalyse);
             // AnSatz.Akkreditiert;
-            PSatz.Unterauftrag := AnSatz.Unterauftrag;
+            mPruefSatz.Unterauftrag := AnSatz.Unterauftrag;
             try
-              if PSatz.Unterauftrag = 1
+              if mPruefSatz.Unterauftrag = 1
               then UnterauftragTerminBelegen(j, AnSatz);
 
-              if (PSatz.Unterauftrag = 1) and (PSatz.UnterauftragWer = 0) then
+              if (mPruefSatz.Unterauftrag = 1) and (mPruefSatz.UnterauftragWer = 0) then
               begin
-                Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0,AnSatz.Nummer);
+                Unterauftragnehmer_ermitteln(mPruefSatz, Data.KundenNummer0,AnSatz.Nummer);
               end
               else
               begin
                 if AnSatz.Unterauftrag = 1 then
                 begin
-                  PSatz.Unterauftrag := 1;
-                  Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0,AnSatz.Nummer);
+                  mPruefSatz.Unterauftrag := 1;
+                  Unterauftragnehmer_ermitteln(mPruefSatz, Data.KundenNummer0,AnSatz.Nummer);
                 end;
               end;
             except
               ZurInfo(gx('2761:Unterauftrag-Termin kann nicht belegt werden.'));
             end;
             fSeek(fPruef, sn);
-            fWrite(fPruef, PSatz);
+            fWrite(fPruef, mPruefSatz);
             sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, j));
             if sn = 0 then
             begin
@@ -12287,17 +12287,17 @@ begin
           //
           else
           begin // Record already exists
-            GetPruefung(Data.PiDat, Data.PiLfd, j, PSatz);
+            GetPruefung(Data.PiDat, Data.PiLfd, j, mPruefSatz);
             if (Main.gKundenAuftrag <> '') and
-              (Length(Strip(PSatz.KundenAuftrag)) = 0) then
+              (Length(Strip(mPruefSatz.KundenAuftrag)) = 0) then
             begin
-              SetStr(Main.gKundenAuftrag, PSatz.KundenAuftrag,Sizeof(PSatz.KundenAuftrag));
+              SetStr(Main.gKundenAuftrag, mPruefSatz.KundenAuftrag,Sizeof(mPruefSatz.KundenAuftrag));
               sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, j));
               if NetLock(fPruef, sn, NetJobNr) then
               begin
                 try
                   fSeek(fPruef, sn);
-                  fWrite(fPruef, PSatz);
+                  fWrite(fPruef, mPruefSatz);
                 finally
                   NetUnLock(fPruef, sn, NetJobNr);
                 end;
@@ -12305,8 +12305,8 @@ begin
             end
             else
             begin
-              if Length(Strip(PSatz.KundenAuftrag)) <> 0
-              then Main.gKundenAuftrag := PSatz.KundenAuftrag
+              if Length(Strip(mPruefSatz.KundenAuftrag)) <> 0
+              then Main.gKundenAuftrag := mPruefSatz.KundenAuftrag
               else Main.gKundenAuftrag := '';
             end;
           end;
@@ -12328,7 +12328,7 @@ begin
               if NetLock(fPruef, sn, NetJobNr) then
               begin
                 fSeek(fPruef, sn);
-                fRead(fPruef, PSatz);
+                fRead(fPruef, mPruefSatz);
                 mSatzListe := TStringlist.create;
                 try
                   for k := 0 to Stl.Count - 1 do
@@ -12339,7 +12339,7 @@ begin
                     begin
                       if AnSatz.Teil[i].FixListeNr = fl then
                       begin
-                        if PSatz.Messwert[i].FixListItem > 0 then
+                        if mPruefSatz.Messwert[i].FixListItem > 0 then
                           b := true;
                       end;
                     end;
@@ -12350,15 +12350,15 @@ begin
                         (Data.PruefAuftrag[j].NachuntersuchNr = 0) and
                         (Data.PruefAuftrag[j].WennDannTabNr = 0) then
                       begin
-                        mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
+                        mPiKey := GetPiKey(mPruefSatz.PiDat, mPruefSatz.PiLfd);
                         FUniLabSql.loadSaetze(FUniLabSql.sucheAuftrag(mPiKey,
-                          PSatz.PiLfd), mSatzListe);
+                          mPruefSatz.PiLfd), mSatzListe);
                       end;
                       //
-                      SchwermetalleFragen(fl, AnSatz, PSatz, mSatzListe);
-                      GetBestGrenzen(PSatz.Analyseart, PSatz, true);
+                      SchwermetalleFragen(fl, AnSatz, mPruefSatz, mSatzListe);
+                      GetBestGrenzen(mPruefSatz.Analyseart, mPruefSatz, true);
                       fSeek(fPruef, sn);
-                      fWrite(fPruef, PSatz);
+                      fWrite(fPruef, mPruefSatz);
                     end;
                   end;
                 finally
@@ -12372,7 +12372,7 @@ begin
             GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
             // MS 28.06.2021
             // Fuer den PB-Versand
-            mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
+            mEvalData.PruefsatzListe.Add(TPruefsatz.create(mPruefSatz,
                                                            TAnalyse.create(AnSatz),
                                                            TKunde.create(mKuSatz)));
 
@@ -12383,11 +12383,11 @@ begin
             // Methode TEvalDB.AddPruefsatz ist statisch.
             // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
             if (Sender = PiProbenbegleitschein1)
-            then TEvalDB.AddPruefsatz( PSatz,
+            then TEvalDB.AddPruefsatz( mPruefSatz,
                                        mEvalData.PruefListe,
                                        TAktion.akPBSgedruckt,
                                        Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)))
-            else TEvalDB.AddPruefsatz( PSatz,
+            else TEvalDB.AddPruefsatz( mPruefSatz,
                                        mEvalData.PruefListe,
                                        TAktion.akKeine,
                                        Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
@@ -12404,9 +12404,9 @@ begin
 
       btnCSM.Visible := false;
       //
-      mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
+      mPiKey := GetPiKey(mPruefSatz.PiDat, mPruefSatz.PiLfd);
       if Assigned(FUniLabSql)
-      then FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
+      then FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, mPruefSatz.ULfd),mPruefSatz.PaNr);
 
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
