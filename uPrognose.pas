@@ -494,21 +494,21 @@ type
 var
   mPaketNr: Integer;
   mAuftragAnalyse : TAuftragAnalyse;
-  I, j, k, ze, PaSn, PaNr, z: Integer;
+  I, j, k, ze, mPaSn, mPaNr, z: Integer;
   r, r1, r2: real;
   n64: int64;
-  b, PaketMwst16: Boolean;
+  b, mPaketMwst16: Boolean;
   st: string;
   // BuchStl,PaNrStl : TStringlist;
-  KuSatz: KundenType;
-  AnSatz: AnalyseType;
-  AuSatz: AuftragPostenType_LaFaktu;
-  PrSatz: Probentype;
-  PruefSatz: PruefType;
-  PaketSatz: PaketType;
-  PaketArr: array [1 .. MaxPruefAuftrag] of record PaketNr, lfdNr: Integer;
-  PaketIndex: Integer;
-  pbnr: char20;
+  mKuSatz: KundenType;
+  mAnSatz: AnalyseType;
+  mAuSatz: AuftragPostenType_LaFaktu;
+  mProbenSatz: Probentype;
+  mPruefSatz: PruefType;
+  mPaketSatz: PaketType;
+  mPaketArr: array [1 .. MaxPruefAuftrag] of record PaketNr, lfdNr: Integer;
+  mPaketIndex: Integer;
+  mPB_Nr: char20;
 end;
 
   function Metallpreis(DateiNr, MetallNr: Integer; aFixParaPreisNr : byte): real;
@@ -762,60 +762,60 @@ end;
     d: TTag;
     mBuchzeile: TStringlistEx;
   begin
-    Clear(AuSatz, Sizeof(AuSatz));
-    SetStr('', AuSatz.Einheit, Sizeof(AuSatz.Einheit));
-    SetStr(st, AuSatz.Bezeichnung, Sizeof(AuSatz.Bezeichnung));
-    AuSatz.StrukturKey := PrSatz.StrukturKey;
+    Clear(mAuSatz, Sizeof(mAuSatz));
+    SetStr('', mAuSatz.Einheit, Sizeof(mAuSatz.Einheit));
+    SetStr(st, mAuSatz.Bezeichnung, Sizeof(mAuSatz.Bezeichnung));
+    mAuSatz.StrukturKey := mProbenSatz.StrukturKey;
     // ab 26.04.2011 je nach Probeneingruppierung
-    AuSatz.LaNummer := ArtNr;
-    AuSatz.Einzelpreis := Preis;
+    mAuSatz.LaNummer := ArtNr;
+    mAuSatz.Einzelpreis := Preis;
     // MS 06.07.2020
     // Hier muss PB-Datum und nicht PbLfdn genommen werden.
-    d := PrSatz.PruefAuftrag[ze].PBDat; // .PbLfd;
+    d := mProbenSatz.PruefAuftrag[ze].PBDat; // .PbLfd;
     if PaketFlag then
       if (ArtNr <> 0) or (Preis <> 0) then
-        AuSatz.PaketFlag := 1; // 26.03.2010
+        mAuSatz.PaketFlag := 1; // 26.03.2010
     if Preis <> 0 then
     begin
-      AuSatz.Menge := 1;
-      AuSatz.RabattProzentAlt := 0; // unbenutzt
-      AuSatz.RabattProzentNeu := 0; // 15.03.2018 statt KuSatz.RabattProzent_alt;
-      if KuSatz.RabattProzent_Neu <> 0 then
-        AuSatz.RabattProzentNeu := KuSatz.RabattProzent_Neu;
+      mAuSatz.Menge := 1;
+      mAuSatz.RabattProzentAlt := 0; // unbenutzt
+      mAuSatz.RabattProzentNeu := 0; // 15.03.2018 statt KuSatz.RabattProzent_alt;
+      if mKuSatz.RabattProzent_Neu <> 0 then
+        mAuSatz.RabattProzentNeu := mKuSatz.RabattProzent_Neu;
       if PaketFlag then
-        MaxRabatt := PaketSatz.MaxRabatt // neu ab 02.03.2013
+        MaxRabatt := mPaketSatz.MaxRabatt // neu ab 02.03.2013
       else
-        MaxRabatt := AnSatz.MaxRabatt;
+        MaxRabatt := mAnSatz.MaxRabatt;
       if MaxRabatt = 255 then
-        AuSatz.RabattProzentNeu := 0
+        mAuSatz.RabattProzentNeu := 0
       else if MaxRabatt > 0 then
-        if AuSatz.RabattProzentNeu > MaxRabatt then
-          AuSatz.RabattProzentNeu := MaxRabatt;
-      AuSatz.MwstKz := KuSatz.MwstKz; // 0 oder 1
-      if AuSatz.MwstKz > 1 then
-        AuSatz.MwstKz := 1; // nichts anderes zulassen
+        if mAuSatz.RabattProzentNeu > MaxRabatt then
+          mAuSatz.RabattProzentNeu := MaxRabatt;
+      mAuSatz.MwstKz := mKuSatz.MwstKz; // 0 oder 1
+      if mAuSatz.MwstKz > 1 then
+        mAuSatz.MwstKz := 1; // nichts anderes zulassen
       // 20.06.2020 Steuer umsetzen!! 1->3 19 / 16
-      if (AuSatz.MwstKz = 1) and (d >= DatumGeti(1, 7, 2020)) and
+      if (mAuSatz.MwstKz = 1) and (d >= DatumGeti(1, 7, 2020)) and
         (d <= DatumGeti(31, 12, 2020)) then
-        AuSatz.MwstKz := 3; // aus 19% mache 16%
-      if PaketFlag and (AuSatz.MwstKz > 0) then
+        mAuSatz.MwstKz := 3; // aus 19% mache 16%
+      if PaketFlag and (mAuSatz.MwstKz > 0) then
       // prüfen, welches MWStKz diesmal genommen werden muss
       begin
-        AuSatz.MwstKz := 1;
-        if PaketMwst16 then
-          AuSatz.MwstKz := 3; // statt der üblichen 19% wird auf 16% umgeschaltet
+        mAuSatz.MwstKz := 1;
+        if mPaketMwst16 then
+          mAuSatz.MwstKz := 3; // statt der üblichen 19% wird auf 16% umgeschaltet
       end;
-      if AuSatz.RabattProzentNeu <> 0 then
-        Preis := Round(Preis - Round(Preis * AuSatz.RabattProzentNeu / 100));
-      AuSatz.GesamtNetto := Val64(Rdm(Preis));
-      if AuSatz.MwstKz = 0 then
-        AuSatz.GesamtBrutto := AuSatz.GesamtNetto
+      if mAuSatz.RabattProzentNeu <> 0 then
+        Preis := Round(Preis - Round(Preis * mAuSatz.RabattProzentNeu / 100));
+      mAuSatz.GesamtNetto := Val64(Rdm(Preis));
+      if mAuSatz.MwstKz = 0 then
+        mAuSatz.GesamtBrutto := mAuSatz.GesamtNetto
       else
-        AuSatz.GesamtBrutto :=
-          Val64(Rdm(Preis * (100 + Fix.FixData.MwStSatz[AuSatz.MwstKz]) / 100));
+        mAuSatz.GesamtBrutto :=
+          Val64(Rdm(Preis * (100 + Fix.FixData.MwStSatz[mAuSatz.MwstKz]) / 100));
       AnzahlPos := AnzahlPos + 1;
     end;
-    st := Stri(AuSatz.LaNummer) + ';';
+    st := Stri(mAuSatz.LaNummer) + ';';
 
     // Freigabe erfolgt bei Aufruf des Destruktors von "BuchStl"
     mBuchzeile := TStringlistEx.Create;
@@ -827,28 +827,28 @@ end;
     mBuchzeile.Values[cAnalyseNr] := IntToStr(ArtNr);
 
     mBuchzeile.Values[cULfd] := IntToStr(ze);
-    mBuchzeile.Values[cMenge] := Strr(AuSatz.Menge);
+    mBuchzeile.Values[cMenge] := Strr(mAuSatz.Menge);
     // st:=st+Strr(AuSatz.Menge)+';';
-    mBuchzeile.Values[cEinzelpreis] := Rdms(AuSatz.Einzelpreis);
+    mBuchzeile.Values[cEinzelpreis] := Rdms(mAuSatz.Einzelpreis);
     // st:=st+Rdms(AuSatz.Einzelpreis)+';';
-    mBuchzeile.Values[cRabattPreis] := Rdm64(AuSatz.RabattPreis);
+    mBuchzeile.Values[cRabattPreis] := Rdm64(mAuSatz.RabattPreis);
     // st:=st+Rdm64(AuSatz.RabattPreis)+';';
-    mBuchzeile.Values[cGesamtNetto] := Rdm64(AuSatz.GesamtNetto);
+    mBuchzeile.Values[cGesamtNetto] := Rdm64(mAuSatz.GesamtNetto);
     // st:=st+Rdm64(AuSatz.GesamtNetto)+';';
-    mBuchzeile.Values[cGesamtBrutto] := Rdm64(AuSatz.GesamtBrutto);
+    mBuchzeile.Values[cGesamtBrutto] := Rdm64(mAuSatz.GesamtBrutto);
     // st:=st+Rdm64(AuSatz.GesamtBrutto)+';';
-    mBuchzeile.Values[cMwstKz] := Stri(AuSatz.MwstKz);
+    mBuchzeile.Values[cMwstKz] := Stri(mAuSatz.MwstKz);
     // st:=st+Stri(AuSatz.MwstKz)+';';
     mBuchzeile.Values[cLadisMitarbeiterNr] := IntToStr(LadisMitarbeiterNr);
 
-    if AuSatz.MwstKz in [1 .. 3]
-    then mBuchzeile.Values[cMwstKz] := Strr(Fix.FixData.MwStSatz[AuSatz.MwstKz])
+    if mAuSatz.MwstKz in [1 .. 3]
+    then mBuchzeile.Values[cMwstKz] := Strr(Fix.FixData.MwStSatz[mAuSatz.MwstKz])
     else mBuchzeile.Values[cMwstKz] := Strr(0);
     // st:=st+Strr(0)+';';
 
-    mBuchzeile.Values[cRabattProzentNeu] := Strr(AuSatz.RabattProzentNeu);
+    mBuchzeile.Values[cRabattProzentNeu] := Strr(mAuSatz.RabattProzentNeu);
     // st:=st+Strr(AuSatz.RabattProzentNeu)+';';
-    mBuchzeile.Values[cBezeichnung] := Strip(AuSatz.Bezeichnung);
+    mBuchzeile.Values[cBezeichnung] := Strip(mAuSatz.Bezeichnung);
     mBuchzeile.Values[cKundeNr] := IntToStr(aKundeNr);
     // st:=st+Strip(AuSatz.Bezeichnung);
     // BuchStl.Add(st);
@@ -869,33 +869,33 @@ end;
     mPaket : TPaket;
     mPaketIstImAuftrag : Boolean;
   begin
-    Clear(PaketArr, Sizeof(PaketArr));
+    Clear(mPaketArr, Sizeof(mPaketArr));
     fPaketListe.Clear;
     Stl := TStringlist.Create;
     try
       PaketVz.FirstInt(pn, sn, found);
       while found do
       begin
-        LoadPaket(sn, PaketSatz);
-        if PaketSatz.Aktiv then
+        LoadPaket(sn, mPaketSatz);
+        if mPaketSatz.Aktiv then
         begin
-          if pn <> PaketSatz.Nummer then
-            AddInfo('Fehler in den Paketen: gesucht=' + Stri(pn) + ' gefunden=' + Stri(PaketSatz.Nummer));
+          if pn <> mPaketSatz.Nummer then
+            AddInfo('Fehler in den Paketen: gesucht=' + Stri(pn) + ' gefunden=' + Stri(mPaketSatz.Nummer));
   //        ZurInfo('Fehler in den Paketen: gesucht=' + Stri(pn) + ' gefunden=' + Stri(PaketSatz.Nummer));
 
           j := 0;
           for I := 1 to 15 do
-            if PaketSatz.AnalyseArr15[I].e[1] > 0 then
+            if mPaketSatz.AnalyseArr15[I].e[1] > 0 then
               j := j + 1;
           b := false;
           for I := 1 to 10 do
-            if PaketSatz.NurKunde[I] > 0 then
+            if mPaketSatz.NurKunde[I] > 0 then
               b := true; // einschränkung vorhanden
           // 08.06.2019 den niedrigsten möglichen VK-Preis finden, falls mehrere Pakete möglich sind
           jp := 1;
-          if (KuSatz.PreisKategorie in [1 .. cMaxPreisKategorie]) and (KuSatz.PreisKategorie > jp) then
-            jp := KuSatz.PreisKategorie;
-          sh := Rdms(PaketSatz.VkPreis[jp]);
+          if (mKuSatz.PreisKategorie in [1 .. cMaxPreisKategorie]) and (mKuSatz.PreisKategorie > jp) then
+            jp := mKuSatz.PreisKategorie;
+          sh := Rdms(mPaketSatz.VkPreis[jp]);
           // Preis 1, 2 oder 3 nehmen, 12.06.2019 zum Sortieren verwenden
           I := Pos('.', sh);
           if I > 0 then
@@ -910,7 +910,7 @@ end;
           if b // evtl. nicht nehmen
           then
             for I := 1 to 10 do
-              if PaketSatz.NurKunde[I] = KuSatz.Nummer then
+              if mPaketSatz.NurKunde[I] = mKuSatz.Nummer then
                 b := false;
           if b = false then
           // 15.02.2011 eingeschränkt um Kundennummer, false=ohne Einschränkung
@@ -924,31 +924,31 @@ end;
       for k := Stl.Count - 1 downto 0 do
       // absteigende Größe (erst 5, danach 3 gleiche Analysen im Paket), erst ohne=1 dann mit=0 Kundeneinschränkung 08.06.2019
       begin // prüfe ein Paket, ob es vorhanden ist
-        GetPaket(ValNr(Copy(Stl[k], 11, 8)), PaketSatz);
+        GetPaket(ValNr(Copy(Stl[k], 11, 8)), mPaketSatz);
         // 10 stellen vorweg wg. Sort: Anz.Analysen + Preis.rückwärts
         Clear(harr, Sizeof(harr));
         Clear(harn, Sizeof(harn));
         for j := 1 to 15 do
         begin
           harr[j] := -1; // muss nicht vorhanden sein, nicht definiert
-          if PaketSatz.AnalyseArr15[j].e[1] > 0 then
+          if mPaketSatz.AnalyseArr15[j].e[1] > 0 then
           begin
             harr[j] := 0; // nicht vorhanden, ist zu suchen
             for ze := 1 to MaxPruefAuftrag do
-              if PaketArr[ze].PaketNr = 0
+              if mPaketArr[ze].PaketNr = 0
               // darf noch nicht verwendet worden sein (3 Teilmenge von 5)
               then
-                if PrSatz.PruefAuftrag[ze].Art > 0 then
-                  if (PrSatz.PruefAuftrag[ze].Status in [0, 1, 2])
+                if mProbenSatz.PruefAuftrag[ze].Art > 0 then
+                  if (mProbenSatz.PruefAuftrag[ze].Status in [0, 1, 2])
                   // 1=erfaßt, 2=fertig, 3=deaktiviert
                   then
-                    if PrSatz.PruefAuftrag[ze].PaNr = PaNr then
+                    if mProbenSatz.PruefAuftrag[ze].PaNr = mPaNr then
                     begin
                       for l := 1 to 10 do // 10 oder-Verknüpfungen möglich
                       begin
-                        if (PrSatz.PruefAuftrag[ze].Art div 10) = (PaketSatz.AnalyseArr15[j].e[l] div 10) then
+                        if (mProbenSatz.PruefAuftrag[ze].Art div 10) = (mPaketSatz.AnalyseArr15[j].e[l] div 10) then
                         begin
-                          harr[j] := PaketSatz.Nummer;
+                          harr[j] := mPaketSatz.Nummer;
                           harn[j] := ze;
                         end;
                       end; // for
@@ -965,20 +965,20 @@ end;
           for I := 1 to 15 do
             if harr[I] > 0 then
             begin
-              if (fPaketListe.Find(PaketSatz.Nummer) = nil)then
+              if (fPaketListe.Find(mPaketSatz.Nummer) = nil)then
               begin
                 mPaket := TPaket.Create;
-                mPaket.AddLadisPaket(PaketSatz);
+                mPaket.AddLadisPaket(mPaketSatz);
                 fPaketListe.Add(mPaket);
               end;
 
               ze := harn[I];
-              PaketArr[ze].PaketNr := PaketSatz.Nummer;
+              mPaketArr[ze].PaketNr := mPaketSatz.Nummer;
               // PaketArr[ze].PaketIndex:=PaketSatz.AnalyseArr15[0].;
               j := j + 1;
-              PaketArr[ze].lfdNr := j; // zur Kennung, nur bei 1 wirklich anzeigen
-              st := GetPiKey(PrSatz.PruefAuftrag[ze].PBDat,PrSatz.PruefAuftrag[ze].PBLfd);
-              SetStr(st, PaketArr[harn[I]].pbnr, Sizeof(PaketArr[harn[I]].pbnr));
+              mPaketArr[ze].lfdNr := j; // zur Kennung, nur bei 1 wirklich anzeigen
+              st := GetPiKey(mProbenSatz.PruefAuftrag[ze].PBDat,mProbenSatz.PruefAuftrag[ze].PBLfd);
+              SetStr(st, mPaketArr[harn[I]].mPB_Nr, Sizeof(mPaketArr[harn[I]].mPB_Nr));
             end;
         end;
       end;
@@ -997,8 +997,8 @@ begin
     // Herr Suhling hatte urspruenglich den PrSatz und KuSatz aus den Dateien geladen.
     // Da diese Routine aber in einem Thread aufgerufen wird, wollte ich das wegen evt. Locks vermeiden.
     // Daher werden die Daten uebergeben.
-    PrSatz := aProbe;
-    Kusatz := aKunde;
+    mProbenSatz := aProbe;
+    mKuSatz := aKunde;
 
     if BuchStl = nil
     then BuchStl := TStringlistEx.Create;
@@ -1010,29 +1010,29 @@ begin
 
     PaNrStl.Clear;
     // diese Stringliste liefert alle PA-Nummern und den Separator | und die Anzahl der Posten dazu
-    PrSatz.PiDat := DatumVali(DatumStri(PrSatz.PiDat));
+    mProbenSatz.PiDat := DatumVali(DatumStri(mProbenSatz.PiDat));
     for I := 1 to MaxPruefAuftrag
-    do PrSatz.PruefAuftrag[I].PBDat := DatumVali(DatumStri(PrSatz.PruefAuftrag[I].PBDat));
+    do mProbenSatz.PruefAuftrag[I].PBDat := DatumVali(DatumStri(mProbenSatz.PruefAuftrag[I].PBDat));
 
     fAuftragAnalysenListe.Clear;
     for ze := 1 to MaxPruefAuftrag do
     begin
-      if (PrSatz.PruefAuftrag[ze].Art > 0)
-      and (GetKuNrFuerAuftrag(ze, aProbe) = Kusatz.Nummer)
+      if (mProbenSatz.PruefAuftrag[ze].Art > 0)
+      and (GetKuNrFuerAuftrag(ze, aProbe) = mKuSatz.Nummer)
       then
       begin
         mAuftragAnalyse := TAuftragAnalyse.Create;
-        mAuftragAnalyse.fAnalyseNr := PrSatz.PruefAuftrag[ze].Art;
+        mAuftragAnalyse.fAnalyseNr := mProbenSatz.PruefAuftrag[ze].Art;
         mAuftragAnalyse.fZeile := ze;
-        mAuftragAnalyse.fPaNr := PrSatz.PruefAuftrag[ze].PaNr;
+        mAuftragAnalyse.fPaNr := mProbenSatz.PruefAuftrag[ze].PaNr;
         fAuftragAnalysenListe.Add(mAuftragAnalyse);
 
-        if (PrSatz.PruefAuftrag[ze].Status in [0, 1, 2])
+        if (mProbenSatz.PruefAuftrag[ze].Status in [0, 1, 2])
         // 1=erfaßt, 2=fertig, 3=deaktiviert
         then
-          if PaNrStl.IndexOf(Stri(PrSatz.PruefAuftrag[ze].PaNr)) = -1 then
+          if PaNrStl.IndexOf(Stri(mProbenSatz.PruefAuftrag[ze].PaNr)) = -1 then
           begin
-            PaNrStl.Add(Stri(PrSatz.PruefAuftrag[ze].PaNr));
+            PaNrStl.Add(Stri(mProbenSatz.PruefAuftrag[ze].PaNr));
             // kann auch 0 sein, falls noch nicht belegt
           end;
       end;//if
@@ -1042,33 +1042,33 @@ begin
     AnzahlPAs := PaNrStl.Count;
     // die Zahl der Prüfaufträge insgesamt derzeit in dieser PI
     AnzahlPos := 0;
-    for PaSn := 0 to PaNrStl.Count - 1 do
+    for mPaSn := 0 to PaNrStl.Count - 1 do
     begin
-      PaNr := ValI(PaNrStl[PaSn]);
+      mPaNr := ValI(PaNrStl[mPaSn]);
       z := 0;
       // hier durchsuchen, ob Analysen zum Paket zusammengefasst werden können.
       // Array 1..24/30 mit Paketnummer und Kz für erstmalige Anzeige und wiederholt wg. PB-Nr
       // aufbauen, mit denselben Prüfkriterien wie unten
       // erst kurz vor dem Ausdruck unten ersetzen und anderen Text nehmen
       Paketdurchsuchen;
-      BestimmePaketeFuerAuftragszeilen(PaNr);
+      BestimmePaketeFuerAuftragszeilen(mPaNr);
 
       mPiStr := GetPiKey(aProbe.PIDat, aProbe.PILfd);
       for ze := 1 to MaxPruefAuftrag
       do begin
-        if (PrSatz.PruefAuftrag[ze].Art > 0)
-        and (GetKuNrFuerAuftrag(ze, aProbe) = Kusatz.Nummer)
+        if (mProbenSatz.PruefAuftrag[ze].Art > 0)
+        and (GetKuNrFuerAuftrag(ze, aProbe) = mKuSatz.Nummer)
         then begin
-          if (PrSatz.PruefAuftrag[ze].Status in [0, 1, 2])
+          if (mProbenSatz.PruefAuftrag[ze].Status in [0, 1, 2])
           // 1=erfaßt, 2=fertig, 3=deaktiviert
           then begin
-            if PrSatz.PruefAuftrag[ze].PaNr = PaNr then
+            if mProbenSatz.PruefAuftrag[ze].PaNr = mPaNr then
             begin
-              LoadAnalyseart(AnalyseVz.ReadInt(PrSatz.PruefAuftrag[ze].Art), AnSatz);
-              if AnSatz.Nummer <> PrSatz.PruefAuftrag[ze].Art then
+              LoadAnalyseart(AnalyseVz.ReadInt(mProbenSatz.PruefAuftrag[ze].Art), mAnSatz);
+              if mAnSatz.Nummer <> mProbenSatz.PruefAuftrag[ze].Art then
                 AddInfo('Fehler bei Analysenart: gesucht=' +
-                        Stri(PrSatz.PruefAuftrag[ze].Art) + '  gefunden=' +
-                         Stri(AnSatz.Nummer));
+                        Stri(mProbenSatz.PruefAuftrag[ze].Art) + '  gefunden=' +
+                         Stri(mAnSatz.Nummer));
 //                ZurInfo('Fehler bei Analysenart: gesucht=' +
 //                  Stri(PrSatz.PruefAuftrag[ze].Art) + '  gefunden=' +
 //                  Stri(AnSatz.Nummer));
@@ -1078,29 +1078,29 @@ begin
 
               // if PaketArr[ze].PaketNr <> 0 then
               // if mPaketListe.IndexOf(IntToStr(PaketArr[ze].PaketNr)) > -1 then  // Paket verwenden
-              if IsPaketZeile(ze, PrSatz.PruefAuftrag[ze].Art, PaNr , mAuftragAnalyse) then
+              if IsPaketZeile(ze, mProbenSatz.PruefAuftrag[ze].Art, mPaNr , mAuftragAnalyse) then
               begin
               //  GetPaket(PaketArr[ze].PaketNr,PaketSatz);
-                GetPaket(mAuftragAnalyse.fPaketNr,PaketSatz);
+                GetPaket(mAuftragAnalyse.fPaketNr,mPaketSatz);
 //                GetPaket(mPaketNr, PaketSatz);
-                if (mAuftragAnalyse.fPaketNr <> PaketSatz.Nummer) then
+                if (mAuftragAnalyse.fPaketNr <> mPaketSatz.Nummer) then
                   AddInfo('Fehler bei Paketen: gesucht=' +
                            Stri(mAuftragAnalyse.fPaketNr) + '  gefunden=' +
-                           Stri(PaketSatz.Nummer));
+                           Stri(mPaketSatz.Nummer));
 //                  ZurInfo('Fehler bei Paketen: gesucht=' +
 //                    Stri(mAuftragAnalyse.fPaketNr) + '  gefunden=' +
 //                    Stri(PaketSatz.Nummer));
                 j := 1;
-                if (KuSatz.PreisKategorie in [1 .. cMaxPreisKategorie]) and
-                  (KuSatz.PreisKategorie > j) then
-                  j := KuSatz.PreisKategorie;
+                if (mKuSatz.PreisKategorie in [1 .. cMaxPreisKategorie]) and
+                  (mKuSatz.PreisKategorie > j) then
+                  j := mKuSatz.PreisKategorie;
 //                if (mAuftragAnalyse.fIsZuerstGefundenePaketZeile) then
 //                  r := 0
 //                else
-                  r := PaketSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
-                PaketMwst16 := false;
+                  r := mPaketSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
+                mPaketMwst16 := false;
 //                AddZeile(PaketSatz.Nummer, 1, PrSatz.PruefAuftrag[ze].Art, Strip(PaketSatz.Kuerzel), r, false, true, ze, Kusatz.Nummer);
-                AddZeile(PaketSatz.Nummer, mAuftragAnalyse.fPaketSubNr, PrSatz.PruefAuftrag[ze].Art, Strip(PaketSatz.Kuerzel), r, false, true, ze, Kusatz.Nummer);
+                AddZeile(mPaketSatz.Nummer, mAuftragAnalyse.fPaketSubNr, mProbenSatz.PruefAuftrag[ze].Art, Strip(mPaketSatz.Kuerzel), r, false, true, ze, mKuSatz.Nummer);
                 // Rest einfügen und Preis
                 n64 := n64 + Val64(Rdm(r));
                 // der Nettopreis wird hier eingerechnet
@@ -1109,44 +1109,44 @@ begin
               else // kein Paketpreis verwendet
               begin
                 b := false;
-                TPruefSatz.StaticLoadPruefsatz(GetPruefKey(PrSatz.PiDat, PrSatz.PiLfd, ze), PruefSatz);
+                TPruefSatz.StaticLoadPruefsatz(GetPruefKey(mProbenSatz.PiDat, mProbenSatz.PiLfd, ze), mPruefSatz);
 //                I := PruefVz.ReadStr(GetPruefKey(PrSatz.PiDat, PrSatz.PiLfd, ze));
 //                if i <= 0 then
 //                  GetArPruefung(PrSatz.PiDat, PrSatz.PiLfd, ze, PruefSatz)
 //                else
 //                  ReadDatenSatz(fPruef, I, PruefSatz);
 
-                for j := 1 to AnSatz.AnzahlWerte do
-                  if PruefSatz.Messwert[j].FixListItem > 0 then
+                for j := 1 to mAnSatz.AnzahlWerte do
+                  if mPruefSatz.Messwert[j].FixListItem > 0 then
                   begin
                     b := true;
                     break;
                   end;
                 j := 1;
-                if (KuSatz.PreisKategorie in [1 .. cMaxPreisKategorie]) and
-                  (KuSatz.PreisKategorie > j) then
-                  j := KuSatz.PreisKategorie;
+                if (mKuSatz.PreisKategorie in [1 .. cMaxPreisKategorie]) and
+                  (mKuSatz.PreisKategorie > j) then
+                  j := mKuSatz.PreisKategorie;
 
                 if b // Schwermetalle usw
                 then
                   j := 1; // grundsätzlich hier den ersten Preis nehmen. wg. Max s.u.
-                r := AnSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
+                r := mAnSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
 //                if Round(r) = 0 then
 //                  ZurInfo('Möglicher Fehler bei Analyseart Nr. ' +
 //                    Stri(AnSatz.Nummer) + ' : Preis-Nr.' + Stri(j) +
 //                    ' ist Null!');
-                r := r + SucheMetallpreis(AnSatz, PruefSatz, KuSatz.FixParaPreisNr);
+                r := r + SucheMetallpreis(mAnSatz, mPruefSatz, mKuSatz.FixParaPreisNr);
                 // 25.07.2015 incl. Paketsuche
                 if b // eigentlich nur bei Mineralien
                 // hier Kennzeichen für nach-oben-begrenzen-auf-VK3 einbauen
                 then
-                  if AnSatz.VkPreis[3] > AnSatz.VkPreis[1] then begin
-                    if r > AnSatz.VkPreis[3] then
-                      r := AnSatz.VkPreis[3]; // 27.05.09 begrenzt
+                  if mAnSatz.VkPreis[3] > mAnSatz.VkPreis[1] then begin
+                    if r > mAnSatz.VkPreis[3] then
+                      r := mAnSatz.VkPreis[3]; // 27.05.09 begrenzt
                   end;
                 AddZeile(0, // Keine Paket-Nr
                          0, // Keine Paket-Sub-Nr
-                         AnSatz.Nummer, Strip(AnSatz.LangtextD), r, false,false, ze, Kusatz.Nummer); // Rest einfügen vom Text, evtl. Preis
+                         mAnSatz.Nummer, Strip(mAnSatz.LangtextD), r, false,false, ze, mKuSatz.Nummer); // Rest einfügen vom Text, evtl. Preis
                 n64 := n64 + Val64(Rdm(r));
                 z := z + 1; // Posten zählen
               end; // kein Paketpreis verwendet
@@ -1154,7 +1154,7 @@ begin
           end; //if
         end;//if
       end;// for
-      PaNrStl[PaSn] := PaNrStl[PaSn] + '|' + Stri(z);
+      PaNrStl[mPaSn] := PaNrStl[mPaSn] + '|' + Stri(z);
     end;//for
     Endbetrag := n64 / 100; // der Gesamt-Nettobetrag wird zurückgeliefert
 
