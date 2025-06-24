@@ -9994,8 +9994,8 @@ begin
                               mHeristoFehlerListe.AddStrings(mTmpListe);
                               // Sofort mit der nächsten Analyen weitermachen
                               continue;
-                            end;
-                          end;
+                            end;//if
+                          end;//if
 
                           mPOA_ZielTyp := TZielTyp.ztPDF;
                           Drucker4.ArchivierungsDoppel := true;
@@ -10155,8 +10155,8 @@ begin
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                             mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
 
-                            if (sp = 0) or
-                            mWirkstoffeEinbindeninPB
+                            if (sp = 0)
+                            or mWirkstoffeEinbindeninPB
                             then
                               CheckWirkstoff(mEvalData,
                                              PSatz,
@@ -10169,14 +10169,14 @@ begin
                             // MS 23.11.2021
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Bruker-Daten nur einmal drucken, also wenn "sp" = 0 ist
-                            if (sp = 0) then
-                              CheckBruker(mEvalData,
-                                          PSatz,
-                                          Drucker4,
-                                          mKundeInZeile,
-                                          AnSatz,
-                                          true  // MitInfo -> Wenn Fehler auftritt
-                                          );
+                            if (sp = 0)
+                            then CheckBruker( mEvalData,
+                                              PSatz,
+                                              Drucker4,
+                                              mKundeInZeile,
+                                              AnSatz,
+                                              true  // MitInfo -> Wenn Fehler auftritt
+                                              );
 
                             // Die Routine "DruckePruefBericht2" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
                             // Nur die aktuelle Sprache übergeben.
@@ -10220,16 +10220,14 @@ begin
                           if (not TKundeEx.StaticZusatzInfoWeglassen(mKundeInZeile.Nummer))
                           then begin
                             // MS 16.12.2020
-                            // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
-                            // Das passiert nicht in Ladis, sondern extern.
+                            // Die AI koennen auch manuell bestimmt werden.
+                            // Das passiert für die C13 nicht in Ladis, sondern extern.
                             // Es werden bis zu drei Kennz-Zahlen fuer die Zusatzinformationen in eine DB-Tabelle geschrieben,
                             // die dann in Ladis ausgelesen wird.
                             TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-                            mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(mPI64,
-                                                     AnSatz.Nummer));
+                            mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(mPI64,AnSatz.Nummer));
                             // MS 05.01.2021
                             // Die AI koennen jetzt auch manuell bestimmt werden.
-
                             mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
                                                                                           Vali(getPI_Nr),
                                                                                           i);
@@ -10241,10 +10239,8 @@ begin
                                                                          Calls.ZugriffKomplettName,
                                                                          TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
                                                                          DataDB.MainCon);
-
                           mMesswertPara.Clear;
                           mMesswertPara.Values['Status'] := IntToStr(integer(TMesswertInfoStatus.misErledigt));
-
                           TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),
                                                                    i,
                                                                    TMesswertInfoStatus.misInLadisEingetragen,
