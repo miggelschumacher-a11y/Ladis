@@ -9948,8 +9948,8 @@ begin
                           // MS 11.02.2021
                           // "sp" ist die Schleifenvariable der Sprachen
                           // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
-                          mWirkstoffeEinbindeninPB :=
-                            TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
+                          mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
+
                           if (sp = 0) or mWirkstoffeEinbindeninPB
                           then CheckWirkstoff( mEvalData,
                                                PSatz,
@@ -9961,14 +9961,14 @@ begin
                           // MS 23.11.2021
                           // "sp" ist die Schleifenvariable der Sprachen
                           // Die Bruker nur einmal drucken, also wenn "sp" = 0 ist
-                          if (sp = 0) then
-                            CheckBruker(mEvalData,
-                                        PSatz,
-                                        Drucker4,
-                                        mKundeInZeile,
-                                        AnSatz,
-                                        true// MitInfo -> Wenn Fehler auftritt
-                                        );
+                          if (sp = 0)
+                          then CheckBruker( mEvalData,
+                                            PSatz,
+                                            Drucker4,
+                                            mKundeInZeile,
+                                            AnSatz,
+                                            true// MitInfo -> Wenn Fehler auftritt
+                                            );
 
                           // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
                           if mKundeInZeile.Heristo then
@@ -9981,9 +9981,8 @@ begin
                             // THeristoData.PruefeHeristoParameter prüft, ob für alle Parameter aller Analysen
                             // der Probe die entsprechenden Heristo-Parameter hinterlegt sind.
                             // Sind die Parameter der aktuellen Analyse im Heristo-Format hinterlegt?
-                            if not THeristoData.PruefeHeristoParameter
-                              (mTmpProbe, mTmpListe) then
-                            begin
+                            if not THeristoData.PruefeHeristoParameter(mTmpProbe, mTmpListe)
+                            then begin
                               // Die Parameter der aktuellen Analyse sind nicht im Heristo-Format hinterlegt.
                               // Fehler in Liste aufnehmen, die weiter unten ausgegeben wird.
                               mTmpListe.Insert(0,
@@ -10199,13 +10198,10 @@ begin
                                                 mKundeInZeile.Nummer,
                                                 mNeuErstelltePB);
 
-                            for j := 0 to fKundenToExcelPB.Count - 1 do
-                            begin
-                              mExportToExcelNevis :=
-                                (fKundenToExcelPB.Objects[j]
-                                as TExportToExcelNevis);
-                              mExportToExcelNevis.MakeExcel
-                                (Main.CurrentConString, Drucker4.Titel);
+                            for j := 0 to fKundenToExcelPB.Count - 1
+                            do begin
+                              mExportToExcelNevis := (fKundenToExcelPB.Objects[j] as TExportToExcelNevis);
+                              mExportToExcelNevis.MakeExcel(Main.CurrentConString, Drucker4.Titel);
                             end;
 
                             DoCsvDatei(fKundeEx);
