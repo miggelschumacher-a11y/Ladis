@@ -568,6 +568,7 @@ type
     procedure SetPruefauftragGedruckt;
     procedure CheckPruefauftragDruckKz;
     procedure CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
+    function CheckPruefsatzAI(aPruefsatz: PruefType; aAnalyse: AnalyseType): Boolean;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -4516,6 +4517,34 @@ begin
   else pnlPA.Color := clGreen;
 end;
 
+function TProbeEin.CheckPruefsatzAI(aPruefsatz: PruefType; aAnalyse: AnalyseType): Boolean;
+var
+  i: integer;
+begin
+  result := false;
+
+  for i := 1 to aAnalyse.AnzahlWerte do
+  begin
+    if aPruefSatz.Messwert[i].Eingetragen <> 2
+    then begin
+      if aPruefSatz.BestGrenzen[i].Eingetragen <> 27
+      then begin
+        if (aPruefSatz.Messwert[i].Wert > 0)
+        and (aPruefSatz.Messwert[i].Wert < aAnalyse.Teil[i].MaxWertNbV)
+        then result := true;
+      end
+      else begin
+        if (aPruefSatz.Messwert[i].Wert > 0)
+        and (aPruefSatz.Messwert[i].Wert < aPruefSatz.BestGrenzen[i].MaxWertNb)
+        then result := true;
+      end;
+
+      if result
+      then break;
+    end;//if
+  end;//for
+end;
+
 function TProbeEin.CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: boolean): Boolean;
 var
   mDummyID: integer;
@@ -4905,7 +4934,7 @@ begin
   then begin
     // MS 17.03.2021 --- AI
     TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-    if (aAnSatz.AdditionalInfo = 1)
+    if ((aAnSatz.AdditionalInfo = 1)and(CheckPruefsatzAI(aPSatz, aAnsatz)))
     or TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, aPSatz.ULfd)
     or TC13data.StaticFindZusatzInfo(mPI64, aAnSatz.Nummer)
     then begin
@@ -10320,37 +10349,41 @@ begin
               fRead(fArPruef, PSatz);
             end;
 
-            if not(mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i]) then
-            begin
-              b := false;
-
-              for k := 1 to AnSatz.AnzahlWerte do
-              begin
-                if PSatz.Messwert[k].Eingetragen <> 2
-                then begin
-                  if PSatz.BestGrenzen[k].Eingetragen <> 27
-                  then begin
-                    if (PSatz.Messwert[k].Wert > 0)
-                    and (PSatz.Messwert[k].Wert < AnSatz.Teil[k].MaxWertNbV)
-                    then b := true;
-                  end
-                  else begin
-                    if (PSatz.Messwert[k].Wert > 0)
-                    and (PSatz.Messwert[k].Wert < PSatz.BestGrenzen[k].MaxWertNb)
-                    then b := true;
-                  end;
-
-                  if b
-                  then break;
-                end;
-              end; // for
+            if not(mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i])
+            then begin
+              b := CheckPruefsatzAI(PSatz, Ansatz);
+//              b := false;
+//
+//              for k := 1 to AnSatz.AnzahlWerte do
+//              begin
+//                if PSatz.Messwert[k].Eingetragen <> 2
+//                then begin
+//                  if PSatz.BestGrenzen[k].Eingetragen <> 27
+//                  then begin
+//                    if (PSatz.Messwert[k].Wert > 0)
+//                    and (PSatz.Messwert[k].Wert < AnSatz.Teil[k].MaxWertNbV)
+//                    then b := true;
+//                  end
+//                  else begin
+//                    if (PSatz.Messwert[k].Wert > 0)
+//                    and (PSatz.Messwert[k].Wert < PSatz.BestGrenzen[k].MaxWertNb)
+//                    then b := true;
+//                  end;
+//
+//                  if b
+//                  then break;
+//                end;
+//              end; // for
             end; // if
 
             if b or mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i] then
             // noch einmal nachsehen, ob Kunde einen AI haben will
             begin
               GetKunde(GetKuNrFuerAuftrag(i, Data), KuSatz);
-              b := not TKundeEx.StaticZusatzInfoWeglassen(Kusatz.Nummer);
+
+              if KuSatz.KeinAi = 1
+              // 1=keine AI erstellen
+              then b := false;
             end;
 
             if b or mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i] then
@@ -13431,6 +13464,8 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
+
 
 
 
