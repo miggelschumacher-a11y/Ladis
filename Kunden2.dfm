@@ -33,7 +33,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabSonstiges
+    ActivePage = TabAdresse
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
@@ -513,6 +513,10 @@ object KundenStamm: TKundenStamm
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -751,6 +755,10 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -946,7 +954,7 @@ object KundenStamm: TKundenStamm
         Height = 21
         AutoSize = False
         MaxLength = 16
-        TabOrder = 11
+        TabOrder = 12
         OnKeyDown = MerkeKeyDown
         OnKeyPress = LInput
       end
@@ -991,7 +999,7 @@ object KundenStamm: TKundenStamm
         Width = 129
         Height = 17
         Caption = 'Mailing-Kennzeichen 1'
-        TabOrder = 22
+        TabOrder = 23
       end
       object CheckMail2: TCheckBox
         Left = 428
@@ -999,7 +1007,7 @@ object KundenStamm: TKundenStamm
         Width = 129
         Height = 17
         Caption = 'Mailing-Kennzeichen 2'
-        TabOrder = 16
+        TabOrder = 17
       end
       object Mail1Dat: TEdit
         Left = 620
@@ -1008,7 +1016,7 @@ object KundenStamm: TKundenStamm
         Height = 21
         AutoSize = False
         MaxLength = 16
-        TabOrder = 13
+        TabOrder = 14
         OnKeyDown = MerkeKeyDown
         OnKeyPress = LInput
       end
@@ -1019,7 +1027,7 @@ object KundenStamm: TKundenStamm
         Height = 21
         AutoSize = False
         MaxLength = 18
-        TabOrder = 14
+        TabOrder = 15
         OnKeyDown = MerkeKeyDown
         OnKeyPress = LInput
       end
@@ -1041,7 +1049,7 @@ object KundenStamm: TKundenStamm
         Items.Strings = (
           'deutsch'
           'englisch')
-        TabOrder = 7
+        TabOrder = 8
       end
       object SonderKz1: TComboBox
         Left = 570
@@ -1049,7 +1057,7 @@ object KundenStamm: TKundenStamm
         Width = 137
         Height = 21
         Hint = '|0=normal, 1=k.B. statt n.n.'
-        TabOrder = 17
+        TabOrder = 18
         OnKeyDown = MerkeKeyDown
         OnKeyPress = LInput
       end
@@ -1059,7 +1067,7 @@ object KundenStamm: TKundenStamm
         Width = 137
         Height = 21
         Hint = '|0=normal, 1=ohne Bewertung'
-        TabOrder = 18
+        TabOrder = 19
         OnKeyDown = MerkeKeyDown
         OnKeyPress = LInput
       end
@@ -1071,7 +1079,7 @@ object KundenStamm: TKundenStamm
         Hint = '|gibt einen Hinweis bei der n'#228'chsten Probeneingabe'
         Alignment = taLeftJustify
         Caption = 'Kunde ist gesperrt'
-        TabOrder = 8
+        TabOrder = 9
       end
       object Deaktiviert: TCheckBox
         Left = 200
@@ -1081,7 +1089,7 @@ object KundenStamm: TKundenStamm
         Hint = '|erscheint in Listen oder wird unterdr'#252'ckt'
         Alignment = taLeftJustify
         Caption = 'Kunde ist deaktiviert'
-        TabOrder = 9
+        TabOrder = 10
       end
       object PollenInfoDatum: TEdit
         Left = 192
@@ -1112,7 +1120,7 @@ object KundenStamm: TKundenStamm
           'r Angebote sind m'#246'glich'
         Alignment = taLeftJustify
         Caption = 'vorl'#228'ufig, kein Kunde'
-        TabOrder = 10
+        TabOrder = 11
       end
       object SageDat: TEdit
         Left = 568
@@ -1122,9 +1130,20 @@ object KundenStamm: TKundenStamm
         Hint = '|dieses Datum auf Null setzen, falls neue Ausgabe gew'#252'nscht'
         AutoSize = False
         MaxLength = 16
-        TabOrder = 12
+        TabOrder = 13
         OnKeyDown = MerkeKeyDown
         OnKeyPress = LInput
+      end
+      object KeinAi: TCheckBox
+        Left = 192
+        Top = 80
+        Width = 129
+        Height = 17
+        Hint = '|AI = Additional Information'
+        Caption = 'AI-Bericht weglassen'
+        TabOrder = 7
+        OnClick = KeinAiClick
+        OnEnter = KeinAiEnter
       end
       object ProbLagerZeit: TEdit
         Left = 620
@@ -1133,7 +1152,7 @@ object KundenStamm: TKundenStamm
         Height = 21
         AutoSize = False
         MaxLength = 18
-        TabOrder = 15
+        TabOrder = 16
         OnKeyDown = MerkeKeyDown
         OnKeyPress = LInput
       end
@@ -1149,25 +1168,25 @@ object KundenStamm: TKundenStamm
         Items.Strings = (
           'Deutsch'
           'Englisch')
-        TabOrder = 19
+        TabOrder = 20
       end
       object txtFTP: TEdit
         Left = 197
         Top = 210
         Width = 112
         Height = 21
-        TabOrder = 20
+        TabOrder = 21
       end
       object JvDBCheckBox2: TJvDBCheckBox
-        Left = 192
-        Top = 75
+        Left = 191
+        Top = 101
         Width = 193
         Height = 17
         Hint = 'Wird nur bei C13 verwendet'
-        Caption = 'Zusatz-Info (AI) weglassen '
+        Caption = 'Zusatz-Info (AI) weglassen (Nur C13)'
         DataField = 'ZusatzInfoWeglassen'
         DataSource = srcKunde
-        TabOrder = 21
+        TabOrder = 22
         ValueChecked = '1'
         ValueUnchecked = '0'
         OnChanging = JvDBCheckBox2Changing
@@ -1176,6 +1195,10 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1400,6 +1423,10 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1557,6 +1584,10 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1597,6 +1628,10 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1890,6 +1925,10 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label72: TLabel
         Left = 44
         Top = 15
