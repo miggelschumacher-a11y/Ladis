@@ -1011,11 +1011,11 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="DependencyModule">
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
@@ -1231,11 +1231,11 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="DependencyFramework">
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<Operation>1</Operation>
 							<Extensions>.framework</Extensions>
 						</Platform>
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<Operation>1</Operation>
 							<Extensions>.framework</Extensions>
 						</Platform>
@@ -1368,7 +1368,7 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="ProjectOSXResource">
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<RemoteDir>Contents\Resources</RemoteDir>
 							<Operation>1</Operation>
 						</Platform>
@@ -1376,7 +1376,7 @@
 							<RemoteDir>Contents\Resources</RemoteDir>
 							<Operation>1</Operation>
 						</Platform>
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<RemoteDir>Contents\Resources</RemoteDir>
 							<Operation>1</Operation>
 						</Platform>
@@ -1483,7 +1483,7 @@
 						</Platform>
 					</DeployClass>
 					<DeployClass Name="DependencyPackage" Required="true">
-						<Platform Name="OSX64">
+						<Platform Name="OSXARM64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
@@ -1491,7 +1491,7 @@
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
-						<Platform Name="OSXARM64">
+						<Platform Name="OSX64">
 							<Operation>1</Operation>
 							<Extensions>.dylib</Extensions>
 						</Platform>
@@ -1839,7 +1839,7 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
-					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice32"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSSimARM64"/>
@@ -1850,7 +1850,7 @@
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Linux64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android64"/>
+					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>
