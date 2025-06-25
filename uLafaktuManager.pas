@@ -4131,12 +4131,22 @@ begin
   new(PruefArr);
   try
     st:='Neue PA-Rechnung';
-    if NurAuftrag then st:='Neue Auftragsbestätigung';
-    if RgArt=2 then st:='Neue Proforma-Rechnung';
+    if NurAuftrag
+    then st:='Neue Auftragsbestätigung';
+
+    if RgArt=2
+    then st:='Neue Proforma-Rechnung';
+
     st:=Strip(InputBox(st,'PA-Nummer eingeben:',''));
-    if Length(st)=0 then exit;
+
+    if Length(st)=0
+    then exit;
+
     PaNr:=Vali(st);
-    if PaNr=0 then exit;
+
+    if PaNr=0
+    then exit;
+
     nr:=FaktuVz.ReadInt(PaNr);
     //trace('suche PaNr='+stri(PaNr)+'  sn='+Stri(nr)+'  Anz='+Stri(FaktuVz.Anzahl));
     if nr=0
