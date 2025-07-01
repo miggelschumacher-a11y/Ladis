@@ -315,7 +315,8 @@ uses
   dProbe in 'dProbe.pas' {ProbeData: TDataModule},
   dCheck in 'dCheck.pas' {CheckData: TDataModule},
   uPrognosePI_List in 'uPrognosePI_List.pas' {PrognosePI_ListForm},
-  dPDF in 'dPDF.pas' {PDF_Data: TDataModule};
+  dPDF in 'dPDF.pas' {PDF_Data: TDataModule},
+  uRechnungErstellen in 'uRechnungErstellen.pas';
 
 {$R *.RES}
 
