@@ -28,6 +28,7 @@ type
       TPaPruefStatusPrim = ( ExistiertNicht,
                              Existiert
                              );
+      TLoadProbeFn = reference to procedure(aSatzNr: integer; var aLadisProbe: ProbenType);
   private
     const
       cProtokollDatei = 'Repair-Protokoll';
@@ -60,7 +61,7 @@ type
       }
       fGeloeschtePruefsaetze: TStringList;
       fSyncData: TSyncData;
-      fFaktuProtokoll: TProtokoll;
+      fCheckProtokoll: TProtokoll;
       fKundeEx: TKundeEx;
       fAnalyseDB: TAnalyseDB;
       fKonfigData: TKonfigData;
@@ -75,6 +76,13 @@ type
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
     procedure FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytraceModus: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aPB_PDF_Name: string; aPDF_DB_Ref: Integer; aProbenAnalyse: TProbenAnalyse);
     procedure CheckSafePA_ReceiverPrc(var aMsg: TMessage);
+    {{
+    Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
+    Wenn nicht, werden sie angelegt.
+    }
+    procedure CheckProbenAnalysenIn_Probe_pruefauftrag(aProbe: TProbe);
+    procedure CheckLadisProbenPrim(aLoadProbeFn: TLoadProbeFn; aFileSize: Integer);
+    function CreateFaktuCheckProtokoll: TProtokoll;
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
@@ -111,7 +119,7 @@ type
     procedure DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aDoLadisPruefsatzNullPiFn: TLadisPruefsatzNullPiFn; aTraceAction, aNurInfo: Boolean);
     procedure DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
-    procedure SaveProtokoll;
+    procedure SaveProtokollx;
     procedure RepairProben(aNurPruefen: Boolean);
     procedure DelProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
@@ -166,6 +174,8 @@ type
     class procedure StaticCheckSafePA; static;
     procedure CheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn);
     class procedure StaticCheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn); static;
+    procedure CheckLadisProben;
+    class procedure StaticCheckLadisProben; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -189,7 +199,7 @@ implementation
 uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp,
-  Funktion, uMessageReceiver;
+  Funktion, uMessageReceiver, System.Types;
 
 
 {
@@ -253,19 +263,6 @@ begin
   fGeloeschtePruefsaetze.Sorted := true;
   fGeloeschtePruefsaetze.Duplicates := TDuplicates.dupIgnore;
 
-  s := ExtractFilePath(ParamStr(0)) +'Faktu-PA-Check';
-  ForceDirectories(s);
-
-  fFaktuProtokoll := TProtokoll.Create( s
-                                       ,'Faktu-PA-Check'
-                                       ,'.prot' // Prot-Datei-Extension
-                                       ,360 // TageZurueck
-                                       , 100000 // MaxProtZeilen
-                                       ,uqfTag
-                                       ,' --- Start-Faktu-PA-Check' // HeaderSuffix,
-                                       ,' --- End-Faktu-PA-Check' // FooterSuffix
-                                       ,TEmail.TEmailTyp.FaktuPaCheck
-                                       ,'Fehler bei Faktu-PA-Check');
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
   fAnalyseDB := TAnalyseDB.Create();
   fKonfigData := TKonfigData.Create(nil);
@@ -279,7 +276,7 @@ begin
   FreeAndNil(fKonfigData);
   FreeAndNil(fAnalyseDB);
   FreeAndNil(fKundeEx);
-  FreeAndNil(fFaktuProtokoll);
+  FreeAndNil(fProtokoll);
   FreeAndNil(fSyncData);
   FreeAndNil(fGeloeschtePruefsaetze);
   FreeAndNil(fGeloeschteProben);
@@ -295,6 +292,9 @@ begin
   FreeAndNil(fPruefsatzListe);
   FreeAndNil(fProbenListe);
   FreeAndNil(fLadisDB);
+
+  if Assigned(fCheckProtokoll)
+  then FreeAndNil(fCheckProtokoll);
   inherited Destroy;
 end;
 
@@ -466,6 +466,114 @@ begin
   end;
 end;
 
+procedure TProbeManager.CheckLadisProben;
+const
+  cLaufend = 0;
+  cArchiv = 1;
+var
+  mPI: string;
+  mMonate,
+  mMonatJahr: Integer;
+  mInifile: TIniFile;
+  mStrDatum: string;
+  mDatum,
+  mKontrollDatum: TDateTime;
+  mFreeProtokoll: Boolean;
+begin
+  mFreeProtokoll:= false;
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    mMonate := mInifile.ReadInteger('CheckProben','Monate',12);
+    // Bei weniger mehr als 0 Monat auf 0 setzen
+    mMonate := Math.Max(mMonate,0);
+    // Bei mehr als 12 Monate auf 12 setzen
+    mMonate := Math.Min(mMonate,12);
+  finally
+    mInifile.Free;
+  end;
+
+  if not Assigned(fCheckProtokoll)
+  then begin
+    fCheckProtokoll := TProtokoll.Create( 'Repair-Protokolle' // Ordner
+                                          ,'Proben-Check' // Dateiname
+                                          ,'.prot' // Prot-Datei-Extension
+                                          ,30 // TageZurueck
+                                          ,150000 // MaxProtZeilen
+                                          ,uqfTag
+                                          ,' --- Start-Proben-Check' // HeaderSuffix,
+                                          ,' --- End-Proben-Check' // FooterSuffix
+                                          ,TEmail.TEmailTyp.ProbenCheck
+                                          ,'Fehler bei Proben-Check');
+    mFreeProtokoll := true;
+  end; //if
+
+  try
+    fCheckProtokoll.ProtokollStart;
+    // Laufende prüfen
+    CheckLadisProbenPrim(procedure(aSatzNr: integer; var aLadisProbe: ProbenType)
+                         begin
+                           LoadProbe(aSatzNr, aLadisProbe);
+                           if(aLadisProbe.PIDat <= 0)
+                           then fCheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit Satz-Nr. %d nicht aus Laufende laden!',[aSatzNr]));
+                         end,
+                         fFileSize(fProben));
+    // Ab hier Archive prüfen
+    mDatum := System.DateUtils.IncWeek(now, -mMonate * 4);
+    mPI := TProbe.StaticDateToPI(mDatum, 1);
+    mMonatJahr := TProbe.StaticGetMonatJahr(mPI);
+
+    repeat
+      OpenArchiv(mMonatJahr);
+      CheckLadisProbenPrim(procedure(aSatzNr: integer; var aLadisProbe: ProbenType)
+                           begin
+                             LoadArProbe(aSatzNr, aLadisProbe);
+
+                             if(aLadisProbe.PIDat <= 0)
+                             then fCheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit Satz-Nr. %d nicht aus Archiv "%s" laden!',[aSatzNr,ExtractFileName(ArProbenVz.FileName)]));
+                           end,
+                           fFileSize(fArProben)
+                           );
+      Inc(mMonatJahr);
+      mStrDatum := TConvertDatum.StaticIntDateToDateTimeStr(DatumGetMJ(1,mMonatJahr));
+      StrReplace(mStrDatum,'-','.',[rfReplaceAll]);
+
+      if not TryStrToDateTime(mStrDatum,mKontrollDatum)
+      then exit;
+    until (CompareDateTime(mKontrollDatum,now) = GreaterThanValue);
+    fCheckProtokoll.ProtokollEnde;
+  finally
+    if Assigned(fCheckProtokoll)
+    and mFreeProtokoll
+    then FreeAndNil(fCheckProtokoll);
+  end;
+end;
+
+procedure TProbeManager.CheckLadisProbenPrim(aLoadProbeFn: TLoadProbeFn; aFileSize: Integer);
+var
+  mProbe: TProbe;
+  mProbensatz: ProbenType;
+  mSatzNr: Integer;
+begin
+  mProbe := TProbe.Create();
+  try
+    for mSatzNr := 1 to aFileSize-1
+    do begin
+      FillChar(mProbensatz,SizeOf(mProbensatz),0);
+      // Die zu prüfende Probe laden
+      aLoadProbeFn(mSatzNr, mProbenSatz);
+
+      if (mProbensatz.PIDat <= 0)
+      // Probe konnte nicht geladen werden
+      then continue;
+
+      mProbe.LadisProbe := mProbensatz;
+      CheckProbenAnalysenIn_Probe_pruefauftrag(mProbe);
+    end;//for
+  finally
+    mProbe.Free;
+  end;
+end;
+
 procedure TProbeManager.CheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn);
 var
   mPI_Liste: TStringList;
@@ -523,6 +631,30 @@ begin
     mPI_Liste.Free;
     mProbe.Free;
   end;
+end;
+
+{{
+Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
+Wenn nicht, werden sie angelegt.
+}
+procedure TProbeManager.CheckProbenAnalysenIn_Probe_pruefauftrag(aProbe: TProbe);
+var
+  i: integer;
+begin
+  ProbeData.LadeProbenPruefauftragPI(aProbe.GetPI);
+
+  for I := 1 to Length(aProbe.LadisProbe.PruefAuftrag)
+  do begin
+    if (aProbe.LadisProbe.PruefAuftrag[i].Art <= 0)
+    then Continue;
+
+    if not ProbeData.qrProbePruefauftrag.Locate('PINr;P_Ulfd',VarArrayOf([aProbe.GetPI,i]),[])
+    then begin
+      ProbeData.SpeicherProbePruefauftrag(aProbe.LadisProbe);
+      fCheckProtokoll.AddProtokollEintrag(Format('PI%s - Ulfd %d - Analyse-Nr: %d in DB-Tabelle "probe_pruefauftrag" angelegt.',[aProbe.GetPI,i,aProbe.LadisProbe.PruefAuftrag[i].Art]));
+    end
+    else fCheckProtokoll.AddProtokollEintrag(Format('PI%s - Ulfd %d - Analyse-Nr: %d ist schon in DB-Tabelle "probe_pruefauftrag".',[aProbe.GetPI,i,ProbeData.qrProbePruefauftrag.FieldByName('Art').AsInteger]));
+  end;//for
 end;
 
 procedure TProbeManager.CheckSafeDetailPA;
@@ -787,6 +919,25 @@ begin
 //    mSuchListe.Free;
 //    mPaKundeUniqueListe.Free;
 //  end;
+end;
+
+function TProbeManager.CreateFaktuCheckProtokoll: TProtokoll;
+var
+  s: string;
+begin
+  s := ExtractFilePath(ParamStr(0)) +'Faktu-PA-Check';
+  ForceDirectories(s);
+
+  result := TProtokoll.Create( s
+                              ,'Faktu-PA-Check'
+                              ,'.prot' // Prot-Datei-Extension
+                              ,360 // TageZurueck
+                              , 100000 // MaxProtZeilen
+                              ,uqfTag
+                              ,' --- Start-Faktu-PA-Check' // HeaderSuffix,
+                              ,' --- End-Faktu-PA-Check' // FooterSuffix
+                              ,TEmail.TEmailTyp.FaktuPaCheck
+                              ,'Fehler bei Faktu-PA-Check');
 end;
 
 procedure TProbeManager.DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
@@ -1391,7 +1542,8 @@ var
   i: integer;
   s : string;
 begin
-//  fProtokoll.Clear;
+
+//  fProtokoll.pr .Clear;
 //  ForceDirectories(ProtokollOrdner);
 //  s := TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDatei, cProtokollDateiExt,uqfTag);
 //
@@ -2028,12 +2180,22 @@ var
   mPiDat: integer;
   mPiDatum: TDateTime;
   mFaktuSatz : TFaktuTyp;
+  mFreeProtokoll: Boolean;
 begin
+  mFreeProtokoll:= false;
   mVersion:= TVersion.Create;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
   mProbe:= TProbe.Create;
   mFaktuSatz := TFaktuTyp.Create;
+
+  if aMitProtokoll
+  and not Assigned(fCheckProtokoll)
+  then begin
+    fCheckProtokoll := CreateFaktuCheckProtokoll();
+    mFreeProtokoll:= true;
+  end;//if
+
   try
     mPiStr := IntToStr(aPI);
     mPiDat := TProbe.StaticExtractPiDat(mPiStr);
@@ -2112,7 +2274,7 @@ begin
             ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.ExistiertNicht);
 
             if aMitProtokoll
-            then fFaktuProtokoll.AddFehlerEintrag(Format('PI%s Analyse-Name %s Analyse-Nr. %d Ulfd %d -> PA %d existiert nicht ',
+            then fCheckProtokoll.AddFehlerEintrag(Format('PI%s Analyse-Name %s Analyse-Nr. %d Ulfd %d -> PA %d existiert nicht ',
                                                           [mPiStr,
                                                            ProbeData.mtProbenAnalyse.FieldByName('Analysename').AsString,
                                                            ProbeData.mtProbenAnalyse.FieldByName('AnalyseNr').AsInteger,
@@ -2128,6 +2290,10 @@ begin
       end;//if
     end;//for
   finally
+    if Assigned(fCheckProtokoll)
+    and mFreeProtokoll
+    then FreeAndNil(fCheckProtokoll);
+
     mFaktuSatz.Free;
     mAnalyse.Free;
     mVersion.Free;
@@ -2162,7 +2328,9 @@ var
   mLetzteLfd,
   mBisPI_LetzteLfd,mAnzahl : integer;
   mPiStr,mVonPiStr,mBisPiStr:string;
+  mFreeProtokoll: Boolean;
 begin
+  mFreeProtokoll:= false;
   ProbeData.mtProbenAnalyse.DisableControls;
 
   if (aEmptyDatasets)
@@ -2192,8 +2360,14 @@ begin
 
   if aMitProtokoll
   then begin
-    fFaktuProtokoll.ProtokollStart;
-    fFaktuProtokoll.AddProtokollEintrag(Format('PA von PI%s bis PI%s werden geprüft',[mVonPiStr,mBisPiStr]));
+    if not Assigned(fCheckProtokoll)
+    then begin
+      fCheckProtokoll := CreateFaktuCheckProtokoll();
+      mFreeProtokoll := true;
+    end;//if
+
+    fCheckProtokoll.ProtokollStart;
+    fCheckProtokoll.AddProtokollEintrag(Format('PA von PI%s bis PI%s werden geprüft',[mVonPiStr,mBisPiStr]));
   end;//if
 
   try
@@ -2226,10 +2400,14 @@ begin
 
     if aMitProtokoll
     then begin
-      if (fFaktuProtokoll.FehlerListe.Count <= 1)
-      then fFaktuProtokoll.AddProtokollEintrag('Alle PA sind vorhanden!');
+      if (fCheckProtokoll.FehlerListe.Count <= 1)
+      then fCheckProtokoll.AddProtokollEintrag('Alle PA sind vorhanden!');
 
-      fFaktuProtokoll.ProtokollEnde;
+      fCheckProtokoll.ProtokollEnde;
+
+      if Assigned(fCheckProtokoll)
+      and mFreeProtokoll
+      then FreeAndNil(fCheckProtokoll);
     end;//if
   end;
 end;
@@ -2788,7 +2966,7 @@ exit;
   end;
 end;
 
-procedure TProbeManager.SaveProtokoll;
+procedure TProbeManager.SaveProtokollx;
 begin
   ForceDirectories(ProtokollOrdner);
 
@@ -3028,6 +3206,18 @@ begin
     mPI_Liste.Free;
     mSuchListe.Free;
    end;
+end;
+
+class procedure TProbeManager.StaticCheckLadisProben;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.CheckLadisProben;
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 class procedure TProbeManager.StaticCheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn);
@@ -3554,6 +3744,7 @@ exit;
                                               end
                                               );
 end;
+
 
 
 
