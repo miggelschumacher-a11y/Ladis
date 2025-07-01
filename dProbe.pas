@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource, uProbenAnalyse, uProbenAnalysePA,
-  uHoneytrace, JvADOQuery;
+  uHoneytrace, JvADOQuery, Typen;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -74,6 +74,7 @@ type
     qrFehlendeInSafePAPIAnalyse: TADOQuery;
     qrProbePruefauftrag: TADOQuery;
     qrProbe: TADOQuery;
+    IU_ProbePruefauftrag: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -131,6 +132,8 @@ type
     procedure PrepProbenAnalyseWherePI;
     procedure PrepProbenAnalyseWhereUlfd;
     procedure PrepProbePruefauftragWherePA;
+    procedure PrepProbePruefauftragWherePI;
+    procedure PrepProbePruefauftragWhereP_Ulfd;
     procedure PrepPruefWherePA;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
@@ -142,9 +145,13 @@ type
     function IU_Honeytrace: Integer;
     function IU_ProbenAnalyse: Integer;
   public
+    function SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer): Boolean; overload;
+    function SpeicherProbePruefauftrag(aProbe: ProbenType): Boolean; overload;
     function LadeProbePI(const aPI: string): Boolean;
     function LadeProbenPruefauftragPA(aPA: Integer): Boolean;
     function LadeFehlendeSafeDetailPA(const aVonPI: string): Boolean;
+    function LadeProbenPruefauftragPI(const aPI: string): Boolean;
+    function LadeProbenPruefauftragPI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeFehlendeSafePA(const aVonPI: string): Boolean;
     function LadeProbeEx(aID: Integer): Boolean; overload;
     function LadeProbeEx(const aPI: string): Boolean; overload;
@@ -255,7 +262,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen, uConvertDatum;
+uses Funktion, uException, uProbe, dDB, Calls, JclStrings, uConvertDatum, Sonstig;
 
 {$R *.dfm}
 
@@ -1293,7 +1300,7 @@ begin
       mPara.Value := aPI;
     end;
 
-    mPara := qrProbePruefauftrag.Parameters.FindParam('Ulfd');
+    mPara := qrProbePruefauftrag.Parameters.FindParam('P_Ulfd');
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
@@ -1326,6 +1333,29 @@ begin
                                    '',  // aPI
                                    0, //aUlfd
                                    aPA);
+end;
+
+function TProbeData.LadeProbenPruefauftragPI(const aPI: string): Boolean;
+begin
+  fProbePruefauftragWhere.Clear;
+  PrepProbePruefauftragWherePI;
+  result := LadeProbenPruefauftrag(0, //aID
+                                   aPI,  // aPI
+                                   0, //aUlfd
+                                   0 // PA
+                                   );
+end;
+
+function TProbeData.LadeProbenPruefauftragPI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  fProbePruefauftragWhere.Clear;
+  PrepProbePruefauftragWherePI;
+  PrepProbePruefauftragWhereP_Ulfd;
+  result := LadeProbenPruefauftrag(0, //aID
+                                   aPI,  // aPI
+                                   aUlfd, //aUlfd
+                                   0 // PA
+                                   );
 end;
 
 function TProbeData.LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
@@ -2197,6 +2227,16 @@ begin
   fProbePruefauftragWhere.Add('and PaNr = :PaNr');
 end;
 
+procedure TProbeData.PrepProbePruefauftragWherePI;
+begin
+  fProbePruefauftragWhere.Add('and PiNr = :PI');
+end;
+
+procedure TProbeData.PrepProbePruefauftragWhereP_Ulfd;
+begin
+  fProbePruefauftragWhere.Add('and P_Ulfd = :P_Ulfd');
+end;
+
 procedure TProbeData.PrepProbeWherePI;
 begin
   fProbeWhere.Add('and PiNr = :PI');
@@ -2566,6 +2606,75 @@ begin
   end;
 end;
 
+function TProbeData.SpeicherProbePruefauftrag(aProbe: ProbenType): Boolean;
+var
+  i : integer;
+begin
+  for i := 1 to Length(aProbe.PruefAuftrag) do
+  begin
+    if(aProbe.PruefAuftrag[i].Art <= 0)
+    then continue;
+
+    result := SpeicherProbePruefauftrag(aProbe.PruefAuftrag[i],
+                                        TProbe.Static_GetPI(aProbe),
+                                        i);
+  end; //for
+end;
+
+function TProbeData.SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer): Boolean;
+var
+  mPB_Dat, mTermin : astring;
+begin
+  try
+    IU_ProbePruefauftrag.Parameters.Refresh;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPINr').Value := aPI;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPULfd').Value := aUlfd;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMArt').Value := aPruefauftrag.Art;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPANr').Value := aPruefauftrag.PaNr;
+
+    mPB_Dat:= DatumStri(aPruefauftrag.PBDat);
+
+    if (Copy(mPB_Dat,7,4)<>'0000')
+    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := Copy(mPB_Dat,7,4)+'/'+Copy(mPB_Dat,4,2)+'/'+Copy(mPB_Dat,1,2)
+    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
+
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBLfd').Value := aPruefauftrag.PBLfd;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMULfd').Value := aPruefauftrag.ULfd;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMStatus').Value := aPruefauftrag.Status;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPruefErgebnis').Value := aPruefauftrag.PruefErgebnis;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMAbgesendet').Value := aPruefauftrag.Abgesendet;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFibuAusgegeben_').Value := aPruefauftrag.FibuAusgegeben_;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKunde').Value := aPruefauftrag.FuerKunde;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMNachuntersuchNr').Value := aPruefauftrag.NachuntersuchNr;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMWennDannTabNr').Value := aPruefauftrag.WennDannTabNr;
+
+    mTermin := DatumStri(aPruefauftrag.TerminDat);
+
+    if (Copy(mTermin,7,4)<>'0000')
+    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := Copy(mTermin,7,4)+'/'+Copy(mTermin,4,2)+'/'+Copy(mTermin,1,2)
+    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
+
+    if(aPruefauftrag.TerminZeit > 0)
+    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := ZeitStri(aPruefauftrag.TerminZeit)
+    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := '00:00:00';
+
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTempSnr').Value := aPruefauftrag.TempSnr;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMABSent').Value := aPruefauftrag.ABSent;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMStatusLabor').Value := aPruefauftrag.StatusLabor;
+    { TODO : @PRMFuerKundeZ1 }
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ1').Value := 0;
+    { TODO : @PRMFuerKundeZ2 }
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ2').Value := 0;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMGenehmigt').Value := aPruefauftrag.Genehmigt;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMZusatzPB4KundNr').Value := aPruefauftrag.ZusatzPB4KundNr;
+    IU_ProbePruefauftrag.ExecProc;
+    result := true;
+  except
+    on E : Exception
+    do raise ELadisException.Create('Fehler in TProbeData.SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer)'+#13#10+E.Message);
+  end;
+end;
+
 class procedure TProbeData.StaticLoescheProbeEx(aID: Integer);
 var
   mProbeData: TProbeData;
@@ -2693,6 +2802,16 @@ begin
 end;
 
 end.
+
+
+
+
+
+
+
+
+
+
 
 
 

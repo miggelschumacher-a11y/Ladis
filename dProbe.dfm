@@ -141,15 +141,15 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_SafePAPIAnalyse'
     Parameters = <>
-    Left = 600
-    Top = 224
+    Left = 592
+    Top = 88
   end
   object prcD_SafePAPIAnalyse: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_V'
     Parameters = <>
-    Left = 600
-    Top = 280
+    Left = 592
+    Top = 144
   end
   object prcD_Safe_PA_KundeNr: TADOStoredProc
     Connection = Connection
@@ -162,8 +162,8 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_PKPAU'
     Parameters = <>
-    Left = 816
-    Top = 280
+    Left = 720
+    Top = 216
   end
   object qrPA_Detail: TADOQuery
     Connection = Connection
@@ -217,8 +217,8 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'U_SafePA_RgNr'
     Parameters = <>
-    Left = 600
-    Top = 344
+    Left = 592
+    Top = 208
   end
   object mtProbenAnalyse: TClientDataSet
     Aggregates = <>
@@ -332,8 +332,8 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'Inc_SafePA_Version'
     Parameters = <>
-    Left = 816
-    Top = 328
+    Left = 720
+    Top = 264
   end
   object qrMaxVersion: TADOQuery
     Connection = Connection
@@ -395,8 +395,8 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_PI_Ulfd'
     Parameters = <>
-    Left = 816
-    Top = 232
+    Left = 720
+    Top = 168
   end
   object qrFehlendeInSafePA: TADOQuery
     Connection = Connection
@@ -417,8 +417,8 @@ object ProbeData: TProbeData
       'SELECT distinct'
       #9'spv.PANr '
       'FROM dbo.SafePA_V spv')
-    Left = 815
-    Top = 142
+    Left = 719
+    Top = 78
   end
   object qrFehlendeInSafePAPIAnalyse: TADOQuery
     Connection = Connection
@@ -456,8 +456,8 @@ object ProbeData: TProbeData
       'WHERE spmdv.PINr >= :VonPI2) a'
       'left join ProbeEx Px on Px.PI = a.PINr  '
       'ORDER BY PaNR, PiNr, P_ULfd ')
-    Left = 816
-    Top = 188
+    Left = 720
+    Top = 124
   end
   object qrProbePruefauftrag: TADOQuery
     Connection = Connection
@@ -470,5 +470,12 @@ object ProbeData: TProbeData
     Parameters = <>
     Left = 176
     Top = 16
+  end
+  object IU_ProbePruefauftrag: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'prcImportLABPruefAuftrag'
+    Parameters = <>
+    Left = 720
+    Top = 320
   end
 end
