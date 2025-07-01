@@ -3,7 +3,7 @@ unit dWorkInProgress;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB;
 
 
 type
@@ -30,7 +30,7 @@ type
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWhereSQL: TStringList;
-    function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime): Boolean;
+    function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function MakeSQL(const aTable: string): string;
     procedure SetWhereSQL_AngelegtAm;
     procedure SetWhereSQL_PI;
@@ -49,7 +49,7 @@ type
     function LadeArchivedWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeArchivAlle: Boolean;
-    function LadeArchivNichtFakturiert: Boolean;
+    function LadeArchivNichtFakturiert(aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function LadeNichtFakturiert: Boolean;
     function isEmptyWIP: Boolean;
   end;
@@ -236,7 +236,7 @@ begin
                    );
 end;
 
-function TWorkInProgressData.LadeArchivNichtFakturiert: Boolean;
+function TWorkInProgressData.LadeArchivNichtFakturiert(aAfterLoadPrc: TAfterLoad = nil): Boolean;
 begin
   fWhereSQL.Clear;
   SetFaktuDatumNullWhereSQL;
@@ -262,7 +262,7 @@ begin
                    );
 end;
 
-function TWorkInProgressData.LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime): Boolean;
+function TWorkInProgressData.LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aAfterLoadPrc: TAfterLoad = nil): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -337,7 +337,15 @@ begin
 
 //      LadisSaveToFile(aQuery.SQL);
     aQuery.Open;
-    result := not aQuery.IsEmpty;
+
+    if not aQuery.IsEmpty
+    then begin
+      result := true;
+
+      if Assigned(aAfterLoadPrc)
+      then aAfterLoadPrc(aQuery);
+    end
+    else result := false;
   except
     on E : Exception
     do raise Exception.CreateFmt('TWorkInProgressData.LadeWIP'+#13#10+'%s',[E.Message]);
@@ -469,6 +477,10 @@ begin
 end;
 
 end.
+
+
+
+
 
 
 
