@@ -628,14 +628,20 @@ var i,sn,
         PaketSatz : PaketType;
     begin
       PaketVz.FirstInt(pn,sn,found);
-      while found do
-            begin
-              LoadPaket(sn,PaketSatz);
-              j:=0;
-              for i:=1 to 15 do if PaketSatz.AnalyseArr15[i].e[1]>0 then j:=j+1;
-              PaketStl.Add(Rights('0'+Stri(j),2)+Rights('00000000'+Stri(pn),8));
-              PaketVz.NextInt(pn,sn,found);
-            end;
+      while found
+      do begin
+        LoadPaket(sn,PaketSatz);
+        j:=0;
+
+        for i:=1 to 15
+        do begin
+          if PaketSatz.AnalyseArr15[i].e[1]>0
+          then j:=j+1;
+
+          PaketStl.Add(Rights('0'+Stri(j),2)+Rights('00000000'+Stri(pn),8));
+        end;
+        PaketVz.NextInt(pn,sn,found);
+      end;
       PaketStl.Sort;  // das Laden und Aufbauen des Strings einmal vorgezogen
     end;
 var
