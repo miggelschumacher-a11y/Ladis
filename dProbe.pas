@@ -254,7 +254,7 @@ type
     class procedure StaticLoescheProbeEx(aID: Integer); overload; static;
     class procedure StaticLoescheProbeEx(const aPI: string); overload; static;
     procedure LoescheProbeExPI(const aPI: string);
-    function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm: TDateTime): Integer; overload;
+    function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum, aTerminZeit: TDateTime; aPVLfd, aReserve1, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme, aIntFirma, aIntLandKz, aLagerraumKz, aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung, aSiegelnummer, aProbenlagerzeit: Integer): Integer; overload;
     function IU_ProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer; overload;
   end;
 
@@ -343,7 +343,7 @@ begin
   end;
 end;
 
-function TProbeData.IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm: TDateTime): Integer;
+function TProbeData.IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum, aTerminZeit: TDateTime; aPVLfd, aReserve1, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme, aIntFirma, aIntLandKz, aLagerraumKz, aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung, aSiegelnummer, aProbenlagerzeit: Integer): Integer;
 begin
   try
     prcIU_ProbeEx.Parameters.Refresh;
@@ -354,6 +354,45 @@ begin
     prcIU_ProbeEx.Parameters.ParamByName('@Produktbezeichnung3').Value := aProduktbezeichnung3;
     prcIU_ProbeEx.Parameters.ParamByName('@HoneytraceBatch').Value := aHoneytraceBatch;
     prcIU_ProbeEx.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := aPruefauftragGedrucktAm;
+    prcIU_ProbeEx.Parameters.ParamByName('@PIDat').Value := aPIDat;
+    prcIU_ProbeEx.Parameters.ParamByName('@PILfd').Value := aPI_Lfd;
+    prcIU_ProbeEx.Parameters.ParamByName('@KundenNummer0').Value := aKundenNummer0;
+    prcIU_ProbeEx.Parameters.ParamByName('@KundenNummer1').Value := aKundenNummer1;
+    prcIU_ProbeEx.Parameters.ParamByName('@KundenNummer2').Value := aKundenNummer2;
+    prcIU_ProbeEx.Parameters.ParamByName('@KopieNr').Value := aKopieNr;
+    prcIU_ProbeEx.Parameters.ParamByName('@StrukturKey').Value := aStrukturKey;
+    prcIU_ProbeEx.Parameters.ParamByName('@Abgeschlossen').Value := aAbgeschlossen;
+    prcIU_ProbeEx.Parameters.ParamByName('@Gesamtergebnis').Value := aGesamtergebnis;
+    prcIU_ProbeEx.Parameters.ParamByName('@VorlaeufigKz').Value := aVorlaeufigKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@PVDat').Value := aPVDatum;
+    prcIU_ProbeEx.Parameters.ParamByName('@PVLfd').Value := aPVLfd;
+    prcIU_ProbeEx.Parameters.ParamByName('@Reserve1').Value := aReserve1;
+    prcIU_ProbeEx.Parameters.ParamByName('@ErfassKz').Value := aErfassKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@ProbenEingang').Value := aProbenEingangDatum;
+    prcIU_ProbeEx.Parameters.ParamByName('@VerfallDat').Value := aVerfallDatum;
+    prcIU_ProbeEx.Parameters.ParamByName('@EingangPer').Value := aEingangPer;
+    prcIU_ProbeEx.Parameters.ParamByName('@Verpackung').Value := aVerpackung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Anzahl').Value := aAnzahlStr;
+    prcIU_ProbeEx.Parameters.ParamByName('@Temperatur').Value := aTemperaturStr;
+    prcIU_ProbeEx.Parameters.ParamByName('@Sicherung').Value := aSicherung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Sichtpruefung').Value := aSichtpruefung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Infos').Value := aInfos;
+    prcIU_ProbeEx.Parameters.ParamByName('@Produkt').Value := aProdukt;
+    prcIU_ProbeEx.Parameters.ParamByName('@Charge1').Value := aCharge1;
+    prcIU_ProbeEx.Parameters.ParamByName('@Charge2').Value := aCharge2;
+    prcIU_ProbeEx.Parameters.ParamByName('@Probenentnahme').Value := aProbenentnahme;
+    prcIU_ProbeEx.Parameters.ParamByName('@TerminDat').Value := aTerminDatum;
+    prcIU_ProbeEx.Parameters.ParamByName('@TerminZeit').Value := aTerminZeit;
+    prcIU_ProbeEx.Parameters.ParamByName('@IntFirma').Value := aIntFirma;
+    prcIU_ProbeEx.Parameters.ParamByName('@IntLandKz').Value := aIntLandKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@LagerraumKz').Value := aLagerraumKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@HerkunftslandKz').Value := aHerkunftslandKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@IntKopierGrund').Value := aIntKopierGrund;
+    prcIU_ProbeEx.Parameters.ParamByName('@PaBemerkung').Value := aPaBemerkung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Siegelnummer').Value := aSiegelnummer;
+    prcIU_ProbeEx.Parameters.ParamByName('@Probenlagerzeit').Value := aProbenlagerzeit;
+    prcIU_ProbeEx.Parameters.ParamByName('@Historie').Value := aHistorie;
+    prcIU_ProbeEx.Parameters.ParamByName('@VersenderLand').Value := aVersenderLand;
     prcIU_ProbeEx.ExecProc;
     result := prcIU_ProbeEx.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -2802,6 +2841,7 @@ begin
 end;
 
 end.
+
 
 
 
