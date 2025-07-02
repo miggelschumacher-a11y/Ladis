@@ -29,6 +29,8 @@ type
     procedure InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
     procedure ProtokollEnde;
     procedure ProtokollStart;
+    function GetFehlerListe: TStringList; stdcall;
+    property FehlerListe: TStringList read GetFehlerListe;
   end;
 
 

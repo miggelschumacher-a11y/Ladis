@@ -54,8 +54,9 @@ type
     procedure InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
     procedure ProtokollEnde;
     procedure ProtokollStart;
+    function GetFehlerListe: TStringList; stdcall;
     property Ordner: string read GetOrdner write fOrdner;
-    property FehlerListe: TStringList read fFehlerListe write fFehlerListe;
+    property FehlerListe: TStringList read GetFehlerListe;
     property Protokoll: TStringList read fProtokoll write fProtokoll;
     property TageZurueck: Integer read fTageZurueck write fTageZurueck;
     property ProtExt: string read fProtExt write fProtExt;
@@ -77,7 +78,7 @@ uses
   IOUtils, DateUtils, JclStrings;
 
 {
-**************************************************************************************************************************************************************************************************************************************************** TProtokoll ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProtokoll **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProtokoll.Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp; const aHeaderSuffix, aFooterSuffix: string; aEmailTyp: TEmail.TEmailTyp; const aEmailBetreff: string);
 begin
@@ -299,6 +300,11 @@ begin
   finally
     FreeAndNil(mDateiListe);
   end;
+end;
+
+function TProtokoll.GetFehlerListe: TStringList;
+begin
+  result := fFehlerListe;
 end;
 
 function TProtokoll.GetOrdner: string;
