@@ -44,7 +44,7 @@ begin
   fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'Rechnung erstellen'
                                    ,'Rechnung-Erstellen'
                                    ,'.prot' // Prot-Datei-Extension
-                                   ,30 // TageZurueck
+                                   ,30 // Dateien, die älter als 30 Tage sind, werden gelöscht
                                    , 100000 // MaxProtZeilen
                                    ,uqfTag
                                    ,' --- Start-Rechnung erstellen' // HeaderSuffix,
