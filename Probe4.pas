@@ -2277,7 +2277,8 @@ begin
   Stl := TStringlist.create;
   try
     GetStlFromBuffer(KuSatz.PruefberichtNotizen,
-      Sizeof(KuSatz.PruefberichtNotizen), Stl);
+                     Sizeof(KuSatz.PruefberichtNotizen),
+                     Stl);
     Memo.TextFeld.Lines.Clear;
     Memo.TextFeld.Lines.AddStrings(Stl);
   finally
@@ -3139,15 +3140,12 @@ begin
   GetAnalyseart(Data.PruefAuftrag[Ulfd].Art, AnSatz);
   // 1x holen, konstant im Speicher
   Caption := gx('3010:Prüfauftrag ') + Strip(AnSatz.Kurztext) + gx('3011: zu ')
-    + cxPI + GetPiKey(Data.PiDat, Data.PiLfd) + gx('3012: von ') +
-    Strip(KuSatz.KKuerzel);
-  NameLabel.Caption := gx('3013:Kunde: ') + stri(KuSatz.Nummer) + '  ' +
-    Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
+                + cxPI + GetPiKey(Data.PiDat, Data.PiLfd) + gx('3012: von ')
+                + Strip(KuSatz.KKuerzel);
+  NameLabel.Caption := gx('3013:Kunde: ') + stri(KuSatz.Nummer) + '  ' + Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
   DatumLabel.Caption := gx('3014:Datum : ') + DatumStri(Data.PiDat);
   PruefLabel.Caption := gx('3015:Prüfauftrag: ') + Strip(AnSatz.Oberbegriff);
-
   PSatz.PBGenehmigung.Genehmigt := Data.PruefAuftrag[Ulfd].Genehmigt;
-
   PruefGrid.ColCount := cPruefGrid_ColCount; // MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd] := 25;
   PruefGrid.ColWidths[cPruefGrid_PruefungAuf] := 140;
