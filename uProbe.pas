@@ -169,6 +169,9 @@ type
     Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
     }
     function PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean; overload;
+    function GetHistorie: string;
+    function GetInfo: string;
+    function GetPA_Bemerkung: string;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr write fMonatJahr;
@@ -520,6 +523,43 @@ begin
 //    exit;
 //  end;
 //end;//for
+end;
+
+function TProbe.GetHistorie: string;
+var
+  s: astring;
+  mLadisProbe: ProbenType;
+begin
+  mLadisProbe := LadisProbe;
+
+  GetStr(s,
+         mLadisProbe.Historie,
+         SizeOf(mLadisProbe.Historie));
+  result := s;
+end;
+
+function TProbe.GetInfo: string;
+var
+  s: astring;
+  mLadisProbe: ProbenType;
+begin
+  mLadisProbe := LadisProbe;
+  GetStr(s,
+         mLadisProbe.Infos,
+         SizeOf(mLadisProbe.Infos));
+  result := s;
+end;
+
+function TProbe.GetPA_Bemerkung: string;
+var
+  s: astring;
+  mLadisProbe: ProbenType;
+begin
+  mLadisProbe := LadisProbe;
+  GetStr(s,
+         mLadisProbe.PaBemerkung,
+         SizeOf(mLadisProbe.PaBemerkung));
+  result := s;
 end;
 
 function TProbe.GetPI: string;
