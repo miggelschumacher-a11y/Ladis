@@ -47,6 +47,7 @@ uses
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse, dParameter;
 
 type
+  TPruefEinzelModus = (pemNormal, pemCheckOhneBefund);
   TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
   TPruefEinzel = class(TForm)
       StatusZeile: TStatusBar;
@@ -219,6 +220,7 @@ type
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
+      fPruefEinzelModus: TPruefEinzelModus;
       fKundeEx: TKundeEx;
       fUniLabSql: TdUniLabSql;
       fC13data: TC13data;
@@ -316,6 +318,7 @@ type
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
+    property PruefEinzelModus: TPruefEinzelModus read fPruefEinzelModus write fPruefEinzelModus;
   end;
 
 implementation
@@ -1422,7 +1425,7 @@ begin
   fBrukerFehlerFn := MessageBrukerDoOhneBefund;
   fWirkstoffFehlerFn := MessageWirkstoffDoOhneBefund;
   fMeldungFn := MessageDoOhneBefund;
-
+  PruefEinzelModus := TPruefEinzelModus.pemCheckOhneBefund;
   mProbe := TProbe.Create;
   mPruefsatz := TPruefsatz.CreateSimple;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
@@ -1993,7 +1996,7 @@ begin
   // Procedure-Pointer für verschiedene Meldungen setzen
   // Wird in "DoOhneBefund" geändert
   fMeldungFn := ScreenMessage;
-
+  PruefEinzelModus := TPruefEinzelModus.pemNormal;
   fParameterData:= TParameterData.Create(nil);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
@@ -2269,6 +2272,10 @@ var
   Stl: TStringlist;
   Memo: TMemotext;
 begin
+  // Im pemCheckOhneBefund-Modus läuft Ladis als Server-Task. Daher kein Fenster öffnen.
+  if (PruefEinzelModus = TPruefEinzelModus.pemCheckOhneBefund)
+  then exit;
+
   Application.CreateForm(TMemotext, Memo);
   Memo.InfoLabel.Caption :=
     gx('3041:Folgende Vereinbarungen bestehen mit diesem Kunden:');
