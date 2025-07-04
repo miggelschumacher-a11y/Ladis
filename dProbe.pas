@@ -92,10 +92,11 @@ type
     fProbeExWhere: TStringList;
     fProbePruefauftragWhere: TStringList;
     fProbeWhere: TStringList;
-    function LadeProbeEx(aID: Integer; const aPI: string): Boolean; overload;
+    function LadeProbeEx(aID: Integer; const aPI: string): Boolean;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
-    procedure PrepProbeExPI_WhereSql; overload;
+    procedure PrepProbeExAbPI_WhereSql;
+    procedure PrepProbeExPI_WhereSql;
     procedure PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive); overload;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
@@ -153,8 +154,9 @@ type
     function LadeProbenPruefauftragPI(const aPI: string): Boolean;
     function LadeProbenPruefauftragPI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeFehlendeSafePA(const aVonPI: string): Boolean;
-    function LadeProbeEx(aID: Integer): Boolean; overload;
-    function LadeProbeEx(const aPI: string): Boolean; overload;
+    function LadeProbeExID(aID: Integer): Boolean;
+    function LadeProbeExPI(const aPI: string): Boolean;
+    function LadeProbeExAbPI(const aAbPI: string): Boolean; overload;
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoeschePruefDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -254,7 +256,7 @@ type
     class procedure StaticLoescheProbeEx(aID: Integer); overload; static;
     class procedure StaticLoescheProbeEx(const aPI: string); overload; static;
     procedure LoescheProbeExPI(const aPI: string);
-    function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer; overload;
+    function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer; overload;
   end;
 
 implementation
@@ -342,7 +344,7 @@ begin
   end;
 end;
 
-function TProbeData.IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
+function TProbeData.IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
 begin
   try
     prcIU_ProbeEx.Parameters.Refresh;
@@ -388,6 +390,7 @@ begin
     prcIU_ProbeEx.Parameters.ParamByName('@Produkt').Value := aProdukt;
     prcIU_ProbeEx.Parameters.ParamByName('@Charge1').Value := aCharge1;
     prcIU_ProbeEx.Parameters.ParamByName('@Charge2').Value := aCharge2;
+    prcIU_ProbeEx.Parameters.ParamByName('@Charge3').Value := aCharge3;
     prcIU_ProbeEx.Parameters.ParamByName('@Probenentnahme').Value := aProbenentnahme;
     prcIU_ProbeEx.Parameters.ParamByName('@TerminDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aTerminDatum),
                                                                                                      true // Gibt null zurueck bei ungültigem Datum
@@ -1117,15 +1120,6 @@ begin
   end;
 end;
 
-function TProbeData.LadeProbeEx(aID: Integer): Boolean;
-begin
-  fProbeExWhere.clear;
-  PrepProbeExID_WhereSql;
-  result := LadeProbeEx(aID,
-                        '' // PI
-                       );
-end;
-
 function TProbeData.LadeProbeEx(aID: Integer; const aPI: string): Boolean;
 
 var
@@ -1164,7 +1158,25 @@ begin
   end;
 end;
 
-function TProbeData.LadeProbeEx(const aPI: string): Boolean;
+function TProbeData.LadeProbeExAbPI(const aAbPI: string): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExAbPI_WhereSql;
+  result := LadeProbeEx(0, // ID
+                        aAbPI
+                       );
+end;
+
+function TProbeData.LadeProbeExID(aID: Integer): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExID_WhereSql;
+  result := LadeProbeEx(aID,
+                        '' // PI
+                       );
+end;
+
+function TProbeData.LadeProbeExPI(const aPI: string): Boolean;
 begin
   fProbeExWhere.clear;
   PrepProbeExPI_WhereSql;
@@ -1776,6 +1788,44 @@ begin
     mSql.Add(',PI');
     mSql.Add(',PruefauftragGedrucktAm');
     mSql.Add(',PruefauftragGedrucktVon');
+    mSql.Add(',PIDat');
+    mSql.Add(',PILfd');
+    mSql.Add(',KundenNummer0');
+    mSql.Add(',KundenNummer1');
+    mSql.Add(',KundenNummer2');
+    mSql.Add(',KopieNr');
+    mSql.Add(',StrukturKey');
+    mSql.Add(',Abgeschlossen');
+    mSql.Add(',Gesamtergebnis');
+    mSql.Add(',VorlaeufigKz');
+    mSql.Add(',PVDat');
+    mSql.Add(',PVLfd');
+    mSql.Add(',ErfassKz');
+    mSql.Add(',ProbenEingang');
+    mSql.Add(',VerfallDat');
+    mSql.Add(',EingangPer');
+    mSql.Add(',Verpackung');
+    mSql.Add(',Anzahl');
+    mSql.Add(',Temperatur');
+    mSql.Add(',Sicherung');
+    mSql.Add(',Sichtpruefung');
+    mSql.Add(',Infos');
+    mSql.Add(',Produkt');
+    mSql.Add(',Charge1');
+    mSql.Add(',Charge2');
+    mSql.Add(',Probenentnahme');
+    mSql.Add(',TerminDat');
+    mSql.Add(',TerminZeit');
+    mSql.Add(',IntFirma');
+    mSql.Add(',IntLandKz');
+    mSql.Add(',LagerraumKz');
+    mSql.Add(',HerkunftslandKz');
+    mSql.Add(',IntKopierGrund');
+    mSql.Add(',PaBemerkung');
+    mSql.Add(',Siegelnummer');
+    mSql.Add(',Probenlagerzeit');
+    mSql.Add(',Historie');
+    mSql.Add(',VersenderLand');
     mSql.Add('from ProbeEx');
     mSql.Add('where 1=1');
     result := mSql.Text;
@@ -2206,6 +2256,11 @@ begin
 
   if(Trim(s) <> '')
   then fProbenAnalyseWhere.Add('and Status in ('+s+')');
+end;
+
+procedure TProbeData.PrepProbeExAbPI_WhereSql;
+begin
+  fProbeExWhere.Add('and PI >= :PI');
 end;
 
 procedure TProbeData.PrepProbeExID_WhereSql;
@@ -2835,6 +2890,10 @@ begin
 end;
 
 end.
+
+
+
+
 
 
 
