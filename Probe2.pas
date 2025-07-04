@@ -4895,7 +4895,7 @@ begin
 
       for I := 0 to aPI_Liste.Count - 1
       do begin
-        mProbeData.LadeProbeEx(aPI_Liste[i]);
+        mProbeData.LadeProbeExPI(aPI_Liste[i]);
         if mProbeData.qrProbeEx.IsEmpty
         then begin
           mProbeData.qrProbeEx.Insert;
@@ -4911,7 +4911,7 @@ begin
       mProbeData.Free;
     end;
 
-    fProbeData.LadeProbeEx(getPI_Nr);
+    fProbeData.LadeProbeExPI(getPI_Nr);
     srcProbeEx.DataSetEdit;
   finally
     TProbeDelThread.StaticExecuteLock.Release;
@@ -11743,12 +11743,12 @@ begin
 
     TProbeDelThread.StaticExecuteLock.Acquire;
     try
-      fProbeData.LadeProbeEx(getPI_Nr);
+      fProbeData.LadeProbeExPI(getPI_Nr);
       if srcProbeEx.DataSet.IsEmpty
       then begin
         srcProbeEx.DataSet.Insert;
         srcProbeEx.DataSet.Post;
-        fProbeData.LadeProbeEx(getPI_Nr);
+        fProbeData.LadeProbeExPI(getPI_Nr);
       end;
       srcProbeEx.DataSetEdit;
     finally
