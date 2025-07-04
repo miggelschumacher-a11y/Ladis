@@ -4,7 +4,7 @@ interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx,
-     dKonfig, Messages, dCheck, uProtokollSharedTypes;
+     dKonfig, Messages, dCheck, uProtokollSharedTypes, Data.DB;
 
 type
   TLadisActionContext = (lacOhne,
@@ -84,6 +84,18 @@ type
     procedure CheckProbenAnalysenIn_Probe_pruefauftrag(aProbe: TProbe);
     procedure CheckLadisProbenPrim(aLoadProbeFn: TLoadProbeFn; aFileSize: Integer);
     function CreateFaktuCheckProtokoll: TProtokoll;
+    {{
+    Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
+    }
+    function GetProbenCheckMonateAusIni: Integer;
+    {{
+    Erstellt fehlende Proben aus DB-Daten
+    }
+    procedure ErstelleProbenAusDB_NotQuiet(aDataset: TDataset); overload;
+    {{
+    Erstellt fehlende Proben aus DB-Daten
+    }
+    procedure ErstelleProbenAusDB_Prim(aDataset: TDataset; aLadisProgressForm: TLadisProgressForm = nil);
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
@@ -121,6 +133,7 @@ type
     procedure DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokollx;
+    class procedure StaticErstelleProbenAusDB_Daten; static;
     procedure RepairProben(aNurPruefen: Boolean);
     procedure DelProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
@@ -176,7 +189,8 @@ type
     class procedure StaticCheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn); static;
     procedure CheckLadisProben;
     class procedure StaticCheckLadisProben; static;
-    function NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
+    function NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
+    procedure ErstelleProbenAusDB_Main(aQuiet: Boolean);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -473,22 +487,11 @@ var
   mPI: string;
   mMonate,
   mMonatJahr: Integer;
-  mInifile: TIniFile;
   mStrDatum: string;
   mDatum,
   mKontrollDatum: TDateTime;
 begin
-  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-  try
-    mMonate := mInifile.ReadInteger('CheckProben','Monate',12);
-    // Bei weniger mehr als 0 Monat auf 0 setzen
-    mMonate := Math.Max(mMonate,0);
-    // Bei mehr als 12 Monate auf 12 setzen
-    mMonate := Math.Min(mMonate,12);
-  finally
-    mInifile.Free;
-  end;
-
+  mMonate := GetProbenCheckMonateAusIni();
   fICheckProtokoll := TProtokoll.Create( cRepairProtokolle // Ordner
                                         ,'Proben-Check' // Dateiname
                                         ,'.prot' // Prot-Datei-Extension
@@ -814,7 +817,7 @@ begin
                 Continue;
               end;//if
 
-              if not ProbeData.LadeProbeEx(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString)
+              if not ProbeData.LadeProbeExPI(ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString)
               // Die Daten aus der Tabelle "ProbeEx" konnten nicht geladen werden.
               // Daher kann nicht ermittelt werden, ob der Pruefauftrag gedruckt wurde.
               // Keine SafePA-Daten anlegen.
@@ -1785,6 +1788,286 @@ begin
                            ]));
 end;
 
+procedure TProbeManager.ErstelleProbenAusDB_Main(aQuiet: Boolean);
+var
+  mAbPI: string;
+  mMonate: integer;
+  mDatum: TDateTime;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+begin
+  // Vorher reorganisieren
+  if not Reorganisieren(now,
+                        aQuiet, // MitFrage
+                        true, // MitCheck
+                        aQuiet //Quiet
+                        )
+  then exit;
+
+  fICheckProtokoll := TProtokoll.Create( cRepairProtokolle // Ordner
+                                        ,'Erstelle_Proben_aus_DB-Daten' // Dateiname
+                                        ,'.prot' // Prot-Datei-Extension
+                                        ,30 // Dateien, die älter als 30 Tage sind, werden gelöscht
+                                        ,150000 // MaxProtZeilen
+                                        ,uqfTag
+                                        ,' --- Start-Erstelle_Proben_aus_DB-Daten' // HeaderSuffix,
+                                        ,' --- End-Erstelle_Proben_aus_DB-Daten' // FooterSuffix
+                                        ,TEmail.TEmailTyp.ProbenCheck
+                                        ,'Fehler bei Erstelle_Proben_aus_DB-Daten');
+  fICheckProtokoll.ProtokollStart;
+  mMonate := GetProbenCheckMonateAusIni();
+  mDatum := System.DateUtils.IncWeek(now, -mMonate * 4);
+  mAbPI := TProbe.StaticDateToPI(mDatum, 1);
+  // Alle Proben ab mAbPI laden
+  ProbeData.LadeProbeExAbPI(mAbPI);
+
+  if not aQuiet
+  then ErstelleProbenAusDB_NotQuiet(ProbeData.qrProbeEx)
+  else ErstelleProbenAusDB_Prim(ProbeData.qrProbeEx);
+
+  fICheckProtokoll.ProtokollEnde;
+end;
+
+{{
+Erstellt fehlende Proben aus DB-Daten
+}
+procedure TProbeManager.ErstelleProbenAusDB_NotQuiet(aDataset: TDataset);
+begin
+  TLadisProgressForm.StaticShowProgressSingle('Fehlende Proben erstellen',
+                                              aDataset.RecordCount,
+                                              'Suche fehlende Proben',
+                                              '', // aCaptionBottom1
+                                              true, // aShowListbox,
+                                              true, //aListboxScrollbars
+                                              true, // aShowButton
+                                              false, // aAutoClose
+                                              false, // aResizeable
+                                              true, // aFreeOnClose
+                                              '', // aButtonCaption
+                                              //TListboxItemLeftClick
+                                              procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
+                                              var
+                                                s : string;
+                                                mPI64: int64;
+                                              begin
+                                                s := JclStrings.StrKeepChars(aListBoxItem, Typen.cZiffern);
+                                                if TryStrToInt64(s,mPI64)
+                                                then PostMessage( Application.MainFormHandle,cOnShowProbe,mPI64,0)
+                                                else LadisMessage(Format('PI aus Listen-Eintrag "%s" nicht erkannt!',[aListBoxItem]));
+                                              end,
+                                              // TLadisProgressOnCloseClick
+                                              nil,
+                                              // TLadisProgressAction
+                                              procedure(aLadisProgressForm: TLadisProgressForm)
+                                              begin
+                                                aLadisProgressForm.InProgress := true;
+                                                aLadisProgressForm.ProgressBar1.Position := 0;
+                                                aLadisProgressForm.btnAktion.Enabled := false;
+                                                ErstelleProbenAusDB_Prim(aDataset,aLadisProgressForm);
+                                                aLadisProgressForm.InProgress := false;
+                                                //aLadisProgressForm.LadisProgressOnCloseClick := nil;
+                                                aLadisProgressForm.ProgressBar1.Position := 0;
+                                                aLadisProgressForm.btnAktion.Enabled := true;
+                                              end,// <<< TLadisProgressAction
+                                              'Linksklick öffnet Probe', // aListboxHint
+                                              //TListboxItemRightClick
+                                              nil
+                                                );
+end;
+
+{{
+Erstellt fehlende Proben aus DB-Daten
+}
+procedure TProbeManager.ErstelleProbenAusDB_Prim(aDataset: TDataset; aLadisProgressForm: TLadisProgressForm = nil);
+var
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mPruefSatz: TPruefsatz;
+  mLadisPruefsatz: PruefType;
+  i: integer;
+begin
+  mPruefSatz:= TPruefsatz.CreateSimple;
+  mProbe:= TProbe.Create;
+  try
+    aDataset.First;
+    while not aDataset.Eof
+    do begin
+      try
+        if not mProbe.LoadProbe(aDataset.FieldByName('PI').AsString,
+                                false // Keine Prüfsätze laden
+                                )
+        then begin
+          FillChar(mLadisProbe,SizeOf(mLadisProbe),0);
+          mLadisProbe.PIDat := TProbe.StaticExtractPiDat(aDataset.FieldByName('PI').AsString);
+          mLadisProbe.PILfd := TProbe.StaticExtractPiLfd(aDataset.FieldByName('PI').AsString);
+
+          Sonstig.SetStr(aDataset.FieldByName('Charge1').AsString,
+                         mLadisProbe.Charge1,
+                         SizeOf(mLadisProbe.Charge1));
+
+          Sonstig.SetStr(aDataset.FieldByName('Charge2').AsString,
+                         mLadisProbe.Charge2,
+                         SizeOf(mLadisProbe.Charge2));
+
+          Sonstig.SetStr(aDataset.FieldByName('Produktbezeichnung3').AsString,
+                         mLadisProbe.Charge3,
+                         SizeOf(mLadisProbe.Charge3));
+
+          mLadisProbe.KundenNummer0 := aDataset.FieldByName('KundenNummer0').AsInteger;
+          mLadisProbe.KundenNummer1 := aDataset.FieldByName('KundenNummer1').AsInteger;
+          mLadisProbe.KundenNummer2 := aDataset.FieldByName('KundenNummer2').AsInteger;
+          mLadisProbe.KopieNr := aDataset.FieldByName('KopieNr').AsInteger;
+
+          Sonstig.SetStr(aDataset.FieldByName('StrukturKey').AsString,
+                         mLadisProbe.StrukturKey,
+                         SizeOf(mLadisProbe.StrukturKey));
+
+          mLadisProbe.Abgeschlossen := aDataset.FieldByName('Abgeschlossen').AsInteger;
+          mLadisProbe.Gesamtergebnis := aDataset.FieldByName('Gesamtergebnis').AsInteger;
+          mLadisProbe.VorlaeufigKz := aDataset.FieldByName('VorlaeufigKz').AsInteger;
+          mLadisProbe.PVDat := TConvertDatum.Static_DbDateStrToInt(aDataset.FieldByName('PVDat').AsString);
+          mLadisProbe.PVLfd := aDataset.FieldByName('PVLfd').AsInteger;
+          mLadisProbe.ErfassKz := aDataset.FieldByName('ErfassKz').AsInteger;
+          mLadisProbe.ProbenEingang := TConvertDatum.Static_DbDateStrToInt(aDataset.FieldByName('ProbenEingang').AsString);
+          mLadisProbe.VerfallDat := TConvertDatum.Static_DbDateStrToInt(aDataset.FieldByName('VerfallDat').AsString);
+          mLadisProbe.EingangPer := aDataset.FieldByName('EingangPer').AsInteger;
+          mLadisProbe.Verpackung := aDataset.FieldByName('Verpackung').AsInteger;
+
+          Sonstig.SetStr(aDataset.FieldByName('Anzahl').AsString,
+                         mLadisProbe.Anzahl,
+                         SizeOf(mLadisProbe.Anzahl));
+
+          Sonstig.SetStr(aDataset.FieldByName('Temperatur').AsString,
+                         mLadisProbe.Temperatur,
+                         SizeOf(mLadisProbe.Temperatur));
+
+          mLadisProbe.Sicherung := aDataset.FieldByName('Sicherung').AsInteger;
+
+          Sonstig.SetStr(aDataset.FieldByName('Sichtpruefung').AsString,
+                         mLadisProbe.Sichtpruefung,
+                         SizeOf(mLadisProbe.Sichtpruefung));
+
+          Sonstig.SetStr(aDataset.FieldByName('Infos').AsString,
+                         mLadisProbe.Infos,
+                         SizeOf(mLadisProbe.Infos));
+
+          Sonstig.SetStr(aDataset.FieldByName('Infos').AsString,
+                         mLadisProbe.Infos,
+                         SizeOf(mLadisProbe.Infos));
+
+          Sonstig.SetStr(aDataset.FieldByName('Produkt').AsString,
+                         mLadisProbe.Produkt,
+                         SizeOf(mLadisProbe.Produkt));
+
+          Sonstig.SetStr(aDataset.FieldByName('Probenentnahme').AsString,
+                         mLadisProbe.Probenentnahme,
+                         SizeOf(mLadisProbe.Probenentnahme));
+
+          mLadisProbe.TerminDat:= TConvertDatum.Static_DbDateStrToInt(aDataset.FieldByName('TerminDat').AsString);
+          mLadisProbe.TerminZeit := ZeitVali(aDataset.FieldByName('TerminZeit').AsString);
+
+          Sonstig.SetStr(aDataset.FieldByName('IntFirma').AsString,
+                         mLadisProbe.IntFirma,
+                         SizeOf(mLadisProbe.IntFirma));
+
+          Sonstig.SetStr(aDataset.FieldByName('IntLandKz').AsString,
+                         mLadisProbe.IntLandKz,
+                         SizeOf(mLadisProbe.IntLandKz));
+
+          Sonstig.SetStr(aDataset.FieldByName('HerkunftslandKz').AsString,
+                         mLadisProbe.HerkunftslandKz,
+                         SizeOf(mLadisProbe.HerkunftslandKz));
+
+          mLadisProbe.LagerraumKz := aDataset.FieldByName('LagerraumKz').AsInteger;
+
+          Sonstig.SetStr(aDataset.FieldByName('IntKopierGrund').AsString,
+                         mLadisProbe.IntKopierGrund,
+                         SizeOf(mLadisProbe.IntKopierGrund));
+
+          Sonstig.SetStr(aDataset.FieldByName('PaBemerkung').AsString,
+                         mLadisProbe.PaBemerkung,
+                         SizeOf(mLadisProbe.PaBemerkung));
+
+          Sonstig.SetStr(aDataset.FieldByName('Siegelnummer').AsString,
+                         mLadisProbe.Siegelnummer,
+                         SizeOf(mLadisProbe.Siegelnummer));
+
+          mLadisProbe.ProbLagerZeit := aDataset.FieldByName('Probenlagerzeit').AsInteger;
+
+          Sonstig.SetStr(aDataset.FieldByName('Historie').AsString,
+                         mLadisProbe.Historie,
+                         SizeOf(mLadisProbe.Historie));
+
+          Sonstig.SetStr(aDataset.FieldByName('VersenderLand').AsString,
+                         mLadisProbe.VersenderLandKz,
+                         SizeOf(mLadisProbe.VersenderLandKz));
+
+          if ProbeData.LadeProbenPruefauftragPI(aDataset.FieldByName('PI').AsString)
+          then begin
+            for I := 1 to Length(mLadisProbe.PruefAuftrag)
+            do begin
+              if ProbeData.qrProbePruefauftrag.Locate('PiNr;P_Ulfd',VarArrayOf([ProbeData.qrProbePruefauftrag.FieldByName('PiNr').AsString,i]),[])
+              then begin
+                mLadisProbe.PruefAuftrag[i].Art := ProbeData.qrProbePruefauftrag.FieldByName('Art').AsInteger;
+                mLadisProbe.PruefAuftrag[i].PaNr := ProbeData.qrProbePruefauftrag.FieldByName('PaNr').AsInteger;
+                mLadisProbe.PruefAuftrag[i].PBDat := TConvertDatum.Static_DbDateStrToInt(ProbeData.qrProbePruefauftrag.FieldByName('PbDat').AsString);
+                mLadisProbe.PruefAuftrag[i].PBLfd := ProbeData.qrProbePruefauftrag.FieldByName('PBLfd').AsInteger;
+                mLadisProbe.PruefAuftrag[i].ULfd := ProbeData.qrProbePruefauftrag.FieldByName('Ulfd').AsInteger;
+                mLadisProbe.PruefAuftrag[i].Status := ProbeData.qrProbePruefauftrag.FieldByName('Status').AsInteger;
+                mLadisProbe.PruefAuftrag[i].PruefErgebnis := ProbeData.qrProbePruefauftrag.FieldByName('PruefErgebnis').AsInteger;
+                mLadisProbe.PruefAuftrag[i].Abgesendet := ProbeData.qrProbePruefauftrag.FieldByName('Abgesendet').AsInteger;
+                mLadisProbe.PruefAuftrag[i].FibuAusgegeben_ := ProbeData.qrProbePruefauftrag.FieldByName('FibuAusgegeben').AsInteger;
+                mLadisProbe.PruefAuftrag[i].FuerKunde := ProbeData.qrProbePruefauftrag.FieldByName('FuerKunde').AsInteger;
+                mLadisProbe.PruefAuftrag[i].NachuntersuchNr := ProbeData.qrProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger;
+                mLadisProbe.PruefAuftrag[i].WennDannTabNr := ProbeData.qrProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger;
+                mLadisProbe.PruefAuftrag[i].TerminDat := TConvertDatum.Static_DbDateStrToInt(ProbeData.qrProbePruefauftrag.FieldByName('TerminDat').AsString);
+                mLadisProbe.PruefAuftrag[i].TerminZeit := ZeitVali(ProbeData.qrProbePruefauftrag.FieldByName('TerminZeit').AsString);
+                mLadisProbe.PruefAuftrag[i].TempSnr := ProbeData.qrProbePruefauftrag.FieldByName('TempSnr').AsInteger;
+                mLadisProbe.PruefAuftrag[i].ABSent := ProbeData.qrProbePruefauftrag.FieldByName('ABSent').AsInteger;
+                mLadisProbe.PruefAuftrag[i].StatusLabor := ProbeData.qrProbePruefauftrag.FieldByName('StatusLabor').AsInteger;
+                mLadisProbe.PruefAuftrag[i].Genehmigt := ProbeData.qrProbePruefauftrag.FieldByName('Genehmigt').AsInteger;
+                mLadisProbe.PruefAuftrag[i].ZusatzPB4KundNr := ProbeData.qrProbePruefauftrag.FieldByName('ZusatzPB4KundNr').AsInteger;
+                { TODO : POA probe_pruefauftrag }
+                FillChar(mLadisPruefsatz,SizeOf(mLadisPruefsatz),0);
+                mLadisPruefsatz.PiDat := mLadisProbe.PIDat;
+                mLadisPruefsatz.PiLfd := mLadisProbe.PILfd;
+                mLadisPruefsatz.ULfd := i;
+                mLadisPruefsatz.PbDat := mLadisProbe.PruefAuftrag[i].PBDat;
+                mLadisPruefsatz.PbLfd := mLadisProbe.PruefAuftrag[i].PBLfd;
+                mLadisPruefsatz.PbKorrNr := mLadisProbe.PruefAuftrag[i].PBLfd;
+              end;//if
+            end;//for
+          end;//if
+
+//    mSql.Add(',HoneytraceBatch');
+//    mSql.Add(',HoneytraceModus');
+//    mSql.Add(',PruefauftragGedrucktAm');
+//    mSql.Add(',PruefauftragGedrucktVon');
+          mProbe.LadisProbe := mLadisProbe;
+          mProbe.SaveNeuProbe();
+          if Assigned(aLadisProgressForm)
+          then begin
+            i := aLadisProgressForm.Listbox.Items.Add(Format('Probe mit PI %s angelegt!',[mProbe.GetPI]));
+            aLadisProgressForm.Listbox.UnselectAll;
+            aLadisProgressForm.Listbox.Selected[i] := true;
+          end;//If
+          exit;
+        end;//if
+      finally
+        if Assigned(aLadisProgressForm)
+        then aLadisProgressForm.ProgressBar1.StepBy(1);
+
+        aDataset.Next;
+      end;
+    end;//while
+  finally
+    mProbe.Free;
+    mPruefSatz.Free;
+  end;
+
+  fICheckProtokoll.ProtokollEnde;
+end;
+
 procedure TProbeManager.FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aProbenAnalyseFields: array of TProbenAnalyseFields);
 begin
   if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI,
@@ -1861,6 +2144,28 @@ begin
     mUniqueCheck.Free;
     mText.Free;
   end;
+end;
+
+{{
+Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
+}
+function TProbeManager.GetProbenCheckMonateAusIni: Integer;
+var
+  mMonate: integer;
+  mInifile: TIniFile;
+begin
+  mMonate := 0;
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    mMonate := mInifile.ReadInteger('CheckProben','Monate',12);
+    // Bei weniger mehr als 0 Monat auf 0 setzen
+    mMonate := Math.Max(mMonate,0);
+    // Bei mehr als 12 Monate auf 12 setzen
+    mMonate := Math.Min(mMonate,12);
+  finally
+    mInifile.Free;
+  end;
+  result := mMonate;
 end;
 
 function TProbeManager.GetProtokollOrdner: string;
@@ -2084,7 +2389,7 @@ begin
 
   if mRefresh
   then LadeProbenAnalysen(aPI,
-                          [] (* Keine PDF- oder Json-Datne laden *),
+                          [] (* Keine PDF- oder Json-Daten laden *),
                           [THoneytraceActive.htaAktiv]
                           );
 end;
@@ -2595,7 +2900,7 @@ begin
   fProbeData.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID);
 end;
 
-function TProbeManager.NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
+function TProbeManager.NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
 begin
   result := ProbeData.IU_ProbeEx( 0 // aID
                                  ,aPI
@@ -2630,6 +2935,7 @@ begin
                                  ,aProdukt
                                  ,aCharge1
                                  ,aCharge2
+                                 ,aCharge3
                                  ,aProbenentnahme
                                  ,aIntFirma
                                  ,aIntLandKz
@@ -3383,6 +3689,19 @@ begin
   end;
 end;
 
+class procedure TProbeManager.StaticErstelleProbenAusDB_Daten;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.ErstelleProbenAusDB_Main(false// Zeige Progress-Form
+                                           );
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
 class procedure TProbeManager.StaticEvalProbenAbschluss;
 var
   mFileSize : Integer;
@@ -3414,7 +3733,7 @@ begin
                                                 s := JclStrings.StrKeepChars(aListBoxItem, Typen.cZiffern);
                                                 if TryStrToInt64(s,mPI64)
                                                 then PostMessage( Application.MainFormHandle,cOnShowProbe,mPI64,0)
-                                                else LadisMessage(Format('PI nicht aus Listen-Eintrag "%s" erkannt!',[aListBoxItem]));
+                                                else LadisMessage(Format('PI aus Listen-Eintrag "%s" nicht erkannt!',[aListBoxItem]));
                                               end,
                                               // TLadisProgressOnCloseClick
                                               procedure(aLadisProgressForm: TLadisProgressForm)
@@ -3662,7 +3981,7 @@ exit;
                                                 s := JclStrings.StrKeepChars(aListBoxItem, Typen.cZiffern);
                                                 if TryStrToInt64(s,mPI64)
                                                 then PostMessage( Application.MainFormHandle,cOnShowProbe,mPI64,0)
-                                                else LadisMessage(Format('PI nicht aus Listen-Eintrag "%s" erkannt!',[aListBoxItem]));
+                                                else LadisMessage(Format('PI aus Listen-Eintrag "%s" nicht erkannt!',[aListBoxItem]));
                                               end,
                                               // TLadisProgressOnCloseClick
                                               procedure(aLadisProgressForm: TLadisProgressForm)
