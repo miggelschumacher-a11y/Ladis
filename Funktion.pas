@@ -296,6 +296,7 @@ type
     Monate1: TMenuItem;
     PrognosePIListe2: TMenuItem;
     Zeitraum1: TMenuItem;
+    ErstellefehlendeProbenausDBDaten1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -462,6 +463,7 @@ type
     procedure Monate1Click(Sender: TObject);
     procedure PrognosePIListe2Click(Sender: TObject);
     procedure Zeitraum1Click(Sender: TObject);
+    procedure ErstellefehlendeProbenausDBDaten1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -10679,6 +10681,16 @@ begin
   fs.Free;
 end;
 
+
+procedure TMain.ErstellefehlendeProbenausDBDaten1Click(Sender: TObject);
+begin
+  if not prpDevMode
+  then begin
+    LadisMessage('Diese Funktion ist noch nicht fertig!');
+    exit;
+  end;//if
+  TProbeManager.StaticErstelleProbenAusDB_Daten;
+end;
 
 procedure TMain.ErzeugeXMLTestImportDaten1Click(Sender: TObject);
 var

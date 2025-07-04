@@ -697,6 +697,10 @@ object Main: TMain
           Caption = 'DB-Kunden initialsieren'
           OnClick = DBKundeninitialsieren1Click
         end
+        object ErstellefehlendeProbenausDBDaten1: TMenuItem
+          Caption = 'Erstelle fehlende Proben aus DB-Daten'
+          OnClick = ErstellefehlendeProbenausDBDaten1Click
+        end
       end
       object PIInAusLabImport1: TMenuItem
         Caption = 'PI In/Aus Lab Import'
