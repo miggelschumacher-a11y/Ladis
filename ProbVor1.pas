@@ -1820,6 +1820,7 @@ begin
                                  ,Strip(mProbenListe[i].LadisProbe.Produkt)
                                  ,Strip(mProbenListe[i].LadisProbe.Charge1)
                                  ,Strip(mProbenListe[i].LadisProbe.Charge2)
+                                 ,Strip(mProbenListe[i].LadisProbe.Charge3)
                                  ,Strip(mProbenListe[i].LadisProbe.Probenentnahme)
                                  ,Strip(mProbenListe[i].LadisProbe.IntFirma)
                                  ,Strip(mProbenListe[i].LadisProbe.IntLandKz)
