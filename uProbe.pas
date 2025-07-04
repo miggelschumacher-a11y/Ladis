@@ -95,6 +95,10 @@ type
     function GetProbePruefauftraege(Index: Integer): TPruefAuftrag;
     procedure SetProbePruefauftraege(Index: Integer; Value: TPruefAuftrag);
     procedure SetLadisProbe(Value: ProbenType);
+    {{
+    Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    }
+    function PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult; overload;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -108,6 +112,7 @@ type
     function LoadProbe(const aPI: string; aMitPruefsaetze: Boolean = true): Boolean;
     function LoadProbePerPIundKunde(const aPI: string; aKundeNr: Integer; aMitPruefsaetze: Boolean = true): Boolean;
     procedure RemoveAnalyse(aPruefSatz: TPruefsatz);
+    procedure SaveNeuProbe;
     function SaveProbe: TSaveAction;
     procedure SaveProbeInDatei;
     procedure SetKunden(aQuelle: TKundenListe);
@@ -162,11 +167,7 @@ type
     }
     function Repair(aPruefSatzListe: TPruefsatzListe; aNurPruefen: Boolean; aProtokoll: TStringlist = nil): Boolean;
     {{
-    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
-    }
-    function PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult; overload;
-    {{
-    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des des Pruefsatzes.
     }
     function PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean; overload;
     function GetHistorie: string;
@@ -873,7 +874,7 @@ begin
 end;
 
 {{
-Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
 }
 function TProbe.PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult;
 var
@@ -914,7 +915,7 @@ begin
 end;
 
 {{
-Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des des Pruefsatzes.
 }
 function TProbe.PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean;
 var
@@ -1222,17 +1223,25 @@ exit;
   end;//for
 end;
 
+procedure TProbe.SaveNeuProbe;
+begin
+  DateiSpeicherReservieren();
+  IndexDateiSchluesselErzeugen();
+  DatenDateiSchluesselErzeugen();
+  SaveProbeInDatei();
+end;
+
 function TProbe.SaveProbe: TSaveAction;
 begin
-  result := TSaveAction.svaUeberschrieben;
   if not ProbeExists(GetPi)
   then begin
-    DateiSpeicherReservieren();
-    IndexDateiSchluesselErzeugen();
-    DatenDateiSchluesselErzeugen();
+    SaveNeuProbe;
     result := TSaveAction.svaNeu;
+  end
+  else begin
+    SaveProbeInDatei();
+    result := TSaveAction.svaUeberschrieben;
   end;
-  SaveProbeInDatei();
 end;
 
 procedure TProbe.SaveProbeInDatei;
