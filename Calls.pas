@@ -148,7 +148,7 @@ procedure SaveWFix;
 procedure CreateVars;
 procedure CloseFiles;   // alle in Openfiles geöffneten Dateien wieder schließen
 function  OpenFiles(aLetztenProgStartPruefen : Boolean = true) : boolean;  // true=alles ok, false=reorganisieren notwendig
-procedure Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean;Quiet:Boolean);
+function Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean;Quiet:Boolean):Boolean;
 procedure CheckKonsistenz;
 procedure KillDir  (st:string);
 function  FileExist(st:string) : boolean;
@@ -1417,7 +1417,7 @@ begin
   Fix.Load(aLetztenProgStartPruefen);
 end;                          {##}
 
-procedure Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean; Quiet:Boolean);             //MD 20.03.2013
+function Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean; Quiet:Boolean):Boolean;             //MD 20.03.2013
 var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     b,GenauFlag,FehlerBehoben : boolean;
     st,sh : string;
@@ -1442,12 +1442,15 @@ var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     mProtokoll : TStringlist;
     mDatum, mCmpDatum: TDatetime;
 begin
+  result := true;
   mProtokoll := TStringlist.Create;
   try
     //XF 18.12.2014 Beginn
     Path := OrigDirVz + 'LAB-IMPORT\AMPEL.ROT'; //Get the path of the selected file
-    if FindFirst(Path, faArchive, SR) = 0 then begin
-      if MitFrage=true then begin
+    if FindFirst(Path, faArchive, SR) = 0
+    then begin
+      if MitFrage=true
+      then begin
         WinClr('Reorganisierung ist jetzt nicht möglich weil...');
         WinSet('- Probenbegleitschein sind gerade importiert');
         WinSet('- Andere Reorganisierung läuft gerade');
@@ -1459,8 +1462,9 @@ begin
         WinShowIcon(0,1,i);
       end;  // Anzeige nicht notwendig
       //
+      result := false;
       exit;  //Dürfen nichr reorganisieren
-    end;
+    end;//if
 
     Path := OrigDirVz + 'LAB-IMPORT\AMPEL.GRUEN'; //Get the path of the selected file
     if FindFirst(Path, faArchive, SR) = 0 then  // Beschildern die Reorganisierung
@@ -2258,24 +2262,27 @@ begin
 
     if MitFrage=false then exit;  // Anzeige nicht notwendig
 
-    WinClr(gx('851:Indexdateien neu angelegt.'));
-    WinSet(gx('852:Die Verzeichnisse sind neu aufgebaut worden.'));
-    WinSet(gx('853:Folgende Datenmengen sind zur Zeit vorhanden:'));
-    WinSet(stri(anz[3])+gx('854: Kunden'));
-    WinSet(stri(anz[6])+gx('855: Lieferanten'));
-    WinSet(stri(anz[7])+gx('856: Adressen'));
-    WinSet(stri(anz[13])+gx('857: Mitarbeiter'));
-    WinSet(stri(anz[4])+gx('858: Analysearten'));
-    WinSet(stri(anz[11])+gx('859: Methoden'));
-    WinSet(stri(anz[10])+gx('860: PV-Proben'));
-    WinSet(stri(anz[14])+'API-Proben');
-    WinSet(stri(anz[1])+gx('861: Proben'));
-    WinSet(stri(anz[5])+gx('862: Einzelanalysen'));
-    WinSet(stri(anz[8])+gx('863: Fakturierungs-Datensätze'));
-    WinSet(stri(anz[2])+gx('864: Info-Datensätze'));
-    WinSet(stri(anz[9])+gx('865: Paketpreis-Datensätze'));
-    WinSet(stri(anz[12])+gx('866: Strukturen'));
-    WinShowIcon(0,1,i);
+    if not Quiet
+    then begin
+      WinClr(gx('851:Indexdateien neu angelegt.'));
+      WinSet(gx('852:Die Verzeichnisse sind neu aufgebaut worden.'));
+      WinSet(gx('853:Folgende Datenmengen sind zur Zeit vorhanden:'));
+      WinSet(stri(anz[3])+gx('854: Kunden'));
+      WinSet(stri(anz[6])+gx('855: Lieferanten'));
+      WinSet(stri(anz[7])+gx('856: Adressen'));
+      WinSet(stri(anz[13])+gx('857: Mitarbeiter'));
+      WinSet(stri(anz[4])+gx('858: Analysearten'));
+      WinSet(stri(anz[11])+gx('859: Methoden'));
+      WinSet(stri(anz[10])+gx('860: PV-Proben'));
+      WinSet(stri(anz[14])+'API-Proben');
+      WinSet(stri(anz[1])+gx('861: Proben'));
+      WinSet(stri(anz[5])+gx('862: Einzelanalysen'));
+      WinSet(stri(anz[8])+gx('863: Fakturierungs-Datensätze'));
+      WinSet(stri(anz[2])+gx('864: Info-Datensätze'));
+      WinSet(stri(anz[9])+gx('865: Paketpreis-Datensätze'));
+      WinSet(stri(anz[12])+gx('866: Strukturen'));
+      WinShowIcon(0,1,i);
+    end; //if
   finally
     mProtokoll.Free;
   end;
