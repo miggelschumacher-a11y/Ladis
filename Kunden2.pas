@@ -355,6 +355,7 @@ type
     procedure JvImgBtn2Click(Sender: TObject);
     procedure cdsAnalyseAIAfterOpen(DataSet: TDataSet);
     procedure cdsAnalysenWeglassenAfterOpen(DataSet: TDataSet);
+    procedure FormShow(Sender: TObject);
 
   private
     type
@@ -385,6 +386,7 @@ type
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
     procedure SendHoneytraceMessage();
     procedure DoKundeDB();
+    procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
     { Public-Deklarationen }
     Data  : KundenType;
@@ -394,7 +396,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, uException, uExport, uHoneytrace, uHoneytraceManager, dChangeLog;
+uses Druck1, Funktion, uException, uExport, uHoneytrace, uHoneytraceManager, dChangeLog, Variants, uEMail;
 
 {$R *.DFM}
 
@@ -1051,6 +1053,33 @@ begin
   MerkeAnsprech;
 end;
 
+procedure TKundenStamm.OnAftershow(var Msg: TMessage);
+begin
+  fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic);
+  fChangeLogKunde:= nil;
+  srcKunde.DataSet := fKundeEx.KundeSelectQuery;
+  srcKunde.Dataset.OnNewRecord := OnNewRecord;
+
+  if srcKunde.Dataset.IsEmpty
+  then begin
+    srcKunde.Dataset.Insert;
+    srcKunde.Dataset['WirkstoffeInPB'] := 0;
+    srcKunde.Dataset.Post;
+  end
+  else fChangeLogKunde:= TChangeLogKunde.CreateChangeLogKunde(Data,fKundeEx.KundeSelectQuery);
+
+  // Lade alle Analysen, bei denen der Kunde auf keinen Fall AI haben möchte.
+  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltOptimistic);
+  provAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
+  cdsAnalysenWeglassen.Open;
+  // Lade alle Analysen, bei denen das Flag "AdditionalInfo" auf 1 gesetzt ist.
+  fAnalyseDaten.LadeAnalyseAI(TAnalyseAI.aaiMit);
+  provAnalyseAI.DataSet := fAnalyseDaten.qrAnalyse;
+  cdsAnalyseAI.Open;
+
+  FuelleWegAnalysenCmp(fWegAnalysenList);
+end;
+
 procedure TKundenStamm.OnNewRecord(aDataset: TDataset);
 begin
   aDataset['Nummer'] := Data.Nummer;
@@ -1095,7 +1124,7 @@ end;
 
 procedure TKundenStamm.JvImgBtn1Click(Sender: TObject);
 var
-  I: Integer;
+  I,mIndex: Integer;
 begin
   Cursor := crHourglass;
   Enabled := false;
@@ -1118,6 +1147,7 @@ begin
     grdAnalyseWeglassen.DataSource.DataSet['KundeNr'] := Data.Nummer;
     grdAnalyseWeglassen.DataSource.DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
     grdAnalyseWeglassen.DataSource.DataSet.Post;
+
     grdAnalyseAI.DataSource.DataSet.Delete;
   end;//for
   grdAnalyseAI.UnselectAll;
@@ -1134,7 +1164,15 @@ begin
   grdAnalyseWeglassen.DataSource.DataSet.DisableControls;
   for i := 0 to grdAnalyseWeglassen.SelectedRows.Count -1
   do begin
+    if not grdAnalyseWeglassen.DataSource.DataSet.BookmarkValid(grdAnalyseWeglassen.SelectedRows[i])
+    then Continue;
+
     grdAnalyseWeglassen.DataSource.DataSet.GotoBookmark(grdAnalyseWeglassen.SelectedRows[i]);
+    grdAnalyseAI.DataSource.DataSet.Append();
+    grdAnalyseAI.DataSource.DataSet['Oberbegriff'] := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('Oberbegriff').AsString;
+    grdAnalyseAI.DataSource.DataSet['Nummer'] := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger;
+    grdAnalyseAI.DataSource.DataSet.Post;
+
     grdAnalyseWeglassen.DataSource.DataSet.Delete;
   end;//while
   grdAnalyseWeglassen.UnselectAll;
@@ -1177,6 +1215,9 @@ procedure TKundenStamm.SaveButtonClick(Sender: TObject);
 begin
 //trace('save snr='+Stri(snr));
   Save(snr);
+  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltOptimistic);
+  cdsAnalysenWeglassen.Close;
+  cdsAnalysenWeglassen.Open;
 end;
 
 procedure TKundenStamm.Abbruch(Sender: TObject);
@@ -1615,35 +1656,8 @@ begin
   TKundeEx.StaticFuellReportRequestList(cmbReportRequest.Items,cmbReportRequest.Values);
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
   THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items, cmbHoneytrace.Values);
-  fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic);
-  fChangeLogKunde:= nil;
-  srcKunde.DataSet := fKundeEx.KundeSelectQuery;
-  srcKunde.Dataset.OnNewRecord := OnNewRecord;
-
-  // Lade alle Analysen, bei denen der Kunde auf keinen Fall AI haben möchte.
-  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltOptimistic);
-  //srcAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
-  provAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
-  cdsAnalysenWeglassen.Open;
-
-  // Lade alle Analysen, bei denen das Flag "AdditionalInfo" auf 1 gesetzt ist.
-  fAnalyseDaten.LadeAnalyseAI(TAnalyseAI.aaiMit);
-  provAnalyseAI.DataSet := fAnalyseDaten.qrAnalyse;
-  cdsAnalyseAI.Open;
-
-  FuelleWegAnalysenCmp(fWegAnalysenList);
-
-  if srcKunde.Dataset.IsEmpty
-  then begin
-    srcKunde.Dataset.Insert;
-    srcKunde.Dataset['WirkstoffeInPB'] := 0;
-    srcKunde.Dataset.Post;
-  end
-  else fChangeLogKunde:= TChangeLogKunde.CreateChangeLogKunde(Data,fKundeEx.KundeSelectQuery);
-
   // Init Radiogroup
   DoRadioGroupPbDateiname();
-
 //  NeuKunde:=(Length(Strip(Data.LandKz))=0) and (Length(Strip(Data.Plz))=0);
   NeuKunde:= (Length(Strip(Name.text)) = 0);     //MD 07.09.2011
   if snr=0
@@ -1760,7 +1774,10 @@ begin
 end;
 
 procedure TKundenStamm.DoKundeDB;
+var
+  mRowID: integer;
 begin
+  Cursor := crHourGlass;
   srcKunde.DataSetEdit;
   srcKunde.Dataset['PB_XML'] := integer(Data.EinXML);
   srcKunde.Dataset['PB_AUTO_XML'] := integer(Data.AutoXML);
@@ -1769,8 +1786,35 @@ begin
   srcKunde.Dataset['PB_PerFTP'] := Integer(Data.PB_PerFTP);
   srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
-  cdsAnalysenWeglassen.ApplyUpdates(-1);
+
+  cdsAnalysenWeglassen.DisableControls;
+  mRowID := cdsAnalysenWeglassen.FieldByName('ID').AsInteger;
+  cdsAnalysenWeglassen.First;
+  while not cdsAnalysenWeglassen.Eof
+  do begin
+    fKundeEx.SpeicherKunde_AnalyseAI( cdsAnalysenWeglassen.FieldByName('ID').AsInteger,
+                                      cdsAnalysenWeglassen.FieldByName('KundeNr').AsInteger,
+                                      cdsAnalysenWeglassen.FieldByName('AnalyseNr').AsInteger,
+                                      Calls.ZugriffKomplettName,
+                                      now);
+    cdsAnalysenWeglassen.Next;
+  end;//while
+  cdsAnalysenWeglassen.Locate('ID',mRowID,[]);
+
+  fKundeEx.Kunde_AnalyseAI_Query.First;
+  while not fKundeEx.Kunde_AnalyseAI_Query.Eof
+  do begin
+    if not cdsAnalysenWeglassen.Locate('Oberbegriff;AnalyseNr',
+                                       VarArrayOf([fKundeEx.Kunde_AnalyseAI_Query.FieldByName('Oberbegriff').AsString,
+                                                   fKundeEx.Kunde_AnalyseAI_Query.FieldByName('AnalyseNr').AsInteger]),[])
+    then fKundeEx.Loesche_Kunde_AnalyseAI(fKundeEx.Kunde_AnalyseAI_Query.FieldByName('ID').AsInteger);
+
+    fKundeEx.Kunde_AnalyseAI_Query.Next;
+  end;//while
+  cdsAnalysenWeglassen.EnableControls;
+
   FuelleWegAnalysenCmp(fWegAnalysenList);
+  Cursor := crDefault;
 end;
 
 procedure TKundenStamm.DoRadioGroupPbDateiname(aInit:Boolean = true);
@@ -2069,6 +2113,11 @@ begin
 
   fWegAnalysenList.Free;
   fKundeEx.Free;
+end;
+
+procedure TKundenStamm.FormShow(Sender: TObject);
+begin
+  PostMessage(Handle,cOnAfterShow,0,0);
 end;
 
 procedure TKundenStamm.FuelleWegAnalysenCmp(aList: TStringlist);

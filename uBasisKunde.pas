@@ -16,6 +16,8 @@ type
   TBasisKunde = class(TInterfacedObject)
   private
     fKundeSelectQuery: TADOQuery;
+    fDelete_Kunde_AnalyseAI_Proc: TADOStoredProc;
+    fIU_Kunde_AnalyseAI_Proc: TADOStoredProc;
     fKunde_AnalyseAI_Query: TADOQuery;
     fKunde_AnalyseAI_WhereSql: TStringList;
     function LadeKunde_AnalyseAI_V(aID, aKundeNr, aAnalyseNr: integer; aLockType: TADOLockType): Boolean; overload;
@@ -41,6 +43,8 @@ type
     function LadeKundeAnalyseAI_AnalyseNr(aAnalyseNr: integer; aLockType: TADOLockType): Boolean;
     function LadeKundeAnalyseAI_ID(aID: Integer; aLockType: TADOLockType): Boolean;
     function LadeKundeAnalyseAI_KundeNr(aKundeNr: Integer; aLockType: TADOLockType): Boolean;
+    procedure Loesche_Kunde_AnalyseAI(aID: Integer);
+    function SpeicherKunde_AnalyseAI(aID, aKundeNr, aAnalyseNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property KundeSelectQuery: TADOQuery read fKundeSelectQuery;
     property Kunde_AnalyseAI_Query: TADOQuery read fKunde_AnalyseAI_Query;
@@ -68,6 +72,12 @@ begin
   fKunde_AnalyseAI_Query := TADOQuery.Create(nil);
   fKunde_AnalyseAI_Query.Connection := fDB;
   fKunde_AnalyseAI_Query.Prepared := true;
+  fDelete_Kunde_AnalyseAI_Proc:= TADOStoredProc.Create(nil);
+  fDelete_Kunde_AnalyseAI_Proc.Connection := fDB;
+  fDelete_Kunde_AnalyseAI_Proc.ProcedureName := 'D_Kunde_AnalyseAI';
+  fIU_Kunde_AnalyseAI_Proc:= TADOStoredProc.Create(nil);
+  fIU_Kunde_AnalyseAI_Proc.Connection := fDB;
+  fIU_Kunde_AnalyseAI_Proc.ProcedureName := 'IU_Kunde_AnalyseAI';
   Init();
   fKunde_AnalyseAI_WhereSql := TStringList.Create();
 end;
@@ -240,6 +250,18 @@ begin
   end;
 end;
 
+procedure TBasisKunde.Loesche_Kunde_AnalyseAI(aID: Integer);
+begin
+  try
+    fDelete_Kunde_AnalyseAI_Proc.Parameters.Refresh;
+    fDelete_Kunde_AnalyseAI_Proc.Parameters.ParamByName('@ID').Value := aID;
+    fDelete_Kunde_AnalyseAI_Proc.ExecProc;
+  except
+    on E:Exception
+    do ELadisException.Create('TBasisKunde.Loesche_Kunde_AnalyseAI'+#13#10+E.Message)
+  end;
+end;
+
 function TBasisKunde.MakeKunde_AnalyseAI_Sql: string;
 var
   mSql: TStringList;
@@ -283,6 +305,23 @@ begin
   aQuery.Parameters.ParamByName('KundeNummer').DataType := ftInteger;
   aQuery.Parameters.ParamByName('KundeNummer').Direction := pdInput;
   aQuery.Parameters.ParamByName('KundeNummer').Value := aKundeNr;
+end;
+
+function TBasisKunde.SpeicherKunde_AnalyseAI(aID, aKundeNr, aAnalyseNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
+begin
+  try
+    fIU_Kunde_AnalyseAI_Proc.Parameters.Refresh;
+    fIU_Kunde_AnalyseAI_Proc.Parameters.ParamByName('@ID').Value := aID;
+    fIU_Kunde_AnalyseAI_Proc.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    fIU_Kunde_AnalyseAI_Proc.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+    fIU_Kunde_AnalyseAI_Proc.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
+    fIU_Kunde_AnalyseAI_Proc.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+    fIU_Kunde_AnalyseAI_Proc.ExecProc;
+    result := fIU_Kunde_AnalyseAI_Proc.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E:Exception
+    do ELadisException.Create('TBasisKunde.SpeicherKunde_AnalyseAI'+#13#10+E.Message)
+  end;
 end;
 
 class function TBasisKunde.StaticSucheKunde(aKundeNr: Integer): Boolean;

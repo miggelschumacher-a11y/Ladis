@@ -22,6 +22,7 @@ object KundenStamm: TKundenStamm
   OnDeactivate = FormDeactivate
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput
+  OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
   object TabPage: TPageControl
@@ -2195,7 +2196,6 @@ object KundenStamm: TKundenStamm
               Align = alBottom
               Kind = dbnHorizontal
               TabOrder = 0
-              ExplicitTop = 271
             end
             object pnProbe: TJvPanel
               AlignWithMargins = True
@@ -2274,8 +2274,6 @@ object KundenStamm: TKundenStamm
               Height = 19
               Panels = <>
               SimplePanel = True
-              ExplicitTop = 378
-              ExplicitWidth = 1155
             end
           end
           object JvPanel4: TJvPanel
@@ -2381,7 +2379,6 @@ object KundenStamm: TKundenStamm
                 Align = alBottom
                 Kind = dbnHorizontal
                 TabOrder = 0
-                ExplicitTop = 207
               end
               object JvPanel7: TJvPanel
                 AlignWithMargins = True
@@ -2467,7 +2464,6 @@ object KundenStamm: TKundenStamm
                 Height = 19
                 Panels = <>
                 SimplePanel = True
-                ExplicitTop = 275
               end
             end
           end
@@ -2731,7 +2727,6 @@ object KundenStamm: TKundenStamm
     Top = 280
   end
   object provAnalysenWeglassen: TDataSetProvider
-    ResolveToDataSet = True
     Left = 736
     Top = 256
   end
