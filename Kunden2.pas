@@ -24,7 +24,7 @@ uses
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,dAnalyse,
   Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource,
   Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel, JvExStdCtrls, JvCombobox, JvDBCombobox, JvComponentBase, JvDataProvider,
-  JvContextProvider, Data.Win.ADODB, JvMemoryDataset, Datasnap.DBClient, uChangeLogKunde, uChangeLogManager, JvDBControls, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvButton, JvCtrls;
+  JvContextProvider, Data.Win.ADODB, JvMemoryDataset, Datasnap.DBClient, uChangeLogKunde, uChangeLogManager, JvDBControls, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvButton, JvCtrls, Datasnap.Provider, JvExComCtrls, JvStatusBar;
 
 type
   TKundenStamm = class(TForm)
@@ -285,7 +285,6 @@ type
     Label82: TLabel;
     qrCmp: TADOQuery;
     srcCmp: TJvDataSource;
-    memData: TClientDataSet;
     TabSheet1: TTabSheet;
     JvPanel3: TJvPanel;
     pnAI: TJvPanel;
@@ -305,6 +304,12 @@ type
     grdAnalyseAI: TJvDBUltimGrid;
     grdAnalyseWeglassen: TJvDBUltimGrid;
     JvImgBtn2: TJvImgBtn;
+    cdsAnalyseAI: TClientDataSet;
+    cdsAnalysenWeglassen: TClientDataSet;
+    provAnalyseAI: TDataSetProvider;
+    stbAnalyseAI: TJvStatusBar;
+    provAnalysenWeglassen: TDataSetProvider;
+    stbAnalysenWeglassen: TJvStatusBar;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -348,6 +353,8 @@ type
     procedure JvImgBtn1Click(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure JvImgBtn2Click(Sender: TObject);
+    procedure cdsAnalyseAIAfterOpen(DataSet: TDataSet);
+    procedure cdsAnalysenWeglassenAfterOpen(DataSet: TDataSet);
 
   private
     type
@@ -527,7 +534,6 @@ begin
   Encode(Data);
   SaveKunde(nr,Data);
   Benutzer(Data); //KAF 27.05.2015
-
   DoKundeDB();
   SendHoneytraceMessage();
 end;
@@ -1089,12 +1095,11 @@ end;
 
 procedure TKundenStamm.JvImgBtn1Click(Sender: TObject);
 var
-  I, mID: Integer;
+  I: Integer;
 begin
   Cursor := crHourglass;
   Enabled := false;
   Application.ProcessMessages;
-  mID := grdAnalyseAI.DataSource.DataSet.FieldByName('REC_ID').AsInteger;
   grdAnalyseAI.DataSource.DataSet.DisableControls;
   grdAnalyseWeglassen.DataSource.DataSet.DisableControls;
   for I := 0 to grdAnalyseAI.SelectedRows.Count- 1
@@ -1113,8 +1118,9 @@ begin
     grdAnalyseWeglassen.DataSource.DataSet['KundeNr'] := Data.Nummer;
     grdAnalyseWeglassen.DataSource.DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
     grdAnalyseWeglassen.DataSource.DataSet.Post;
+    grdAnalyseAI.DataSource.DataSet.Delete;
   end;//for
-  grdAnalyseAI.DataSource.DataSet.Locate('Rec_ID',mID,[]);
+  grdAnalyseAI.UnselectAll;
   grdAnalyseAI.DataSource.DataSet.EnableControls;
   grdAnalyseWeglassen.DataSource.DataSet.EnableControls;
   Enabled := true;
@@ -1610,15 +1616,21 @@ begin
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
   THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items, cmbHoneytrace.Values);
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic);
-  // Lade alle Analysen, bei denen der Kunde auf keinen Fall AI haben möchte.
-  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltBatchOptimistic);
-  // Lade alle Analysen, bei denen das Flag "AdditionalInfo" auf 1 gesetzt ist.
-  fAnalyseDaten.LadeAnalyseAI(TAnalyseAI.aaiMit);
   fChangeLogKunde:= nil;
   srcKunde.DataSet := fKundeEx.KundeSelectQuery;
   srcKunde.Dataset.OnNewRecord := OnNewRecord;
-  srcAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
-  srcAnalysenAI.DataSet := fAnalyseDaten.qrAnalyse;
+
+  // Lade alle Analysen, bei denen der Kunde auf keinen Fall AI haben möchte.
+  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltOptimistic);
+  //srcAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
+  provAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
+  cdsAnalysenWeglassen.Open;
+
+  // Lade alle Analysen, bei denen das Flag "AdditionalInfo" auf 1 gesetzt ist.
+  fAnalyseDaten.LadeAnalyseAI(TAnalyseAI.aaiMit);
+  provAnalyseAI.DataSet := fAnalyseDaten.qrAnalyse;
+  cdsAnalyseAI.Open;
+
   FuelleWegAnalysenCmp(fWegAnalysenList);
 
   if srcKunde.Dataset.IsEmpty
@@ -1757,7 +1769,7 @@ begin
   srcKunde.Dataset['PB_PerFTP'] := Integer(Data.PB_PerFTP);
   srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
-  TAdoDataset(srcAnalysenWeglassen.Dataset).UpdateBatch();
+  cdsAnalysenWeglassen.ApplyUpdates(-1);
   FuelleWegAnalysenCmp(fWegAnalysenList);
 end;
 
@@ -1988,6 +2000,16 @@ begin
   end;
 end;
 
+procedure TKundenStamm.cdsAnalyseAIAfterOpen(DataSet: TDataSet);
+begin
+  stbAnalyseAI.SimpleText := Format('%d Datensätze',[Dataset.RecordCount]);
+end;
+
+procedure TKundenStamm.cdsAnalysenWeglassenAfterOpen(DataSet: TDataSet);
+begin
+  stbAnalysenWeglassen.SimpleText := Format('%d Datensätze',[Dataset.RecordCount]);
+end;
+
 procedure TKundenStamm.HelpButtonClick(Sender: TObject);
 begin
   HelpAnzeige(gx('1791:Zweite Seite vom Hilfesystem'));
@@ -2059,9 +2081,8 @@ begin
   grdAnalyseWeglassen.DataSource.DataSet.First;
   while not grdAnalyseWeglassen.DataSource.DataSet.Eof
   do begin
-    aList.Add(grdAnalyseWeglassen.DataSource.DataSet.FieldByName('Oberbegriff').AsString
-              +';'+
-              grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsString);
+    aList.Add(  grdAnalyseWeglassen.DataSource.DataSet.FieldByName('Oberbegriff').AsString
+              + grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsString);
     grdAnalyseWeglassen.DataSource.DataSet.Next;
   end;//while
   grdAnalyseWeglassen.DataSource.DataSet.Locate('ID',mID,[]);

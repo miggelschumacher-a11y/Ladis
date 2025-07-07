@@ -2187,7 +2187,7 @@ object KundenStamm: TKundenStamm
             TabOrder = 0
             object JvDBNavigator1: TJvDBNavigator
               Left = 0
-              Top = 271
+              Top = 252
               Width = 328
               Height = 25
               DataSource = srcAnalysenAI
@@ -2195,6 +2195,7 @@ object KundenStamm: TKundenStamm
               Align = alBottom
               Kind = dbnHorizontal
               TabOrder = 0
+              ExplicitTop = 271
             end
             object pnProbe: TJvPanel
               AlignWithMargins = True
@@ -2232,7 +2233,7 @@ object KundenStamm: TKundenStamm
               Left = 0
               Top = 26
               Width = 328
-              Height = 245
+              Height = 226
               Align = alClient
               BorderStyle = bsNone
               DataSource = srcAnalysenAI
@@ -2265,6 +2266,16 @@ object KundenStamm: TKundenStamm
                   FieldName = 'Nummer'
                   Visible = True
                 end>
+            end
+            object stbAnalyseAI: TJvStatusBar
+              Left = 0
+              Top = 277
+              Width = 328
+              Height = 19
+              Panels = <>
+              SimplePanel = True
+              ExplicitTop = 378
+              ExplicitWidth = 1155
             end
           end
           object JvPanel4: TJvPanel
@@ -2362,7 +2373,7 @@ object KundenStamm: TKundenStamm
               TabOrder = 0
               object JvDBNavigator2: TJvDBNavigator
                 Left = 0
-                Top = 271
+                Top = 252
                 Width = 723
                 Height = 25
                 DataSource = srcAnalysenWeglassen
@@ -2370,6 +2381,7 @@ object KundenStamm: TKundenStamm
                 Align = alBottom
                 Kind = dbnHorizontal
                 TabOrder = 0
+                ExplicitTop = 207
               end
               object JvPanel7: TJvPanel
                 AlignWithMargins = True
@@ -2407,7 +2419,7 @@ object KundenStamm: TKundenStamm
                 Left = 0
                 Top = 26
                 Width = 723
-                Height = 245
+                Height = 226
                 Align = alClient
                 BorderStyle = bsNone
                 DataSource = srcAnalysenWeglassen
@@ -2447,6 +2459,15 @@ object KundenStamm: TKundenStamm
                     Title.Caption = 'Nummer'
                     Visible = True
                   end>
+              end
+              object stbAnalysenWeglassen: TJvStatusBar
+                Left = 0
+                Top = 277
+                Width = 723
+                Height = 19
+                Panels = <>
+                SimplePanel = True
+                ExplicitTop = 275
               end
             end
           end
@@ -2673,18 +2694,45 @@ object KundenStamm: TKundenStamm
     Left = 328
     Top = 8
   end
-  object memData: TClientDataSet
-    Aggregates = <>
-    Params = <>
-    Left = 552
-    Top = 8
-  end
   object srcAnalysenAI: TJvDataSource
+    DataSet = cdsAnalyseAI
     Left = 168
     Top = 232
   end
   object srcAnalysenWeglassen: TJvDataSource
+    DataSet = cdsAnalysenWeglassen
     Left = 456
     Top = 232
+  end
+  object cdsAnalyseAI: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'Oberbegriff'
+    Params = <>
+    ProviderName = 'provAnalyseAI'
+    AfterOpen = cdsAnalyseAIAfterOpen
+    AfterPost = cdsAnalyseAIAfterOpen
+    AfterDelete = cdsAnalyseAIAfterOpen
+    Left = 264
+    Top = 216
+  end
+  object cdsAnalysenWeglassen: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'Oberbegriff'
+    Params = <>
+    ProviderName = 'provAnalysenWeglassen'
+    AfterOpen = cdsAnalysenWeglassenAfterOpen
+    AfterPost = cdsAnalysenWeglassenAfterOpen
+    AfterDelete = cdsAnalysenWeglassenAfterOpen
+    Left = 576
+    Top = 248
+  end
+  object provAnalyseAI: TDataSetProvider
+    Left = 248
+    Top = 280
+  end
+  object provAnalysenWeglassen: TDataSetProvider
+    ResolveToDataSet = True
+    Left = 736
+    Top = 256
   end
 end
