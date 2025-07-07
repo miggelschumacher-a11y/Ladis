@@ -16,6 +16,7 @@ object KundenStamm: TKundenStamm
   ShowHint = True
   OnActivate = FormActivate
   OnClose = JobAustragen
+  OnCloseQuery = FormCloseQuery
   OnCreate = JobEintragen
   OnDestroy = FormDestroy
   OnDeactivate = FormDeactivate
@@ -33,7 +34,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabAdresse
+    ActivePage = TabSheet1
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
@@ -513,10 +514,6 @@ object KundenStamm: TKundenStamm
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -755,10 +752,6 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -1195,10 +1188,6 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1423,10 +1412,6 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1584,10 +1569,6 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1628,10 +1609,6 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1925,10 +1902,6 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label72: TLabel
         Left = 44
         Top = 15
@@ -2158,6 +2131,328 @@ object KundenStamm: TKundenStamm
         OnKeyPress = LInput
       end
     end
+    object TabSheet1: TTabSheet
+      Caption = 'AI'
+      ImageIndex = 9
+      object JvPanel3: TJvPanel
+        AlignWithMargins = True
+        Left = 10
+        Top = 0
+        Width = 1107
+        Height = 296
+        Margins.Left = 10
+        Margins.Top = 0
+        Margins.Right = 10
+        Margins.Bottom = 0
+        Align = alClient
+        BevelOuter = bvNone
+        TabOrder = 0
+        object pnAI: TJvPanel
+          AlignWithMargins = True
+          Left = 0
+          Top = 0
+          Width = 1107
+          Height = 296
+          Margins.Left = 0
+          Margins.Top = 0
+          Margins.Right = 0
+          Margins.Bottom = 0
+          Align = alClient
+          BevelOuter = bvNone
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -27
+          Font.Name = 'MS Sans Serif'
+          Font.Style = []
+          ParentFont = False
+          TabOrder = 0
+          object pnAnalysen: TJvPanel
+            AlignWithMargins = True
+            Left = 0
+            Top = 0
+            Width = 328
+            Height = 296
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alLeft
+            BevelOuter = bvNone
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -11
+            Font.Name = 'MS Sans Serif'
+            Font.Style = []
+            ParentFont = False
+            TabOrder = 0
+            object JvDBNavigator1: TJvDBNavigator
+              Left = 0
+              Top = 271
+              Width = 328
+              Height = 25
+              DataSource = srcAnalysenAI
+              VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+              Align = alBottom
+              Kind = dbnHorizontal
+              TabOrder = 0
+            end
+            object pnProbe: TJvPanel
+              AlignWithMargins = True
+              Left = 0
+              Top = 0
+              Width = 328
+              Height = 26
+              Margins.Left = 0
+              Margins.Top = 0
+              Margins.Right = 0
+              Margins.Bottom = 0
+              Align = alTop
+              BevelOuter = bvNone
+              TabOrder = 1
+              object Label83: TLabel
+                AlignWithMargins = True
+                Left = 3
+                Top = 3
+                Width = 322
+                Height = 20
+                Align = alClient
+                Alignment = taCenter
+                Caption = 'Analysen mit AI'
+                Font.Charset = DEFAULT_CHARSET
+                Font.Color = clWindowText
+                Font.Height = -13
+                Font.Name = 'MS Sans Serif'
+                Font.Style = [fsBold]
+                ParentFont = False
+                ExplicitWidth = 107
+                ExplicitHeight = 16
+              end
+            end
+            object grdAnalyseAI: TJvDBUltimGrid
+              Left = 0
+              Top = 26
+              Width = 328
+              Height = 245
+              Align = alClient
+              BorderStyle = bsNone
+              DataSource = srcAnalysenAI
+              Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgMultiSelect, dgTitleClick, dgTitleHotTrack]
+              ReadOnly = True
+              TabOrder = 2
+              TitleFont.Charset = DEFAULT_CHARSET
+              TitleFont.Color = clWindowText
+              TitleFont.Height = -11
+              TitleFont.Name = 'MS Sans Serif'
+              TitleFont.Style = []
+              MultiSelect = True
+              BevelInner = bvNone
+              SelectColumnsDialogStrings.Caption = 'Select columns'
+              SelectColumnsDialogStrings.OK = '&OK'
+              SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+              EditControls = <>
+              RowsHeight = 17
+              TitleRowHeight = 17
+              Columns = <
+                item
+                  Expanded = False
+                  FieldName = 'Oberbegriff'
+                  Title.Caption = 'Name'
+                  Width = 210
+                  Visible = True
+                end
+                item
+                  Expanded = False
+                  FieldName = 'Nummer'
+                  Visible = True
+                end>
+            end
+          end
+          object JvPanel4: TJvPanel
+            AlignWithMargins = True
+            Left = 328
+            Top = 0
+            Width = 56
+            Height = 296
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alLeft
+            BevelOuter = bvNone
+            TabOrder = 1
+            object JvImgBtn1: TJvImgBtn
+              Left = 10
+              Top = 135
+              Width = 37
+              Height = 25
+              Hint = #220'bernehmen'
+              Caption = '>'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -19
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+              TabOrder = 0
+              OnClick = JvImgBtn1Click
+              HotTrackFont.Charset = DEFAULT_CHARSET
+              HotTrackFont.Color = clWindowText
+              HotTrackFont.Height = -19
+              HotTrackFont.Name = 'MS Sans Serif'
+              HotTrackFont.Style = []
+            end
+            object JvImgBtn2: TJvImgBtn
+              Left = 10
+              Top = 161
+              Width = 37
+              Height = 25
+              Caption = '<'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -19
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+              TabOrder = 1
+              OnClick = JvImgBtn2Click
+              HotTrackFont.Charset = DEFAULT_CHARSET
+              HotTrackFont.Color = clWindowText
+              HotTrackFont.Height = -19
+              HotTrackFont.Name = 'MS Sans Serif'
+              HotTrackFont.Style = []
+            end
+          end
+          object JvPanel5: TJvPanel
+            AlignWithMargins = True
+            Left = 384
+            Top = 0
+            Width = 723
+            Height = 296
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alClient
+            BevelOuter = bvNone
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -27
+            Font.Name = 'MS Sans Serif'
+            Font.Style = []
+            ParentFont = False
+            TabOrder = 2
+            object JvPanel6: TJvPanel
+              AlignWithMargins = True
+              Left = 0
+              Top = 0
+              Width = 723
+              Height = 296
+              Margins.Left = 0
+              Margins.Top = 0
+              Margins.Right = 0
+              Margins.Bottom = 0
+              Align = alClient
+              BevelOuter = bvNone
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -13
+              Font.Name = 'MS Sans Serif'
+              Font.Style = []
+              ParentFont = False
+              TabOrder = 0
+              object JvDBNavigator2: TJvDBNavigator
+                Left = 0
+                Top = 271
+                Width = 723
+                Height = 25
+                DataSource = srcAnalysenWeglassen
+                VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+                Align = alBottom
+                Kind = dbnHorizontal
+                TabOrder = 0
+              end
+              object JvPanel7: TJvPanel
+                AlignWithMargins = True
+                Left = 0
+                Top = 0
+                Width = 723
+                Height = 26
+                Margins.Left = 0
+                Margins.Top = 0
+                Margins.Right = 0
+                Margins.Bottom = 0
+                Align = alTop
+                BevelOuter = bvNone
+                TabOrder = 1
+                object Label84: TLabel
+                  AlignWithMargins = True
+                  Left = 3
+                  Top = 3
+                  Width = 717
+                  Height = 20
+                  Align = alClient
+                  Alignment = taCenter
+                  Caption = 'Bei diesen Analysen AI weglassen'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = clWindowText
+                  Font.Height = -13
+                  Font.Name = 'MS Sans Serif'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                  ExplicitWidth = 239
+                  ExplicitHeight = 16
+                end
+              end
+              object grdAnalyseWeglassen: TJvDBUltimGrid
+                Left = 0
+                Top = 26
+                Width = 723
+                Height = 245
+                Align = alClient
+                BorderStyle = bsNone
+                DataSource = srcAnalysenWeglassen
+                Font.Charset = DEFAULT_CHARSET
+                Font.Color = clWindowText
+                Font.Height = -11
+                Font.Name = 'MS Sans Serif'
+                Font.Style = []
+                Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgMultiSelect, dgTitleClick, dgTitleHotTrack]
+                ParentFont = False
+                TabOrder = 2
+                TitleFont.Charset = DEFAULT_CHARSET
+                TitleFont.Color = clWindowText
+                TitleFont.Height = -13
+                TitleFont.Name = 'MS Sans Serif'
+                TitleFont.Style = []
+                AutoAppend = False
+                MultiSelect = True
+                BevelInner = bvNone
+                SelectColumnsDialogStrings.Caption = 'Select columns'
+                SelectColumnsDialogStrings.OK = '&OK'
+                SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+                EditControls = <>
+                RowsHeight = 17
+                TitleRowHeight = 20
+                Columns = <
+                  item
+                    Expanded = False
+                    FieldName = 'Oberbegriff'
+                    Title.Caption = 'Name'
+                    Width = 210
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'AnalyseNr'
+                    Title.Caption = 'Nummer'
+                    Visible = True
+                  end>
+              end
+            end
+          end
+        end
+      end
+    end
   end
   object JvPanel1: TJvPanel
     Left = 0
@@ -2365,8 +2660,8 @@ object KundenStamm: TKundenStamm
     Top = 8
   end
   object JvContextProvider1: TJvContextProvider
-    Left = 800
-    Top = 48
+    Left = 880
+    Top = 8
   end
   object qrCmp: TADOQuery
     Parameters = <>
@@ -2383,5 +2678,13 @@ object KundenStamm: TKundenStamm
     Params = <>
     Left = 552
     Top = 8
+  end
+  object srcAnalysenAI: TJvDataSource
+    Left = 168
+    Top = 232
+  end
+  object srcAnalysenWeglassen: TJvDataSource
+    Left = 456
+    Top = 232
   end
 end

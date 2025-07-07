@@ -21,10 +21,10 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
+  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,dAnalyse,
   Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource,
   Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel, JvExStdCtrls, JvCombobox, JvDBCombobox, JvComponentBase, JvDataProvider,
-  JvContextProvider, Data.Win.ADODB, JvMemoryDataset, Datasnap.DBClient, uChangeLogKunde, uChangeLogManager;
+  JvContextProvider, Data.Win.ADODB, JvMemoryDataset, Datasnap.DBClient, uChangeLogKunde, uChangeLogManager, JvDBControls, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvButton, JvCtrls;
 
 type
   TKundenStamm = class(TForm)
@@ -286,6 +286,25 @@ type
     qrCmp: TADOQuery;
     srcCmp: TJvDataSource;
     memData: TClientDataSet;
+    TabSheet1: TTabSheet;
+    JvPanel3: TJvPanel;
+    pnAI: TJvPanel;
+    pnAnalysen: TJvPanel;
+    JvDBNavigator1: TJvDBNavigator;
+    pnProbe: TJvPanel;
+    Label83: TLabel;
+    JvPanel4: TJvPanel;
+    JvImgBtn1: TJvImgBtn;
+    JvPanel5: TJvPanel;
+    JvPanel6: TJvPanel;
+    JvDBNavigator2: TJvDBNavigator;
+    JvPanel7: TJvPanel;
+    Label84: TLabel;
+    srcAnalysenAI: TJvDataSource;
+    srcAnalysenWeglassen: TJvDataSource;
+    grdAnalyseAI: TJvDBUltimGrid;
+    grdAnalyseWeglassen: TJvDBUltimGrid;
+    JvImgBtn2: TJvImgBtn;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -308,8 +327,7 @@ type
     procedure JobAustragen(Sender: TObject; var Action: TCloseAction);
     procedure DrButtonClick(Sender: TObject);
     procedure HardcopyClick(Sender: TObject);
-    procedure ButtonMouseDown(Sender: TObject;
-      Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure ButtonMouseDown(Sender: TObject;Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure HelpButtonClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure SaveButtonClick(Sender: TObject);
@@ -327,6 +345,9 @@ type
     procedure JvDBCheckBox2Changing(Sender: TObject; var Allow: Boolean);
     procedure KeinAiEnter(Sender: TObject);
     procedure KeinAiClick(Sender: TObject);
+    procedure JvImgBtn1Click(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure JvImgBtn2Click(Sender: TObject);
 
   private
     type
@@ -348,7 +369,11 @@ type
       SWerEingabe : String;
       fKeinAiOrg: Boolean;
       fChangeLogKunde: IChangeLog;
+      fAnalyseDaten: TAnalyseDaten;
+      fWegAnalysenList: TStringList;
     // MS 21.01.2021
+    procedure FuelleWegAnalysenCmp(aList: TStringlist);
+    function WegAnalysenChanged():Boolean;
     procedure OnNewRecord(aDataset: TDataset);
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
     procedure SendHoneytraceMessage();
@@ -356,6 +381,7 @@ type
   public
     { Public-Deklarationen }
     Data  : KundenType;
+    property AnalyseDaten: TAnalyseDaten read fAnalyseDaten;
   end;
 
 
@@ -1033,16 +1059,23 @@ end;
 procedure TKundenStamm.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
-  // MS 21.01.2021
+  fWegAnalysenList := TStringList.Create;;
+  fWegAnalysenList.Duplicates := TDuplicates.dupIgnore;
+  fWegAnalysenList.Sorted := true;//
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
-  //
+  grdAnalyseAI.AlternateRowColor := Typen.cAlternateRowColor;
+  grdAnalyseWeglassen.AlternateRowColor := Typen.cAlternateRowColor;
+  fAnalyseDaten := TAnalyseDaten.Create(Self);
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1738:Kundenstamm - Eingabe'),1);
   if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+
   SetScreenPosition(self,WFix.Kunden2Koord,NetJobNr);
+
   if Fix.FixData.Technisch
-    then StatusZeile.Panels[2].Text:=gx('1739:Job ')+stri(NetJobNr);
+  then StatusZeile.Panels[2].Text:=gx('1739:Job ')+stri(NetJobNr);
+
   NeuKunde:=false;
   Laenderliste:=TStringlist.Create;
   //trace('Mem='+Stri(AllocMemSize)+' belegt (Kunden2-#1)');
@@ -1051,6 +1084,55 @@ end;
 procedure TKundenStamm.JvDBCheckBox2Changing(Sender: TObject; var Allow: Boolean);
 begin
    Allow := CheckZugriffT(284);
+end;
+
+
+procedure TKundenStamm.JvImgBtn1Click(Sender: TObject);
+var
+  I, mID: Integer;
+begin
+  Cursor := crHourglass;
+  Enabled := false;
+  Application.ProcessMessages;
+  mID := grdAnalyseAI.DataSource.DataSet.FieldByName('REC_ID').AsInteger;
+  grdAnalyseAI.DataSource.DataSet.DisableControls;
+  grdAnalyseWeglassen.DataSource.DataSet.DisableControls;
+  for I := 0 to grdAnalyseAI.SelectedRows.Count- 1
+  do begin
+    if not grdAnalyseAI.DataSource.DataSet.BookmarkValid(grdAnalyseAI.SelectedRows[i])
+    then continue;
+
+    grdAnalyseAI.DataSource.DataSet.GotoBookmark(grdAnalyseAI.SelectedRows[i]);
+
+    if grdAnalyseWeglassen.DataSource.DataSet.Locate('AnalyseNr',grdAnalyseAI.DataSource.DataSet.FieldByName('Nummer').AsInteger,[])
+    then continue;
+
+    grdAnalyseWeglassen.DataSource.DataSet.Append();
+    grdAnalyseWeglassen.DataSource.DataSet['Oberbegriff'] := grdAnalyseAI.DataSource.DataSet.FieldByName('Oberbegriff').AsString;
+    grdAnalyseWeglassen.DataSource.DataSet['AnalyseNr'] := grdAnalyseAI.DataSource.DataSet.FieldByName('Nummer').AsInteger;
+    grdAnalyseWeglassen.DataSource.DataSet['KundeNr'] := Data.Nummer;
+    grdAnalyseWeglassen.DataSource.DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
+    grdAnalyseWeglassen.DataSource.DataSet.Post;
+  end;//for
+  grdAnalyseAI.DataSource.DataSet.Locate('Rec_ID',mID,[]);
+  grdAnalyseAI.DataSource.DataSet.EnableControls;
+  grdAnalyseWeglassen.DataSource.DataSet.EnableControls;
+  Enabled := true;
+  Cursor := crDefault;
+end;
+
+procedure TKundenStamm.JvImgBtn2Click(Sender: TObject);
+var
+  i: integer;
+begin
+  grdAnalyseWeglassen.DataSource.DataSet.DisableControls;
+  for i := 0 to grdAnalyseWeglassen.SelectedRows.Count -1
+  do begin
+    grdAnalyseWeglassen.DataSource.DataSet.GotoBookmark(grdAnalyseWeglassen.SelectedRows[i]);
+    grdAnalyseWeglassen.DataSource.DataSet.Delete;
+  end;//while
+  grdAnalyseWeglassen.UnselectAll;
+  grdAnalyseWeglassen.DataSource.DataSet.EnableControls;
 end;
 
 procedure TKundenStamm.KeinAiClick(Sender: TObject);
@@ -1070,6 +1152,10 @@ end;
 
 procedure TKundenStamm.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
+  StatusZeile.Panels.Items[0].Text:='';
+  if snr>0
+  then NetUnLock(fKunden,snr,NetJobNr);
+
   Laenderliste.Free;
   MerkScreenPosition(self,WFix.Kunden2Koord);
   Application.OnHint:=MerkHint;
@@ -1089,10 +1175,18 @@ end;
 
 procedure TKundenStamm.Abbruch(Sender: TObject);
 begin
-  StatusZeile.Panels.Items[0].Text:='';
-  if snr>0
-    then NetUnLock(fKunden,snr,NetJobNr);
-  Close;
+  Close
+//  if (TAdoDataset(srcKunde.Dataset).UpdateStatus <> TUpdateStatus.usModified)
+//  or (TAdoDataset(srcAnalysenWeglassen.Dataset).UpdateStatus <> TUpdateStatus.usModified)
+//  then begin
+//    if not LadisJaNein('Änderungen verwerfen?', TMsgDlgBtn.mbNo)
+//    then exit;
+//  end;
+//
+//  StatusZeile.Panels.Items[0].Text:='';
+//  if snr>0
+//  then NetUnLock(fKunden,snr,NetJobNr);
+//  Close;
 end;
 
 procedure TKundenStamm.Fertig(Sender: TObject);
@@ -1507,42 +1601,25 @@ begin
       end;
   SetFeld(OkButton,-1,0);
   SetFeld(ErrButton,-1,0);
-
   TabPage.ActivePage:=TabAdresse;
   ActiveControl:=Kuerzel;
   StatusZeile.Panels.Items[1].Text:='';
-
   Load(snr);
   Merk:=Data;
   TKundeEx.StaticFuellReportRequestList(cmbReportRequest.Items,cmbReportRequest.Values);
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
   THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items, cmbHoneytrace.Values);
-  // MS 21.01.2021
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic);
-//  for I := 0 to fKundeEx.KundeSelectQuery.FieldDefList.Count - 1
-//  do begin
-//    memData.FieldDefs.Add(fKundeEx.KundeSelectQuery.FieldDefList.FieldDefs[i].Name,
-//                          fKundeEx.KundeSelectQuery.FieldDefList.FieldDefs[i].DataType,
-//                          fKundeEx.KundeSelectQuery.FieldDefList.FieldDefs[i].Size,
-//                          false);
-//  end;//for
-//  memData.CreateDataSet;
-//  fKundeEx.KundeSelectQuery.First;
-//  while not fKundeEx.KundeSelectQuery.eof
-//  do begin
-//    memData.Insert;
-//    for j := 0 to fKundeEx.KundeSelectQuery.FieldCount- 1
-//    do memData[fKundeEx.KundeSelectQuery.Fields[j].FieldName] := fKundeEx.KundeSelectQuery.Fields[j].Value;
-//    memData.Post;
-//    fKundeEx.KundeSelectQuery.Next;
-//  end;//while
-
-//  memData.LoadFromDataSet(fKundeEx.KundeSelectQuery,
-//                          fKundeEx.KundeSelectQuery.Recordcount,
-//                          TLoadMode.lmAppend);
+  // Lade alle Analysen, bei denen der Kunde auf keinen Fall AI haben möchte.
+  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltBatchOptimistic);
+  // Lade alle Analysen, bei denen das Flag "AdditionalInfo" auf 1 gesetzt ist.
+  fAnalyseDaten.LadeAnalyseAI(TAnalyseAI.aaiMit);
   fChangeLogKunde:= nil;
   srcKunde.DataSet := fKundeEx.KundeSelectQuery;
   srcKunde.Dataset.OnNewRecord := OnNewRecord;
+  srcAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
+  srcAnalysenAI.DataSet := fAnalyseDaten.qrAnalyse;
+  FuelleWegAnalysenCmp(fWegAnalysenList);
 
   if srcKunde.Dataset.IsEmpty
   then begin
@@ -1609,6 +1686,37 @@ begin
 end;
 
 
+function TKundenStamm.WegAnalysenChanged():Boolean;
+var
+  mCmpList: TStringList;
+  I: Integer;
+begin
+  result := false;
+  mCmpList:= TStringList.Create;
+  try
+    mCmpList.Duplicates := TDuplicates.dupIgnore;
+    mCmpList.Sorted := true;
+    FuelleWegAnalysenCmp(mCmpList);
+
+    if (mCmpList.Count <> fWegAnalysenList.Count)
+    then begin
+      result := true;
+      exit;
+    end;//if
+
+    for I := 0 to mCmpList.Count - 1
+    do begin
+      if (mCmpList[i] <> fWegAnalysenList[i])
+      then begin
+        result := true;
+        exit;
+      end;
+    end;//for
+  finally
+    mCmpList.Free;
+  end;
+end;
+
 procedure TKundenStamm.LInput(Sender: TObject; var Key: Char);
 begin
   KeyInput(GetInArt(Sender,InArr),Key);
@@ -1649,6 +1757,8 @@ begin
   srcKunde.Dataset['PB_PerFTP'] := Integer(Data.PB_PerFTP);
   srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
+  TAdoDataset(srcAnalysenWeglassen.Dataset).UpdateBatch();
+  FuelleWegAnalysenCmp(fWegAnalysenList);
 end;
 
 procedure TKundenStamm.DoRadioGroupPbDateiname(aInit:Boolean = true);
@@ -1916,6 +2026,12 @@ begin
   Main.AktStat(gx('1792:Kundenstammdaten - Eingabe'));
 end;
 
+procedure TKundenStamm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if WegAnalysenChanged()
+  then CanClose := LadisJaNein('Änderungen verwerfen?',TMsgDlgBtn.mbNo)
+end;
+
 procedure TKundenStamm.FormDeactivate(Sender: TObject);
 begin
   Application.OnHint:=nil;
@@ -1929,7 +2045,27 @@ begin
   if Assigned(fChangeLogKunde)
   then fChangeLogKunde.CheckChanges(fKundeEx.KundeSelectQuery,Data);
 
+  fWegAnalysenList.Free;
   fKundeEx.Free;
+end;
+
+procedure TKundenStamm.FuelleWegAnalysenCmp(aList: TStringlist);
+var
+  mID: Integer;
+begin
+  mID := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('ID').AsInteger;
+  aList.Clear;
+  grdAnalyseWeglassen.DataSource.DataSet.DisableControls;
+  grdAnalyseWeglassen.DataSource.DataSet.First;
+  while not grdAnalyseWeglassen.DataSource.DataSet.Eof
+  do begin
+    aList.Add(grdAnalyseWeglassen.DataSource.DataSet.FieldByName('Oberbegriff').AsString
+              +';'+
+              grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsString);
+    grdAnalyseWeglassen.DataSource.DataSet.Next;
+  end;//while
+  grdAnalyseWeglassen.DataSource.DataSet.Locate('ID',mID,[]);
+  grdAnalyseWeglassen.DataSource.DataSet.EnableControls;
 end;
 
 procedure TKundenStamm.AnsprechWahlDblClick(Sender: TObject);

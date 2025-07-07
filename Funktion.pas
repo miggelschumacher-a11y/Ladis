@@ -3295,11 +3295,11 @@ begin
 
       if(Zugriff.Nummer > 0)
       then begin
-        gTcpClientManager:= TTcpClientManager.Create(Handle);
-        gTcpClientManager.Anmelden(Zugriff.Nummer,
-                                   Strip(Zugriff.Vorname),
-                                   Strip(Zugriff.Nachname),
-                                   pcnr);
+//        gTcpClientManager:= TTcpClientManager.Create(Handle);
+//        gTcpClientManager.Anmelden(Zugriff.Nummer,
+//                                   Strip(Zugriff.Vorname),
+//                                   Strip(Zugriff.Nachname),
+//                                   pcnr);
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
                                                            Strip(Zugriff.Email));
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer,

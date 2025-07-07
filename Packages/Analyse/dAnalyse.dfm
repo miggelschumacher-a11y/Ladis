@@ -1,7 +1,8 @@
 object AnalyseDaten: TAnalyseDaten
   OldCreateOrder = False
-  Height = 357
-  Width = 594
+  OnCreate = DataModuleCreate
+  Height = 196
+  Width = 277
   object qrAnalyse: TADOQuery
     Parameters = <>
     Left = 80

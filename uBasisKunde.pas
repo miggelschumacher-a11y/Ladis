@@ -16,6 +16,13 @@ type
   TBasisKunde = class(TInterfacedObject)
   private
     fKundeSelectQuery: TADOQuery;
+    fKunde_AnalyseAI_Query: TADOQuery;
+    fKunde_AnalyseAI_WhereSql: TStringList;
+    function LadeKunde_AnalyseAI_V(aID, aKundeNr, aAnalyseNr: integer; aLockType: TADOLockType): Boolean; overload;
+    function MakeKunde_AnalyseAI_Sql: string;
+    procedure PrepKundeAnalyseAI_AnalyseNr;
+    procedure PrepKundeAnalyseAI_ID;
+    procedure PrepKundeAnalyseAI_KundeNr;
   protected
     fKundeSelectSql: TStringlist;
     fDB: TADOConnection;
@@ -31,8 +38,12 @@ type
     function LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aQuery: TADOQuery = nil): Boolean; overload;
     function SucheKunde(aKundeNr: Integer): Boolean;
     class function StaticSucheKunde(aKundeNr: Integer): Boolean;
+    function LadeKundeAnalyseAI_AnalyseNr(aAnalyseNr: integer; aLockType: TADOLockType): Boolean;
+    function LadeKundeAnalyseAI_ID(aID: Integer; aLockType: TADOLockType): Boolean;
+    function LadeKundeAnalyseAI_KundeNr(aKundeNr: Integer; aLockType: TADOLockType): Boolean;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property KundeSelectQuery: TADOQuery read fKundeSelectQuery;
+    property Kunde_AnalyseAI_Query: TADOQuery read fKunde_AnalyseAI_Query;
   end;
 
 
@@ -50,17 +61,21 @@ begin
   fDB := TADOConnection.Create(nil);
   fDB.ConnectionString := aConnectionString;
   fDB.LoginPrompt := false;
-
   fKundeSelectQuery := TADOQuery.Create(nil);
   fKundeSelectQuery.Connection := fDB;
   fKundeSelectQuery.Prepared := true;
-
   fKundeSelectSql := TStringlist.Create;
+  fKunde_AnalyseAI_Query := TADOQuery.Create(nil);
+  fKunde_AnalyseAI_Query.Connection := fDB;
+  fKunde_AnalyseAI_Query.Prepared := true;
   Init();
+  fKunde_AnalyseAI_WhereSql := TStringList.Create();
 end;
 
 destructor TBasisKunde.Destroy;
 begin
+  FreeAndNil(fKunde_AnalyseAI_WhereSql);
+  FreeAndNil(fKunde_AnalyseAI_Query);
   fKundeSelectSql.Free;
   fKundeSelectQuery.Free;
   fDB.Free;
@@ -124,6 +139,39 @@ begin
   end;
 end;
 
+function TBasisKunde.LadeKundeAnalyseAI_AnalyseNr(aAnalyseNr: integer; aLockType: TADOLockType): Boolean;
+begin
+  fKunde_AnalyseAI_WhereSql.Clear;
+  PrepKundeAnalyseAI_AnalyseNr;
+  result := LadeKunde_AnalyseAI_V(0, // aID
+                                  0, // aKundeNr
+                                  aAnalyseNr,
+                                  aLockType
+                                  );
+end;
+
+function TBasisKunde.LadeKundeAnalyseAI_ID(aID: Integer; aLockType: TADOLockType): Boolean;
+begin
+  fKunde_AnalyseAI_WhereSql.Clear;
+  PrepKundeAnalyseAI_ID;
+  result := LadeKunde_AnalyseAI_V(aID,
+                                  0, // aKundeNr,
+                                  0, // aAnalyseNr,
+                                  aLockType
+                                  );
+end;
+
+function TBasisKunde.LadeKundeAnalyseAI_KundeNr(aKundeNr: Integer; aLockType: TADOLockType): Boolean;
+begin
+  fKunde_AnalyseAI_WhereSql.Clear;
+  PrepKundeAnalyseAI_KundeNr;
+  result := LadeKunde_AnalyseAI_V(0, // aID
+                                  aKundeNr,
+                                  0, // aAnalyseNr
+                                  aLockType
+                                  );
+end;
+
 function TBasisKunde.LadeKundeNr(aKundeNr: Integer): Boolean;
 begin
   try
@@ -140,6 +188,93 @@ begin
       else raise ELadisException.Create('TBasisKunde.LadeKundeNr'+#13#10+fKundeSelectQuery.ConnectionString+#13#10+E.Message);
     end;
   end;
+end;
+
+function TBasisKunde.LadeKunde_AnalyseAI_V(aID, aKundeNr, aAnalyseNr: integer; aLockType: TADOLockType): Boolean;
+var
+  mPara : TParameter;
+begin
+  try
+    Kunde_AnalyseAI_Query.Close;
+    Kunde_AnalyseAI_Query.Sql.Text := MakeKunde_AnalyseAI_Sql;
+    Kunde_AnalyseAI_Query.LockType := aLockType;
+
+    if (aLockType = TADOLockType.ltBatchOptimistic)
+    then begin
+      Kunde_AnalyseAI_Query.CursorLocation := clUseClient;
+      Kunde_AnalyseAI_Query.CursorType := ctStatic;
+    end;
+
+    Kunde_AnalyseAI_Query.Sql.AddStrings(fKunde_AnalyseAI_WhereSql);
+
+    mPara := Kunde_AnalyseAI_Query.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := Kunde_AnalyseAI_Query.Parameters.FindParam('KundeNr');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aKundeNr;
+    end;
+
+    mPara := Kunde_AnalyseAI_Query.Parameters.FindParam('AnalyseNr');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aAnalyseNr;
+    end;
+
+    Kunde_AnalyseAI_Query.Open;
+//    LadisSaveToFile(Kunde_AnalyseAI_Query.Sql);
+    result := not Kunde_AnalyseAI_Query.IsEmpty;
+  except
+    on E:Exception
+    do ELadisException.Create('TBasisKunde.LadeKunde_AnalyseAI_V'+#13#10+E.Message)
+  end;
+end;
+
+function TBasisKunde.MakeKunde_AnalyseAI_Sql: string;
+var
+  mSql: TStringList;
+begin
+  mSql:= TStringList.Create;
+  try
+    mSql.Add('select');
+    mSql.Add('ID');
+    mSql.Add(',Oberbegriff');
+    mSql.Add(',AdditionalInfo');
+    mSql.Add(',AngelegtAm');
+    mSql.Add(',KundeNr');
+    mSql.Add(',AnalyseNr');
+    mSql.Add(',AngelegtVon');
+    mSql.Add('from Kunde_AnalyseAI_V');
+    mSql.Add('where 1=1');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+procedure TBasisKunde.PrepKundeAnalyseAI_AnalyseNr;
+begin
+  fKunde_AnalyseAI_WhereSql.Add(' and AnalyseNr = :AnalyseNr');
+end;
+
+procedure TBasisKunde.PrepKundeAnalyseAI_ID;
+begin
+  fKunde_AnalyseAI_WhereSql.Add(' and ID = :ID');
+end;
+
+procedure TBasisKunde.PrepKundeAnalyseAI_KundeNr;
+begin
+  fKunde_AnalyseAI_WhereSql.Add(' and KundeNr = :KundeNr');
 end;
 
 procedure TBasisKunde.SetQueryKundeNummer(aQuery: TADOQuery; aKundeNr: Integer);
