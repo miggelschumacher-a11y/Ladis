@@ -753,10 +753,6 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -1193,10 +1189,6 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1421,10 +1413,6 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1582,10 +1570,6 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -2254,14 +2238,20 @@ object KundenStamm: TKundenStamm
               Align = alClient
               BorderStyle = bsNone
               DataSource = srcAnalysenAI
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = []
               Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgMultiSelect, dgTitleClick, dgTitleHotTrack]
+              ParentFont = False
               ReadOnly = True
               TabOrder = 2
               TitleFont.Charset = DEFAULT_CHARSET
               TitleFont.Color = clWindowText
               TitleFont.Height = -11
               TitleFont.Name = 'MS Sans Serif'
-              TitleFont.Style = []
+              TitleFont.Style = [fsBold]
               OnDblClick = grdAnalyseAIDblClick
               MultiSelect = True
               BevelInner = bvNone
@@ -2449,9 +2439,9 @@ object KundenStamm: TKundenStamm
                 TabOrder = 2
                 TitleFont.Charset = DEFAULT_CHARSET
                 TitleFont.Color = clWindowText
-                TitleFont.Height = -13
+                TitleFont.Height = -11
                 TitleFont.Name = 'MS Sans Serif'
-                TitleFont.Style = []
+                TitleFont.Style = [fsBold]
                 OnDblClick = grdAnalyseWeglassenDblClick
                 AutoAppend = False
                 MultiSelect = True
@@ -2461,7 +2451,7 @@ object KundenStamm: TKundenStamm
                 SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
                 EditControls = <>
                 RowsHeight = 17
-                TitleRowHeight = 20
+                TitleRowHeight = 17
                 Columns = <
                   item
                     Expanded = False
