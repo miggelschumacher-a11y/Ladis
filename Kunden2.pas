@@ -1823,6 +1823,7 @@ begin
   cdsAnalysenWeglassen.First;
   while not cdsAnalysenWeglassen.Eof
   do begin
+    // Nur neue Datensätze berücksichtigen.
     if (cdsAnalysenWeglassen.FieldByName('ID').AsInteger <= 0)
     then fKundeEx.SpeicherKunde_AnalyseAI(cdsAnalysenWeglassen.FieldByName('ID').AsInteger,
                                           cdsAnalysenWeglassen.FieldByName('KundeNr').AsInteger,
