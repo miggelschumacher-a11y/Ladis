@@ -42,7 +42,8 @@ type
     class function StaticSucheKunde(aKundeNr: Integer): Boolean;
     function LadeKundeAnalyseAI_AnalyseNr(aAnalyseNr: integer; aLockType: TADOLockType): Boolean;
     function LadeKundeAnalyseAI_ID(aID: Integer; aLockType: TADOLockType): Boolean;
-    function LadeKundeAnalyseAI_KundeNr(aKundeNr: Integer; aLockType: TADOLockType): Boolean;
+    function LadeKundeAnalyseAI_KundeNr(aKundeNr: Integer; aLockType: TADOLockType = TAdoLockType.ltOptimistic): Boolean;
+    function LadeKundeAnalyseAI_KundeNr_AnalyseNr(aKundeNr, aAnalyseNr: Integer; aLockType: TADOLockType = TAdoLockType.ltOptimistic): Boolean;
     procedure Loesche_Kunde_AnalyseAI(aID: Integer);
     function SpeicherKunde_AnalyseAI(aID, aKundeNr, aAnalyseNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
     property MsgWin: THandle read fMsgWin write fMsgWin;
@@ -171,13 +172,25 @@ begin
                                   );
 end;
 
-function TBasisKunde.LadeKundeAnalyseAI_KundeNr(aKundeNr: Integer; aLockType: TADOLockType): Boolean;
+function TBasisKunde.LadeKundeAnalyseAI_KundeNr(aKundeNr: Integer; aLockType: TADOLockType = TAdoLockType.ltOptimistic): Boolean;
 begin
   fKunde_AnalyseAI_WhereSql.Clear;
   PrepKundeAnalyseAI_KundeNr;
   result := LadeKunde_AnalyseAI_V(0, // aID
                                   aKundeNr,
                                   0, // aAnalyseNr
+                                  aLockType
+                                  );
+end;
+
+function TBasisKunde.LadeKundeAnalyseAI_KundeNr_AnalyseNr(aKundeNr, aAnalyseNr: Integer; aLockType: TADOLockType = TAdoLockType.ltOptimistic): Boolean;
+begin
+  fKunde_AnalyseAI_WhereSql.Clear;
+  PrepKundeAnalyseAI_KundeNr;
+  PrepKundeAnalyseAI_AnalyseNr;
+  result := LadeKunde_AnalyseAI_V(0, // aID
+                                  aKundeNr,
+                                  aAnalyseNr,
                                   aLockType
                                   );
 end;

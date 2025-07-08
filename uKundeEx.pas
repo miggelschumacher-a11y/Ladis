@@ -51,6 +51,7 @@ type
     function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aHoneytrace: THoneytraceModus; aID: Integer = 0): Integer;
     function isHoneytrace(aNummer: Integer): THoneytraceModus;
     function SetzeXML(aPB_XML, aPB_Auto_XML, aID: Integer): Integer;
+    function KundeAnalyseKeinAI(aKundeNr, aAnalyseNr: Integer): Boolean;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
     property CsvExport: TExportKategorie read GetCsvExport;
@@ -66,7 +67,7 @@ uses
   Funktion, TypInfo, uException;
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TKundeEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TKundeEx.Create(const aConnectionString: string);
 begin
@@ -80,6 +81,11 @@ destructor TKundeEx.Destroy;
 begin
   FreeAndNil(fIU_Kunde_V);
   inherited Destroy;
+end;
+
+function TKundeEx.KundeAnalyseKeinAI(aKundeNr, aAnalyseNr: Integer): Boolean;
+begin
+  result := LadeKundeAnalyseAI_KundeNr_AnalyseNr(aKundeNr,aAnalyseNr);
 end;
 
 function TKundeEx.GetAnalyseNameInPBDateiname: Boolean;

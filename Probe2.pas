@@ -4930,11 +4930,19 @@ var
 begin
   aDummySeitenZaehler := 0;
   // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-  if (not TKundeEx.StaticZusatzInfoWeglassen(aKusatz.Nummer))
+  if (not fKundeEx.ZusatzInfoWeglassen(aKusatz.Nummer))
   then begin
     // MS 17.03.2021 --- AI
     TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-    if ((aAnSatz.AdditionalInfo = 1)and(CheckPruefsatzAI(aPSatz, aAnsatz)))
+    if ( // Prüfen, ob die Analyse das Flag „AdditionalInfo“ gesetzt ist.
+         (aAnSatz.AdditionalInfo = 1)
+         // Das Flag „AdditionalInfo“ ist in den Stammdaten der Analyse gesetzt.
+         // Prüfen, ob der Kunde AI für die Analyse explizit ausschließt.
+         and not fKundeEx.KundeAnalyseKeinAI(aKuSatz.Nummer,aAnsatz.Nummer)
+         // Der Kunde schließt die Analyse nicht aus für AI.
+         // Prüfen, ob eine AI in Frage kommt.
+         and(CheckPruefsatzAI(aPSatz, aAnsatz))
+        )
     or TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, aPSatz.ULfd)
     or TC13data.StaticFindZusatzInfo(mPI64, aAnSatz.Nummer)
     then begin
@@ -9854,7 +9862,7 @@ begin
                     sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd, i))
                   end;
 
-                  if sn > 0 then
+                  if sn >  0 then
                   begin
                     if ArchivMj = 0
                     then ReadDatenSatz(fPruef, sn, PSatz)
@@ -10083,11 +10091,15 @@ begin
                                                 mAuoXML, (Sender = PbDruckButton),
                                                 mAktuelleSprache, mSeite); // pdf + XML
 
+                          // Prüfen, ob die Analyse das Flag „AdditionalInfo“ gesetzt ist.
                           if (AnSatz.AdditionalInfo = 1)
+                          // Das Flag „AdditionalInfo“ ist in den Stammdaten der Analyse gesetzt.
+                          // Prüfen, ob der Kunde AI für die Analyse explizit ausschließt.
+                          and not fKundeEx.KundeAnalyseKeinAI(mKundeInZeile.Nummer,Data.PruefAuftrag[i].Art)
                           then AiArr[i] := 1; // gleich noch AI erstellen
 
                           // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                          if (not TKundeEx.StaticZusatzInfoWeglassen(mKundeInZeile.Nummer)) then
+                          if (not fKundeEx.ZusatzInfoWeglassen(mKundeInZeile.Nummer)) then
                           begin
                             // MS 16.12.2020
                             // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
@@ -10242,11 +10254,15 @@ begin
                             Drucker4 := nil;
                           end;
 
-                          if AnSatz.AdditionalInfo = 1
+                          // Prüfen, ob die Analyse das Flag „AdditionalInfo“ gesetzt ist.
+                          if (AnSatz.AdditionalInfo = 1)
+                          // Das Flag „AdditionalInfo“ ist in den Stammdaten der Analyse gesetzt.
+                          // Prüfen, ob der Kunde AI für die Analyse explizit ausschließt.
+                          and not fKundeEx.KundeAnalyseKeinAI(mKundeInZeile.Nummer,Data.PruefAuftrag[i].Art)
                           then AiArr[i] := 1; // gleich noch AI erstellen
 
-                          // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                          if (not TKundeEx.StaticZusatzInfoWeglassen(mKundeInZeile.Nummer))
+                          // MS 04.06.202  1 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
+                          if (not fKundeEx.ZusatzInfoWeglassen(mKundeInZeile.Nummer))
                           then begin
                             // MS 16.12.2020
                             // Die AI koennen auch manuell bestimmt werden.
@@ -10325,7 +10341,11 @@ begin
       for i := 1 to MaxPruefAuftrag do
       begin
         GetAnalyseart(Data.PruefAuftrag[i].Art, AnSatz);
-        if (AiArr[i] = 1) or mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i]
+        GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
+
+        if (AiArr[i] = 1)
+        or mHatZusatzInfoC13[i]
+        or mHatStandardZusatzInfo[i]
         then
         begin // nur bei diesen ausgewählten Analysen eine AI erstellen, falls notwendig (Graubereich)
           if ArchivMj = 0 then

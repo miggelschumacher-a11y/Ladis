@@ -356,6 +356,8 @@ type
     procedure cdsAnalyseAIAfterOpen(DataSet: TDataSet);
     procedure cdsAnalysenWeglassenAfterOpen(DataSet: TDataSet);
     procedure FormShow(Sender: TObject);
+    procedure grdAnalyseAIDblClick(Sender: TObject);
+    procedure grdAnalyseWeglassenDblClick(Sender: TObject);
 
   private
     type
@@ -1069,13 +1071,28 @@ begin
   else fChangeLogKunde:= TChangeLogKunde.CreateChangeLogKunde(Data,fKundeEx.KundeSelectQuery);
 
   // Lade alle Analysen, bei denen der Kunde auf keinen Fall AI haben möchte.
-  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltOptimistic);
+  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer);
   provAnalysenWeglassen.DataSet := fKundeEx.Kunde_AnalyseAI_Query;
   cdsAnalysenWeglassen.Open;
   // Lade alle Analysen, bei denen das Flag "AdditionalInfo" auf 1 gesetzt ist.
   fAnalyseDaten.LadeAnalyseAI(TAnalyseAI.aaiMit);
   provAnalyseAI.DataSet := fAnalyseDaten.qrAnalyse;
   cdsAnalyseAI.Open;
+
+
+  cdsAnalysenWeglassen.DisableControls;
+  cdsAnalyseAI.DisableControls;
+  cdsAnalysenWeglassen.First;
+  while not cdsAnalysenWeglassen.Eof
+  do begin
+    if cdsAnalyseAI.Locate('Nummer',cdsAnalysenWeglassen.FieldByName('AnalyseNr').AsInteger,[] )
+    then cdsAnalyseAI.Delete;
+
+    cdsAnalysenWeglassen.Next;
+  end;//while
+  cdsAnalysenWeglassen.First;
+  cdsAnalysenWeglassen.EnableControls;
+  cdsAnalyseAI.EnableControls;
 
   FuelleWegAnalysenCmp(fWegAnalysenList);
 end;
@@ -1133,22 +1150,24 @@ begin
   grdAnalyseWeglassen.DataSource.DataSet.DisableControls;
   for I := 0 to grdAnalyseAI.SelectedRows.Count- 1
   do begin
-    if not grdAnalyseAI.DataSource.DataSet.BookmarkValid(grdAnalyseAI.SelectedRows[i])
-    then continue;
+    try
+      if not grdAnalyseAI.DataSource.DataSet.BookmarkValid(grdAnalyseAI.SelectedRows[i])
+      then continue;
 
-    grdAnalyseAI.DataSource.DataSet.GotoBookmark(grdAnalyseAI.SelectedRows[i]);
+      grdAnalyseAI.DataSource.DataSet.GotoBookmark(grdAnalyseAI.SelectedRows[i]);
 
-    if grdAnalyseWeglassen.DataSource.DataSet.Locate('AnalyseNr',grdAnalyseAI.DataSource.DataSet.FieldByName('Nummer').AsInteger,[])
-    then continue;
+      if grdAnalyseWeglassen.DataSource.DataSet.Locate('AnalyseNr',grdAnalyseAI.DataSource.DataSet.FieldByName('Nummer').AsInteger,[])
+      then continue;
 
-    grdAnalyseWeglassen.DataSource.DataSet.Append();
-    grdAnalyseWeglassen.DataSource.DataSet['Oberbegriff'] := grdAnalyseAI.DataSource.DataSet.FieldByName('Oberbegriff').AsString;
-    grdAnalyseWeglassen.DataSource.DataSet['AnalyseNr'] := grdAnalyseAI.DataSource.DataSet.FieldByName('Nummer').AsInteger;
-    grdAnalyseWeglassen.DataSource.DataSet['KundeNr'] := Data.Nummer;
-    grdAnalyseWeglassen.DataSource.DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
-    grdAnalyseWeglassen.DataSource.DataSet.Post;
-
-    grdAnalyseAI.DataSource.DataSet.Delete;
+      grdAnalyseWeglassen.DataSource.DataSet.Append();
+      grdAnalyseWeglassen.DataSource.DataSet['Oberbegriff'] := grdAnalyseAI.DataSource.DataSet.FieldByName('Oberbegriff').AsString;
+      grdAnalyseWeglassen.DataSource.DataSet['AnalyseNr'] := grdAnalyseAI.DataSource.DataSet.FieldByName('Nummer').AsInteger;
+      grdAnalyseWeglassen.DataSource.DataSet['KundeNr'] := Data.Nummer;
+      grdAnalyseWeglassen.DataSource.DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
+      grdAnalyseWeglassen.DataSource.DataSet.Post;
+    finally
+      grdAnalyseAI.DataSource.DataSet.Delete;
+    end;
   end;//for
   grdAnalyseAI.UnselectAll;
   grdAnalyseAI.DataSource.DataSet.EnableControls;
@@ -1164,17 +1183,23 @@ begin
   grdAnalyseWeglassen.DataSource.DataSet.DisableControls;
   for i := 0 to grdAnalyseWeglassen.SelectedRows.Count -1
   do begin
-    if not grdAnalyseWeglassen.DataSource.DataSet.BookmarkValid(grdAnalyseWeglassen.SelectedRows[i])
-    then Continue;
+    try
+      if not grdAnalyseWeglassen.DataSource.DataSet.BookmarkValid(grdAnalyseWeglassen.SelectedRows[i])
+      then Continue;
 
-    grdAnalyseWeglassen.DataSource.DataSet.GotoBookmark(grdAnalyseWeglassen.SelectedRows[i]);
-    grdAnalyseAI.DataSource.DataSet.Append();
-    grdAnalyseAI.DataSource.DataSet['Oberbegriff'] := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('Oberbegriff').AsString;
-    grdAnalyseAI.DataSource.DataSet['Nummer'] := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger;
-    grdAnalyseAI.DataSource.DataSet.Post;
+      grdAnalyseWeglassen.DataSource.DataSet.GotoBookmark(grdAnalyseWeglassen.SelectedRows[i]);
 
-    grdAnalyseWeglassen.DataSource.DataSet.Delete;
-  end;//while
+      if grdAnalyseAI.DataSource.DataSet.Locate('Nummer',grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger,[])
+      then continue;
+
+      grdAnalyseAI.DataSource.DataSet.Append();
+      grdAnalyseAI.DataSource.DataSet['Oberbegriff'] := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('Oberbegriff').AsString;
+      grdAnalyseAI.DataSource.DataSet['Nummer'] := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger;
+      grdAnalyseAI.DataSource.DataSet.Post;
+    finally
+      grdAnalyseWeglassen.DataSource.DataSet.Delete;
+    end;
+  end;//for
   grdAnalyseWeglassen.UnselectAll;
   grdAnalyseWeglassen.DataSource.DataSet.EnableControls;
 end;
@@ -1215,7 +1240,7 @@ procedure TKundenStamm.SaveButtonClick(Sender: TObject);
 begin
 //trace('save snr='+Stri(snr));
   Save(snr);
-  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer, TAdoLockType.ltOptimistic);
+  fKundeEx.LadeKundeAnalyseAI_KundeNr(Data.Nummer);
   cdsAnalysenWeglassen.Close;
   cdsAnalysenWeglassen.Open;
 end;
@@ -2136,6 +2161,16 @@ begin
   end;//while
   grdAnalyseWeglassen.DataSource.DataSet.Locate('ID',mID,[]);
   grdAnalyseWeglassen.DataSource.DataSet.EnableControls;
+end;
+
+procedure TKundenStamm.grdAnalyseAIDblClick(Sender: TObject);
+begin
+  PostMessage(Application.MainFormHandle,cOnShowAnalyse,cdsAnalyseAI.FieldByName('Nummer').AsInteger,0);
+end;
+
+procedure TKundenStamm.grdAnalyseWeglassenDblClick(Sender: TObject);
+begin
+  PostMessage(Application.MainFormHandle,cOnShowAnalyse,cdsAnalysenWeglassen.FieldByName('AnalyseNr').AsInteger,0);
 end;
 
 procedure TKundenStamm.AnsprechWahlDblClick(Sender: TObject);
