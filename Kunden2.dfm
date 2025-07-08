@@ -2236,7 +2236,6 @@ object KundenStamm: TKundenStamm
               Height = 226
               Hint = 'Doppelklick '#246'ffnet Analyse'
               Align = alClient
-              BorderStyle = bsNone
               DataSource = srcAnalysenAI
               Font.Charset = DEFAULT_CHARSET
               Font.Color = clWindowText
@@ -2427,7 +2426,6 @@ object KundenStamm: TKundenStamm
                 Height = 226
                 Hint = 'Doppelklick '#246'ffnet Analyse'
                 Align = alClient
-                BorderStyle = bsNone
                 DataSource = srcAnalysenWeglassen
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText

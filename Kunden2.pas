@@ -1092,6 +1092,7 @@ begin
   end;//while
   cdsAnalysenWeglassen.First;
   cdsAnalysenWeglassen.EnableControls;
+  cdsAnalyseAI.First;
   cdsAnalyseAI.EnableControls;
 
   FuelleWegAnalysenCmp(fWegAnalysenList);
