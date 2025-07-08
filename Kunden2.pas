@@ -1823,11 +1823,12 @@ begin
   cdsAnalysenWeglassen.First;
   while not cdsAnalysenWeglassen.Eof
   do begin
-    fKundeEx.SpeicherKunde_AnalyseAI( cdsAnalysenWeglassen.FieldByName('ID').AsInteger,
-                                      cdsAnalysenWeglassen.FieldByName('KundeNr').AsInteger,
-                                      cdsAnalysenWeglassen.FieldByName('AnalyseNr').AsInteger,
-                                      Calls.ZugriffKomplettName,
-                                      now);
+    if (cdsAnalysenWeglassen.FieldByName('ID').AsInteger <= 0)
+    then fKundeEx.SpeicherKunde_AnalyseAI(cdsAnalysenWeglassen.FieldByName('ID').AsInteger,
+                                          cdsAnalysenWeglassen.FieldByName('KundeNr').AsInteger,
+                                          cdsAnalysenWeglassen.FieldByName('AnalyseNr').AsInteger,
+                                          Calls.ZugriffKomplettName,
+                                          now);
     cdsAnalysenWeglassen.Next;
   end;//while
   cdsAnalysenWeglassen.Locate('ID',mRowID,[]);
