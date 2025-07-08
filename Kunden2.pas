@@ -1835,8 +1835,7 @@ begin
   // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Löschen in die Datenbank nicht mit ApplyUpdates zulässt.
   // Deswegen muss dieser Vorgang hier extra programmiert werden.
   // Der ClientDatset cdsAnalysenWeglassen wird anfangs aus Kunde_AnalyseAI_Query gefüllt.
-  // Während sich die Daten in cdsAnalysenWeglassen während der Bearbeitung ändern können,
-  // bleiben Sie in Kunde_AnalyseAI_Query unverändert.
+  // Während sich die Daten in cdsAnalysenWeglassen während der Bearbeitung ändern können, bleiben Sie in Kunde_AnalyseAI_Query unverändert.
   // Daher jetzt prüfen, ob die Datensätze aus Kunde_AnalyseAI_Query noch in cdsAnalysenWeglassen vorhanden sind.
   // Wenn nicht, werden sie aus der Datenbank gelöscht.
   fKundeEx.Kunde_AnalyseAI_Query.First;
