@@ -1079,7 +1079,7 @@ begin
   provAnalyseAI.DataSet := fAnalyseDaten.qrAnalyse;
   cdsAnalyseAI.Open;
 
-
+  // Die Daten aus cdsAnalyseAI löschen, wenn sie in cdsAnalysenWeglassen enthalten sind.
   cdsAnalysenWeglassen.DisableControls;
   cdsAnalyseAI.DisableControls;
   cdsAnalysenWeglassen.First;
@@ -1156,6 +1156,7 @@ begin
 
       grdAnalyseAI.DataSource.DataSet.GotoBookmark(grdAnalyseAI.SelectedRows[i]);
 
+      //  Die Daten nur in Ziel aufnehmen, wenn sie noch nicht enthalten sind.
       if grdAnalyseWeglassen.DataSource.DataSet.Locate('AnalyseNr',grdAnalyseAI.DataSource.DataSet.FieldByName('Nummer').AsInteger,[])
       then continue;
 
@@ -1166,6 +1167,7 @@ begin
       grdAnalyseWeglassen.DataSource.DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
       grdAnalyseWeglassen.DataSource.DataSet.Post;
     finally
+      //  Daten aus Quelle löschen.
       grdAnalyseAI.DataSource.DataSet.Delete;
     end;
   end;//for
@@ -1189,6 +1191,7 @@ begin
 
       grdAnalyseWeglassen.DataSource.DataSet.GotoBookmark(grdAnalyseWeglassen.SelectedRows[i]);
 
+      //  Die Daten nur in Ziel aufnehmen, wenn sie noch nicht enthalten sind.
       if grdAnalyseAI.DataSource.DataSet.Locate('Nummer',grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger,[])
       then continue;
 
@@ -1197,6 +1200,7 @@ begin
       grdAnalyseAI.DataSource.DataSet['Nummer'] := grdAnalyseWeglassen.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger;
       grdAnalyseAI.DataSource.DataSet.Post;
     finally
+      // Daten aus Quelle löschen.
       grdAnalyseWeglassen.DataSource.DataSet.Delete;
     end;
   end;//for
@@ -1812,6 +1816,8 @@ begin
   srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
 
+  // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Speichern in die Datenbank nicht mit ApplyUpdates zulässt.
+  // Deswegen muss dieser Vorgang hier extra programmiert werden.
   cdsAnalysenWeglassen.DisableControls;
   mRowID := cdsAnalysenWeglassen.FieldByName('ID').AsInteger;
   cdsAnalysenWeglassen.First;
@@ -1826,12 +1832,21 @@ begin
   end;//while
   cdsAnalysenWeglassen.Locate('ID',mRowID,[]);
 
+  // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Löschen in die Datenbank nicht mit ApplyUpdates zulässt.
+  // Deswegen muss dieser Vorgang hier extra programmiert werden.
+  // Der ClientDatset cdsAnalysenWeglassen wird anfangs aus Kunde_AnalyseAI_Query gefüllt.
+  // Während sich die Daten in cdsAnalysenWeglassen während der Bearbeitung ändern können,
+  // bleiben Sie in Kunde_AnalyseAI_Query unverändert.
+  // Daher jetzt prüfen, ob die Datensätze aus Kunde_AnalyseAI_Query noch in cdsAnalysenWeglassen vorhanden sind.
+  // Wenn nicht, werden sie aus der Datenbank gelöscht.
   fKundeEx.Kunde_AnalyseAI_Query.First;
   while not fKundeEx.Kunde_AnalyseAI_Query.Eof
   do begin
     if not cdsAnalysenWeglassen.Locate('Oberbegriff;AnalyseNr',
                                        VarArrayOf([fKundeEx.Kunde_AnalyseAI_Query.FieldByName('Oberbegriff').AsString,
                                                    fKundeEx.Kunde_AnalyseAI_Query.FieldByName('AnalyseNr').AsInteger]),[])
+    // Datensatz ist nicht in cdsAnalysenWeglassen vorhanden.
+    // Deshalb aus Datenbank löschen.
     then fKundeEx.Loesche_Kunde_AnalyseAI(fKundeEx.Kunde_AnalyseAI_Query.FieldByName('ID').AsInteger);
 
     fKundeEx.Kunde_AnalyseAI_Query.Next;
