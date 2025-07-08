@@ -467,6 +467,16 @@ var i,sn,
                                   then Konto:=StrukturSatz.KontoEgAusland
                                   else Konto:=StrukturSatz.KontoSoAusland;
                             Clear(KostArr,Sizeof(KostArr));
+                            if PaketArr[k].PaketNr>0  // 07.07.2025 bei Paketen gilt die Analysen-Kostenstelle nicht mehr,
+                            then                    // durch Paket ersetzen
+                              begin
+                                GetPaket(PaketArr[k].PaketNr,PaketSatz);
+                                for i:=1 to 5 do  // einfach die bisher gespeicherten Kostenstellen durch Paket-KoSt ersetzen
+                                  begin
+                                    AnSatz.Kostenstellen5[i].Kostenstelle:=PaketSatz.Kostenstellen[i].Kostenstelle;
+                                    AnSatz.Kostenstellen5[i].Anteil:=PaketSatz.Kostenstellen[i].Anteil;
+                                  end;
+                              end;
                             Anzks:=0;
                             AnteilSum:=0;
                             for i:=1 to 5 do
