@@ -2136,10 +2136,9 @@ object KundenStamm: TKundenStamm
       Caption = 'AI'
       ImageIndex = 9
       object JvPanel3: TJvPanel
-        AlignWithMargins = True
-        Left = 10
+        Left = 0
         Top = 0
-        Width = 1107
+        Width = 1127
         Height = 296
         Margins.Left = 10
         Margins.Top = 0
@@ -2147,26 +2146,33 @@ object KundenStamm: TKundenStamm
         Margins.Bottom = 0
         Align = alClient
         BevelOuter = bvNone
+        ParentBackground = False
         TabOrder = 0
+        ExplicitLeft = 10
+        ExplicitWidth = 1107
         object pnAI: TJvPanel
           AlignWithMargins = True
-          Left = 0
+          Left = 5
           Top = 0
-          Width = 1107
+          Width = 1122
           Height = 296
-          Margins.Left = 0
+          Margins.Left = 5
           Margins.Top = 0
           Margins.Right = 0
           Margins.Bottom = 0
           Align = alClient
+          AutoSize = True
           BevelOuter = bvNone
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clWindowText
           Font.Height = -27
           Font.Name = 'MS Sans Serif'
           Font.Style = []
+          ParentBackground = False
           ParentFont = False
           TabOrder = 0
+          ExplicitLeft = 0
+          ExplicitWidth = 1107
           object pnAnalysen: TJvPanel
             AlignWithMargins = True
             Left = 0
@@ -2236,6 +2242,7 @@ object KundenStamm: TKundenStamm
               Height = 226
               Hint = 'Doppelklick '#246'ffnet Analyse'
               Align = alClient
+              BorderStyle = bsNone
               DataSource = srcAnalysenAI
               Font.Charset = DEFAULT_CHARSET
               Font.Color = clWindowText
@@ -2340,11 +2347,11 @@ object KundenStamm: TKundenStamm
           end
           object JvPanel5: TJvPanel
             AlignWithMargins = True
-            Left = 384
+            Left = 389
             Top = 0
-            Width = 723
+            Width = 733
             Height = 296
-            Margins.Left = 0
+            Margins.Left = 5
             Margins.Top = 0
             Margins.Right = 0
             Margins.Bottom = 0
@@ -2357,15 +2364,17 @@ object KundenStamm: TKundenStamm
             Font.Style = []
             ParentFont = False
             TabOrder = 2
+            ExplicitLeft = 384
+            ExplicitWidth = 723
             object JvPanel6: TJvPanel
               AlignWithMargins = True
               Left = 0
               Top = 0
-              Width = 723
+              Width = 728
               Height = 296
               Margins.Left = 0
               Margins.Top = 0
-              Margins.Right = 0
+              Margins.Right = 5
               Margins.Bottom = 0
               Align = alClient
               BevelOuter = bvNone
@@ -2376,22 +2385,24 @@ object KundenStamm: TKundenStamm
               Font.Style = []
               ParentFont = False
               TabOrder = 0
+              ExplicitWidth = 723
               object JvDBNavigator2: TJvDBNavigator
                 Left = 0
                 Top = 252
-                Width = 723
+                Width = 728
                 Height = 25
                 DataSource = srcAnalysenWeglassen
                 VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
                 Align = alBottom
                 Kind = dbnHorizontal
                 TabOrder = 0
+                ExplicitWidth = 723
               end
               object JvPanel7: TJvPanel
                 AlignWithMargins = True
                 Left = 0
                 Top = 0
-                Width = 723
+                Width = 728
                 Height = 26
                 Margins.Left = 0
                 Margins.Top = 0
@@ -2400,11 +2411,12 @@ object KundenStamm: TKundenStamm
                 Align = alTop
                 BevelOuter = bvNone
                 TabOrder = 1
+                ExplicitWidth = 723
                 object Label84: TLabel
                   AlignWithMargins = True
                   Left = 3
                   Top = 3
-                  Width = 717
+                  Width = 722
                   Height = 20
                   Align = alClient
                   Alignment = taCenter
@@ -2422,10 +2434,11 @@ object KundenStamm: TKundenStamm
               object grdAnalyseWeglassen: TJvDBUltimGrid
                 Left = 0
                 Top = 26
-                Width = 723
+                Width = 728
                 Height = 226
                 Hint = 'Doppelklick '#246'ffnet Analyse'
                 Align = alClient
+                BorderStyle = bsNone
                 DataSource = srcAnalysenWeglassen
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
@@ -2468,10 +2481,11 @@ object KundenStamm: TKundenStamm
               object stbAnalysenWeglassen: TJvStatusBar
                 Left = 0
                 Top = 277
-                Width = 723
+                Width = 728
                 Height = 19
                 Panels = <>
                 SimplePanel = True
+                ExplicitWidth = 723
               end
             end
           end
