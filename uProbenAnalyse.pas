@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uHoneytrace,
-  System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen;
+  System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen, uPruefsatz;
 
 
 type
@@ -268,7 +268,6 @@ type
     fAltKundeNr: Integer;
     fKundeNr: Integer;
     fID: Integer;
-    fPbVersion: string;
     fULfd: Integer;
     fFehlerInfo: string;
     fGenehmigt: Integer;
@@ -340,6 +339,7 @@ type
     fUnterschriftNr: Integer;
     fVersandDatum: TDateTime;
     fBeginnZeit: string;
+    fPbVersionObject: TVersion;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -498,6 +498,8 @@ type
     procedure SetVersandDatum(Value: TDateTime); stdcall;
     function GetBeginnZeit: string; stdcall;
     procedure SetBeginnZeit(const Value: string); stdcall;
+    function GetPbVersionAsInt: Integer;
+    procedure SetPbVersionAsInt(Value: Integer);
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
@@ -590,6 +592,7 @@ type
     property UnterschriftNr: Integer read GetUnterschriftNr write SetUnterschriftNr;
     property VersandDatum: TDateTime read GetVersandDatum write SetVersandDatum;
     property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
+    property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -701,7 +704,7 @@ type
 implementation
 
 uses
-  JclStrings, uAnalyse, uProbe, uPruefSatz, Calls, Sonstig, uException;
+  JclStrings, uAnalyse, uProbe, Calls, Sonstig, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbenAnalyse ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -726,6 +729,7 @@ end;
 constructor TProbenAnalyse.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string);
 begin
   inherited Create;
+  fPbVersionObject := TVersion.Create;
   fPB := aPB;
   fPI := aPI;
   fPA := aPA;
@@ -735,7 +739,7 @@ begin
   fKundeNr := aKundeNr;
   fAltKundeNr := aKundeNr;
   fKundeName := aKundeName;
-  fPbVersion := aPbVersion;
+  PbVersion := aPbVersion;
   fDataRowID := ADataRowID;
   fULfd := aULfd;
   fGenehmigt := Integer(aGenehmigt);
@@ -744,6 +748,7 @@ end;
 
 destructor TProbenAnalyse.Destroy;
 begin
+  FreeAndNil(fPbVersionObject);
   FreeAndNil(fPB_PDF);
   inherited Destroy;
 end;
@@ -1003,7 +1008,12 @@ end;
 
 function TProbenAnalyse.GetPbVersion: string;
 begin
-   result := fPbVersion;
+  result := fPbVersionObject.PbVersion;
+end;
+
+function TProbenAnalyse.GetPbVersionAsInt: Integer;
+begin
+  result := fPbVersionObject.PbVersionInt;
 end;
 
 function TProbenAnalyse.GetPB_PDF: TStream;
@@ -1393,7 +1403,12 @@ end;
 
 procedure TProbenAnalyse.SetPbVersion(Value: string);
 begin
-  fPbVersion := Value;
+  fPbVersionObject.PbVersion := Value;
+end;
+
+procedure TProbenAnalyse.SetPbVersionAsInt(Value: Integer);
+begin
+  fPbVersionObject.PbVersionInt := Value;
 end;
 
 procedure TProbenAnalyse.SetPB_PDF(Value: TStream);
