@@ -75,7 +75,8 @@ type
     function GetProtokollOrdner: string;
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
-    procedure FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytraceModus: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aPB_PDF_Name: string; aPDF_DB_Ref: Integer; aProbenAnalyse: TProbenAnalyse);
+    procedure FuellleProbenAnalysePrim(aProbenAnalyse: TProbenAnalyse; aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon: string; aPB_Nr: int64; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit:
+        string; aPiInLabor_Status, aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aPbVersionNr: Integer; const aHoneytraceID, aHoneytraceBatch, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; aPB_PDF: TStream; aID: Integer);
     procedure CheckSafePA_ReceiverPrc(var aMsg: TMessage);
     {{
     Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
@@ -165,7 +166,8 @@ type
     procedure InitProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
     procedure InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
     procedure InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
-    function HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr: string; aPDF_DB_Ref: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
+    function HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aPA: Integer; const aPA_Bemerkung, aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_PDF_Name, aPB_Nr: string; aPDF_DB_Ref: Integer; aHoneytraceModus: THoneytraceModus; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status,
+        aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
     procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
     {{
     Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
@@ -2076,34 +2078,162 @@ begin
                                           [THoneytraceActive.htaAktiv]
                                           ))
   then begin
-    FuellleProbenAnalysePrim(aPI,
+    FuellleProbenAnalysePrim(aProbenAnalyse,
+                             aPI,
                              aULfd,
                              fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
                              THoneytraceModus(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
                              fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
-                             TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
-                             TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                             fProbeData.qrProbenAnalyse.FieldByName('TerminZeit').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString,
-                             fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString,
-                             fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                             TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('RefPDF').AsInteger,
-                             aProbenAnalyse);
+                             fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('isActive').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Gesamtergebnis').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Art').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Status').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PruefErgebnis').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Abgesendet').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Produkt').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('FibuAusgegeben').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('FuerKunde').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('NachuntersuchNr').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('WennDannTabNr').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('TempSnr').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('ABSent').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('StatusLabor').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('FuerKundeZ1').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('FuerKundeZ2').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('ZusatzPB4KundNr').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Genehmigt').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('TerminDatum').AsDatetime,
+                             fProbeData.qrProbenAnalyse.FieldByName('UnterschriftNr').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Akkreditiert').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Unterauftrag').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('UnterauftragWer').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Beginn_Wer').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Ende_Wer').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Ende_Datum').AsDateTime,
+                             fProbeData.qrProbenAnalyse.FieldByName('Beurteilung').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('ErfassKz').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('Beginn').AsDatetime,
+                             fProbeData.qrProbenAnalyse.FieldByName('Abschluss_Datum').AsDatetime,
+                             fProbeData.qrProbenAnalyse.FieldByName('Beginn_Zeit').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('Ende_Zeit').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('KundenAuftrag').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('VersandDatum').AsDatetime,
+                             fProbeData.qrProbenAnalyse.FieldByName('Historie').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Genehmigt').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Wer').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Datum').AsDatetime,
+                             fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Zeit').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_Status').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerIn').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumIn').AsDatetime,
+                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitIn').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerAus').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumAus').AsDatetime,
+                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitAus').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('StandardTextVerwenden').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('POA').AsLargeInt,
+                             fProbeData.qrProbenAnalyse.FieldByName('PruefauftragKategorie').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr1').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr2').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr3').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr4').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr5').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PI_Lfd,').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('PbVersionNr').AsInteger,
+                             fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('HoneytraceBatch').AsString,
+                             // Die Felder AnalyseName,KundeNr, KundeName und PB_PDF sind nicht im Ergebnis der Abfrage.
+                             // Sie sind an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
+                             '', // AnalyseName
+                             0, // KundeNr
+                             '', // KundeName
+                             nil, // PB_PDF: TStream
+                             fProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+                             );
   end;//if
 end;
 
-procedure TProbeManager.FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytraceModus: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aPB_PDF_Name: string; aPDF_DB_Ref: Integer; aProbenAnalyse: TProbenAnalyse);
+procedure TProbeManager.FuellleProbenAnalysePrim(aProbenAnalyse: TProbenAnalyse; aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon: string; aPB_Nr: int64; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const
+    aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aPbVersionNr: Integer; const aHoneytraceID, aHoneytraceBatch, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; aPB_PDF: TStream; aID: Integer);
 begin
   aProbenAnalyse.PI := aPI;
   aProbenAnalyse.ULfd := aUlfd;
   aProbenAnalyse.PA := aPA;
-  aProbenAnalyse.HoneytraceModus := aHoneytraceModus;
+  aProbenAnalyse.HoneytraceModus := aHoneytrace;
   aProbenAnalyse.PIPABemerkung := aPI_PA_Bemerkung;
   aProbenAnalyse.PB := aPB_Nr;
-  aProbenAnalyse.PbVersion := aPB_Version;
+  aProbenAnalyse.PbVersionAsInt := aPbVersionNr;
   aProbenAnalyse.AngelegtVon := aAngelegtVon;
   aProbenAnalyse.HoneytraceID := aHoneytraceID;
+  aProbenAnalyse.PB_PDF := aPB_PDF;
   aProbenAnalyse.PB_PDF_Name := aPB_PDF_Name;
   aProbenAnalyse.PDF_DB_ID := aPDF_DB_Ref;
+  aProbenAnalyse.Abgesendet := aAbgesendet;
+  aProbenAnalyse.ABSent := aABSent;
+  aProbenAnalyse.Akkreditiert := aAkkreditiert;
+  aProbenAnalyse.Analyse := IntToStr(aAnalyseNr);
+  aProbenAnalyse.Genehmigt := aGenehmigt;
+  aProbenAnalyse.KundeNr := aKundeNr;
+  aProbenAnalyse.AltKundeNr := aKundeNr;
+  aProbenAnalyse.KundeName := aKundeName;
+  aProbenAnalyse.ULfd := aUlfd;
+  aProbenAnalyse.AngelegtVon := aAngelegtVon;
+  aProbenAnalyse.AnalyseName := aAnalyseName;
+  aProbenAnalyse.BeginnDatum := aBeginn_Datum;
+  aProbenAnalyse.BeginnWer := aBeginn_Wer;
+  aProbenAnalyse.BeginnZeit := aBeginn_Zeit;
+  aProbenAnalyse.Beurteilung := aBeurteilung;
+  aProbenAnalyse.EndeDatum := aEnde_Datum;
+  aProbenAnalyse.EndeWer := aEnde_Wer;
+  aProbenAnalyse.Ende_Zeit := aEnde_Zeit;
+  aProbenAnalyse.ErfassKz := aErfassKz;
+  aProbenAnalyse.ErgebnisTextNr[1] := aErgebnisTextNr1;
+  aProbenAnalyse.ErgebnisTextNr[2] := aErgebnisTextNr2;
+  aProbenAnalyse.ErgebnisTextNr[3] := aErgebnisTextNr3;
+  aProbenAnalyse.ErgebnisTextNr[4] := aErgebnisTextNr4;
+  aProbenAnalyse.ErgebnisTextNr[5] := aErgebnisTextNr5;
+  aProbenAnalyse.FibuAusgegeben := aFibuAusgegeben;
+  aProbenAnalyse.FuerKunde := aFuerKunde;
+  aProbenAnalyse.FuerKundeZ1 := aFuerKundeZ1;
+  aProbenAnalyse.FuerKundeZ2 := aFuerKundeZ2;
+  aProbenAnalyse.Gesamtergebnis := aGesamtergebnis;
+  aProbenAnalyse.Historie := aHistorie;
+  aProbenAnalyse.HoneytraceBatch := aHoneytraceBatch;
+  aProbenAnalyse.isActive := aIsActive;
+  aProbenAnalyse.KundenAuftrag := aKundenAuftrag;
+  aProbenAnalyse.NachuntersuchNr := aNachuntersuchNr;
+  aProbenAnalyse.PBGenehmigung_Datum := aPBGenehmigung_Datum;
+  aProbenAnalyse.PBGenehmigung_Zeit := aPBGenehmigung_Zeit;
+  aProbenAnalyse.PBGenehmigung_Wer := aPBGenehmigung_Wer;
+  aProbenAnalyse.PiInLabor_DatumIn := aPiInLabor_DatumIn;
+  aProbenAnalyse.PiInLabor_ZeitIn := aPiInLabor_ZeitIn;
+  aProbenAnalyse.PiInLabor_WerIn := aPiInLabor_WerIn;
+  aProbenAnalyse.PiInLabor_DatumAus := aPiInLabor_DatumAus;
+  aProbenAnalyse.PiInLabor_ZeitAus := aPiInLabor_ZeitAus;
+  aProbenAnalyse.PiInLabor_WerAus := aPiInLabor_WerAus;
+  aProbenAnalyse.PiInLabor_Status := aPiInLabor_Status;
+  aProbenAnalyse.PI_Lfd := aPI_Lfd;
+  aProbenAnalyse.POA := aPOA;
+  aProbenAnalyse.Produkt := aProdukt;
+  aProbenAnalyse.PruefauftragKategorie := aPruefauftragKategorie;
+  aProbenAnalyse.PruefErgebnis := aPruefErgebnis;
+  aProbenAnalyse.StandardTextVerwenden := aStandardTextVerwenden;
+  aProbenAnalyse.Status := aStatus;
+  aProbenAnalyse.StatusLabor := aStatusLabor;
+  aProbenAnalyse.TempSnr := aTempSnr;
+  aProbenAnalyse.TerminDatum := aTerminDatum;
+  aProbenAnalyse.TerminZeit := aTerminZeit;
+  aProbenAnalyse.Unterauftrag := aUnterauftrag;
+  aProbenAnalyse.UnterauftragWer := aUnterauftragWer;
+  aProbenAnalyse.UnterschriftNr := aUnterschriftNr;
+  aProbenAnalyse.VersandDatum := aVersandDatum;
+  aProbenAnalyse.WennDannTabNr := aWennDannTabNr;
+  aProbenAnalyse.ZusatzPB4KundNr := aZusatzPB4KundNr;
 end;
 
 {{
@@ -2184,7 +2314,8 @@ begin
   else result := '';
 end;
 
-function TProbeManager.HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr: string; aPDF_DB_Ref: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
+function TProbeManager.HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aPA: Integer; const aPA_Bemerkung, aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_PDF_Name, aPB_Nr: string; aPDF_DB_Ref: Integer; aHoneytraceModus: THoneytraceModus; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status,
+    aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
 var
   mHoneytraceModus: THoneytraceModus;
 begin
@@ -2194,22 +2325,80 @@ begin
   // Jetzt prüfen, ob es einen Eintrag in der Datenmenge aus der DB gibt.
   if not ProbeData.qrProbenAnalyse.Locate('Ulfd',aULfd,[])
   // Es gibt noch keinen Eintrag.
-  // Daher jetzt einen mit dem Ergebnis der zuvor gemachten Prüfung, ob „Honeytrace“ vorgesehen ist oder nicht, erzeugen.
+  // Daher jetzt einen erzeugen mit dem Ergebnis der zuvor gemachten Prüfung, ob „Honeytrace“ vorgesehen ist oder nicht.
   then begin
     { TODO : Honeytrace }
 //    if (result = THoneytraceActive.htaAktiv)
 //    then mHoneytraceModus := THoneytraceModus(fKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger)
 //    else mHoneytraceModus := THoneytraceModus.htmNoCreate;
-
-    ProbeData.I_ProbenAnalyse(aPI,
-                              aULfd,
-                              aPA,
-                              mHoneytraceModus,
-                              aPA_Bemerkung,
-                              Calls.ZugriffKomplettName,
-                              aPB_Nr,
-                              aPDF_DB_Ref
-                              );
+//
+    ProbeData.IU_ProbenAnalyse(aPI,
+                               aULfd,
+                               aPA,
+                               mHoneytraceModus,
+                               aPA_Bemerkung,
+                               aTerminZeit,
+                               Calls.ZugriffKomplettName,
+                               aPB_Nr,
+                               aPDF_DB_Ref,
+                               aPB_PDF_Name,
+                               aIsActive,
+                               aGesamtergebnis,
+                               aAnalyseNr,
+                               aStatus,
+                               aPruefErgebnis,
+                               aAbgesendet, //integer
+                               aProdukt, // string
+                               aFibuAusgegeben,
+                               aFuerKunde,
+                               aNachuntersuchNr,
+                               aWennDannTabNr,
+                               aTempSnr,
+                               aABSent,
+                               aStatusLabor,
+                               aFuerKundeZ1,
+                               aFuerKundeZ2,
+                               aZusatzPB4KundNr,
+                               aGenehmigt, // integer
+                               aTerminDatum, // TDateTime
+                               aUnterschriftNr,
+                               aAkkreditiert,
+                               aUnterauftrag,
+                               aUnterauftragWer,
+                               aBeginn_Wer,
+                               aEnde_Wer, // Integer;
+                               aEnde_Datum, // TDateTime;
+                               aBeurteilung, // string;
+                               aErfassKz, // Integer;
+                               aBeginn_Datum,
+                               aAbschluss_Datum, // TDateTime;
+                               aBeginn_Zeit,
+                               aEnde_Zeit,
+                               aKundenAuftrag, // string;
+                               aVersandDatum, // TDateTime;
+                               aHistorie, // string;
+                               aPBGenehmigung_Genehmigt,
+                               aPBGenehmigung_Wer, // Integer;
+                               aPBGenehmigung_Datum, // TDateTime
+                               aPBGenehmigung_Zeit, // string;
+                               aPiInLabor_Status,
+                               aPiInLabor_WerIn, // integer
+                               aPiInLabor_DatumIn, // TDateTime
+                               aPiInLabor_ZeitIn, // string
+                               aPiInLabor_WerAus, // Integer
+                               aPiInLabor_DatumAus, // TDateTime
+                               aPiInLabor_ZeitAus, // string
+                               aStandardTextVerwenden, // Integer
+                               aPOA, //int64
+                               aPruefauftragKategorie,
+                               aErgebnisTextNr1,
+                               aErgebnisTextNr2,
+                               aErgebnisTextNr3,
+                               aErgebnisTextNr4,
+                               aErgebnisTextNr5,
+                               aPI_Lfd, //
+                               0 // ID --- 0 > Neuer Datensatz
+                               );
 
     aNeuerSatz := true;
   end;
@@ -2240,11 +2429,70 @@ begin
       mProbenAnalysPtr.HoneytraceModus := HoneytraceModus(  aPI,
                                                             mProbenAnalysPtr.ULfd,
                                                             aKundeNr,
-                                                            mProbenAnalysPtr.AnalyseAsInt,
                                                             mProbenAnalysPtr.PA,
+                                                            mProbenAnalysPtr.PA_Bemerkung,
                                                             mProbenAnalysPtr.PIPABemerkung,
-                                                            mProbenAnalysPtr.PbMitVersion,
+                                                            mProbenAnalysPtr.TerminZeit,
+                                                            mProbenAnalysPtr.AngelegtVon,
+                                                            mProbenAnalysPtr.PB_PDF_Name,
+                                                            IntToStr(mProbenAnalysPtr.PB),
                                                             mProbenAnalysPtr.PDF_DB_ID,
+                                                            mProbenAnalysPtr.HoneytraceModus,
+                                                            mProbenAnalysPtr.isActive,
+                                                            mProbenAnalysPtr.Gesamtergebnis,
+                                                            mProbenAnalysPtr.AnalyseAsInt,
+                                                            mProbenAnalysPtr.Status,
+                                                            mProbenAnalysPtr.PruefErgebnis,
+                                                            mProbenAnalysPtr.Abgesendet,
+                                                            mProbenAnalysPtr.Produkt,
+                                                            mProbenAnalysPtr.FibuAusgegeben,
+                                                            mProbenAnalysPtr.FuerKunde,
+                                                            mProbenAnalysPtr.NachuntersuchNr,
+                                                            mProbenAnalysPtr.WennDannTabNr,
+                                                            mProbenAnalysPtr.TempSnr,
+                                                            mProbenAnalysPtr.ABSent,
+                                                            mProbenAnalysPtr.StatusLabor,
+                                                            mProbenAnalysPtr.FuerKundeZ1,
+                                                            mProbenAnalysPtr.FuerKundeZ2,
+                                                            mProbenAnalysPtr.ZusatzPB4KundNr,
+                                                            mProbenAnalysPtr.Genehmigt,
+                                                            mProbenAnalysPtr.TerminDatum,
+                                                            mProbenAnalysPtr.UnterschriftNr,
+                                                            mProbenAnalysPtr.Akkreditiert,
+                                                            mProbenAnalysPtr.Unterauftrag,
+                                                            mProbenAnalysPtr.UnterauftragWer,
+                                                            mProbenAnalysPtr.BeginnWer,
+                                                            mProbenAnalysPtr.EndeWer,
+                                                            mProbenAnalysPtr.EndeDatum,
+                                                            mProbenAnalysPtr.Beurteilung,
+                                                            mProbenAnalysPtr.ErfassKz,
+                                                            mProbenAnalysPtr.BeginnDatum,
+                                                            mProbenAnalysPtr.AbschlussDatum,
+                                                            mProbenAnalysPtr.BeginnZeit,
+                                                            mProbenAnalysPtr.Ende_Zeit,
+                                                            mProbenAnalysPtr.KundenAuftrag,
+                                                            mProbenAnalysPtr.VersandDatum,
+                                                            mProbenAnalysPtr.Historie,
+                                                            mProbenAnalysPtr.PBGenehmigung_Genehmigt,
+                                                            mProbenAnalysPtr.PBGenehmigung_Wer,
+                                                            mProbenAnalysPtr.PBGenehmigung_Datum,
+                                                            mProbenAnalysPtr.PBGenehmigung_Zeit,
+                                                            mProbenAnalysPtr.PiInLabor_Status,
+                                                            mProbenAnalysPtr.PiInLabor_WerIn,
+                                                            mProbenAnalysPtr.PiInLabor_DatumIn,
+                                                            mProbenAnalysPtr.PiInLabor_ZeitIn,
+                                                            mProbenAnalysPtr.PiInLabor_WerAus,
+                                                            mProbenAnalysPtr.PiInLabor_DatumAus,
+                                                            mProbenAnalysPtr.PiInLabor_ZeitAus,
+                                                            mProbenAnalysPtr.StandardTextVerwenden,
+                                                            mProbenAnalysPtr.POA,
+                                                            mProbenAnalysPtr.PruefauftragKategorie,
+                                                            mProbenAnalysPtr.ErgebnisTextNr[1],
+                                                            mProbenAnalysPtr.ErgebnisTextNr[2],
+                                                            mProbenAnalysPtr.ErgebnisTextNr[3],
+                                                            mProbenAnalysPtr.ErgebnisTextNr[4],
+                                                            mProbenAnalysPtr.ErgebnisTextNr[5],
+                                                            mProbenAnalysPtr.PI_Lfd,
                                                             mNeuerSatz
                                                           );
       TryStrToInt64(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, mPI64);
@@ -2259,33 +2507,107 @@ begin
                                                       mProbenAnalysPtr.ULfd]), []))
 
       then begin
-        FuellleProbenAnalysePrim(aPI,
-                                 mProbenAnalysPtr.ULfd,
-                                 mProbenAnalysPtr.PA,
+        FuellleProbenAnalysePrim(mProbenAnalysPtr,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
                                  THoneytraceModus(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
                                  fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
-                                 TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
-                                 TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                                 fProbeData.qrProbenAnalyse.FieldByName('TerminZeit').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString,
-                                 fProbeData.qrProbenAnalyse.FieldByName('TilkalID').AsString,
-                                 fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                                 TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
                                  fProbeData.qrProbenAnalyse.FieldByName('RefPDF').AsInteger,
-                                 mProbenAnalysPtr);
-
+                                 fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('isActive').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Gesamtergebnis').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Art').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Status').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PruefErgebnis').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Abgesendet').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Produkt').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('FibuAusgegeben_').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('FuerKunde').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('NachuntersuchNr').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('WennDannTabNr').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('TempSnr').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ABSent').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('StatusLabor').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('FuerKundeZ1').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('FuerKundeZ2').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ZusatzPB4KundNr').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Genehmigt').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('TerminDat').AsDatetime,
+                                 fProbeData.qrProbenAnalyse.FieldByName('UnterschriftNr').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Akkreditiert').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Unterauftrag').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('UnterauftragWer').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Beginn_Wer').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Ende_Wer').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Ende_Datum').AsDateTime,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Beurteilung').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ErfassKz').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Beginn_Datum').AsDatetime,
+                                 // Das Felder Abschluss-Datumist nicht im Ergebnis der Abfrage.
+                                 // Ist an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
+                                 MinDateTime, // fProbeData.qrProbenAnalyse.FieldByName('Abschluss_Datum').AsDatetime,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Beginn_Zeit').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Ende_Zeit').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('KundenAuftrag').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('VersandDatum').AsDatetime,
+                                 fProbeData.qrProbenAnalyse.FieldByName('Historie').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Genehmigt').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Wer').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Datum').AsDatetime,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Zeit').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_Status').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerIn').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumIn').AsDatetime,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitIn').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerAus').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumAus').AsDatetime,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitAus').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('StandardTextVerwenden').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('POA').AsLargeInt,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PruefauftragKategorie').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr1').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr2').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr3').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr4').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('ErgebnisTextNr5').AsInteger,
+                                 // Das Felder PI_Lfd ist nicht im Ergebnis der Abfrage.
+                                 // Ist an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
+                                 0, // fProbeData.qrProbenAnalyse.FieldByName('PI_Lfd,').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PbKorrNr').AsInteger,
+                                 fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('HoneytraceBatch').AsString,
+                                 // Die Felder AnalyseName,KundeNr, KundeName und PB_PDF sind nicht im Ergebnis der Abfrage.
+                                 // Sie sind an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
+                                 '', // AnalyseName
+                                 0, // KundeNr
+                                 '', // KundeName
+                                 nil, // PB_PDF: TStream
+                                 fProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+                                 );
       end else
       begin
-        FuellleProbenAnalysePrim(aPI,
-                                 mProbenAnalysPtr.ULfd,
-                                 mProbenAnalysPtr.PA,
-                                 mProbenAnalysPtr.HoneytraceModus,
-                                 '', // PI_PA_Bemerkung
-                                 mProbenAnalysPtr.PB,
-                                 mProbenAnalysPtr.PbVersion,
-                                 mProbenAnalysPtr.AngelegtVon,
-                                 mProbenAnalysPtr.HoneytraceID,
-                                 mProbenAnalysPtr.PB_PDF_Name,
-                                 mProbenAnalysPtr.PDF_DB_ID,
-                                 mProbenAnalysPtr);
+        mProbenAnalysPtr.PI := aPI;
+//        FuellleProbenAnalysePrim(mProbenAnalysPtr,
+//                                 aPI,
+//
+//                                 );
+
+//        FuellleProbenAnalysePrim(aPI,
+//                                 mProbenAnalysPtr.ULfd,
+//                                 mProbenAnalysPtr.PA,
+//                                 mProbenAnalysPtr.HoneytraceModus,
+//                                 '', // PI_PA_Bemerkung
+//                                 mProbenAnalysPtr.PB,
+//                                 mProbenAnalysPtr.PbVersion,
+//                                 mProbenAnalysPtr.AngelegtVon,
+//                                 mProbenAnalysPtr.HoneytraceID,
+//                                 mProbenAnalysPtr.PB_PDF_Name,
+//                                 mProbenAnalysPtr.PDF_DB_ID,
+//                                 mProbenAnalysPtr);
       end;
 
 //      then mProbenAnalysPtr.PIPABemerkung := ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
@@ -2358,16 +2680,74 @@ begin
   for I := 0 to aProbenAnalyseListe.Count - 1
   do begin
     mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
-
-    mProbenAnalysPtr.HoneytraceModus := HoneytraceModus(aPI,
-                                                        mProbenAnalysPtr.ULfd,
-                                                        aKundeNr,
-                                                        mProbenAnalysPtr.AnalyseAsInt,
-                                                        mProbenAnalysPtr.PA,
-                                                        mProbenAnalysPtr.PIPABemerkung,
-                                                        mProbenAnalysPtr.PbMitVersion,
-                                                        mProbenAnalysPtr.PDF_DB_ID,
-                                                        mNeuerSatz
+    mProbenAnalysPtr.HoneytraceModus := HoneytraceModus(  aPI,
+                                                          mProbenAnalysPtr.ULfd,
+                                                          aKundeNr,
+                                                          mProbenAnalysPtr.PA,
+                                                          mProbenAnalysPtr.PA_Bemerkung,
+                                                          mProbenAnalysPtr.PIPABemerkung,
+                                                          mProbenAnalysPtr.TerminZeit,
+                                                          mProbenAnalysPtr.AngelegtVon,
+                                                          mProbenAnalysPtr.PB_PDF_Name,
+                                                          IntToStr(mProbenAnalysPtr.PB),
+                                                          mProbenAnalysPtr.PDF_DB_ID,
+                                                          mProbenAnalysPtr.HoneytraceModus,
+                                                          mProbenAnalysPtr.isActive,
+                                                          mProbenAnalysPtr.Gesamtergebnis,
+                                                          mProbenAnalysPtr.AnalyseAsInt,
+                                                          mProbenAnalysPtr.Status,
+                                                          mProbenAnalysPtr.PruefErgebnis,
+                                                          mProbenAnalysPtr.Abgesendet,
+                                                          mProbenAnalysPtr.Produkt,
+                                                          mProbenAnalysPtr.FibuAusgegeben,
+                                                          mProbenAnalysPtr.FuerKunde,
+                                                          mProbenAnalysPtr.NachuntersuchNr,
+                                                          mProbenAnalysPtr.WennDannTabNr,
+                                                          mProbenAnalysPtr.TempSnr,
+                                                          mProbenAnalysPtr.ABSent,
+                                                          mProbenAnalysPtr.StatusLabor,
+                                                          mProbenAnalysPtr.FuerKundeZ1,
+                                                          mProbenAnalysPtr.FuerKundeZ2,
+                                                          mProbenAnalysPtr.ZusatzPB4KundNr,
+                                                          mProbenAnalysPtr.Genehmigt,
+                                                          mProbenAnalysPtr.TerminDatum,
+                                                          mProbenAnalysPtr.UnterschriftNr,
+                                                          mProbenAnalysPtr.Akkreditiert,
+                                                          mProbenAnalysPtr.Unterauftrag,
+                                                          mProbenAnalysPtr.UnterauftragWer,
+                                                          mProbenAnalysPtr.BeginnWer,
+                                                          mProbenAnalysPtr.EndeWer,
+                                                          mProbenAnalysPtr.EndeDatum,
+                                                          mProbenAnalysPtr.Beurteilung,
+                                                          mProbenAnalysPtr.ErfassKz,
+                                                          mProbenAnalysPtr.BeginnDatum,
+                                                          mProbenAnalysPtr.AbschlussDatum,
+                                                          mProbenAnalysPtr.BeginnZeit,
+                                                          mProbenAnalysPtr.Ende_Zeit,
+                                                          mProbenAnalysPtr.KundenAuftrag,
+                                                          mProbenAnalysPtr.VersandDatum,
+                                                          mProbenAnalysPtr.Historie,
+                                                          mProbenAnalysPtr.PBGenehmigung_Genehmigt,
+                                                          mProbenAnalysPtr.PBGenehmigung_Wer,
+                                                          mProbenAnalysPtr.PBGenehmigung_Datum,
+                                                          mProbenAnalysPtr.PBGenehmigung_Zeit,
+                                                          mProbenAnalysPtr.PiInLabor_Status,
+                                                          mProbenAnalysPtr.PiInLabor_WerIn,
+                                                          mProbenAnalysPtr.PiInLabor_DatumIn,
+                                                          mProbenAnalysPtr.PiInLabor_ZeitIn,
+                                                          mProbenAnalysPtr.PiInLabor_WerAus,
+                                                          mProbenAnalysPtr.PiInLabor_DatumAus,
+                                                          mProbenAnalysPtr.PiInLabor_ZeitAus,
+                                                          mProbenAnalysPtr.StandardTextVerwenden,
+                                                          mProbenAnalysPtr.POA,
+                                                          mProbenAnalysPtr.PruefauftragKategorie,
+                                                          mProbenAnalysPtr.ErgebnisTextNr[1],
+                                                          mProbenAnalysPtr.ErgebnisTextNr[2],
+                                                          mProbenAnalysPtr.ErgebnisTextNr[3],
+                                                          mProbenAnalysPtr.ErgebnisTextNr[4],
+                                                          mProbenAnalysPtr.ErgebnisTextNr[5],
+                                                          mProbenAnalysPtr.PI_Lfd,
+                                                          mNeuerSatz
                                                         );
     mRefresh := mRefresh or mNeuerSatz;
 // TODO:
@@ -3488,7 +3868,7 @@ var
   mBemerkung_Liste: TProbenAnalysenListe;
   mSuchListe: TProbenAnalysenListe;
   mPI64: Int64;
-  j,mIndex: Integer;
+  j,mIndex,mDB_ID: Integer;
 begin
   if (aProbenAnalyseListe.Count <= 0)
   then exit;
@@ -3556,25 +3936,77 @@ begin
         do begin
           mProbenAnalysePtr := TProbenAnalyse(mSuchListe[j]);
           { TODO : Honeytrace }
-          if not ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
-          then ProbeData.I_ProbenAnalyse( mProbenAnalysePtr.PI,
-                                          mProbenAnalysePtr.ULfd,
-                                          mProbenAnalysePtr.PA,
-                                          mProbenAnalysePtr.HoneytraceModus,
-                                          mProbenAnalysePtr.PIPABemerkung,
-                                          Calls.ZugriffKomplettName,
-                                          mProbenAnalysePtr.PbMitVersion,
-                                          mProbenAnalysePtr.PDF_DB_ID
-                                          )
-          else ProbeData.U_ProbenAnalyse( mProbenAnalysePtr.PI,
-                                          mProbenAnalysePtr.ULfd,
-                                          mProbenAnalysePtr.PA,
-                                          mProbenAnalysePtr.HoneytraceModus,
-                                          mProbenAnalysePtr.PIPABemerkung,
-                                          mProbenAnalysePtr.PbMitVersion,
-                                          ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
-                                          mProbenAnalysePtr.PDF_DB_ID
-                                         );
+          if ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
+          then mDB_ID := ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+          else mDB_ID := 0;
+
+          ProbeData.IU_ProbenAnalyse( mProbenAnalysePtr.PI,
+                                      mProbenAnalysePtr.ULfd,
+                                      mProbenAnalysePtr.PA,
+                                      mProbenAnalysePtr.HoneytraceModus,
+                                      mProbenAnalysePtr.PIPABemerkung,
+                                      mProbenAnalysePtr.TerminZeit,
+                                      Calls.ZugriffKomplettName,
+                                      IntToStr(mProbenAnalysePtr.PB),
+                                      mProbenAnalysePtr.PDF_DB_ID,
+                                      mProbenAnalysePtr.PB_PDF_Name,
+                                      mProbenAnalysePtr.isActive,
+                                      mProbenAnalysePtr.Gesamtergebnis,
+                                      mProbenAnalysePtr.AnalyseAsInt,
+                                      mProbenAnalysePtr.Status,
+                                      mProbenAnalysePtr.PruefErgebnis,
+                                      mProbenAnalysePtr.Abgesendet,
+                                      mProbenAnalysePtr.Produkt,
+                                      mProbenAnalysePtr.FibuAusgegeben,
+                                      mProbenAnalysePtr.FuerKunde,
+                                      mProbenAnalysePtr.NachuntersuchNr,
+                                      mProbenAnalysePtr.WennDannTabNr,
+                                      mProbenAnalysePtr.TempSnr,
+                                      mProbenAnalysePtr.ABSent,
+                                      mProbenAnalysePtr.StatusLabor,
+                                      mProbenAnalysePtr.FuerKundeZ1,
+                                      mProbenAnalysePtr.FuerKundeZ2,
+                                      mProbenAnalysePtr.ZusatzPB4KundNr,
+                                      mProbenAnalysePtr.Genehmigt,
+                                      mProbenAnalysePtr.TerminDatum,
+                                      mProbenAnalysePtr.UnterschriftNr,
+                                      mProbenAnalysePtr.Akkreditiert,
+                                      mProbenAnalysePtr.Unterauftrag,
+                                      mProbenAnalysePtr.UnterauftragWer,
+                                      mProbenAnalysePtr.BeginnWer,
+                                      mProbenAnalysePtr.EndeWer,
+                                      mProbenAnalysePtr.EndeDatum,
+                                      mProbenAnalysePtr.Beurteilung,
+                                      mProbenAnalysePtr.ErfassKz,
+                                      mProbenAnalysePtr.BeginnDatum,
+                                      mProbenAnalysePtr.AbschlussDatum,
+                                      mProbenAnalysePtr.BeginnZeit,
+                                      mProbenAnalysePtr.Ende_Zeit,
+                                      mProbenAnalysePtr.KundenAuftrag,
+                                      mProbenAnalysePtr.VersandDatum,
+                                      mProbenAnalysePtr.Historie,
+                                      mProbenAnalysePtr.PBGenehmigung_Genehmigt,
+                                      mProbenAnalysePtr.PBGenehmigung_Wer,
+                                      mProbenAnalysePtr.PBGenehmigung_Datum,
+                                      mProbenAnalysePtr.PBGenehmigung_Zeit,
+                                      mProbenAnalysePtr.PiInLabor_Status,
+                                      mProbenAnalysePtr.PiInLabor_WerIn,
+                                      mProbenAnalysePtr.PiInLabor_DatumIn,
+                                      mProbenAnalysePtr.PiInLabor_ZeitIn,
+                                      mProbenAnalysePtr.PiInLabor_WerAus,
+                                      mProbenAnalysePtr.PiInLabor_DatumAus,
+                                      mProbenAnalysePtr.PiInLabor_ZeitAus,
+                                      mProbenAnalysePtr.StandardTextVerwenden,
+                                      mProbenAnalysePtr.POA,
+                                      mProbenAnalysePtr.PruefauftragKategorie,
+                                      mProbenAnalysePtr.ErgebnisTextNr[1],
+                                      mProbenAnalysePtr.ErgebnisTextNr[2],
+                                      mProbenAnalysePtr.ErgebnisTextNr[3],
+                                      mProbenAnalysePtr.ErgebnisTextNr[4],
+                                      mProbenAnalysePtr.ErgebnisTextNr[5],
+                                      mProbenAnalysePtr.PI_Lfd,
+                                      mDB_ID
+                                      );
         end;//for
       end;//if
     end;//for
