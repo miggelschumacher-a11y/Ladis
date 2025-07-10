@@ -1933,7 +1933,7 @@ begin
       if Main.prpDevMode
         // Im Entwicklungs-Modus
         // mMailItem.Recipients.Add('michael.schumacher@intertek.com')
-      then mMailItem.Recipients.Add('mike.schumacher@arcor.de').Type_ := olTo
+      then mMailItem.Recipients.Add('michael.schumacher1@swbmail.de').Type_ := olTo
       else begin
         // Im Produktiv-Modus
         if (mEmailAdressen.Count > 0) then
@@ -2057,7 +2057,9 @@ var
   mPbVersandPtr: TPbVersand;
   I, j : Integer;
   mPDF_Data: TFileStream;
+  mVersion: TVersion;
 begin
+  mVersion:= TVersion.Create;
   fVersandData.PbVersandListe.SortDatei;
   mPbDateiListe := TPbVersandListe.Create;
   fVersandData.PbVersandListe.SortDatei;
@@ -2084,6 +2086,10 @@ begin
                                               [], // Keine PDF- oder Json-Daten
                                               [THoneytraceActive.htaAktiv])
         then begin
+          mVersion.PbVersion := mPbVersandPtr.PbVersion;
+          ProbeData.U_ProbenAnalysePB_VersionNr(ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                                IntToStr(mPbVersandPtr.PB),
+                                                mVersion.PbVersionInt);
           ProbeData.U_ProbenAnalysePB_PDF_ID(ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
                                              mPbVersandPtr.PDF_DB_ID
                                             );
@@ -2095,6 +2101,7 @@ begin
       end; // for
     end; // for
   finally
+    mVersion.Free;
     mPbDateiListe.Free;
   end;
 end;
@@ -2684,7 +2691,6 @@ var
   mPiNummer: Int64;
   mPbNummer: Int64;
   mPruefSatzIndex,
-  mPbVersionInt: Integer;
   s, mNurDatei, mNurOrdner: string;
   mAbgebrochen: Boolean;
   mPbListe: TStringListEx;
@@ -4618,9 +4624,9 @@ begin
 
               // Jetzt die Genehmigung prüfen.
               try
-                mPtrVersandCheck.Genehmigt := false;
+                mPtrVersandCheck.Genehmigt := Integer(false);
                 if(aPruefeEineGenehmigungFn(mProbe))
-                then mPtrVersandCheck.Genehmigt := true
+                then mPtrVersandCheck.Genehmigt := Integer(true)
                 else begin
                  // Der PB ist nicht genehmigt.
                   mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
@@ -4658,7 +4664,7 @@ begin
             then aDataset.Post;
           end;//if
 
-          mAlleOk := mAlleOk and mPtrVersandCheck.Genehmigt;
+          mAlleOk := mAlleOk and Boolean(mPtrVersandCheck.Genehmigt);
           aDataset.Next;
         end;
       end;//while
