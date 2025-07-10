@@ -2195,6 +2195,66 @@ begin
     mSql.Add(',P.GesamtErgebnis');
     mSql.Add(',P.Produkt');
     mSql.Add(',H.ID HoneytraceID');
+    mSql.Add(',P.AngelegtAmNurDatum');
+    mSql.Add(',P.PI_Datum');
+    mSql.Add(',P.Art');
+    mSql.Add(',P.PruefErgebnis');
+    mSql.Add(',P.Abgesendet');
+    mSql.Add(',P.FibuAusgegeben_');
+    mSql.Add(',P.FuerKunde');
+    mSql.Add(',P.NachuntersuchNr');
+    mSql.Add(',P.WennDannTabNr');
+    mSql.Add(',P.TerminDat');
+    mSql.Add(',P.TerminZeit');
+    mSql.Add(',P.TempSnr');
+    mSql.Add(',P.ABSent');
+    mSql.Add(',P.StatusLabor');
+    mSql.Add(',P.FuerKundeZ1');
+    mSql.Add(',P.FuerKundeZ2');
+    mSql.Add(',P.Genehmigt');
+    mSql.Add(',P.ZusatzPB4KundNr');
+    mSql.Add(',P.PbKorrNr');
+    mSql.Add(',P.UnterschriftNr');
+    mSql.Add(',P.Akkreditiert');
+    mSql.Add(',P.Unterauftrag');
+    mSql.Add(',P.UnterauftragWer');
+    mSql.Add(',P.Beginn_Wer');
+    mSql.Add(',P.Beginn_Datum');
+    mSql.Add(',P.Beginn_Zeit');
+    mSql.Add(',P.Ende_Wer');
+    mSql.Add(',P.Ende_Datum');
+    mSql.Add(',P.Ende_Zeit');
+    mSql.Add(',P.Beurteilung');
+    mSql.Add(',P.AbschlussDat');
+    mSql.Add(',P.ErfassKz');
+    mSql.Add(',P.KundenAuftrag');
+    mSql.Add(',P.VersandDatum');
+    mSql.Add(',P.Historie');
+    mSql.Add(',P.PBGenehmigung_Genehmigt');
+    mSql.Add(',P.PBGenehmigung_Wer');
+    mSql.Add(',P.PBGenehmigung_Datum');
+    mSql.Add(',P.PBGenehmigung_Zeit');
+    mSql.Add(',P.PiInLabor_Status');
+    mSql.Add(',P.PiInLabor_WerIn');
+    mSql.Add(',PiInLabor_DatumIn');
+    mSql.Add(',P.PiInLabor_ZeitIn');
+    mSql.Add(',P.PiInLabor_WerAus');
+    mSql.Add(',P.PiInLabor_DatumAus');
+    mSql.Add(',P.PiInLabor_ZeitAus');
+    mSql.Add(',P.StandardTextVerwenden');
+    mSql.Add(',P.POA');
+    mSql.Add(',P.ErgebnisTextNr1');
+    mSql.Add(',P.ErgebnisTextNr2');
+    mSql.Add(',P.ErgebnisTextNr3');
+    mSql.Add(',P.ErgebnisTextNr4');
+    mSql.Add(',P.ErgebnisTextNr5');
+    mSql.Add(',P.PI_Lfd');
+    mSql.Add(',P.PbNr');
+    mSql.Add(',P.PB_Lfd');
+    mSql.Add(',P.PB_NrMitKorr');
+    mSql.Add(',P.PruefauftragKategorie');
+    mSql.Add(',P.HoneytraceBatch');
+    mSql.Add(',P.PruefauftragGedrucktAm');
     mSql.Add('FROM ProbenAnalyse_V P');
     mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
 
@@ -2954,6 +3014,7 @@ begin
 end;
 
 end.
+
 
 
 
