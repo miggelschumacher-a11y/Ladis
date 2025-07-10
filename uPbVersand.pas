@@ -172,7 +172,7 @@ function TPbVersand.Copy: IProbenAnalyse;
 begin
   result := TPbVersand.Create(Datei,PbMitVersion,PI, Analyse, AnalyseName,DataRowID,
                               KundeNr, KundeName, EigeneMail, Status, Ok, ULfd, Bemerkung,
-                              BemerkungPbWesen, DbID, UnformatedFileTimeStamp, FormularTyp, Genehmigt, PA, PortalNotizen );
+                              BemerkungPbWesen, DbID, UnformatedFileTimeStamp, FormularTyp, Boolean(Genehmigt), PA, PortalNotizen );
 end;
 
 function TPbVersand.GetBemerkung: string;
