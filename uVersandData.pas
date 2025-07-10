@@ -453,7 +453,7 @@ begin
                        Integer(mPbVersand.Ok),
                        mPbVersand.Bemerkung,
                        mPbVersand.ULfd,
-                       mPbVersand.Genehmigt,
+                       Boolean(mPbVersand.Genehmigt),
                        mPbVersand.FormularTyp
                        );
         mPbVersand.DataRowID := mtVersandMstID.AsInteger;
