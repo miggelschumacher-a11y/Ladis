@@ -191,7 +191,7 @@ type
     class procedure StaticCheckPI(const aVonPI: string; aLoadFailFn: TCheckPiFn); static;
     procedure CheckLadisProben;
     class procedure StaticCheckLadisProben; static;
-    function NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
+    function SpeicherProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer; aID: Integer = 0): Integer;
     procedure ErstelleProbenAusDB_Main(aQuiet: Boolean);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
@@ -3280,56 +3280,6 @@ begin
   fProbeData.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID);
 end;
 
-function TProbeManager.NeuProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
-begin
-  result := ProbeData.IU_ProbeEx( 0 // aID
-                                 ,aPI
-                                 ,aAngelegtAm
-                                 ,aAngelegtVon
-                                 ,aProduktbezeichnung3
-                                 ,aHoneytraceBatch
-                                 ,aPruefauftragGedrucktAm
-                                 ,aPIDat
-                                 ,aPI_Lfd
-                                 ,aKundenNummer0
-                                 ,aKundenNummer1
-                                 ,aKundenNummer2
-                                 ,aKopieNr
-                                 ,aStrukturKey
-                                 ,aAbgeschlossen
-                                 ,aGesamtergebnis
-                                 ,aVorlaeufigKz
-                                 ,aPVDatum
-                                 ,aTerminDatum
-                                 ,aTerminZeit
-                                 ,aPVLfd
-                                 ,aErfassKz
-                                 ,aProbenEingangDatum
-                                 ,aVerfallDatum
-                                 ,aEingangPer
-                                 ,aVerpackung
-                                 ,aAnzahlStr
-                                 ,aTemperaturStr
-                                 ,aSichtpruefung
-                                 ,aInfos
-                                 ,aProdukt
-                                 ,aCharge1
-                                 ,aCharge2
-                                 ,aCharge3
-                                 ,aProbenentnahme
-                                 ,aIntFirma
-                                 ,aIntLandKz
-                                 ,aLagerraumKz
-                                 ,aHerkunftslandKz
-                                 ,aIntKopierGrund
-                                 ,aPaBemerkung
-                                 ,aHistorie
-                                 ,aVersenderLand
-                                 ,aSicherung
-                                 ,aSiegelnummer
-                                 ,aProbenlagerzeit);
-end;
-
 procedure TProbeManager.onDestroyFehlerForm(aSender: TObject);
 begin
   fInfoForm := nil;
@@ -3858,6 +3808,56 @@ begin
                                              aAnalyseart,
                                              aSafePAPIAnalyse_ID
                                              );
+end;
+
+function TProbeManager.SpeicherProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer; aID: Integer = 0): Integer;
+begin
+  result := ProbeData.IU_ProbeEx( 0 // aID
+                                 ,aPI
+                                 ,aAngelegtAm
+                                 ,aAngelegtVon
+                                 ,aProduktbezeichnung3
+                                 ,aHoneytraceBatch
+                                 ,aPruefauftragGedrucktAm
+                                 ,aPIDat
+                                 ,aPI_Lfd
+                                 ,aKundenNummer0
+                                 ,aKundenNummer1
+                                 ,aKundenNummer2
+                                 ,aKopieNr
+                                 ,aStrukturKey
+                                 ,aAbgeschlossen
+                                 ,aGesamtergebnis
+                                 ,aVorlaeufigKz
+                                 ,aPVDatum
+                                 ,aTerminDatum
+                                 ,aTerminZeit
+                                 ,aPVLfd
+                                 ,aErfassKz
+                                 ,aProbenEingangDatum
+                                 ,aVerfallDatum
+                                 ,aEingangPer
+                                 ,aVerpackung
+                                 ,aAnzahlStr
+                                 ,aTemperaturStr
+                                 ,aSichtpruefung
+                                 ,aInfos
+                                 ,aProdukt
+                                 ,aCharge1
+                                 ,aCharge2
+                                 ,aCharge3
+                                 ,aProbenentnahme
+                                 ,aIntFirma
+                                 ,aIntLandKz
+                                 ,aLagerraumKz
+                                 ,aHerkunftslandKz
+                                 ,aIntKopierGrund
+                                 ,aPaBemerkung
+                                 ,aHistorie
+                                 ,aVersenderLand
+                                 ,aSicherung
+                                 ,aSiegelnummer
+                                 ,aProbenlagerzeit);
 end;
 
 procedure TProbeManager.SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);

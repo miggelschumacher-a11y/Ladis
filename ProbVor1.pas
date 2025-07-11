@@ -1788,52 +1788,51 @@ begin
 
       for I := 0 to mProbenListe.Count-1 do
       begin
-        mProbeManager.NeuProbeEx( mProbenListe[i].GetPI
-                                 ,now
-                                 ,ZugriffKomplettName
-                                 ,Strip(Data.Charge3) //aProduktbezeichnung3
-                                 ,'' // aHoneytraceBatch
-                                 ,0 // aPruefauftragGedrucktAm
-                                 ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.PIDat)
-                                 ,mProbenListe[i].LadisProbe.PILfd
-                                 ,mProbenListe[i].LadisProbe.KundenNummer0
-                                 ,mProbenListe[i].LadisProbe.KundenNummer1
-                                 ,mProbenListe[i].LadisProbe.KundenNummer2
-                                 ,mProbenListe[i].LadisProbe.KopieNr
-                                 ,Strip(mProbenListe[i].LadisProbe.StrukturKey)
-                                 ,mProbenListe[i].LadisProbe.Abgeschlossen
-                                 ,mProbenListe[i].LadisProbe.Gesamtergebnis
-                                 ,mProbenListe[i].LadisProbe.VorlaeufigKz
-                                 ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.PVDat)
-                                 ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.TerminDat)
-                                 ,ZeitStri(mProbenListe[i].LadisProbe.TerminZeit)
-                                 ,mProbenListe[i].LadisProbe.PVLfd
-                                 ,mProbenListe[i].LadisProbe.ErfassKz
-                                 ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.ProbenEingang)
-                                 ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.VerfallDat)
-                                 ,mProbenListe[i].LadisProbe.EingangPer
-                                 ,mProbenListe[i].LadisProbe.Verpackung
-                                 ,Strip(mProbenListe[i].LadisProbe.Anzahl)
-                                 ,Strip(mProbenListe[i].LadisProbe.Temperatur)
-                                 ,Strip(mProbenListe[i].LadisProbe.Sichtpruefung)
-                                 ,mProbenListe[i].GetInfo
-                                 ,Strip(mProbenListe[i].LadisProbe.Produkt)
-                                 ,Strip(mProbenListe[i].LadisProbe.Charge1)
-                                 ,Strip(mProbenListe[i].LadisProbe.Charge2)
-                                 ,Strip(mProbenListe[i].LadisProbe.Charge3)
-                                 ,Strip(mProbenListe[i].LadisProbe.Probenentnahme)
-                                 ,Strip(mProbenListe[i].LadisProbe.IntFirma)
-                                 ,Strip(mProbenListe[i].LadisProbe.IntLandKz)
-                                 ,mProbenListe[i].LadisProbe.LagerraumKz
-                                 ,Strip(mProbenListe[i].LadisProbe.HerkunftslandKz)
-                                 ,Strip(mProbenListe[i].LadisProbe.IntKopierGrund)
-                                 ,mProbenListe[i].GetPA_Bemerkung
-                                 ,mProbenListe[i].GetHistorie
-                                 ,Strip(mProbenListe[i].LadisProbe.VersenderLandKz)
-                                 ,mProbenListe[i].LadisProbe.Sicherung
-                                 ,Strip(mProbenListe[i].LadisProbe.Siegelnummer)
-                                 ,mProbenListe[i].LadisProbe.ProbLagerZeit);
-
+        mProbeManager.SpeicherProbeEx(  mProbenListe[i].GetPI
+                                       ,now
+                                       ,ZugriffKomplettName
+                                       ,Strip(Data.Charge3) //aProduktbezeichnung3
+                                       ,'' // aHoneytraceBatch
+                                       ,0 // aPruefauftragGedrucktAm
+                                       ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.PIDat)
+                                       ,mProbenListe[i].LadisProbe.PILfd
+                                       ,mProbenListe[i].LadisProbe.KundenNummer0
+                                       ,mProbenListe[i].LadisProbe.KundenNummer1
+                                       ,mProbenListe[i].LadisProbe.KundenNummer2
+                                       ,mProbenListe[i].LadisProbe.KopieNr
+                                       ,Strip(mProbenListe[i].LadisProbe.StrukturKey)
+                                       ,mProbenListe[i].LadisProbe.Abgeschlossen
+                                       ,mProbenListe[i].LadisProbe.Gesamtergebnis
+                                       ,mProbenListe[i].LadisProbe.VorlaeufigKz
+                                       ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.PVDat)
+                                       ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.TerminDat)
+                                       ,ZeitStri(mProbenListe[i].LadisProbe.TerminZeit)
+                                       ,mProbenListe[i].LadisProbe.PVLfd
+                                       ,mProbenListe[i].LadisProbe.ErfassKz
+                                       ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.ProbenEingang)
+                                       ,TConvertDatum.StaticIntDateToDateTime(mProbenListe[i].LadisProbe.VerfallDat)
+                                       ,mProbenListe[i].LadisProbe.EingangPer
+                                       ,mProbenListe[i].LadisProbe.Verpackung
+                                       ,Strip(mProbenListe[i].LadisProbe.Anzahl)
+                                       ,Strip(mProbenListe[i].LadisProbe.Temperatur)
+                                       ,Strip(mProbenListe[i].LadisProbe.Sichtpruefung)
+                                       ,mProbenListe[i].GetInfo
+                                       ,Strip(mProbenListe[i].LadisProbe.Produkt)
+                                       ,Strip(mProbenListe[i].LadisProbe.Charge1)
+                                       ,Strip(mProbenListe[i].LadisProbe.Charge2)
+                                       ,Strip(mProbenListe[i].LadisProbe.Charge3)
+                                       ,Strip(mProbenListe[i].LadisProbe.Probenentnahme)
+                                       ,Strip(mProbenListe[i].LadisProbe.IntFirma)
+                                       ,Strip(mProbenListe[i].LadisProbe.IntLandKz)
+                                       ,mProbenListe[i].LadisProbe.LagerraumKz
+                                       ,Strip(mProbenListe[i].LadisProbe.HerkunftslandKz)
+                                       ,Strip(mProbenListe[i].LadisProbe.IntKopierGrund)
+                                       ,mProbenListe[i].GetPA_Bemerkung
+                                       ,mProbenListe[i].GetHistorie
+                                       ,Strip(mProbenListe[i].LadisProbe.VersenderLandKz)
+                                       ,mProbenListe[i].LadisProbe.Sicherung
+                                       ,Strip(mProbenListe[i].LadisProbe.Siegelnummer)
+                                       ,mProbenListe[i].LadisProbe.ProbLagerZeit);
       end;//for
 
       for I := 0 to mProbenListe.Count-1 do
