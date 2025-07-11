@@ -394,9 +394,9 @@ begin
     prcIU_ProbeEx.Parameters.ParamByName('@Charge2').Value := aCharge2;
     prcIU_ProbeEx.Parameters.ParamByName('@Charge3').Value := aCharge3;
     prcIU_ProbeEx.Parameters.ParamByName('@Probenentnahme').Value := aProbenentnahme;
-//    prcIU_ProbeEx.Parameters.ParamByName('@TerminDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aTerminDatum),
-//                                                                                                     true // Gibt null zurueck bei ungültigem Datum
-//                                                                                                     );
+    prcIU_ProbeEx.Parameters.ParamByName('@TerminDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aTerminDatum),
+                                                                                                     true // Gibt null zurueck bei ungültigem Datum
+                                                                                                     );
     prcIU_ProbeEx.Parameters.ParamByName('@TerminZeit').Value := aTerminZeit;
     prcIU_ProbeEx.Parameters.ParamByName('@IntFirma').Value := aIntFirma;
     prcIU_ProbeEx.Parameters.ParamByName('@IntLandKz').Value := aIntLandKz;
