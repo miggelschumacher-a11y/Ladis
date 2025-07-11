@@ -563,6 +563,7 @@ type
     procedure CheckAllHoneytrace(aHoneytraceModus: THoneytraceModus; aForce: Boolean);
     procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
     procedure onNewRecordProbeEx(aDataset: TDataset);
+    procedure onBeforePostProbeEx(aDataset: TDataset);
     procedure DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
     procedure ResetPruefauftragGedruckt;
     procedure SetPruefauftragGedruckt;
@@ -6444,6 +6445,7 @@ begin
   fProbeData := TProbeData.Create(nil);
   srcProbeEx.DataSet := fProbeData.qrProbeEx;
   srcProbeEx.DataSet.OnNewRecord := onNewRecordProbeEx;
+  srcProbeEx.DataSet.BeforePost := onBeforePostProbeEx;
   fHoneytraceSammelList := TProbenAnalysenListe.Create;
   fKundenToCsvPB := TStringListEx.create;
   fKundenToPolleCsv := TStringListEx.create;
@@ -8401,6 +8403,54 @@ begin
 
   cmbBarCodeExit(nil);
   PruefeProbenbezeichnungen();
+end;
+
+procedure TProbeEin.onBeforePostProbeEx(aDataset: TDataset);
+var
+  mProbe: TProbe;
+begin
+  mProbe:= TProbe.Create;
+  try
+    mProbe.LadisProbe := Data;
+    srcProbeEx.DataSet['KundenNummer0'] := Data.KundenNummer0;
+    srcProbeEx.DataSet['KundenNummer1'] := Data.KundenNummer1;
+    srcProbeEx.DataSet['KundenNummer2'] := Data.KundenNummer2;
+    srcProbeEx.DataSet['KopieNr'] := Data.KopieNr;
+    srcProbeEx.DataSet['StrukturKey'] := Strip(Data.StrukturKey);
+    srcProbeEx.DataSet['Gesamtergebnis'] := Data.Gesamtergebnis;
+    srcProbeEx.DataSet['VorlaeufigKz'] := Data.VorlaeufigKz;
+    srcProbeEx.DataSet['PVDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.PVDat);
+    srcProbeEx.DataSet['TerminDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.TerminDat);
+    srcProbeEx.DataSet['VerfallDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.VerfallDat);
+    srcProbeEx.DataSet['ProbenEingang'] := TConvertDatum.StaticPrepDateIntForDB(Data.ProbenEingang);
+    srcProbeEx.DataSet['TerminZeit'] := ZeitStri(Data.TerminZeit);
+    srcProbeEx.DataSet['PVLfd'] := Data.PVLfd;
+    srcProbeEx.DataSet['ErfassKz'] := Data.ErfassKz;
+    srcProbeEx.DataSet['EingangPer'] := Data.EingangPer;
+    srcProbeEx.DataSet['Verpackung'] := Data.Verpackung;
+    srcProbeEx.DataSet['Anzahl'] := Strip(Data.Anzahl);
+    srcProbeEx.DataSet['Temperatur'] := Strip(Data.Temperatur);
+    srcProbeEx.DataSet['Sichtpruefung'] := Strip(Data.Sichtpruefung);
+    srcProbeEx.DataSet['Infos'] := mProbe.GetInfo;
+    srcProbeEx.DataSet['Produkt'] := Strip(Data.Produkt);
+    srcProbeEx.DataSet['Charge1'] := Strip(Data.Charge1);
+    srcProbeEx.DataSet['Charge2'] := Strip(Data.Charge2);
+    srcProbeEx.DataSet['Charge3'] := Strip(Data.Charge3);
+    srcProbeEx.DataSet['Probenentnahme'] := Strip(Data.Probenentnahme);
+    srcProbeEx.DataSet['IntFirma'] := Strip(Data.IntFirma);
+    srcProbeEx.DataSet['IntLandKz'] := Strip(Data.IntLandKz);
+    srcProbeEx.DataSet['LagerraumKz'] := Data.LagerraumKz;
+    srcProbeEx.DataSet['HerkunftslandKz'] := Strip(Data.HerkunftslandKz);
+    srcProbeEx.DataSet['IntKopierGrund'] := Strip(Data.IntKopierGrund);
+    srcProbeEx.DataSet['PaBemerkung'] := mProbe.GetPA_Bemerkung;
+    srcProbeEx.DataSet['Historie'] := mProbe.GetHistorie;
+    srcProbeEx.DataSet['VersenderLand'] := Strip(Data.VersenderLandKz);
+    srcProbeEx.DataSet['Sicherung'] := Data.Sicherung;
+    srcProbeEx.DataSet['Siegelnummer'] := Strip(Data.Siegelnummer);
+    srcProbeEx.DataSet['Probenlagerzeit'] := Data.ProbLagerZeit;
+  finally
+    mProbe.Free;
+  end;
 end;
 
 procedure TProbeEin.OnCheckHoneytrace(var Msg: TMessage);
@@ -11764,12 +11814,13 @@ begin
     TProbeDelThread.StaticExecuteLock.Acquire;
     try
       fProbeData.LadeProbeExPI(getPI_Nr);
+
       if srcProbeEx.DataSet.IsEmpty
       then begin
         srcProbeEx.DataSet.Insert;
         srcProbeEx.DataSet.Post;
-        fProbeData.LadeProbeExPI(getPI_Nr);
-      end;
+      end;//if
+
       srcProbeEx.DataSetEdit;
     finally
       TProbeDelThread.StaticExecuteLock.Release;
@@ -12293,17 +12344,17 @@ begin
       srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
       TProbeDelThread.StaticExecuteLock.Acquire;
       try
+        if not (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+        then srcProbeEx.DataSetEdit;
+
+        srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
+        srcProbeEx.DataSet['PI'] := getPI_Nr;
+        srcProbeEx.DataSet.Post;
         srcProbeEx.DataSetEdit;
-        if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
-        then begin
-          srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
-          srcProbeEx.DataSet['PI'] := getPI_Nr;
-          srcProbeEx.DataSet.Post;
-          srcProbeEx.DataSetEdit;
-        end;
       finally
         TProbeDelThread.StaticExecuteLock.Release;
       end;
+
 
       SaveProbe(snr, Data);
       Merk := Data; // gespeicherten Zustand merken
@@ -12423,8 +12474,7 @@ begin
                         (Data.PruefAuftrag[j].WennDannTabNr = 0) then
                       begin
                         mPiKey := GetPiKey(mPruefSatz.PiDat, mPruefSatz.PiLfd);
-                        FUniLabSql.loadSaetze(FUniLabSql.sucheAuftrag(mPiKey,
-                          mPruefSatz.PiLfd), mSatzListe);
+                        FUniLabSql.loadSaetze(FUniLabSql.sucheAuftrag(mPiKey,mPruefSatz.PiLfd), mSatzListe);
                       end;
                       //
                       SchwermetalleFragen(fl, AnSatz, mPruefSatz, mSatzListe);

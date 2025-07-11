@@ -3812,7 +3812,7 @@ end;
 
 function TProbeManager.SpeicherProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer; aID: Integer = 0): Integer;
 begin
-  result := ProbeData.IU_ProbeEx( 0 // aID
+  result := ProbeData.IU_ProbeEx( aID
                                  ,aPI
                                  ,aAngelegtAm
                                  ,aAngelegtVon

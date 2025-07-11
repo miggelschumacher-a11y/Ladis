@@ -32,6 +32,7 @@ type
     class function StaticCheckDateTimeString(const aValue: string): TDateTime; static;
     class function StaticDateStringToDate(const aDateString: string; aNullDateOnNoDate: Boolean = false): Variant; static;
     class function StaticPrepDateForDB(aValue: TDateTime): Variant; static;
+    class function StaticPrepDateIntForDB(aDateInt: Integer; aNullDateOnNoDate: Boolean = true): Variant; static;
     class function StaticPrepDateTimeForDB(aValue: TDateTime): Variant; static;
     function FormatDateTimeStr(const aDateTimeStr: string): string;
   end;
@@ -42,7 +43,7 @@ uses
   classes, sysutils, sonstig, DateUtils, variants , windows;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TConvertDatum ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TConvertDatum *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TConvertDatum.DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
 var
@@ -273,6 +274,11 @@ begin
   if(mDatumMitZeit = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
   then result := NULL
   else result := Trunc(aValue); // Static_DbDateToStr(mDatumMitZeit);
+end;
+
+class function TConvertDatum.StaticPrepDateIntForDB(aDateInt: Integer; aNullDateOnNoDate: Boolean = true): Variant;
+begin
+  result := StaticDateStringToDate(DateToStr(TConvertDatum.StaticIntDateToDateTime(aDateInt)),aNullDateOnNoDate);
 end;
 
 class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;

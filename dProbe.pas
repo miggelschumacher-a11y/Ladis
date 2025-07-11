@@ -368,6 +368,9 @@ begin
     prcIU_ProbeEx.Parameters.ParamByName('@VerfallDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aVerfallDatum),
                                                                                                       true // Gibt null zurueck bei ungültigem Datum
                                                                                                       );
+    prcIU_ProbeEx.Parameters.ParamByName('@TerminDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aTerminDatum),
+                                                                                                     true // Gibt null zurueck bei ungültigem Datum
+                                                                                                     );
     prcIU_ProbeEx.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
     prcIU_ProbeEx.Parameters.ParamByName('@Produktbezeichnung3').Value := aProduktbezeichnung3;
     prcIU_ProbeEx.Parameters.ParamByName('@HoneytraceBatch').Value := aHoneytraceBatch;
@@ -394,9 +397,6 @@ begin
     prcIU_ProbeEx.Parameters.ParamByName('@Charge2').Value := aCharge2;
     prcIU_ProbeEx.Parameters.ParamByName('@Charge3').Value := aCharge3;
     prcIU_ProbeEx.Parameters.ParamByName('@Probenentnahme').Value := aProbenentnahme;
-    prcIU_ProbeEx.Parameters.ParamByName('@TerminDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aTerminDatum),
-                                                                                                     true // Gibt null zurueck bei ungültigem Datum
-                                                                                                     );
     prcIU_ProbeEx.Parameters.ParamByName('@TerminZeit').Value := aTerminZeit;
     prcIU_ProbeEx.Parameters.ParamByName('@IntFirma').Value := aIntFirma;
     prcIU_ProbeEx.Parameters.ParamByName('@IntLandKz').Value := aIntLandKz;
@@ -1882,6 +1882,7 @@ begin
     mSql.Add(',Produkt');
     mSql.Add(',Charge1');
     mSql.Add(',Charge2');
+    mSql.Add(',Charge3');
     mSql.Add(',Probenentnahme');
     mSql.Add(',TerminDat');
     mSql.Add(',TerminZeit');
@@ -3016,6 +3017,7 @@ begin
 end;
 
 end.
+
 
 
 

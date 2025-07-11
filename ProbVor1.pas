@@ -119,7 +119,7 @@ type
   private
     { Private-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MaxIn : integer;  // Zähler für Eingabe-Felder
+    MaxIn: integer;  // Zähler für Eingabe-Felder
     InArr : InArrType;
     MerkHint : TNotifyEvent;
     LagerraumStl : TStringlist;
