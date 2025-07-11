@@ -7644,6 +7644,7 @@ begin
             WinSet(gx('5714:Prüfberichte heute: ') + Stri(PBsHeute));
             WinShowIcon(0,1,control);
           end
+          { TODO : TPerformanceInfoData.StaticSetBelegInfo }
           else TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
                                                        PBsHeute,
                                                        mAnalysenHeute,
