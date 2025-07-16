@@ -163,6 +163,10 @@ type
     procedure SetVersandDatum(Value: TDateTime); stdcall;
     function GetBeginnZeit: string; stdcall;
     procedure SetBeginnZeit(const Value: string); stdcall;
+    function GetPbVersionAsInt: Integer;
+    procedure SetPbVersionAsInt(Value: Integer);
+    function GetPbVersion: string; stdcall;
+    procedure SetPbVersion(const Value: string); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -238,13 +242,13 @@ type
     property UnterschriftNr: Integer read GetUnterschriftNr write SetUnterschriftNr;
     property VersandDatum: TDateTime read GetVersandDatum write SetVersandDatum;
     property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
+    property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
+    property PbVersion: string read GetPbVersion write SetPbVersion;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
     function GetPbMitVersion: string;
-    function GetPbVersion: string; stdcall;
     function Copy: IProbenAnalyse;
-    procedure SetPbVersion(Value: string); stdcall;
     function GetDataRowID: Integer; stdcall;
     procedure SetDataRowID(Value: Integer); stdcall;
     function GetFehlerInfo: string; stdcall;
@@ -252,7 +256,6 @@ type
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property PbMitVersion: string read GetPbMitVersion;
-    property PbVersion: string read GetPbVersion write SetPbVersion;
     property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
   end;
 
@@ -360,7 +363,7 @@ type
     procedure SetPI(Value: Int64); stdcall;
     function GetDataRowID: Integer; stdcall;
     procedure SetDataRowID(Value: Integer); stdcall;
-    procedure SetPbVersion(Value: string); stdcall;
+    procedure SetPbVersion(const Value: string); stdcall;
     function GetULfd: Integer; stdcall;
     function GetFehlerInfo: string; stdcall;
     procedure SetFehlerInfo(const Value: string); stdcall;
@@ -677,8 +680,13 @@ type
     procedure SetzeAltKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aHoneytraceModus: THoneytraceModus; aForce: Boolean; aIsSorted: Boolean = false);
+    procedure SetzeKunde0(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+    procedure SetzeKunde1(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+    procedure SetzeKunde2(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
     procedure SetzeKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    procedure SetzePB(aPI: int64; aUlfd: Integer; aPB: int64; aIsSorted: Boolean = false);
+    procedure SetzeVersion(aPI: int64; aUlfd, aVersion: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
     function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
@@ -1401,7 +1409,7 @@ begin
   fPBGenehmigung_Zeit := value;
 end;
 
-procedure TProbenAnalyse.SetPbVersion(Value: string);
+procedure TProbenAnalyse.SetPbVersion(const Value: string);
 begin
   fPbVersionObject.PbVersion := Value;
 end;
@@ -2004,6 +2012,42 @@ begin
                          aIsSorted);
 end;
 
+procedure TProbenAnalysenListe.SetzeKunde0(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aNummer,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.FuerKunde := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzeKunde1(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aNummer,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.FuerKundeZ1 := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzeKunde2(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aNummer,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.FuerKundeZ2 := aWert;
+                         end,
+                         aIsSorted);
+end;
+
 procedure TProbenAnalysenListe.SetzeKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
 begin
   SetzeProbenAnalyseWert(aPI,
@@ -2024,6 +2068,18 @@ begin
                          procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
                          begin
                            aProbenAnalyse.PA := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzePB(aPI: int64; aUlfd: Integer; aPB: int64; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aPB,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PB := aWert;
                          end,
                          aIsSorted);
 end;
@@ -2060,6 +2116,18 @@ begin
   finally
     mFindList.Free;
   end;
+end;
+
+procedure TProbenAnalysenListe.SetzeVersion(aPI: int64; aUlfd, aVersion: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aVersion,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PbVersionAsInt := aWert;
+                         end,
+                         aIsSorted);
 end;
 
 procedure TProbenAnalysenListe.SortPB_MitVersion;
