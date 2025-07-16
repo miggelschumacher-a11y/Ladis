@@ -478,4 +478,17 @@ object ProbeData: TProbeData
     Left = 720
     Top = 320
   end
+  object prcTagesStatistik: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'prcTagesStatistik'
+    Parameters = <>
+    Left = 872
+    Top = 32
+  end
+  object qrTagesStatistik: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 888
+    Top = 96
+  end
 end
