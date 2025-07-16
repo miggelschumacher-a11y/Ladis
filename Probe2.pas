@@ -517,6 +517,7 @@ type
     procedure AddAuftraege(aAnalysartenList: TStringlist);
     procedure AddAuftrag(aProbenData: ProbenType; aLfdNr: integer);
     procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
+    procedure OnProbenAnalyseSetPB(var Msg: TMessage); message cProbenAnalyseSetPB;
     function EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStringlist; aDrucker: TDru; var aPSatz: PruefType; aSeite: integer; aMeldungPOA: array of TPollenanalyseSuchResult): Boolean;
     function PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz: Cardinal; aPI: Int64): Boolean;
     procedure EntfernePIausVersandDaten;
@@ -611,7 +612,7 @@ implementation
 uses
   Funktion, Kunden2, Auswert, Combo, Match, Probe4, MemoText, GridEin, GridAusw,
   SelEin, TextEin, ProbeNU, scktcomp, InText, System.UITypes,
-  uStapelVerarbeitung,
+  uStapelVerarbeitung,Data.Win.ADODB,
   dKalender, uPollenanalyse01, Math, uNevis, uNevisDB, uException,
   uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara,
   uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose,
@@ -4698,6 +4699,7 @@ procedure TProbeEin.DoBemerkungPA(const aPI: string; aULfd, aPA, aAltePA, aAnaly
 var
   mPIPA_Bemerkung: string;
   mPI64: Int64;
+  mProbeData: TProbeData;
 begin
   mPIPA_Bemerkung := '';
   TryStrToInt64(aPI, mPI64);
@@ -4712,6 +4714,25 @@ begin
     if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr', aPA, [])
     then mPIPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
   end;
+
+  if(aPI <> getPI_Nr)
+  then begin
+    mProbeData:= TProbeData.Create(nil);
+    try
+      if mProbeData.LadeProbenAnalysePI_Ulfd(mPI64,
+                                             aUlfd,
+                                             [], // Keine PDF- oder Json-Daten
+                                             [THoneytraceActive.htaAktiv])
+      and (mProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger <= 0)
+      then begin
+        mProbeData.qrProbenAnalyse.Edit;
+        mProbeData.qrProbenAnalyse['PA'] := aPA;
+        mProbeData.qrProbenAnalyse.Post;
+      end//if
+    finally
+      mProbeData.Free;
+    end;
+  end;//if
 
   fPA_ProbenAnalyseListe.AddPA_ProbenAnalyse(aPI,
                                              aULfd,
@@ -4912,7 +4933,7 @@ begin
       mProbeData.Free;
     end;
 
-    fProbeData.LadeProbeExPI(getPI_Nr);
+    fProbeData.LadeProbeExPI(getPI_Nr, ltBatchOptimistic);
     srcProbeEx.DataSetEdit;
   finally
     TProbeDelThread.StaticExecuteLock.Release;
@@ -6050,15 +6071,11 @@ begin
         end
         else
         begin
-          if ((Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,
-            7) = '1036281') or
-            (Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,
-            7) = '1036290') or
-            (Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,
-            7) = '1036380') or
-            (Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,
-            7) = '1103628')) then
-            ErgebnisGrid.Canvas.Brush.Color := clSkyBlue; // Sensorikproben
+          if ((Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,7) = '1036281') or
+            (Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,7) = '1036290') or
+            (Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,7) = '1036380') or
+            (Copy(ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt, ARow], 1,7) = '1103628'))
+          then ErgebnisGrid.Canvas.Brush.Color := clSkyBlue; // Sensorikproben
         end;
       end;
     // MD 18.01.2013 Ende
@@ -6119,8 +6136,7 @@ begin
       begin
         d := Data.PruefAuftrag[ARow].TerminDat;
         if Data.PruefAuftrag[ARow].NachuntersuchNr > 0 then
-          d := Data.NachuntersuchTab[Data.PruefAuftrag[ARow].NachuntersuchNr]
-            .TerminDat;
+          d := Data.NachuntersuchTab[Data.PruefAuftrag[ARow].NachuntersuchNr].TerminDat;
         if d = 0 then
           d := Data.TerminDat;
         if d <= 0 then
@@ -7038,6 +7054,8 @@ begin
   end
   else
     NameLabel2.Caption := gx('2929:3. Kunde: -/-');
+
+
   if Sender <> nil then
   begin
     AktPnr := Ku0; // eingefügt am 04.12.06
@@ -7236,6 +7254,9 @@ begin
       ProbenAnalysenListe.SetzeKundeNr(fPI64,
                                        i, //ULfd
                                        mKunde.Nummer);
+      ProbenAnalysenListe.SetzeKunde0(fPI64,
+                                      i, //ULfd
+                                      Kubis);
       Data.PruefAuftrag[i].FuerKunde := Kubis;
       ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
     end;
@@ -8412,42 +8433,89 @@ begin
   mProbe:= TProbe.Create;
   try
     mProbe.LadisProbe := Data;
-    srcProbeEx.DataSet['KundenNummer0'] := Data.KundenNummer0;
-    srcProbeEx.DataSet['KundenNummer1'] := Data.KundenNummer1;
-    srcProbeEx.DataSet['KundenNummer2'] := Data.KundenNummer2;
-    srcProbeEx.DataSet['KopieNr'] := Data.KopieNr;
-    srcProbeEx.DataSet['StrukturKey'] := Strip(Data.StrukturKey);
-    srcProbeEx.DataSet['Gesamtergebnis'] := Data.Gesamtergebnis;
-    srcProbeEx.DataSet['VorlaeufigKz'] := Data.VorlaeufigKz;
-    srcProbeEx.DataSet['PVDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.PVDat);
-    srcProbeEx.DataSet['TerminDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.TerminDat);
-    srcProbeEx.DataSet['VerfallDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.VerfallDat);
-    srcProbeEx.DataSet['ProbenEingang'] := TConvertDatum.StaticPrepDateIntForDB(Data.ProbenEingang);
-    srcProbeEx.DataSet['TerminZeit'] := ZeitStri(Data.TerminZeit);
-    srcProbeEx.DataSet['PVLfd'] := Data.PVLfd;
-    srcProbeEx.DataSet['ErfassKz'] := Data.ErfassKz;
-    srcProbeEx.DataSet['EingangPer'] := Data.EingangPer;
-    srcProbeEx.DataSet['Verpackung'] := Data.Verpackung;
-    srcProbeEx.DataSet['Anzahl'] := Strip(Data.Anzahl);
-    srcProbeEx.DataSet['Temperatur'] := Strip(Data.Temperatur);
-    srcProbeEx.DataSet['Sichtpruefung'] := Strip(Data.Sichtpruefung);
-    srcProbeEx.DataSet['Infos'] := mProbe.GetInfo;
-    srcProbeEx.DataSet['Produkt'] := Strip(Data.Produkt);
-    srcProbeEx.DataSet['Charge1'] := Strip(Data.Charge1);
-    srcProbeEx.DataSet['Charge2'] := Strip(Data.Charge2);
-    srcProbeEx.DataSet['Charge3'] := Strip(Data.Charge3);
-    srcProbeEx.DataSet['Probenentnahme'] := Strip(Data.Probenentnahme);
-    srcProbeEx.DataSet['IntFirma'] := Strip(Data.IntFirma);
-    srcProbeEx.DataSet['IntLandKz'] := Strip(Data.IntLandKz);
-    srcProbeEx.DataSet['LagerraumKz'] := Data.LagerraumKz;
-    srcProbeEx.DataSet['HerkunftslandKz'] := Strip(Data.HerkunftslandKz);
-    srcProbeEx.DataSet['IntKopierGrund'] := Strip(Data.IntKopierGrund);
-    srcProbeEx.DataSet['PaBemerkung'] := mProbe.GetPA_Bemerkung;
-    srcProbeEx.DataSet['Historie'] := mProbe.GetHistorie;
-    srcProbeEx.DataSet['VersenderLand'] := Strip(Data.VersenderLandKz);
-    srcProbeEx.DataSet['Sicherung'] := Data.Sicherung;
-    srcProbeEx.DataSet['Siegelnummer'] := Strip(Data.Siegelnummer);
-    srcProbeEx.DataSet['Probenlagerzeit'] := Data.ProbLagerZeit;
+//    srcProbeEx.DataSet['KundenNummer0'] := Data.KundenNummer0;
+//    srcProbeEx.DataSet['KundenNummer1'] := Data.KundenNummer1;
+//    srcProbeEx.DataSet['KundenNummer2'] := Data.KundenNummer2;
+//    srcProbeEx.DataSet['KopieNr'] := Data.KopieNr;
+//    srcProbeEx.DataSet['StrukturKey'] := Strip(Data.StrukturKey);
+//    srcProbeEx.DataSet['Gesamtergebnis'] := Data.Gesamtergebnis;
+//    srcProbeEx.DataSet['VorlaeufigKz'] := Data.VorlaeufigKz;
+//    srcProbeEx.DataSet['PVDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.PVDat);
+//    srcProbeEx.DataSet['TerminDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.TerminDat);
+//    srcProbeEx.DataSet['VerfallDat'] := TConvertDatum.StaticPrepDateIntForDB(Data.VerfallDat);
+//    srcProbeEx.DataSet['ProbenEingang'] := TConvertDatum.StaticPrepDateIntForDB(Data.ProbenEingang);
+//    srcProbeEx.DataSet['TerminZeit'] := ZeitStri(Data.TerminZeit);
+//    srcProbeEx.DataSet['PVLfd'] := Data.PVLfd;
+//    srcProbeEx.DataSet['ErfassKz'] := Data.ErfassKz;
+//    srcProbeEx.DataSet['EingangPer'] := Data.EingangPer;
+//    srcProbeEx.DataSet['Verpackung'] := Data.Verpackung;
+//    srcProbeEx.DataSet['Anzahl'] := Strip(Data.Anzahl);
+//    srcProbeEx.DataSet['Temperatur'] := Strip(Data.Temperatur);
+//    srcProbeEx.DataSet['Sichtpruefung'] := Strip(Data.Sichtpruefung);
+//    srcProbeEx.DataSet['Infos'] := mProbe.GetInfo;
+//    srcProbeEx.DataSet['Produkt'] := Strip(Data.Produkt);
+//    srcProbeEx.DataSet['Charge1'] := Strip(Data.Charge1);
+//    srcProbeEx.DataSet['Charge2'] := Strip(Data.Charge2);
+//    srcProbeEx.DataSet['Charge3'] := Strip(Data.Charge3);
+//    srcProbeEx.DataSet['Probenentnahme'] := Strip(Data.Probenentnahme);
+//    srcProbeEx.DataSet['IntFirma'] := Strip(Data.IntFirma);
+//    srcProbeEx.DataSet['IntLandKz'] := Strip(Data.IntLandKz);
+//    srcProbeEx.DataSet['LagerraumKz'] := Data.LagerraumKz;
+//    srcProbeEx.DataSet['HerkunftslandKz'] := Strip(Data.HerkunftslandKz);
+//    srcProbeEx.DataSet['IntKopierGrund'] := Strip(Data.IntKopierGrund);
+//    srcProbeEx.DataSet['PaBemerkung'] := mProbe.GetPA_Bemerkung;
+//    srcProbeEx.DataSet['Historie'] := mProbe.GetHistorie;
+//    srcProbeEx.DataSet['VersenderLand'] := Strip(Data.VersenderLandKz);
+//    srcProbeEx.DataSet['Sicherung'] := Data.Sicherung;
+//    srcProbeEx.DataSet['Siegelnummer'] := Strip(Data.Siegelnummer);
+//    srcProbeEx.DataSet['Probenlagerzeit'] := Data.ProbLagerZeit;
+
+          fProbeManager.SpeicherProbeEx(  getPI_Nr
+                                         ,now
+                                         ,ZugriffKomplettName
+                                         ,Strip(Data.Charge3) //aProduktbezeichnung3
+                                         ,srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString
+                                         ,srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').AsDateTime
+                                         ,TConvertDatum.StaticIntDateToDateTime(Data.PIDat)
+                                         ,Data.PILfd
+                                         ,Data.KundenNummer0
+                                         ,Data.KundenNummer1
+                                         ,Data.KundenNummer2
+                                         ,Data.KopieNr
+                                         ,Strip(Data.StrukturKey)
+                                         ,Data.Abgeschlossen
+                                         ,Data.Gesamtergebnis
+                                         ,Data.VorlaeufigKz
+                                         ,TConvertDatum.StaticIntDateToDateTime(Data.PVDat)
+                                         ,TConvertDatum.StaticIntDateToDateTime(Data.TerminDat)
+                                         ,ZeitStri(Data.TerminZeit)
+                                         ,Data.PVLfd
+                                         ,Data.ErfassKz
+                                         ,TConvertDatum.StaticIntDateToDateTime(Data.ProbenEingang)
+                                         ,TConvertDatum.StaticIntDateToDateTime(Data.VerfallDat)
+                                         ,Data.EingangPer
+                                         ,Data.Verpackung
+                                         ,Strip(Data.Anzahl)
+                                         ,Strip(Data.Temperatur)
+                                         ,Strip(Data.Sichtpruefung)
+                                         ,mProbe.GetInfo
+                                         ,Strip(Data.Produkt)
+                                         ,Strip(Data.Charge1)
+                                         ,Strip(Data.Charge2)
+                                         ,Strip(Data.Charge3)
+                                         ,Strip(Data.Probenentnahme)
+                                         ,Strip(Data.IntFirma)
+                                         ,Strip(Data.IntLandKz)
+                                         ,Data.LagerraumKz
+                                         ,Strip(Data.HerkunftslandKz)
+                                         ,Strip(Data.IntKopierGrund)
+                                         ,mProbe.GetPA_Bemerkung
+                                         ,mProbe.GetHistorie
+                                         ,Strip(Data.VersenderLandKz)
+                                         ,Data.Sicherung
+                                         ,Strip(Data.Siegelnummer)
+                                         ,Data.ProbLagerZeit);
+
   finally
     mProbe.Free;
   end;
@@ -8626,6 +8694,25 @@ end;
 procedure TProbeEin.OnProbeGridRefresh(var Msg: TMessage);
 begin
   ErgebnisGrid.Refresh;
+end;
+
+procedure TProbeEin.OnProbenAnalyseSetPB(var Msg: TMessage);
+var
+  mMessageDataPtr: TStringlist;
+  mPi, mPB: int64;
+  mUlfd, mVersion: integer;
+begin
+  mMessageDataPtr := TStringlist(Msg.WParam);
+  try
+    TryStrToInt64(mMessageDataPtr.Values['PI'], mPI);
+    TryStrToInt(mMessageDataPtr.Values['Ulfd'], mUlfd);
+    TryStrToInt64(mMessageDataPtr.Values['PB'], mPB);
+    TryStrToInt(mMessageDataPtr.Values['Version'], mVersion);
+    ProbenAnalysenListe.SetzePB(mPI, mUlfd, mPB);
+    ProbenAnalysenListe.SetzeVersion(mPI, mUlfd, mVersion);
+  finally
+    mMessageDataPtr.Free;
+  end;
 end;
 
 procedure TProbeEin.OnSammelHoneytrace(var Msg: TMessage);
@@ -10004,9 +10091,10 @@ begin
                                                 (Sender = PbDruckButton),
                                                 nil,
                                                 mSeite); // KAF 22.06.2015 //KAF 25.06.2015
-                          end;
-                          if ArchivMj = 0 then
-                          begin
+                          end;//if
+
+                          if ArchivMj = 0
+                          then begin
                             Data.PruefAuftrag[i].Abgesendet := Data.PruefAuftrag[i].Abgesendet or 1;
                             // 1=gedruckt
                             if PSatz.Status = 1 then
@@ -10028,7 +10116,7 @@ begin
                             begin
                               AbschlussLabel.Visible := false;
                             end;
-                          end;
+                          end;//if
                         end;
                       4: // if Drucker4<>nil then  // PI-PDF "PDF erstellen"
                         begin
@@ -11813,7 +11901,7 @@ begin
 
     TProbeDelThread.StaticExecuteLock.Acquire;
     try
-      fProbeData.LadeProbeExPI(getPI_Nr);
+      fProbeData.LadeProbeExPI(getPI_Nr, ltBatchOptimistic);
 
       if srcProbeEx.DataSet.IsEmpty
       then begin
@@ -12306,8 +12394,8 @@ begin
       begin
         for j := i + 1 to MaxPruefAuftrag do
         begin
-          if (Data.PruefAuftrag[j].Art = Data.PruefAuftrag[i].Art) then
-            k := j;
+          if (Data.PruefAuftrag[j].Art = Data.PruefAuftrag[i].Art)
+          then k := j;
         end;
       end;
     end;
