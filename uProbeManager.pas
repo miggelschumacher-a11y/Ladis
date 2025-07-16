@@ -193,6 +193,7 @@ type
     class procedure StaticCheckLadisProben; static;
     function SpeicherProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer; aID: Integer = 0): Integer;
     procedure ErstelleProbenAusDB_Main(aQuiet: Boolean);
+    function SetzeProbenAnalyse_PbNr(const aPI: string; aULfd: Integer; const aPB_Nr: string; aKorrekturNr: Integer): Boolean;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -2150,7 +2151,7 @@ begin
                              // Die Felder AnalyseName,KundeNr, KundeName und PB_PDF sind nicht im Ergebnis der Abfrage.
                              // Sie sind an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
                              '', // AnalyseName
-                             0, // KundeNr
+                             fProbeData.qrProbenAnalyse.FieldByName('KundeNr').AsInteger,
                              '', // KundeName
                              nil, // PB_PDF: TStream
                              fProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
@@ -2397,6 +2398,7 @@ begin
                                aErgebnisTextNr4,
                                aErgebnisTextNr5,
                                aPI_Lfd, //
+                               aKundeNr,
                                0 // ID --- 0 > Neuer Datensatz
                                );
 
@@ -2547,7 +2549,7 @@ begin
                                  fProbeData.qrProbenAnalyse.FieldByName('Beurteilung').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('ErfassKz').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('Beginn_Datum').AsDatetime,
-                                 // Das Felder Abschluss-Datumist nicht im Ergebnis der Abfrage.
+                                 // Das Felder Abschluss-Datum ist nicht im Ergebnis der Abfrage.
                                  // Ist an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
                                  MinDateTime, // fProbeData.qrProbenAnalyse.FieldByName('Abschluss_Datum').AsDatetime,
                                  fProbeData.qrProbenAnalyse.FieldByName('Beginn_Zeit').AsString,
@@ -2580,10 +2582,10 @@ begin
                                  fProbeData.qrProbenAnalyse.FieldByName('PbKorrNr').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('HoneytraceBatch').AsString,
-                                 // Die Felder AnalyseName,KundeNr, KundeName und PB_PDF sind nicht im Ergebnis der Abfrage.
+                                 // Die Felder AnalyseName,KundeName und PB_PDF sind nicht im Ergebnis der Abfrage.
                                  // Sie sind an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
                                  '', // AnalyseName
-                                 0, // KundeNr
+                                 fProbeData.qrProbenAnalyse.FieldByName('KundeNr').AsInteger,
                                  '', // KundeName
                                  nil, // PB_PDF: TStream
                                  fProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
@@ -3760,6 +3762,24 @@ begin
   fProbeData.SetPA_RechnungsNr(aPA_Nr);
 end;
 
+function TProbeManager.SetzeProbenAnalyse_PbNr(const aPI: string; aULfd: Integer; const aPB_Nr: string; aKorrekturNr: Integer): Boolean;
+var
+  mPI64: int64;
+begin
+  TryStrToInt64(aPI,mPI64);
+  if ProbeData.LadeProbenAnalysePI_Ulfd(mPI64,
+                                        aUlfd,
+                                        [], // Keine PDF- oder Json-Daten
+                                        [THoneytraceActive.htaAktiv])
+  then begin
+    ProbeData.U_ProbenAnalysePB_VersionNr(ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                          aPB_Nr,
+                                          aKorrekturNr);
+    result := true;
+  end
+  else result := false;
+end;
+
 procedure TProbeManager.ShowInfo(aOwner: TComponent; const aCaption: string = 'Info');
 var
   mMenuItem : TMenuItem;
@@ -4005,6 +4025,7 @@ begin
                                       mProbenAnalysePtr.ErgebnisTextNr[4],
                                       mProbenAnalysePtr.ErgebnisTextNr[5],
                                       mProbenAnalysePtr.PI_Lfd,
+                                      mProbenAnalysePtr.KundeNr,
                                       mDB_ID
                                       );
         end;//for
