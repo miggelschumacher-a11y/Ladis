@@ -38,7 +38,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   uUniLabSql, uPbVersandManager, uLaborManager,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
-  uStapelAbschlussPB,uWirkstoff,uKundeEx,
+  uStapelAbschlussPB,uWirkstoff,uKundeEx,uProbeManager,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
   BemerkungText, uPruefSatz,Data.Win.ADODB, uPollenanalyse,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
@@ -255,6 +255,7 @@ type
       fMeldungFn: TMeldungFn;
       fProbenAnalysenListe: TProbenAnalysenListe;
       fParameterData: TParameterData;
+      fProbeManager: TProbeManager;
     procedure FuellUnterschriftCombo;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
@@ -317,8 +318,9 @@ type
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
-    property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
     property PruefEinzelModus: TPruefEinzelModus read fPruefEinzelModus write fPruefEinzelModus;
+    property ProbeManager: TProbeManager read fProbeManager;
+    property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
   end;
 
 implementation
@@ -337,7 +339,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   *************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
 }
 {
-*************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPruefEinzel *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TPruefEinzel.Abbruch(Sender: TObject);
 var
@@ -1681,6 +1683,8 @@ procedure TPruefEinzel.EinfachExportPB2Web;
 var
   KuNr, I: integer;
   mCmpDatum: TDatetime;
+  mMessageData: TStringlist;
+  mPI,mPB: int64;
 begin
   if ((ErfassBox.Checked) and (ArchivMj = 0)) then
   begin
@@ -1698,6 +1702,31 @@ begin
 
     CheckPruefNummer(fProbeSatzNr, Ulfd, Data);
     LoadAll;
+    ProbeManager.SetzeProbenAnalyse_PbNr(GetPI_Nr,
+                                         PSatz.Ulfd,
+                                         GetPiKey(PSatz.PbDat,PSatz.PbLfd),
+                                         PSatz.PbKorrNr);
+
+    // Speicher wird in Message-Ziel freigegeben
+    mMessageData:= TStringlist.Create;
+    mMessageData.Values['PI'] := GetPI_Nr;
+    mMessageData.Values['Ulfd'] := IntToStr(PSatz.Ulfd);
+    mMessageData.Values['PB'] := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+    mMessageData.Values['Version'] := IntToStr(PSatz.PbKorrNr);
+    PostMessage(ParentHandle,
+                cProbenAnalyseSetPB,
+                Integer(mMessageData),
+                0);
+
+    TryStrToInt64(getPI_Nr,mPI);
+    TryStrToInt64(GetPiKey(PSatz.PbDat,PSatz.PbLfd),mPB);
+    ProbenAnalysenListe.SetzePB(mPI,
+                                PSatz.ULfd,
+                                mPB);
+    ProbenAnalysenListe.SetzeVersion(mPI,
+                                     PSatz.ULfd,
+                                     PSatz.PbKorrNr);
+
     //
     LogExportPB2Web(PSatz, KuNr);
     TExportToSqlDB_Data.StaticDoExport(Data, PSatz, Ulfd, fPruefSatzNr);
@@ -1816,6 +1845,7 @@ end;
 
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
+  fProbeManager.Free;
   fProbenAnalysenListe.Free;
   fKundeEx.Free;
   fUniLabSql.Free;
@@ -1984,6 +2014,7 @@ var
   I: integer;
 begin
 {$I *.txt}
+  fProbeManager := TProbeManager.Create;
   // 04.01.2024
   // Procedure-Pointer für Fehler beim Bruker-Check setzen
   // Wird in "DoOhneBefund" geändert
@@ -3529,6 +3560,7 @@ begin
   // mTmpList.Free
   // end;
 
+
   // MS 13.03.2018 Ende
   fSeek(fPruef, fPruefSatzNr);
   fWrite(fPruef, PSatz);
@@ -4500,6 +4532,7 @@ begin
 end;
 
 end.
+
 
 
 
