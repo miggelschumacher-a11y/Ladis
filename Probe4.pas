@@ -248,6 +248,7 @@ type
       fMesswertExDB: TMesswertExDB;
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
+      fOrgGenehmigungWer: integer;
       fGenemigungAutoZurueck: Boolean;
       fOhneBefundFehlerListePtr: TStringList;
       fBrukerFehlerFn: TBrukerFehlerFn;
@@ -621,7 +622,6 @@ end;
 procedure TPruefEinzel.CheckGenehmigt;
 var
   mDatum: TDatetime;
-  mMitarbeiterNr: integer;
   mPbNr64: int64;
 begin
   if (CheckZugriff(78) = false)
@@ -635,16 +635,14 @@ begin
     PSatz.PBGenehmigung.Dat := 0;
     PSatz.PBGenehmigung.Zeit := 0;
     mDatum := 0;
-    mMitarbeiterNr := 0;
   end
   else begin
     TryStrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit),mDatum);
-    mMitarbeiterNr := Zugriff.Nummer;
-    PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
   end; // if
 
   if(fOrgGenehmigungsDat = mDatum)
-  // Wenn sich der Genehmigungszeitpunkt nicht geändert hat, wird hier abgebrochen.
+  and(fOrgGenehmigungWer = PSatz.PBGenehmigung.Wer)
+  // Wenn sich der Genehmigungszeitpunkt und die genehmigende Person nicht geändert haben, wird hier abgebrochen.
   then exit;
 
   TryStrToInt64(TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr),mPbNr64);
@@ -653,7 +651,7 @@ begin
                                   mPbNr64,
                                   PSatz.PbKorrNr,
                                   PSatz.PBGenehmigung.Genehmigt,
-                                  mMitarbeiterNr,
+                                  PSatz.PBGenehmigung.Wer,
                                   mDatum);
 end;
 
@@ -1583,7 +1581,7 @@ begin
           //
           mStl.Clear;
           Calls.GetZugriffKuerzelStl(mStl, false);
-          mStl.Sort;
+          mStl.Sorted := true;
 
           for I := 0 to mStl.Count - 1 do
           begin
@@ -2151,8 +2149,7 @@ begin
       begin
         CheckGridItemsSumVrhlt(1, rw);
       end
-      else if (Pos('Verhältnis', PruefGrid.Cells[cPruefGrid_PruefungAuf, rw]
-        ) > 0) then
+      else if (Pos('Verhältnis', PruefGrid.Cells[cPruefGrid_PruefungAuf, rw]) > 0) then
       begin
         CheckGridItemsSumVrhlt(2, rw);
       end;
@@ -2586,7 +2583,9 @@ begin
     then EndePersonImLaborKuerzelBox.ItemIndex := 0;
 
     GetZugriff(PSatz.PBGenehmigung.Wer, MitSatz);
-    SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(MitSatz.Kuerzel));
+
+    if (PSatz.PBGenehmigung.Wer = 0)
+    then SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(MitSatz.Kuerzel));
 
     if PSatz.PBGenehmigung.Wer = 0
     then PBGenehmKuerzelBox.ItemIndex := 0;
@@ -3168,6 +3167,7 @@ var
   mPI64: Int64;
   mPruefEingangsStatus: TStringlist;
   mOrgGenehmigtClickFn: TNotifyEvent;
+  mMitarbeiter: ZugriffType;
 begin
   fC13data:= TC13data.Create(self);
   fNMR_Data:= TNMR_Data.Create(self);
@@ -3458,7 +3458,9 @@ begin
 
     if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
     then begin
-      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
+      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Wer').AsInteger;
+      GetZugriff(PSatz.PBGenehmigung.Wer, mMitarbeiter);
+      SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(mMitarbeiter.Kuerzel));
       PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
       PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
     end
@@ -3469,6 +3471,7 @@ begin
     end; // if
   end; // if
 
+  fOrgGenehmigungWer := PSatz.PBGenehmigung.Wer;
   TryStrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit),fOrgGenehmigungsDat);
   Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
   // Die Checkbox "chkGenehmigt" wird gesetzt
