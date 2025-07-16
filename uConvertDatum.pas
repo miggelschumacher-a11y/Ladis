@@ -185,7 +185,7 @@ var
   mDatum : TDateTime;
 begin
   TryStrToDateTime(aDateString, mDatum);
-  if((mDatum = 0)or(FormatDateTime('dd.mm.yyyy', mDatum) = '30.12.1899'))
+  if((mDatum = 0)or(FormatDateTime('dd.mm.yyyy h:ss:nn', mDatum) = '30.12.1899 00:00:00'))
   then begin
     if aNullDateOnNoDate
     then result := null
@@ -278,7 +278,7 @@ end;
 
 class function TConvertDatum.StaticPrepDateIntForDB(aDateInt: Integer; aNullDateOnNoDate: Boolean = true): Variant;
 begin
-  result := StaticDateStringToDate(DateToStr(TConvertDatum.StaticIntDateToDateTime(aDateInt)),aNullDateOnNoDate);
+  result := StaticDateStringToDate(DateTimeToStr(TConvertDatum.StaticIntDateToDateTime(aDateInt)),aNullDateOnNoDate);
 end;
 
 class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;
