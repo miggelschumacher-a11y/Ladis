@@ -601,7 +601,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe;
 
 
 {$R *.DFM}
@@ -7370,6 +7370,7 @@ var Prg : TDruckFrage;
     PiSatz : ProbenType;
     AnSatz : AnalyseType;
     KuSatz : KundenType;
+    mProbeData: TProbeData;
     //PrSatz : Prueftype;                                                         //MD 12.07.2013
     procedure Einzelauswertung;
     var i,k,KuNr : integer;
@@ -7645,10 +7646,18 @@ begin
             WinShowIcon(0,1,control);
           end
           { TODO : TPerformanceInfoData.StaticSetBelegInfo }
-          else TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
-                                                       PBsHeute,
-                                                       mAnalysenHeute,
-                                                       DataDB.MainCon);
+          else begin
+            mProbeData:= TProbeData.Create(nil);
+            try
+              mProbeData.LadeTagesStatistik(now);
+              TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
+                                                      PBsHeute,
+                                                      mAnalysenHeute,
+                                                      DataDB.MainCon);
+            finally
+              mProbeData.Free;
+            end;
+          end;
       end
     else
       begin
