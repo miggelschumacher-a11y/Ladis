@@ -725,7 +725,9 @@ begin
           Data.Gesamtergebnis := k; // vernünftiges Ergebnis nochmals setzen
           Data.Abgeschlossen := 1;
           AbschlussLabel.Visible := true;
-          SaveProbe(snr, Data);
+          SaveProbe(snr,
+                    Data,
+                    ProbenAnalysenListe);
           Merk := Data;
         end;
       end;
@@ -1225,10 +1227,10 @@ begin
         end;
         if ArchivMj > 0 then
         begin
-          // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
+          // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen, im laufenden Teil speichern, im Archiv löschen
           // und das Kennzeichen "abgeschlossen" wieder wegnehmen
           OpenArchiv(ArchivMj);
-          SaveArProbe(snr, Data);
+          SaveArProbe(snr,Data);
           MovePiArchivToLfd(Data.PiDat, Data.PiLfd, snr, ArchivMj);
           // einmal komplett ummodeln und neues snr+ArchivMJ merken
           LoadProbe(snr, Data); // aus dem neuen Datenspeicher holen
@@ -1236,7 +1238,9 @@ begin
         end;
 
         if ArchivMj > 0 then
-        else SaveProbe(snr, Data);
+        else SaveProbe(snr,
+                       Data,
+                       ProbenAnalysenListe);
 
         GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
         // Fuer den PB-Versand
@@ -1490,7 +1494,9 @@ begin
 
     ResetPruefauftragGedruckt;
     TProbenTermin.StaticEvalLetztenTermin(Data);
-    SaveProbe(snr, Data);
+    SaveProbe(snr,
+              Data,
+              ProbenAnalysenListe);
     Load;
     DoMemTablePA;
     GetKunde(Data.KundenNummer0, mKuSatz);
@@ -2345,10 +2351,13 @@ begin
           PiSatz.PruefAuftrag[i].ABSent := 1;
       end;
     end;
-    if Archiv then
-      SaveArProbe(sn, PiSatz)
-    else
-      SaveProbe(sn, PiSatz);
+    if Archiv
+    then SaveArProbe(sn,
+                     PiSatz,
+                     ProbenAnalysenListe)
+    else SaveProbe(sn,
+                   PiSatz,
+                   ProbenAnalysenListe);
   end;
   // MD 30.08.2012 Ende
   ms.Free;
@@ -2370,7 +2379,7 @@ var
   Data: AuftragType_Ladis;
   AuSatz: AuftragPostenType;
   KuSatz: KundenType;
-  PrSatz: ProbenType;
+  mProbenSatz: ProbenType;
   PSatz: PruefType;
   ms: TMemorystream;
   // PPruefArr : PPruefArrayType;
@@ -2444,11 +2453,11 @@ begin
   PdfFlag := Sender = AuftragsbesttigungaltalsPDF1;
 
   st := gx('2957:Neue Auftragsbestätigung');
-  PrSatz := self.Data;
+  mProbenSatz := self.Data;
   Stl := TStringlist.create;
   for i := 1 to MaxPruefAuftrag do
   begin
-    PaZuordnung[i] := PrSatz.PruefAuftrag[i].PaNr;
+    PaZuordnung[i] := mProbenSatz.PruefAuftrag[i].PaNr;
     if PaZuordnung[i] > 0 then
       if Stl.IndexOf(Stri(PaZuordnung[i])) < 0 then
         Stl.Add(Stri(PaZuordnung[i]));
@@ -2484,16 +2493,16 @@ begin
     exit;
   end;
 
-  pn := PrSatz.KundenNummer0;
+  pn := mProbenSatz.KundenNummer0;
   for i := 1 to MaxPruefAuftrag do
     if PaZuordnung[i] = PaNr
     // ab 30.06.2008 auf diverse Kunden prüfen und zuordnen
     then
     begin
-      if PrSatz.PruefAuftrag[i].FuerKunde = 1 then
-        pn := PrSatz.KundenNummer1;
-      if PrSatz.PruefAuftrag[i].FuerKunde = 2 then
-        pn := PrSatz.KundenNummer2;
+      if mProbenSatz.PruefAuftrag[i].FuerKunde = 1 then
+        pn := mProbenSatz.KundenNummer1;
+      if mProbenSatz.PruefAuftrag[i].FuerKunde = 2 then
+        pn := mProbenSatz.KundenNummer2;
       break;
     end;
   i := KundenNrVz.ReadInt(pn);
@@ -2576,43 +2585,46 @@ begin
     begin
       // LoadProbeUndPruefArr(nr,PrSatz,PPruefArr);
       if ArchivMj > 0 then
-        LoadArProbe(nr, PrSatz)
+        LoadArProbe(nr, mProbenSatz)
       else
-        LoadProbe(nr, PrSatz);
+        LoadProbe(nr, mProbenSatz);
       for i := 1 to MaxPruefAuftrag do
-        if PrSatz.PruefAuftrag[i].Art > 0 then
-          if (PrSatz.PruefAuftrag[i].Status in [1, 2])
+        if mProbenSatz.PruefAuftrag[i].Art > 0 then
+          if (mProbenSatz.PruefAuftrag[i].Status in [1, 2])
           // 1=erfaßt, 2=fertig, 3=deaktiviert
-            or ((PrSatz.PruefAuftrag[i].Status = 0) and NurAuftrag)
+            or ((mProbenSatz.PruefAuftrag[i].Status = 0) and NurAuftrag)
           // zusätzlich ab 2.9.06
           then
           begin
-            if (PrSatz.PruefAuftrag[i].PaNr = 0) and (ArchivMj = 0) then
+            if (mProbenSatz.PruefAuftrag[i].PaNr = 0) and (ArchivMj = 0) then
             // sicherheitshalber, falls aus irgendeinem Grund nicht belegt
             begin
-              k := PruefVZ.ReadStr(GetPruefKey(PrSatz.PiDat, PrSatz.PiLfd, i));
+              k := PruefVZ.ReadStr(GetPruefKey(mProbenSatz.PiDat, mProbenSatz.PiLfd, i));
               if k > 0 then
               begin
                 fSeek(fPruef, k);
                 fRead(fPruef, PSatz);
-                PrSatz.PruefAuftrag[i].PaNr := PSatz.PaNr;
-                if PSatz.PaNr > 0 then
-                  SaveProbe(nr, PrSatz); // wurde hiermit eingetragen
+                mProbenSatz.PruefAuftrag[i].PaNr := PSatz.PaNr;
+
+                if PSatz.PaNr > 0
+                then SaveProbe(nr,
+                               mProbenSatz,
+                               ProbenAnalysenListe); // wurde hiermit eingetragen
               end;
             end;
-            if PrSatz.PruefAuftrag[i].PaNr = PaNr then
+            if mProbenSatz.PruefAuftrag[i].PaNr = PaNr then
             begin
               PaUsed := true;
               k := 0;
               for j := 1 to 100 do
-                if ZaehlArr[j].Art = PrSatz.PruefAuftrag[i].Art then
+                if ZaehlArr[j].Art = mProbenSatz.PruefAuftrag[i].Art then
                   k := j;
               if k = 0 then
                 for j := 1 to 100 do
                   if ZaehlArr[j].Art = 0 then
                   begin
                     k := j;
-                    ZaehlArr[j].Art := PrSatz.PruefAuftrag[i].Art;
+                    ZaehlArr[j].Art := mProbenSatz.PruefAuftrag[i].Art;
                     break;
                   end;
               ZaehlArr[k].Count := ZaehlArr[k].Count + 1; // kann auch 0 sein!
@@ -2652,20 +2664,20 @@ begin
     begin
       // LoadProbeUndPruefArr(nr,PrSatz,PPruefArr);
       if ArchivMj > 0 then
-        LoadArProbe(nr, PrSatz)
+        LoadArProbe(nr, mProbenSatz)
       else
-        LoadProbe(nr, PrSatz);
+        LoadProbe(nr, mProbenSatz);
       NeuPiFlag := true;
       for ze := 1 to MaxPruefAuftrag do
-        if PrSatz.PruefAuftrag[ze].Art > 0 then
-          if (PrSatz.PruefAuftrag[ze].Status in [1, 2])
+        if mProbenSatz.PruefAuftrag[ze].Art > 0 then
+          if (mProbenSatz.PruefAuftrag[ze].Status in [1, 2])
           // 1=erfaßt, 2=fertig, 3=deaktiviert
-            or ((PrSatz.PruefAuftrag[ze].Status = 0) and NurAuftrag)
+            or ((mProbenSatz.PruefAuftrag[ze].Status = 0) and NurAuftrag)
           // zusätzlich ab 2.9.06
           then
           begin
-            if PrSatz.PruefAuftrag[ze].PaNr = PaNr then
-              if (PrSatz.PruefAuftrag[ze].PBDat = 0) and (NurAuftrag = false)
+            if mProbenSatz.PruefAuftrag[ze].PaNr = PaNr then
+              if (mProbenSatz.PruefAuftrag[ze].PBDat = 0) and (NurAuftrag = false)
               then
                 NichtOk := true
               else // muss mindestens existieren
@@ -2692,8 +2704,8 @@ begin
                     st := gx('2973:Your Reference: ')
                   else
                     st := gx('2974:Ihre Probe: ');
-                  st := st + Strip(PrSatz.Charge1);
-                  sh := Strip(PrSatz.Charge2);
+                  st := st + Strip(mProbenSatz.Charge1);
+                  sh := Strip(mProbenSatz.Charge2);
                   if Length(sh) > 0 then
                     if GetArialTextLen(40, 0, 0, 0, st + ' ' + sh) <= 4.0 then
                       st := st + ' ' + sh
@@ -2705,15 +2717,15 @@ begin
                   AddZeile(0, st, 0);
                   if Data.Sprache = 1 then
                     st := gx('2975:Our Reference: ') + cxPI +
-                      GetPiKey(PrSatz.PiDat, PrSatz.PiLfd) + gx('2976: dated ')
+                      GetPiKey(mProbenSatz.PiDat, mProbenSatz.PiLfd) + gx('2976: dated ')
                   else
-                    st := gx('2977:Unsere Nr: ') + cxPI + GetPiKey(PrSatz.PiDat,
-                      PrSatz.PiLfd) + gx('2978: vom ');
-                  AddZeile(0, st + Datumstri(PrSatz.PiDat), 0);
+                    st := gx('2977:Unsere Nr: ') + cxPI + GetPiKey(mProbenSatz.PiDat,
+                      mProbenSatz.PiLfd) + gx('2978: vom ');
+                  AddZeile(0, st + Datumstri(mProbenSatz.PiDat), 0);
                   NeuPiFlag := false;
                 end;
                 LoadAnalyseart
-                  (AnalyseVz.ReadInt(PrSatz.PruefAuftrag[ze].Art), AnSatz);
+                  (AnalyseVz.ReadInt(mProbenSatz.PruefAuftrag[ze].Art), AnSatz);
                 // k:=0;
                 // for i:=1 to 100 do
                 // if ZaehlArr[i].Art=AnSatz.Nummer then begin k:=i; break; end;
@@ -2721,15 +2733,15 @@ begin
                 // j:=1;
                 // r:=AnSatz.VkPreis[j];  // Preis 1, 2 oder 3 nehmen
                 r := 0; // kein Preis in dieser Auftragsbestätigung
-                j := PrSatz.PruefAuftrag[ze].TerminDat;
-                if PrSatz.PruefAuftrag[ze].NachuntersuchNr > 0 then
+                j := mProbenSatz.PruefAuftrag[ze].TerminDat;
+                if mProbenSatz.PruefAuftrag[ze].NachuntersuchNr > 0 then
                 begin
                   j := 0;
-                  k := PrSatz.PruefAuftrag[ze].NachuntersuchNr;
+                  k := mProbenSatz.PruefAuftrag[ze].NachuntersuchNr;
                   if k in [1 .. 5] then
-                    j := PrSatz.NachuntersuchTab[k].TerminDat;
+                    j := mProbenSatz.NachuntersuchTab[k].TerminDat;
                   if j = 0 then
-                    j := PrSatz.PruefAuftrag[ze].TerminDat;
+                    j := mProbenSatz.PruefAuftrag[ze].TerminDat;
                 end;
                 { if (j=0) and (PrSatz.PruefAuftrag[ze].WennDannTabNr>0)
                   then
@@ -2739,10 +2751,10 @@ begin
                   then j:=PrSatz.WennDannTab[k].WdTermin;
                   end; doch nicht rein 06.12.07 }
                 if j = 0 then
-                  j := PrSatz.TerminDat;
+                  j := mProbenSatz.TerminDat;
                 if j = 0 then
                 begin
-                  j := PrSatz.PiDat;
+                  j := mProbenSatz.PiDat;
                   if AnSatz.Unterauftrag > 0 then
                     k := 8
                   else
@@ -2783,8 +2795,8 @@ begin
                 Clear(PSatz, Sizeof(PSatz));
                 if ArchivMj = 0 then
                 begin
-                  sn := PruefVZ.ReadStr(GetPruefKey(PrSatz.PiDat,
-                    PrSatz.PiLfd, ze));
+                  sn := PruefVZ.ReadStr(GetPruefKey(mProbenSatz.PiDat,
+                    mProbenSatz.PiLfd, ze));
                   if sn > 0 then
                   begin
                     fSeek(fPruef, sn);
@@ -2794,8 +2806,8 @@ begin
                 else
                 begin
                   OpenArchiv(ArchivMj);
-                  sn := ArPruefVz.ReadStr(GetPruefKey(PrSatz.PiDat,
-                    PrSatz.PiLfd, ze));
+                  sn := ArPruefVz.ReadStr(GetPruefKey(mProbenSatz.PiDat,
+                    mProbenSatz.PiLfd, ze));
                   if sn > 0 then
                   begin
                     fSeek(fArPruef, sn);
@@ -2829,16 +2841,16 @@ begin
                 end;
                 if NurAuftrag = false then
                 begin
-                  st := GetPiKey(PrSatz.PruefAuftrag[ze].PBDat,
-                    PrSatz.PruefAuftrag[ze].PBLfd);
+                  st := GetPiKey(mProbenSatz.PruefAuftrag[ze].PBDat,
+                    mProbenSatz.PruefAuftrag[ze].PBLfd);
                   if KuSatz.Sprache = 1 then
                     st := gx('2981:Analytical Report No. ') + st +
                       gx('2982: dated ') +
-                      Datumstri(PrSatz.PruefAuftrag[ze].PBDat)
+                      Datumstri(mProbenSatz.PruefAuftrag[ze].PBDat)
                   else
                     st := gx('2983:Prüfbericht-Nr. ') + cxPB + st +
                       gx('2984: vom ') +
-                      Datumstri(PrSatz.PruefAuftrag[ze].PBDat);
+                      Datumstri(mProbenSatz.PruefAuftrag[ze].PBDat);
                   AddZeile(0, st, r); // Rest einfügen und Preis
                 end;
                 // Addzeile(0,'',0);  // Leerzeile  nicht notwendig, automatisch beim nä.Posten
@@ -5765,7 +5777,9 @@ begin
   if (Sender <> nil) and (ArchivMj = 0) then
   begin
     Einpacken(false);
-    SaveProbe(snr, Data);
+    SaveProbe(snr,
+              Data,
+              ProbenAnalysenListe);
     Load;
     Merk := Data;
     if (Sender = PruefDatenButton) and (PageControl1.ActivePage <> TabErgebnis)
@@ -6910,7 +6924,9 @@ begin
   Data.PruefAuftrag[m].Status := 1;
   Data.PruefAuftrag[m].Abgesendet := 0;
   Data.PruefAuftrag[PgNr].Status := 3;
-  SaveProbe(snr, Data);
+  SaveProbe(snr,
+            Data,
+            ProbenAnalysenListe);
   Merk := Data;
   Load;
 end;
@@ -7518,7 +7534,9 @@ begin
       // falls kein Prüfauftrag ex. ist es immer offen!
       if Data.Gesamtergebnis = 0 then
         Data.Abgeschlossen := 0;
-      SaveProbe(snr, Data);
+      SaveProbe(snr,
+                Data,
+                ProbenAnalysenListe);
     end;
     TraceEx('TProbeEin.Load --- Gesamtergebnis neu aufbereiten --- Ende',
       gTraceNummern);
@@ -7881,15 +7899,13 @@ begin
   // Prüfsatz laden.
   if ArchivMj > 0 then
   begin
-    fPruefSatzNr := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd,
-      ErgebnisGrid.Row));
+    fPruefSatzNr := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd,ErgebnisGrid.Row));
     fSeek(fArPruef, fPruefSatzNr);
     fRead(fArPruef, fPruefSatz);
   end
   else
   begin
-    fPruefSatzNr := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd,
-      ErgebnisGrid.Row));
+    fPruefSatzNr := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd,  ErgebnisGrid.Row));
     fSeek(fPruef, fPruefSatzNr);
     fRead(fPruef, fPruefSatz);
   end;
@@ -7905,9 +7921,13 @@ begin
       // Deswegen hier den Proben-Satz speichern.
       Data := fKorrektur.Probe;
       if ArchivMj > 0 then
-        SaveArProbe(snr, Data)
+        SaveArProbe(snr,
+                    Data,
+                    ProbenAnalysenListe)
       else
-        SaveProbe(snr, Data);
+        SaveProbe(snr,
+                  Data,
+                  ProbenAnalysenListe);
 
       // Hier den Prüf-Satz speichern.
       if ArchivMj > 0 then
@@ -8139,8 +8159,9 @@ begin
     end; //if
   end;//for
   ResetPruefauftragGedruckt;
-  fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
-  SaveProbe(snr, Data);
+  SaveProbe(snr,
+            Data,
+            ProbenAnalysenListe);
   Merk := Data;
   // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
@@ -8370,9 +8391,13 @@ begin
   end;
 
   if ArchivMj > 0 then
-    SaveArProbe(snr, Data)
+    SaveArProbe(snr,
+                Data,
+                ProbenAnalysenListe)
   else
-    SaveProbe(snr, Data);
+    SaveProbe(snr,
+              Data,
+              ProbenAnalysenListe);
 end;
 
 procedure TProbeEin.OnAftershow(var Msg: TMessage);
@@ -8812,7 +8837,9 @@ begin
   begin
     Clear(nData.PruefAuftrag, Sizeof(nData.PruefAuftrag));
   end;
-  SaveProbe(NeuSnr, nData);
+  SaveProbe(NeuSnr,
+            nData,
+            ProbenAnalysenListe);
   PbAnlegen(nData.PiDat, nData.PiLfd);
   for i := 1 to MaxPruefAuftrag do
     if nData.PruefAuftrag[i].Art > 0 then
@@ -9156,7 +9183,9 @@ begin
           if MerkFlag then
           begin
             if ArchivMj = 0 then
-              SaveProbe(snr, Data);
+              SaveProbe(snr,
+                        Data,
+                        ProbenAnalysenListe);
           end;
         end;
       end;
@@ -9347,8 +9376,6 @@ begin
     end;//for
 
     ResetPruefauftragGedruckt;
-    fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
-    DoMemTablePA;
 
     if (mEvalData.PruefListe.Count > 0) then
     begin
@@ -9369,9 +9396,14 @@ begin
 
   // SaveProbe(snr,Data);
   if (Data.Abgeschlossen = 1)
-  then SaveArProbe(snr, Data)
-  else SaveProbe(snr, Data);
+  then SaveArProbe(snr,
+                   Data,
+                   ProbenAnalysenListe)
+  else SaveProbe(snr,
+                 Data,
+                 ProbenAnalysenListe);
 
+  DoMemTablePA;
   Merk := Data;
   Load;
 end;
@@ -10110,7 +10142,9 @@ begin
                             begin
                               Data.Abgeschlossen := 0;
                             end;
-                            SaveProbe(snr, Data);
+                            SaveProbe(snr,
+                                      Data,
+                                      ProbenAnalysenListe);
                             Merk := Data;
                             if Data.Abgeschlossen = 0 then
                             begin
@@ -10713,7 +10747,9 @@ begin
     begin
       Data.PruefAuftrag[i].PBDat := 0;
       Data.PruefAuftrag[i].PBLfd := 0;
-      SaveProbe(snr, Data);
+      SaveProbe(snr,
+                Data,
+                ProbenAnalysenListe);
       sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
       if sn > 0 then
       begin
@@ -11326,7 +11362,9 @@ begin
     if (bis > MaxPruefAuftrag)
     then bis := MaxPruefAuftrag;
 
-    SaveProbe(snr, Data);
+    SaveProbe(snr,
+              Data,
+              ProbenAnalysenListe);
     Load;
   end;
 end;
@@ -11373,7 +11411,9 @@ begin
                            ,mProbeGeaendert);
       if (mProbeGeaendert)
       then begin
-        SaveProbe(snr, Data);
+        SaveProbe(snr,
+                  Data,
+                  ProbenAnalysenListe);
         Load;
       end; // if
     end;
@@ -11477,8 +11517,8 @@ begin
   mOk := false;
   mPruefEinzel := TPruefEinzel(Sender);
   // Falls Korrekturen vorhanden sind, noch mal fragen, ob gespeichert werden soll.
-  if fKorrekturVermerkt and (MessageDlg('Vermerkte Korrekturen speichern?',
-    mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
+  if fKorrekturVermerkt
+  and (MessageDlg('Vermerkte Korrekturen speichern?', mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
   begin
     // Die Korrekturen sollen gespeichert werden.
     // ACHTUNG!
@@ -11489,15 +11529,11 @@ begin
     // Den Status aus dem Korrektur-Fenster nehmen.
     mPruefEinzel.PSatz.Status := fKorrektur.grpAnalyseStatus.ItemIndex;
     // Auch im Original-Satz den Status setzen.
-    fOrgProbenSatz.PruefAuftrag[ErgebnisGrid.Row].Status :=
-      fKorrektur.grpAnalyseStatus.ItemIndex;
-    Data.PruefAuftrag[ErgebnisGrid.Row].Status :=
-      fKorrektur.grpAnalyseStatus.ItemIndex;
-    // Analyse-Ergebnis auch Original-Satz im setzen.
-    fOrgProbenSatz.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis :=
-      mPruefEinzel.PSatz.Gesamtergebnis;
-    Data.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis :=
-      mPruefEinzel.PSatz.Gesamtergebnis;
+    fOrgProbenSatz.PruefAuftrag[ErgebnisGrid.Row].Status := fKorrektur.grpAnalyseStatus.ItemIndex;
+    Data.PruefAuftrag[ErgebnisGrid.Row].Status := fKorrektur.grpAnalyseStatus.ItemIndex;
+    // Analyse-Ergebnis auch im Original-Satz setzen.
+    fOrgProbenSatz.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis := mPruefEinzel.PSatz.Gesamtergebnis;
+    Data.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis := mPruefEinzel.PSatz.Gesamtergebnis;
     // Prüfsatz speichern.
     if ArchivMj > 0 then
     begin
@@ -11516,18 +11552,20 @@ begin
   begin
     // Den Original-Proben-Satz speichern.
     // Allerdings können Status und Ergebnis der aktuellen Prüfzeile geändert worden sein! (siehe oben)
-    if ArchivMj > 0 then
-      SaveArProbe(snr, fOrgProbenSatz)
-    else
-      SaveProbe(snr, fOrgProbenSatz);
+    if ArchivMj > 0
+    then SaveArProbe(snr, fOrgProbenSatz)
+    else SaveProbe(snr, fOrgProbenSatz);
   end
   else if mOk then
   begin
     // Den geänderten Proben-Satz speichern.
-    if ArchivMj > 0 then
-      SaveArProbe(snr, Data)
-    else
-      SaveProbe(snr, Data);
+    if ArchivMj > 0
+    then SaveArProbe(snr,
+                     Data,
+                     ProbenAnalysenListe)
+    else SaveProbe(snr,
+                   Data,
+                   ProbenAnalysenListe);
   end;
 end;
 
@@ -11872,7 +11910,9 @@ begin
       Data.PiLfd := AktLfd;
       Data.PBSprache := 2;
       // KuSatz.Sprache;                                         //MD 27.02.2013
-      SaveProbe(snr, Data);
+      SaveProbe(snr,
+                Data,
+                ProbenAnalysenListe);
     end;
 
     // snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd)); nicht nochmal neu
@@ -11924,7 +11964,9 @@ begin
       Data.StrukturKey := Struktur.Kennung;
       Data.PBSprache := 2;
       // KuSatz.Sprache; //Zur Sicherheit                        //MD 27.02.2013
-      SaveProbe(snr, Data);
+      SaveProbe(snr,
+                Data,
+                ProbenAnalysenListe);
 
       if Valr(Data.StrukturKey) = 0 // ohne Struktur wird der Datensatz gelöscht
       then
@@ -12426,7 +12468,12 @@ begin
         then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
       end;//for
 
-      fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
+      SaveProbe(snr,
+                Data,
+                ProbenAnalysenListe);
+      Merk := Data; // gespeicherten Zustand merken
+
+//      fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
       fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
       DoMemTablePA;
       srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
@@ -12443,9 +12490,6 @@ begin
         TProbeDelThread.StaticExecuteLock.Release;
       end;
 
-
-      SaveProbe(snr, Data);
-      Merk := Data; // gespeicherten Zustand merken
       //
       for j := 1 to MaxPruefAuftrag do
       begin
@@ -12688,12 +12732,16 @@ begin
   if Data.Abgeschlossen = 1 then
   begin
     snr := ArProbPiVz.ReadStr(GetPiKey(Data.PiDat, Data.PiLfd));
-    SaveArProbe(snr, Data)
+    SaveArProbe(snr,
+                Data,
+                ProbenAnalysenListe)
   end
   Else
   Begin
     snr := ProbPiVz.ReadStr(GetPiKey(Data.PiDat, Data.PiLfd));
-    SaveProbe(snr, Data);
+    SaveProbe(snr,
+              Data,
+              ProbenAnalysenListe);
   End;
 end;
 
@@ -12832,12 +12880,16 @@ begin
     if Data.Abgeschlossen = 1 then
     begin
       snr := ArProbPiVz.ReadStr(GetPiKey(Data.PiDat, Data.PiLfd));
-      SaveArProbe(snr, Data)
+      SaveArProbe(snr,
+                  Data,
+                  ProbenAnalysenListe)
     end
     Else
     Begin
       snr := ProbPiVz.ReadStr(GetPiKey(Data.PiDat, Data.PiLfd));
-      SaveProbe(snr, Data);
+      SaveProbe(snr,
+                Data,
+                ProbenAnalysenListe);
     End;
     Stl.Free;
   End;
@@ -13095,7 +13147,9 @@ begin
     if (Data.PruefAuftrag[i].Art > 0) and (Data.PruefAuftrag[i].Status <= 1) and
       (Data.Abgeschlossen = 0) then
       Data.PruefAuftrag[i].TerminDat := dDatum;
-  SaveProbe(snr, Data);
+  SaveProbe(snr,
+            Data,
+            ProbenAnalysenListe);
   Load;
 end;
 
