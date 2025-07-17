@@ -3459,7 +3459,9 @@ begin
     if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
     then begin
       PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Wer').AsInteger;
+      // Mitarbeiter in Zugriff-Daten suchen
       GetZugriff(PSatz.PBGenehmigung.Wer, mMitarbeiter);
+      // Genehmigungs-Combo-Box mit mMitarbeiter.Kuerzel auf richtigen Eintrag setzen
       SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(mMitarbeiter.Kuerzel));
       PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
       PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
