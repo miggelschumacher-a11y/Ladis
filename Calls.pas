@@ -242,7 +242,7 @@ function  GetPiBewertung    (var PiSatz:ProbenType) : integer;
 procedure CheckPruefNummer  (snr,Nr:integer; var Data : ProbenType);
 procedure GetPruefung  (PiDat:TTag; PiLfd:integer; ULfd:integer; var Satz : PruefType);
 procedure LoadProbe         (Nr : integer; var Satz : ProbenType);
-procedure SaveProbe         (Nr : integer; var Satz : ProbenType);
+procedure SaveProbe         (Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
 procedure GetProbe          (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure LoadAvProbe       (Nr : integer; var Satz : ProbenType);
 procedure SaveAvProbe       (Nr : integer; var Satz : ProbenType);
@@ -250,7 +250,7 @@ procedure LoadPvProbe       (Nr : integer; var Satz : ProbenType);
 procedure SavePvProbe       (Nr : integer; var Satz : ProbenType);
 procedure GetPvProbe        (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure LoadArProbe       (Nr : integer; var Satz : ProbenType);
-procedure SaveArProbe       (Nr : integer; var Satz : ProbenType);
+procedure SaveArProbe       (Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
 procedure GetArProbe        (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure GetArPruefung     (PiDat:TTag; PiLfd:integer; ULfd:integer; var Satz : PruefType);
 procedure LoadArPruef       (Nr : integer; var Satz : PruefType);               //MD 23.04.2012
@@ -441,7 +441,7 @@ uses LZExpand, dPerformanceInfo,Variants,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose, uVorblattManager,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei, dVorblatt,
   uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum,
-  uGLimsKunde;
+  uGLimsKunde, uProbeManager;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -3580,16 +3580,23 @@ begin
   ReadDatenSatz(fProben,Nr,Satz);
 end;
 
-procedure SaveProbe(Nr : integer; var Satz : ProbenType);
+procedure SaveProbe(Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
+var
+  mProbeManager: TProbeManager;
 begin
-  WriteDatenSatz(fProben,Nr,Satz);
-  //
-  //XF 29.09.2016 Beginn
-  AuditTraceProbe(Satz);
-  //XF 29.09.2016 Ende
-  //
-    //      ,
-  //
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.SpeicherProbeDB(Satz);
+
+    if Assigned(aProbenAnalysenListe)
+    then mProbeManager.SpeicherProbenAnalyse(aProbenAnalysenListe)
+  finally
+    mProbeManager.Free;
+    WriteDatenSatz(fProben,Nr,Satz);
+    //XF 29.09.2016 Beginn
+    AuditTraceProbe(Satz);
+    //XF 29.09.2016 Ende
+  end;
 end;
 
 procedure GetProbe(PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
@@ -3638,9 +3645,21 @@ begin
   ReadDatenSatz(fArProben,Nr,Satz);
 end;
 
-procedure SaveArProbe(Nr : integer; var Satz : ProbenType);
+procedure SaveArProbe(Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
 begin
-  WriteDatenSatz(fArProben,Nr,Satz);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.SpeicherProbeDB(Satz);
+
+    if Assigned(aProbenAnalysenListe)
+    then mProbeManager.SpeicherProbenAnalyse(aProbenAnalysenListe)
+  finally
+    mProbeManager.Free;
+    WriteDatenSatz(fArProben,Nr,Satz);
+  end;
 end;
 
 procedure GetArProbe(PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
