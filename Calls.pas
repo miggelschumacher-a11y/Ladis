@@ -3646,7 +3646,6 @@ begin
 end;
 
 procedure SaveArProbe(Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
-begin
 var
   mProbeManager: TProbeManager;
 begin
