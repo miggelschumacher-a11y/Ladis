@@ -8,7 +8,7 @@ uses
   {$endif}
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
   uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst,
-  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm;
+  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm, uProbenAnalyse;
 
 type
   TPbPruefResult = (pfrKeineSuche,
@@ -112,9 +112,9 @@ type
     function LoadProbe(const aPI: string; aMitPruefsaetze: Boolean = true): Boolean;
     function LoadProbePerPIundKunde(const aPI: string; aKundeNr: Integer; aMitPruefsaetze: Boolean = true): Boolean;
     procedure RemoveAnalyse(aPruefSatz: TPruefsatz);
-    procedure SaveNeuProbe;
-    function SaveProbe: TSaveAction;
-    procedure SaveProbeInDatei;
+    procedure SaveNeuProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil);
+    function SaveProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil): TSaveAction;
+    procedure SaveProbeInDatei(aProbeAnalyseListe: TProbenAnalysenListe = nil);
     procedure SetKunden(aQuelle: TKundenListe);
     class function Static_GetPI(aProbe: ProbenType): string; overload;
     class function Static_GetPI(aPiDat: TTag; aPiLfd: integer): string; overload;
@@ -1223,15 +1223,15 @@ exit;
   end;//for
 end;
 
-procedure TProbe.SaveNeuProbe;
+procedure TProbe.SaveNeuProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil);
 begin
   DateiSpeicherReservieren();
   IndexDateiSchluesselErzeugen();
   DatenDateiSchluesselErzeugen();
-  SaveProbeInDatei();
+  SaveProbeInDatei(aProbeAnalyseListe);
 end;
 
-function TProbe.SaveProbe: TSaveAction;
+function TProbe.SaveProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil): TSaveAction;
 begin
   if not ProbeExists(GetPi)
   then begin
@@ -1239,16 +1239,18 @@ begin
     result := TSaveAction.svaNeu;
   end
   else begin
-    SaveProbeInDatei();
+    SaveProbeInDatei(aProbeAnalyseListe);
     result := TSaveAction.svaUeberschrieben;
   end;
 end;
 
-procedure TProbe.SaveProbeInDatei;
+procedure TProbe.SaveProbeInDatei(aProbeAnalyseListe: TProbenAnalysenListe = nil);
 begin
   if( MonatJahr = 0)
-  then Calls.SaveProbe(fSatzNr, fLadisProbe)
-  else Calls.SaveArProbe(fSatzNr, fLadisProbe);
+  then Calls.SaveProbe(fSatzNr,
+                       fLadisProbe,
+                       aProbeAnalyseListe)
+  else Calls.SaveArProbe(fSatzNr,fLadisProbe);
 end;
 
 procedure TProbe.SetKunden(aQuelle: TKundenListe);
