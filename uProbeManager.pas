@@ -194,6 +194,8 @@ type
     function SpeicherProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer; aID: Integer = 0): Integer;
     procedure ErstelleProbenAusDB_Main(aQuiet: Boolean);
     function SetzeProbenAnalyse_PbNr(const aPI: string; aULfd: Integer; const aPB_Nr: string; aKorrekturNr: Integer): Boolean;
+    procedure SpeicherProbeDB(aLadisProbe: ProbenType);
+    class procedure StaticSpeicherProbeDB(aLadisProbe: ProbenType); static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -3830,6 +3832,80 @@ begin
                                              );
 end;
 
+procedure TProbeManager.SpeicherProbeDB(aLadisProbe: ProbenType);
+var
+  mProbe: TProbe;
+  mID: Integer;
+  mHoneytraceBatch: string;
+  mPruefauftragGedrucktAm: TDatetime;
+  I: Integer;
+begin
+  mProbe:= TProbe.Create;
+  try
+    mProbe.LadisProbe := aLadisProbe;
+    if ProbeData.LadeProbeExPI(mProbe.GetPI)
+    then begin
+      mID := ProbeData.qrProbeEx.FieldByName('ID').AsInteger;
+      mHoneytraceBatch := ProbeData.qrProbeEx.FieldByName('HoneytraceBatch').AsString;
+      mPruefauftragGedrucktAm := ProbeData.qrProbeEx.FieldByName('PruefauftragGedrucktAm').AsDateTime;
+    end else
+    begin
+      mID := 0;
+      mHoneytraceBatch := '';
+      mPruefauftragGedrucktAm :=  TConvertDatum.Static_GetLadisMinDateTime;
+    end;//if
+
+    SpeicherProbeEx(  mProbe.GetPI
+                     ,now // Ist bei bestehendem Datensatz irrelevant
+                     ,ZugriffKomplettName
+                     ,Strip(aLadisProbe.Charge3) //aProduktbezeichnung3
+                     ,mHoneytraceBatch
+                     ,mPruefauftragGedrucktAm
+                     ,TConvertDatum.StaticIntDateToDateTime(aLadisProbe.PIDat)
+                     ,aLadisProbe.PILfd
+                     ,aLadisProbe.KundenNummer0
+                     ,aLadisProbe.KundenNummer1
+                     ,aLadisProbe.KundenNummer2
+                     ,aLadisProbe.KopieNr
+                     ,Strip(aLadisProbe.StrukturKey)
+                     ,aLadisProbe.Abgeschlossen
+                     ,aLadisProbe.Gesamtergebnis
+                     ,aLadisProbe.VorlaeufigKz
+                     ,TConvertDatum.StaticIntDateToDateTime(aLadisProbe.PVDat)
+                     ,TConvertDatum.StaticIntDateToDateTime(aLadisProbe.TerminDat)
+                     ,ZeitStri(aLadisProbe.TerminZeit)
+                     ,aLadisProbe.PVLfd
+                     ,aLadisProbe.ErfassKz
+                     ,TConvertDatum.StaticIntDateToDateTime(aLadisProbe.ProbenEingang)
+                     ,TConvertDatum.StaticIntDateToDateTime(aLadisProbe.VerfallDat)
+                     ,aLadisProbe.EingangPer
+                     ,aLadisProbe.Verpackung
+                     ,Strip(aLadisProbe.Anzahl)
+                     ,Strip(aLadisProbe.Temperatur)
+                     ,Strip(aLadisProbe.Sichtpruefung)
+                     ,mProbe.GetInfo
+                     ,Strip(aLadisProbe.Produkt)
+                     ,Strip(aLadisProbe.Charge1)
+                     ,Strip(aLadisProbe.Charge2)
+                     ,Strip(aLadisProbe.Charge3)
+                     ,Strip(aLadisProbe.Probenentnahme)
+                     ,Strip(aLadisProbe.IntFirma)
+                     ,Strip(aLadisProbe.IntLandKz)
+                     ,aLadisProbe.LagerraumKz
+                     ,Strip(aLadisProbe.HerkunftslandKz)
+                     ,Strip(aLadisProbe.IntKopierGrund)
+                     ,mProbe.GetPA_Bemerkung
+                     ,mProbe.GetHistorie
+                     ,Strip(aLadisProbe.VersenderLandKz)
+                     ,aLadisProbe.Sicherung
+                     ,Strip(aLadisProbe.Siegelnummer)
+                     ,aLadisProbe.ProbLagerZeit
+                     ,mID);
+  finally
+    mProbe.Free;
+  end;
+end;
+
 function TProbeManager.SpeicherProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer; aID: Integer = 0): Integer;
 begin
   result := ProbeData.IU_ProbeEx( aID
@@ -3894,7 +3970,9 @@ begin
   then exit;
 
   mSuchListe:= TProbenAnalysenListe.Create;
+  // Jede PI aus aProbenAnalyseListe in aProbenAnalyseListe einmal merken
   mPI_Liste:= TStringlist.Create;
+  // Einträge mit einer PIPABemerkung in aProbenAnalyseListe in mBemerkung_Liste merken
   mBemerkung_Liste := TProbenAnalysenListe.Create;
   try
     mPI_Liste.Sorted := true;
@@ -3912,9 +3990,11 @@ begin
                                           mProbenAnalysePtr.PA,
                                           mSuchListe,
                                           true (* sorted*) )
+        // Eintrag mit PIPABemerkung merken
         then mBemerkung_Liste.Add(mProbenAnalysePtr);
       end;//if
 
+      // Jede PI merken
       mPI_Liste.Add(IntToStr(mProbenAnalysePtr.PI));
     end;//for
 
@@ -3923,11 +4003,13 @@ begin
     do begin
       mProbenAnalysePtr := TProbenAnalyse(mBemerkung_Liste[i]);
       mSuchListe.Clear;
+      // Alle Einträge suchen in aProbenAnalyseListe mit PI und PA
       if aProbenAnalyseListe.FindPI_PA(mProbenAnalysePtr.PI,
                                        mProbenAnalysePtr.PA,
                                        mSuchListe,
                                        true (* sorted*) )
       then begin
+        // In allen gefundenen Einträgen die PIPABemerkung setzen.
         for j := 0 to mSuchListe.Count - 1
         do begin
           mIndex := aProbenAnalyseListe.IndexOf(mSuchListe[j]);
@@ -3938,26 +4020,35 @@ begin
       end;//if
     end;//for
 
+    // Alle Einträge aus PI_Liste durchlaufen
     aProbenAnalyseListe.SortPI_Ulfd();
     for I := 0 to mPI_Liste.Count - 1
     do begin
       TryStrToInt64(mPI_Liste[i],mPI64);
       mSuchListe.Clear;
+      // Alle Einträge in aProbenAnalyseListe mit mPI64 suchen und in mSuchListe merken
       if aProbenAnalyseListe.FindPI(mPI64,
                                     mSuchListe,
                                     true //sorted
                                     )
       then begin
+        // Alle Datensätze mit mPI64 aus DB laden
         LadeProbenAnalysen(mPI64,
                            [] (* Keine PDF- oder Json-Daten laden *),
                            [THoneytraceActive.htaAktiv] );
 
+        // Gefundene Einträge aus mSuchListe durchlaufen
         for j := 0 to mSuchListe.Count - 1
         do begin
           mProbenAnalysePtr := TProbenAnalyse(mSuchListe[j]);
-          { TODO : Honeytrace }
+          { TODO : Honeytrace? }
+          // In mSuchliste und in ProbeData.qrProbenAnalyse sind nur Daten mit der PI = mPI64
+          // Gibt es in ProbeData.qrProbenAnalyse einen Datensatz mit Ulfd = mProbenAnalysePtr.ULfd?
           if ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
+          // Es gibt ProbeData.qrProbenAnalyse einen Datensatz mit Ulfd = mProbenAnalysePtr.ULfd
           then mDB_ID := ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+          // Es gibt keinen Datensatz mit Ulfd = mProbenAnalysePtr.ULfd in ProbeData.qrProbenAnalyse
+          // mDB_ID wird auf 0 gesetzt -> Ein neuer Datensazu wird in der DB-Tabelle angelegt
           else mDB_ID := 0;
 
           ProbeData.IU_ProbenAnalyse( mProbenAnalysePtr.PI,
@@ -4586,6 +4677,18 @@ exit;
                                                 end;//if
                                               end
                                               );
+end;
+
+class procedure TProbeManager.StaticSpeicherProbeDB(aLadisProbe: ProbenType);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.SpeicherProbeDB(aLadisProbe);
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 
