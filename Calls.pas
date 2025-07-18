@@ -106,7 +106,7 @@ uses Forms,Classes,StdCtrls,ComCtrls,Windows, Messages, Controls,Dialogs,
      //XF 19.12.2014 ---> Noch nicht!
      // GR32, GR32_Transforms -> Bibliothekspfad setzen: C:\Projekte\LaDIS_Test\graphics32\graphics32-master\Source
      GR32, GR32_Transforms,uProbenAnalyse,Data.DB,
-     DateUtils, NetzIO, Mapi, ComObj,Math,
+     DateUtils, NetzIO, Mapi, ComObj,Math, uReturnCheck,
      Barcode, dHeristo, uPruefSatz, uProbe, dParameter;
 
 type
@@ -124,6 +124,7 @@ type
   TDoPruefauftragGedrucktAm = reference to procedure (aPI_Liste: TStrings);
   TPruefauftragModus = (pamDruck, pamDatensammeln);
   TMovePiLfdToArchivFn = reference to procedure(var aProbe: ProbenType);
+  TMovePiArchivToLfdFn = reference to procedure();
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -258,7 +259,7 @@ procedure LoadPruef         (Nr : integer; var Satz : PruefType);               
 procedure SaveArPruef       (Nr : integer; var Satz : PruefType);               //MD 12.03.2013
 procedure SavePruef         (Nr : integer; var Satz : PruefType);               //MD 12.03.2013
 procedure MovePiLfdToArchiv(PiDat:TTag; PiLfd:integer; var aSatzNr:integer; var ArchivMj:TMonatJahr; aMovePiLfdToArchivFn: TMovePiLfdToArchivFn);
-function MovePiArchivToLfd(PiDat:TTag; PiLfd:integer; var snr:integer; var ArchivMj:TMonatJahr):Boolean;
+function MovePiArchivToLfd(PiDat:TTag; PiLfd:integer; var aSatzNr:integer; var aArchivMj:TMonatJahr; aMovePiArchivToLfdFn: TMovePiArchivToLfdFn = nil):TReturn;
 procedure LoadPruefArr(var Satz : ProbenType; var PruefArr:PPruefArrayType);
 procedure PbAnlegen(PiDat:TTag; PiLfd:integer);
 procedure FaktuAnlegen(PaNr,KuNr:integer; PIDat:TTag);
@@ -3803,84 +3804,94 @@ begin
   aSatzNr:=sa;
 end;
 
-function MovePiArchivToLfd(PiDat:TTag; PiLfd:integer; var snr:integer; var ArchivMj:TMonatJahr):Boolean;
+function MovePiArchivToLfd(PiDat:TTag; PiLfd:integer; var aSatzNr:integer; var aArchivMj:TMonatJahr; aMovePiArchivToLfdFn: TMovePiArchivToLfdFn = nil):TReturn;
 var i,k,ka,sa : integer;
     sh : string;
-    PiSatz : ProbenType;
-    PrSatz : PruefType;
+    mProbenSatz : ProbenType;
+    mPruefSatz : PruefType;
 begin
-  result := false;
-  if ArchivMj=0 then exit;
-  OpenArchiv(ArchivMj);
+  result := retNotOk;
+
+  if aArchivMj=0
+  then begin
+    result := retNotArchiv;
+    exit;
+  end;
+
+  OpenArchiv(aArchivMj);
 
   if PiDat>0
-  then snr:=ArProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
-  else snr:=0;
+  then aSatzNr:=ArProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
+  else aSatzNr:=0;
 
-  if snr=0
-  then exit;  // totaler Blödsinn, ex. schon nicht mehr im Archiv
+  if aSatzNr=0
+  then begin
+    // totaler Blödsinn, ex. schon nicht mehr im Archiv
+    result := retNoSatzNr;
+    exit;
+  end;//if
 
-  if NetLock(fArProben,snr,0)=false
-  then exit; // keine Sperre möglich
+  if NetLock(fArProben,aSatzNr,0)=false
+  then begin
+    // keine Sperre möglich
+    result := retNoLock;
+    exit;
+  end;//if
 
-  LoadArProbe(snr,PiSatz);
-  InsertIntegerSatz(fProben,snr,sa);   // hier den neuen Speicherplatz anfordern
-  {ProbPbVz.Lock;
-  PruefVz.Lock;}
-  for i:=1 to MaxPruefAuftrag do
-    if PiSatz.PruefAuftrag[i].Art>0
-      then
-        begin
-          sh:=GetPruefKey(PiDat,PiLfd,i);
-          k:=ArPruefVz.ReadStr(sh);
-          if k>0
-            then
-              begin
-                fSeek(fArPruef,k);
-                fRead(fArPruef,PrSatz);
-                //if PrSatz.AbschlussDat=0 then PrSatz.AbschlussDat:=DatumVali(Datum);
-                InsertIntegerSatz(fPruef,k,ka);
-                WriteDatenSatz(fPruef,ka,PrSatz);
-                DeleteDatenSatz(fArPruef,k);
-                PruefVz.InsertStr(sh,ka);
-                ArPruefVz.DeleteStr(sh,k);
-                if PiSatz.PruefAuftrag[i].PBDat>0
-                  then
-                    begin
-                      sh:=GetPiKey(PiSatz.PruefAuftrag[i].PBDat,PiSatz.PruefAuftrag[i].PBLfd);
-                      ProbPbVz.InsertStr(sh,sa);   // satznummer ist der PI-Datensatz (korr. 09.06.11)
-                      ArProbPbVz.DeleteStr(sh,snr);
-                    end;
-              end;
-        end;
-  {ProbPbVz.Save;
-  PruefVz.Save;
-  ProbPbVz.UnLock;
-  PruefVz.UnLock;}
-  PiSatz.Abgeschlossen:=0; // kann nicht mehr als abgeschlossen gelten
-  SaveProbe(sa,PiSatz);
-  ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),sa);
+  if Assigned(aMovePiArchivToLfdFn)
+  then aMovePiArchivToLfdFn();
 
-  if PiSatz.KundenNummer1>0
-  then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),sa);
+  LoadArProbe(aSatzNr,mProbenSatz);
+  InsertIntegerSatz(fProben,aSatzNr,sa);   // hier den neuen Speicherplatz anfordern
+  for i:=1 to MaxPruefAuftrag
+  do begin
+    if mProbenSatz.PruefAuftrag[i].Art>0
+    then begin
+      sh:=GetPruefKey(PiDat,PiLfd,i);
+      k:=ArPruefVz.ReadStr(sh);
+      if k>0
+      then begin
+        fSeek(fArPruef,k);
+        fRead(fArPruef,mPruefSatz);
+        //if PrSatz.AbschlussDat=0 then PrSatz.AbschlussDat:=DatumVali(Datum);
+        InsertIntegerSatz(fPruef,k,ka);
+        WriteDatenSatz(fPruef,ka,mPruefSatz);
+        DeleteDatenSatz(fArPruef,k);
+        PruefVz.InsertStr(sh,ka);
+        ArPruefVz.DeleteStr(sh,k);
+        if mProbenSatz.PruefAuftrag[i].PBDat>0
+        then begin
+          sh:=GetPiKey(mProbenSatz.PruefAuftrag[i].PBDat,mProbenSatz.PruefAuftrag[i].PBLfd);
+          ProbPbVz.InsertStr(sh,sa);   // satznummer ist der PI-Datensatz (korr. 09.06.11)
+          ArProbPbVz.DeleteStr(sh,aSatzNr);
+        end;//if
+      end;//if
+    end;//if
+  end;//for
+  mProbenSatz.Abgeschlossen:=0; // kann nicht mehr als abgeschlossen gelten
+  SaveProbe(sa,mProbenSatz);
+  ProbenVz.InsertStr(GetProbenKey(mProbenSatz.KundenNummer0,PiDat,PiLfd),sa);
 
-  if PiSatz.KundenNummer2>0
-  then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),sa);
-  ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),snr);
+  if mProbenSatz.KundenNummer1>0
+  then ProbenVz.InsertStr(GetProbenKey(mProbenSatz.KundenNummer1,PiDat,PiLfd),sa);
 
-  if PiSatz.KundenNummer1>0
-  then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),snr);
+  if mProbenSatz.KundenNummer2>0
+  then ProbenVz.InsertStr(GetProbenKey(mProbenSatz.KundenNummer2,PiDat,PiLfd),sa);
+  ArProbenVz.DeleteStr(GetProbenKey(mProbenSatz.KundenNummer0,PiDat,PiLfd),aSatzNr);
 
-  if PiSatz.KundenNummer2>0
-  then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),snr);
+  if mProbenSatz.KundenNummer1>0
+  then ArProbenVz.DeleteStr(GetProbenKey(mProbenSatz.KundenNummer1,PiDat,PiLfd),aSatzNr);
+
+  if mProbenSatz.KundenNummer2>0
+  then ArProbenVz.DeleteStr(GetProbenKey(mProbenSatz.KundenNummer2,PiDat,PiLfd),aSatzNr);
 
   ProbPiVz.InsertStr(GetPiKey(PiDat,PiLfd),sa);
-  ArProbPiVz.DeleteStr(GetPiKey(PiDat,PiLfd),snr);
-  NetUnlock(fArProben,snr,0);
-  DeleteDatenSatz(fArProben,snr);
-  snr:=sa;
-  ArchivMj:=0;
-  result := true;
+  ArProbPiVz.DeleteStr(GetPiKey(PiDat,PiLfd),aSatzNr);
+  NetUnlock(fArProben,aSatzNr,0);
+  DeleteDatenSatz(fArProben,aSatzNr);
+  aSatzNr:=sa;
+  aArchivMj:=0;
+  result := retOk;
 end;
 
 
