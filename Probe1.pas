@@ -230,7 +230,7 @@ implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
-     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst,
+     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst,uReturnCheck,
      JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager, dProbe;
 
 {$R *.DFM}
@@ -3624,7 +3624,7 @@ begin
 end;
 
 procedure TProbeAuswahl.PIwiederOeffnen1Click(Sender: TObject);
-var j,snr,sn,control,l : integer;
+var j,snr,sn,control,l: integer;
     b : boolean;
     mj : TMonatJahr;
     n1 : TTreeNode;                                                             //MD 03.11.2011
@@ -3755,10 +3755,21 @@ begin
     then begin ZurInfo(gx('2623:Fehlende Berechtigung!')); exit; end;
 
   if mj<>0
-    then calls.MovePiArchivToLfd(Data.PIDat,Data.PILfd,snr,mj); // verschieben auf mj=0
+  then begin
+     // verschieben auf mj=0
+     { TODO -cDoppelte Proben : MovePiArchivToLfd }
+     // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
+     // Bei einem Fehler gibt es Fehlermeldung und false zurückgegeben.
+     if not TReturnCheck.StaticCheck(MovePiArchivToLfd(Data.PIDat,
+                                                       Data.PILfd,
+                                                       snr,
+                                                       mj)
+    then exit;
+  end;//if
 
   if NetLock(fProben,snr,NetJobNr)=false
-    then exit;
+  then exit;
+
   LoadProbe(snr,Data);
   for j:=1 to MaxPruefAuftrag do
     if Data.PruefAuftrag[j].Art>0
@@ -3786,6 +3797,7 @@ begin
         end;
   SaveProbe(snr,Data);
   NetUnlock(fProben,snr,NetJobNr);
+
   Application.ProcessMessages; // und ausführen, Datei freigeben per netunlock
   FormActivate(nil);
   ZurInfo(gx('2625:OK: Probe ist wieder offen'));
@@ -3800,7 +3812,8 @@ var j,snr,sn,control,l,i : integer;                                             
     KuSatz : KundenType;
     PrSatz : PruefType;
     TempLeg : TLegitimationFrage;
-    st, sh, s1 : astring;                                                           //MD 03.11.2011
+    st, sh, s1 : astring; //MD 03.11.2011
+    mReturn : TReturn;
 
     procedure OeffneOffen;
     begin
@@ -4081,7 +4094,14 @@ begin
     // und das Kennzeichen "abgeschlossen" wieder wegnehmen
     OpenArchiv(mj);
     //SaveArProbe(snr,Data);
-    MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,mj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
+    // einmal komplett ummodeln und neues snr+ArchivMJ merken
+    mReturn := MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,mj);
+    if(mReturn <> retOk)
+    then begin
+      LadisMessage(['Abbruch','Es ist ein Problem aufgetreten!', Format('Error-Code %d',[Integer(mReturn)])]);
+      exit;
+    end;//if
+
     LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
     //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
   end;//if
