@@ -3763,7 +3763,7 @@ begin
      if not TReturnCheck.StaticCheck(MovePiArchivToLfd(Data.PIDat,
                                                        Data.PILfd,
                                                        snr,
-                                                       mj)
+                                                       mj))
     then exit;
   end;//if
 
@@ -4090,17 +4090,17 @@ begin
 
   if mj>0
   then begin
+    { TODO -cDoppelte Proben : MovePiArchivToLfd }
     // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
     // und das Kennzeichen "abgeschlossen" wieder wegnehmen
-    OpenArchiv(mj);
-    //SaveArProbe(snr,Data);
     // einmal komplett ummodeln und neues snr+ArchivMJ merken
-    mReturn := MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,mj);
-    if(mReturn <> retOk)
-    then begin
-      LadisMessage(['Abbruch','Es ist ein Problem aufgetreten!', Format('Error-Code %d',[Integer(mReturn)])]);
-      exit;
-    end;//if
+     // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
+     // Bei einem Fehler gibt es Fehlermeldung und false zurückgegeben.
+    if not(TReturnCheck.StaticCheck(MovePiArchivToLfd( Data.PiDat,
+                                                       Data.PiLfd,
+                                                       snr,
+                                                       mj)))
+    then exit;
 
     LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
     //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');

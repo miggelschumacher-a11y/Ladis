@@ -217,7 +217,7 @@ implementation
 
 uses
   NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum, JclStrings,
-  dKalender, DateUtils, uDatei, System.IOUtils, uInfoTextManager, Probe1, dSyncDB;
+  dKalender, DateUtils, uDatei, System.IOUtils, uInfoTextManager, Probe1, dSyncDB, uReturnCheck;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenIdentListe ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -761,6 +761,7 @@ end;
 
 procedure TProbe.PruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: integer);
 var
+  mLadisProbe: ProbenType;
   mLadisPruefSatz: PruefType;
   mDummyForm : TProbeAuswahl;
   mNetJobNr: Byte;
@@ -787,8 +788,17 @@ begin
       // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
       // und das Kennzeichen "abgeschlossen" wieder wegnehmen
       OpenArchiv(fMonatJahr);
-      //SaveArProbe(snr,Data);
-      MovePiArchivToLfd(fLadisProbe.PiDat,fLadisProbe.PiLfd,fSatzNr,fMonatJahr); // einmal komplett ummodeln und neues snr+ArchivMJ merken
+      mLadisProbe := self.fLadisProbe;
+      SaveArProbe(fSatzNr,mLadisProbe);
+      // einmal komplett ummodeln und neues snr+ArchivMJ merken
+      // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
+      // Bei einem Fehler gibt es Fehlermeldung und false zurückgegeben.
+      if not (TReturnCheck.StaticCheck(MovePiArchivToLfd(fLadisProbe.PiDat,
+                                       fLadisProbe.PiLfd,
+                                       fSatzNr,
+                                       fMonatJahr)))
+      then exit;
+
       LoadProbePerPB(aPruefberichtsNr);
       //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
     end;//if

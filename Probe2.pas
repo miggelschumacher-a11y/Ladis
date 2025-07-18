@@ -502,6 +502,7 @@ type
       fProbeData: TProbeData;
     class var
       fStaticNeuPI_List: TStringList;
+    procedure SaveArProbeMitCheck;
     procedure SelectRow(ARow: integer);
     function CheckKundeToCsvList(aKundeNr: integer): TExportParameterList;
     function CheckKundeToPollenCsvList(aKundeNr: integer): TExportParameterList;
@@ -571,7 +572,6 @@ type
     procedure CheckPruefauftragDruckKz;
     procedure CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
     function CheckPruefsatzAI(aPruefsatz: PruefType; aAnalyse: AnalyseType): Boolean;
-    procedure SaveArProbeMitCheck;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -1225,8 +1225,6 @@ begin
         begin
           // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen, im laufenden Teil speichern, im Archiv löschen
           // und das Kennzeichen "abgeschlossen" wieder wegnehmen
-         // OpenArchiv(fArchivMj);
-//          SaveArProbe(fSatzNr,Data);
           { TODO -cDoppelte Proben : MovePiArchivToLfd }
           // einmal komplett ummodeln und neues snr+ArchivMJ merken
           // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
@@ -7780,6 +7778,7 @@ begin
       begin
         if fArchivMj > 0 then
         begin
+          { TODO -cDoppelte Proben : MovePiArchivToLfd }
           // einmal komplett ummodeln und neues snr+ArchivMJ merken
           // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
           // Bei einem Fehler gibt es Fehlermeldung und false zurückgegeben.
@@ -8313,17 +8312,27 @@ begin
             begin
               Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
               // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
-              OpenArchiv(fArchivMj);
-              SaveArProbe(fSatzNr, Data);
-              if (MovePiArchivToLfd(Data.PiDat, Data.PiLfd, fSatzNr, fArchivMj) <> retOk)
-              then // einmal komplett ummodeln und neues snr+ArchivMJ merken
-              begin
-                LadisMessage
-                  (Format('PI "%s"' + #13#10 +
-                  'Es ist ein Problem beim Eintragen der NU aufgetreten!' +
-                  #13#10 + cMeldenBeiIT, [GetPiKey(Data.PiDat, Data.PiLfd)]));
-                exit;
-              end;
+              { TODO -cDoppelte Proben : MovePiArchivToLfd }
+              // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
+              // Bei einem Fehler gibt es Fehlermeldung und false zurückgegeben.
+              if not (TReturnCheck.StaticCheck(MovePiArchivToLfd(Data.PiDat,
+                                                                 Data.PiLfd,
+                                                                 fSatzNr,
+                                                                 fArchivMj,
+                                                                 SaveArProbeMitCheck)))
+              then exit;
+//              if (MovePiArchivToLfd(Data.PiDat,
+//                                    Data.PiLfd,
+//                                    fSatzNr,
+//                                    fArchivMj,
+//                                    SaveArProbeMitCheck) <> retOk)
+//              then // einmal komplett ummodeln und neues snr+ArchivMJ merken
+//              begin
+//                LadisMessage(Format('PI "%s"' + #13#10 +
+//                            'Es ist ein Problem beim Eintragen der NU aufgetreten!' + #13#10 +
+//                            cMeldenBeiIT, [GetPiKey(Data.PiDat, Data.PiLfd)]));
+//                exit;
+//              end;
               LoadProbe(fSatzNr, Data); // aus dem neuen Datenspeicher holen
               // trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, '+Stri(j)+' Analysen hinzugefügt.');
             end;
@@ -13301,10 +13310,17 @@ begin
         // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
         // und das Kennzeichen "abgeschlossen" wieder wegnehmen
         Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
+        { TODO -cDoppelte Proben : MovePiArchivToLfd }
         // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
-        OpenArchiv(fArchivMj);
-        SaveArProbe(fSatzNr, Data);
-        MovePiArchivToLfd(Data.PiDat, Data.PiLfd, fSatzNr, fArchivMj);
+        // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
+        // Bei einem Fehler gibt es Fehlermeldung und false zurückgegeben.
+        if not(TReturnCheck.StaticCheck(MovePiArchivToLfd(Data.PiDat,
+                                                          Data.PiLfd,
+                                                          fSatzNr,
+                                                          fArchivMj,
+                                                          SaveArProbeMitCheck)))
+        then exit;
+
         // einmal komplett ummodeln und neues snr+ArchivMJ merken
         LoadProbe(fSatzNr, Data); // aus dem neuen Datenspeicher holen
         // trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
@@ -13686,6 +13702,7 @@ end;
 
 
 
+
 initialization
   TProbeEin.StaticNeuPI_List:= TStringlist.Create;
   TProbeEin.StaticNeuPI_List.Sorted := true;
@@ -13694,6 +13711,8 @@ finalization
   TProbeEin.StaticNeuPI_List.Free;
 
 end.
+
+
 
 
 
