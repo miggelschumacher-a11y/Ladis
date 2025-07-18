@@ -792,7 +792,7 @@ begin
       SaveArProbe(fSatzNr,mLadisProbe);
       // einmal komplett ummodeln und neues snr+ArchivMJ merken
       // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
-      // Bei einem Fehler gibt es Fehlermeldung und false zurückgegeben.
+      // Bei einem Fehler gibt es eine Fehlermeldung und false zurückgegeben.
       if not (TReturnCheck.StaticCheck(MovePiArchivToLfd(fLadisProbe.PiDat,
                                        fLadisProbe.PiLfd,
                                        fSatzNr,
