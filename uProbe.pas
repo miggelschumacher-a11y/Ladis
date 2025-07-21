@@ -767,7 +767,9 @@ var
   mNetJobNr: Byte;
   mPruefSatz: TPruefsatz;
   mPruefKey: string;
+  mMerkProbenSatz: ProbenType;
 begin
+  mMerkProbenSatz := Data;
   if (Trim(aPruefberichtsNr) = '')
   then raise ELadisException.Create('TProbe.PruefauftragWiederOeffnen'+#13#10+'PB-Nr: "%s" ist nicht gesetzt!');
 
@@ -797,7 +799,10 @@ begin
                                        fLadisProbe.PiLfd,
                                        fSatzNr,
                                        fMonatJahr)))
-      then exit;
+      then begin
+        fLadisProbe := mMerkProbenSatz;
+        exit;
+      end;//if
 
       LoadProbePerPB(aPruefberichtsNr);
       //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
