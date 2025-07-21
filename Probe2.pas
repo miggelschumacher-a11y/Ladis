@@ -1088,7 +1088,9 @@ var
   mEvalData: TEvalData;
   mProbe: TProbe;
   mKuSatz: KundenType;
+  mMerkProbenSatz: ProbenType;
 begin
+  mMerkProbenSatz := Data;
   // j:=ErgebnisGrid.Selection.Top;
   // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;
@@ -1234,7 +1236,10 @@ begin
                                                             fSatzNr,
                                                             fArchivMj,
                                                             SaveArProbeMitCheck)))
-          then exit;
+          then begin
+            Data := mMerkProbenSatz;
+            exit;
+          end; //if
 
           LoadProbe(fSatzNr, Data); // aus dem neuen Datenspeicher holen
           // trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
@@ -7710,7 +7715,9 @@ var
   mPruefAuftrag: PPruefAuftrag;
   mAnzahlNeu: integer;
   mPI64: Int64;
+  mMerkProbenSatz: ProbenType;
 begin
+  mMerkProbenSatz := Data;
   mAnzahlNeu := 0;
   mAnalysartenList := TStringlist.create;
   try
@@ -7787,7 +7794,10 @@ begin
                                                              fSatzNr,
                                                              fArchivMj,
                                                              SaveArProbeMitCheck)))
-          then exit;
+          then begin
+            Data := mMerkProbenSatz;
+            exit;
+          end;//if
 
           LoadProbe(fSatzNr, Data); // aus dem neuen Datenspeicher holen
           // trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, '+Stri(j)+' Analysen hinzugefügt.');
@@ -8213,7 +8223,9 @@ var
   hAnSatz: AnalyseType;
   mAnalysartenList: TStringlist;
   mKuSatz: KundenType;
+  mMerkProbenSatz: ProbenType;
 begin
+  mMerkProbenSatz := Data;
   mAnalysartenList := TStringlist.create;
   try
     Y := NuGrid.Row;
@@ -8320,7 +8332,10 @@ begin
                                                                  fSatzNr,
                                                                  fArchivMj,
                                                                  SaveArProbeMitCheck)))
-              then exit;
+              then begin
+                Data := mMerkProbenSatz;
+                exit;
+              end;//if
 //              if (MovePiArchivToLfd(Data.PiDat,
 //                                    Data.PiLfd,
 //                                    fSatzNr,
@@ -13265,7 +13280,9 @@ var
   s: string;
   mPI64: Int64;
   mKuSatz: KundenType;
+  mMerkProbenSatz: ProbenType;
 begin
+  mMerkProbenSatz := Data;
   mAnalyseList := TStringlist.create;
   try
     if Calls.CheckZugriffT(102) = false then
@@ -13319,7 +13336,10 @@ begin
                                                           fSatzNr,
                                                           fArchivMj,
                                                           SaveArProbeMitCheck)))
-        then exit;
+        then begin
+          Data := mMerkProbenSatz;
+          exit;
+        end;//if
 
         // einmal komplett ummodeln und neues snr+ArchivMJ merken
         LoadProbe(fSatzNr, Data); // aus dem neuen Datenspeicher holen

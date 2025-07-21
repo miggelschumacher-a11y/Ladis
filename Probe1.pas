@@ -3632,8 +3632,10 @@ var j,snr,sn,control,l: integer;
     PrSatz : PruefType;
     TempLeg : TLegitimationFrage;
     s,st : aString;
+    mMerkProbenSatz: ProbenType;
     //Combo : TComboAuswahl;
 begin
+  mMerkProbenSatz := Data;
   if Sender=PiWiederOeffnenMitFrage
     then
       begin
@@ -3764,7 +3766,10 @@ begin
                                                        Data.PILfd,
                                                        snr,
                                                        mj))
-    then exit;
+    then begin
+      Data := mMerkProbenSatz;
+      exit;
+    end;
   end;//if
 
   if NetLock(fProben,snr,NetJobNr)=false
