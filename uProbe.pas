@@ -789,9 +789,9 @@ begin
     then begin
       // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
       // und das Kennzeichen "abgeschlossen" wieder wegnehmen
-      OpenArchiv(fMonatJahr);
-      mLadisProbe := self.fLadisProbe;
-      SaveArProbe(fSatzNr,mLadisProbe);
+      //OpenArchiv(fMonatJahr);
+      //mLadisProbe := self.fLadisProbe;
+      //SaveArProbe(fSatzNr,mLadisProbe);
       // einmal komplett ummodeln und neues snr+ArchivMJ merken
       // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
       // Bei einem Fehler gibt es eine Fehlermeldung und false zurückgegeben.
