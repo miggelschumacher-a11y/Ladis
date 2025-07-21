@@ -3819,6 +3819,7 @@ var j,snr,sn,control,l,i : integer;                                             
     TempLeg : TLegitimationFrage;
     st, sh, s1 : astring; //MD 03.11.2011
     mReturn : TReturn;
+  mMerkProbenSatz: ProbenType;
 
     procedure OeffneOffen;
     begin
@@ -3910,6 +3911,7 @@ var j,snr,sn,control,l,i : integer;                                             
       n1.Collapse(true);
     end;
 begin
+  mMerkProbenSatz := Data;
 //MD 03.11.2011 Beginn
   if Sender=PbWiederOeffnenMitFrage
   then begin
@@ -4105,7 +4107,10 @@ begin
                                                        Data.PiLfd,
                                                        snr,
                                                        mj)))
-    then exit;
+    then begin
+      Data := mMerkProbenSatz;
+      exit;
+    end;//if
 
     LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
     //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
