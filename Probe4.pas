@@ -1581,7 +1581,6 @@ begin
           //
           mStl.Clear;
           Calls.GetZugriffKuerzelStl(mStl, false);
-          mStl.Sorted := true;
 
           for I := 0 to mStl.Count - 1 do
           begin
@@ -1591,6 +1590,8 @@ begin
               // Delete(st,j+1,3);
               mStl[I] := Copy(s, j + 1, 4);
           end;
+
+          mStl.Sorted := true;
           PBGenehmKuerzelBox.Items.Clear;
           PBGenehmKuerzelBox.Items.Add('');
           PBGenehmKuerzelBox.Items.AddStrings(mStl);
@@ -1705,16 +1706,19 @@ begin
                                          GetPiKey(PSatz.PbDat,PSatz.PbLfd),
                                          PSatz.PbKorrNr);
 
-    // Speicher wird in Message-Ziel freigegeben
-    mMessageData:= TStringlist.Create;
-    mMessageData.Values['PI'] := GetPI_Nr;
-    mMessageData.Values['Ulfd'] := IntToStr(PSatz.Ulfd);
-    mMessageData.Values['PB'] := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-    mMessageData.Values['Version'] := IntToStr(PSatz.PbKorrNr);
-    PostMessage(ParentHandle,
-                cProbenAnalyseSetPB,
-                Integer(mMessageData),
-                0);
+//    if (PruefEinzelModus = TPruefEinzelModus.pemNormal)
+//    then begin
+      // Speicher wird in Message-Ziel freigegeben
+      mMessageData:= TStringlist.Create;
+      mMessageData.Values['PI'] := GetPI_Nr;
+      mMessageData.Values['Ulfd'] := IntToStr(PSatz.Ulfd);
+      mMessageData.Values['PB'] := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+      mMessageData.Values['Version'] := IntToStr(PSatz.PbKorrNr);
+      PostMessage(ParentHandle,
+                  cProbenAnalyseSetPB,
+                  Integer(mMessageData),
+                  0);
+//    end;//if
 
     TryStrToInt64(getPI_Nr,mPI);
     TryStrToInt64(GetPiKey(PSatz.PbDat,PSatz.PbLfd),mPB);
