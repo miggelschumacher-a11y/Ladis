@@ -1357,11 +1357,9 @@ begin
   if Match.SuchNummer > 0 then
   begin
     GetAnalyseart(Match.SuchNummer, AnSatz);
-    if Sender = WdGrid then
-      WdGrid.Cells[2, WdGrid.Row] := Stri(AnSatz.Nummer) + ' ' +
-        Strip(AnSatz.Oberbegriff)
-    else
-    begin
+    if Sender = WdGrid
+    then WdGrid.Cells[2, WdGrid.Row] := Stri(AnSatz.Nummer) + ' ' + Strip(AnSatz.Oberbegriff)
+    else begin
       st := Stri(AnSatz.Nummer) + ' ' + Strip(AnSatz.Kurztext);
       (Sender as TEdit).Text := st;
     end;

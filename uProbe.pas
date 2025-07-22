@@ -769,7 +769,7 @@ var
   mPruefKey: string;
   mMerkProbenSatz: ProbenType;
 begin
-  mMerkProbenSatz := Data;
+  mMerkProbenSatz := fLadisProbe;
   if (Trim(aPruefberichtsNr) = '')
   then raise ELadisException.Create('TProbe.PruefauftragWiederOeffnen'+#13#10+'PB-Nr: "%s" ist nicht gesetzt!');
 
