@@ -491,4 +491,11 @@ object ProbeData: TProbeData
     Left = 888
     Top = 96
   end
+  object prcD_Probe: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_Probe'
+    Parameters = <>
+    Left = 888
+    Top = 168
+  end
 end
