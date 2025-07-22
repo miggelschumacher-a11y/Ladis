@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uHoneytrace,
-  System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen;
+  System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen, uPruefsatz;
 
 
 type
@@ -61,6 +61,112 @@ type
     procedure SetPDF_DB_ID(Value: Integer); stdcall;
     function GetAltKundeNr: Integer; stdcall;
     procedure SetAltKundeNr(Value: Integer); stdcall;
+    function GetAbgesendet: Integer; stdcall;
+    function GetABSent: Integer; stdcall;
+    function GetFibuAusgegeben: Integer; stdcall;
+    function GetFuerKunde: Integer; stdcall;
+    function GetFuerKundeZ1: Integer; stdcall;
+    function GetFuerKundeZ2: Integer; stdcall;
+    function GetGenehmigt: Integer; stdcall;
+    function GetGesamtergebnis: Integer; stdcall;
+    function GetisActive: Integer; stdcall;
+    function GetNachuntersuchNr: Integer; stdcall;
+    function GetProdukt: string; stdcall;
+    function GetStatus: Integer; stdcall;
+    function GetStatusLabor: Integer; stdcall;
+    function GetTempSnr: Integer; stdcall;
+    function GetTerminDatum: TDateTime; stdcall;
+    function GetTerminZeit: string; stdcall;
+    function GetWennDannTabNr: Integer; stdcall;
+    procedure SetAbgesendet(Value: Integer); stdcall;
+    procedure SetABSent(Value: Integer); stdcall;
+    procedure SetFibuAusgegeben(Value: Integer); stdcall;
+    procedure SetFuerKunde(Value: Integer); stdcall;
+    procedure SetFuerKundeZ1(Value: Integer); stdcall;
+    procedure SetFuerKundeZ2(Value: Integer); stdcall;
+    procedure SetGenehmigt(Value: Integer); stdcall;
+    procedure SetGesamtergebnis(Value: Integer); stdcall;
+    procedure SetisActive(Value: Integer); stdcall;
+    procedure SetNachuntersuchNr(Value: Integer); stdcall;
+    procedure SetProdukt(const Value: string); stdcall;
+    procedure SetStatus(Value: Integer); stdcall;
+    procedure SetStatusLabor(Value: Integer); stdcall;
+    procedure SetTempSnr(Value: Integer); stdcall;
+    procedure SetTerminDatum(Value: TDateTime); stdcall;
+    procedure SetTerminZeit(const Value: string); stdcall;
+    procedure SetWennDannTabNr(Value: Integer); stdcall;
+    function GetPruefErgebnis: Integer; stdcall;
+    procedure SetPruefErgebnis(Value: Integer); stdcall;
+    function GetZusatzPB4KundNr: Integer; stdcall;
+    procedure SetZusatzPB4KundNr(Value: Integer); stdcall;
+    function GetAbschlussDatum: TDateTime; stdcall;
+    function GetAkkreditiert: Integer; stdcall;
+    function GetBeginnDatum: TDateTime; stdcall;
+    function GetBeginnWer: Integer; stdcall;
+    function GetBeurteilung: string; stdcall;
+    function GetEndeDatum: TDateTime; stdcall;
+    function GetEndeWer: Integer; stdcall;
+    function GetEnde_Zeit: string; stdcall;
+    function GetErfassKz: Integer; stdcall;
+    function GetErgebnisTextNr(Index: Integer): Integer; stdcall;
+    function GetHistorie: string; stdcall;
+    function GetKundenAuftrag: string; stdcall;
+    function GetPBGenehmigung_Datum: TDateTime; stdcall;
+    function GetPBGenehmigung_Genehmigt: Integer; stdcall;
+    function GetPBGenehmigung_Wer: Integer; stdcall;
+    function GetPBGenehmigung_Zeit: string; stdcall;
+    function GetPiInLabor_DatumAus: TDateTime; stdcall;
+    function GetPiInLabor_DatumIn: TDateTime; stdcall;
+    function GetPiInLabor_Status: Integer; stdcall;
+    function GetPiInLabor_WerAus: Integer; stdcall;
+    function GetPiInLabor_WerIn: Integer; stdcall;
+    function GetPiInLabor_ZeitAus: string; stdcall;
+    function GetPiInLabor_ZeitIn: string; stdcall;
+    function GetPI_Lfd: Integer; stdcall;
+    function GetPOA: Int64; stdcall;
+    function GetPruefauftragKategorie: Integer; stdcall;
+    function GetStandardTextVerwenden: Integer; stdcall;
+    function GetUnterauftrag: Integer; stdcall;
+    function GetUnterauftragWer: Integer; stdcall;
+    function GetUnterschriftNr: Integer; stdcall;
+    function GetVersandDatum: TDateTime; stdcall;
+    procedure SetAbschlussDatum(Value: TDateTime); stdcall;
+    procedure SetAkkreditiert(Value: Integer); stdcall;
+    procedure SetBeginnDatum(Value: TDateTime); stdcall;
+    procedure SetBeginnWer(Value: Integer); stdcall;
+    procedure SetBeurteilung(const Value: string); stdcall;
+    procedure SetEndeDatum(Value: TDateTime); stdcall;
+    procedure SetEndeWer(Value: Integer); stdcall;
+    procedure SetEnde_Zeit(const Value: string); stdcall;
+    procedure SetErfassKz(Value: Integer); stdcall;
+    procedure SetErgebnisTextNr(Index: Integer; Value: Integer); stdcall;
+    procedure SetHistorie(const Value: string); stdcall;
+    procedure SetKundenAuftrag(const Value: string); stdcall;
+    procedure SetPBGenehmigung_Datum(Value: TDateTime); stdcall;
+    procedure SetPBGenehmigung_Genehmigt(Value: Integer); stdcall;
+    procedure SetPBGenehmigung_Wer(Value: Integer); stdcall;
+    procedure SetPBGenehmigung_Zeit(const Value: string); stdcall;
+    procedure SetPiInLabor_DatumAus(Value: TDateTime); stdcall;
+    procedure SetPiInLabor_DatumIn(Value: TDateTime); stdcall;
+    procedure SetPiInLabor_Status(Value: Integer); stdcall;
+    procedure SetPiInLabor_WerAus(Value: Integer); stdcall;
+    procedure SetPiInLabor_WerIn(Value: Integer); stdcall;
+    procedure SetPiInLabor_ZeitAus(const Value: string); stdcall;
+    procedure SetPiInLabor_ZeitIn(const Value: string); stdcall;
+    procedure SetPI_Lfd(Value: Integer); stdcall;
+    procedure SetPOA(Value: Int64); stdcall;
+    procedure SetPruefauftragKategorie(Value: Integer); stdcall;
+    procedure SetStandardTextVerwenden(Value: Integer); stdcall;
+    procedure SetUnterauftrag(Value: Integer); stdcall;
+    procedure SetUnterauftragWer(Value: Integer); stdcall;
+    procedure SetUnterschriftNr(Value: Integer); stdcall;
+    procedure SetVersandDatum(Value: TDateTime); stdcall;
+    function GetBeginnZeit: string; stdcall;
+    procedure SetBeginnZeit(const Value: string); stdcall;
+    function GetPbVersionAsInt: Integer;
+    procedure SetPbVersionAsInt(Value: Integer);
+    function GetPbVersion: string; stdcall;
+    procedure SetPbVersion(const Value: string); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -85,13 +191,64 @@ type
     property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
     property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
     property AltKundeNr: Integer read GetAltKundeNr write SetAltKundeNr;
+    property Abgesendet: Integer read GetAbgesendet write SetAbgesendet;
+    property ABSent: Integer read GetABSent write SetABSent;
+    property FibuAusgegeben: Integer read GetFibuAusgegeben write SetFibuAusgegeben;
+    property FuerKunde: Integer read GetFuerKunde write SetFuerKunde;
+    property FuerKundeZ1: Integer read GetFuerKundeZ1 write SetFuerKundeZ1;
+    property FuerKundeZ2: Integer read GetFuerKundeZ2 write SetFuerKundeZ2;
+    property Genehmigt: Integer read GetGenehmigt write SetGenehmigt;
+    property Gesamtergebnis: Integer read GetGesamtergebnis write SetGesamtergebnis;
+    property isActive: Integer read GetisActive write SetisActive;
+    property NachuntersuchNr: Integer read GetNachuntersuchNr write SetNachuntersuchNr;
+    property Produkt: string read GetProdukt write SetProdukt;
+    property Status: Integer read GetStatus write SetStatus;
+    property StatusLabor: Integer read GetStatusLabor write SetStatusLabor;
+    property TempSnr: Integer read GetTempSnr write SetTempSnr;
+    property TerminDatum: TDateTime read GetTerminDatum write SetTerminDatum;
+    property TerminZeit: string read GetTerminZeit write SetTerminZeit;
+    property WennDannTabNr: Integer read GetWennDannTabNr write SetWennDannTabNr;
+    property PruefErgebnis: Integer read GetPruefErgebnis write SetPruefErgebnis;
+    property ZusatzPB4KundNr: Integer read GetZusatzPB4KundNr write SetZusatzPB4KundNr;
+    property AbschlussDatum: TDateTime read GetAbschlussDatum write SetAbschlussDatum;
+    property Akkreditiert: Integer read GetAkkreditiert write SetAkkreditiert;
+    property BeginnDatum: TDateTime read GetBeginnDatum write SetBeginnDatum;
+    property BeginnWer: Integer read GetBeginnWer write SetBeginnWer;
+    property Beurteilung: string read GetBeurteilung write SetBeurteilung;
+    property EndeDatum: TDateTime read GetEndeDatum write SetEndeDatum;
+    property EndeWer: Integer read GetEndeWer write SetEndeWer;
+    property Ende_Zeit: string read GetEnde_Zeit write SetEnde_Zeit;
+    property ErfassKz: Integer read GetErfassKz write SetErfassKz;
+    property ErgebnisTextNr[Index: Integer]: Integer read GetErgebnisTextNr write SetErgebnisTextNr;
+    property Historie: string read GetHistorie write SetHistorie;
+    property KundenAuftrag: string read GetKundenAuftrag write SetKundenAuftrag;
+    property PBGenehmigung_Datum: TDateTime read GetPBGenehmigung_Datum write SetPBGenehmigung_Datum;
+    property PBGenehmigung_Genehmigt: Integer read GetPBGenehmigung_Genehmigt write SetPBGenehmigung_Genehmigt;
+    property PBGenehmigung_Wer: Integer read GetPBGenehmigung_Wer write SetPBGenehmigung_Wer;
+    property PBGenehmigung_Zeit: string read GetPBGenehmigung_Zeit write SetPBGenehmigung_Zeit;
+    property PiInLabor_DatumAus: TDateTime read GetPiInLabor_DatumAus write SetPiInLabor_DatumAus;
+    property PiInLabor_DatumIn: TDateTime read GetPiInLabor_DatumIn write SetPiInLabor_DatumIn;
+    property PiInLabor_Status: Integer read GetPiInLabor_Status write SetPiInLabor_Status;
+    property PiInLabor_WerAus: Integer read GetPiInLabor_WerAus write SetPiInLabor_WerAus;
+    property PiInLabor_WerIn: Integer read GetPiInLabor_WerIn write SetPiInLabor_WerIn;
+    property PiInLabor_ZeitAus: string read GetPiInLabor_ZeitAus write SetPiInLabor_ZeitAus;
+    property PiInLabor_ZeitIn: string read GetPiInLabor_ZeitIn write SetPiInLabor_ZeitIn;
+    property PI_Lfd: Integer read GetPI_Lfd write SetPI_Lfd;
+    property POA: Int64 read GetPOA write SetPOA;
+    property PruefauftragKategorie: Integer read GetPruefauftragKategorie write SetPruefauftragKategorie;
+    property StandardTextVerwenden: Integer read GetStandardTextVerwenden write SetStandardTextVerwenden;
+    property Unterauftrag: Integer read GetUnterauftrag write SetUnterauftrag;
+    property UnterauftragWer: Integer read GetUnterauftragWer write SetUnterauftragWer;
+    property UnterschriftNr: Integer read GetUnterschriftNr write SetUnterschriftNr;
+    property VersandDatum: TDateTime read GetVersandDatum write SetVersandDatum;
+    property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
+    property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
+    property PbVersion: string read GetPbVersion write SetPbVersion;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
     function GetPbMitVersion: string;
-    function GetPbVersion: string; stdcall;
     function Copy: IProbenAnalyse;
-    procedure SetPbVersion(Value: string); stdcall;
     function GetDataRowID: Integer; stdcall;
     procedure SetDataRowID(Value: Integer); stdcall;
     function GetFehlerInfo: string; stdcall;
@@ -99,7 +256,6 @@ type
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property PbMitVersion: string read GetPbMitVersion;
-    property PbVersion: string read GetPbVersion write SetPbVersion;
     property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
   end;
 
@@ -115,10 +271,9 @@ type
     fAltKundeNr: Integer;
     fKundeNr: Integer;
     fID: Integer;
-    fPbVersion: string;
     fULfd: Integer;
     fFehlerInfo: string;
-    fGenehmigt: Boolean;
+    fGenehmigt: Integer;
     fPA: Integer;
     fPortalNotizen: string;
     fPA_Bemerkung: string;
@@ -135,6 +290,59 @@ type
     fHoneytraceBatch: string;
     fPDF_DB_ID: Integer;
     fPA_Datum: TDateTime;
+    fAbgesendet: Integer;
+    fABSent: Integer;
+    fFibuAusgegeben: Integer;
+    fFuerKunde: Integer;
+    fFuerKundeZ1: Integer;
+    fFuerKundeZ2: Integer;
+    fGenehmigt1: Integer;
+    fGesamtergebnis: Integer;
+    fisActive: Integer;
+    fNachuntersuchNr: Integer;
+    fProdukt: string;
+    fStatusLabor: Integer;
+    fTempSnr: Integer;
+    fTerminDatum: TDateTime;
+    fTerminZeit: string;
+    fWennDannTabNr: Integer;
+    fZusatzPB4KundNr: Integer;
+    fPruefErgebnis: Integer;
+    fStatus: Integer;
+    fAbschlussDatum: TDateTime;
+    fAkkreditiert: Integer;
+    fBeginnDatum: TDateTime;
+    fBeginnWer: Integer;
+    fBeurteilung: string;
+    fEndeDatum: TDateTime;
+    fEndeWer: Integer;
+    fEnde_Zeit: string;
+    fErfassKz: Integer;
+    fErgebnisTextNummern: array[1..5] of integer;
+    fHistorie: string;
+    fKundenAuftrag: string;
+    fPBGenehmigung_Datum: TDateTime;
+    fPBGenehmigung_Genehmigt: Integer;
+    fPBGenehmigung_Wer: Integer;
+    fPBGenehmigung_Zeit: string;
+    fPbMitVersion: string;
+    fPiInLabor_DatumAus: TDateTime;
+    fPiInLabor_DatumIn: TDateTime;
+    fPiInLabor_Status: Integer;
+    fPiInLabor_WerAus: Integer;
+    fPiInLabor_WerIn: Integer;
+    fPiInLabor_ZeitAus: string;
+    fPiInLabor_ZeitIn: string;
+    fPI_Lfd: Integer;
+    fPOA: Int64;
+    fPruefauftragKategorie: Integer;
+    fStandardTextVerwenden: Integer;
+    fUnterauftrag: Integer;
+    fUnterauftragWer: Integer;
+    fUnterschriftNr: Integer;
+    fVersandDatum: TDateTime;
+    fBeginnZeit: string;
+    fPbVersionObject: TVersion;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -155,7 +363,7 @@ type
     procedure SetPI(Value: Int64); stdcall;
     function GetDataRowID: Integer; stdcall;
     procedure SetDataRowID(Value: Integer); stdcall;
-    procedure SetPbVersion(Value: string); stdcall;
+    procedure SetPbVersion(const Value: string); stdcall;
     function GetULfd: Integer; stdcall;
     function GetFehlerInfo: string; stdcall;
     procedure SetFehlerInfo(const Value: string); stdcall;
@@ -191,6 +399,110 @@ type
     function GetPDF_DB_ID: Integer; stdcall;
     procedure SetHoneytraceBatch(const Value: string); stdcall;
     procedure SetPDF_DB_ID(Value: Integer); stdcall;
+    function GetAbgesendet: Integer; stdcall;
+    function GetABSent: Integer; stdcall;
+    function GetFibuAusgegeben: Integer; stdcall;
+    function GetFuerKunde: Integer; stdcall;
+    function GetFuerKundeZ1: Integer; stdcall;
+    function GetFuerKundeZ2: Integer; stdcall;
+    function GetGenehmigt: Integer; stdcall;
+    function GetGesamtergebnis: Integer; stdcall;
+    function GetisActive: Integer; stdcall;
+    function GetNachuntersuchNr: Integer; stdcall;
+    function GetProdukt: string; stdcall;
+    function GetPruefErgebnis: Integer; stdcall;
+    function GetStatus: Integer; stdcall;
+    function GetStatusLabor: Integer; stdcall;
+    function GetTempSnr: Integer; stdcall;
+    function GetTerminDatum: TDateTime; stdcall;
+    function GetTerminZeit: string; stdcall;
+    function GetWennDannTabNr: Integer; stdcall;
+    procedure SetAbgesendet(Value: Integer); stdcall;
+    procedure SetABSent(Value: Integer); stdcall;
+    procedure SetFibuAusgegeben(Value: Integer); stdcall;
+    procedure SetFuerKunde(Value: Integer); stdcall;
+    procedure SetFuerKundeZ1(Value: Integer); stdcall;
+    procedure SetFuerKundeZ2(Value: Integer); stdcall;
+    procedure SetGenehmigt(Value: Integer); stdcall;
+    procedure SetGesamtergebnis(Value: Integer); stdcall;
+    procedure SetisActive(Value: Integer); stdcall;
+    procedure SetNachuntersuchNr(Value: Integer); stdcall;
+    procedure SetProdukt(const Value: string); stdcall;
+    procedure SetPruefErgebnis(Value: Integer); stdcall;
+    procedure SetStatus(Value: Integer); stdcall;
+    procedure SetStatusLabor(Value: Integer); stdcall;
+    procedure SetTempSnr(Value: Integer); stdcall;
+    procedure SetTerminDatum(Value: TDateTime); stdcall;
+    procedure SetTerminZeit(const Value: string); stdcall;
+    procedure SetWennDannTabNr(Value: Integer); stdcall;
+    function GetZusatzPB4KundNr: Integer; stdcall;
+    procedure SetZusatzPB4KundNr(Value: Integer); stdcall;
+    function GetAbschlussDatum: TDateTime; stdcall;
+    function GetAkkreditiert: Integer; stdcall;
+    function GetBeginnDatum: TDateTime; stdcall;
+    function GetBeginnWer: Integer; stdcall;
+    function GetBeurteilung: string; stdcall;
+    function GetEndeDatum: TDateTime; stdcall;
+    function GetEndeWer: Integer; stdcall;
+    function GetEnde_Zeit: string; stdcall;
+    function GetErfassKz: Integer; stdcall;
+    function GetErgebnisTextNr(Index: Integer): Integer; stdcall;
+    function GetHistorie: string; stdcall;
+    function GetKundenAuftrag: string; stdcall;
+    function GetPBGenehmigung_Datum: TDateTime; stdcall;
+    function GetPBGenehmigung_Genehmigt: Integer; stdcall;
+    function GetPBGenehmigung_Wer: Integer; stdcall;
+    function GetPBGenehmigung_Zeit: string; stdcall;
+    function GetPiInLabor_DatumAus: TDateTime; stdcall;
+    function GetPiInLabor_DatumIn: TDateTime; stdcall;
+    function GetPiInLabor_Status: Integer; stdcall;
+    function GetPiInLabor_WerAus: Integer; stdcall;
+    function GetPiInLabor_WerIn: Integer; stdcall;
+    function GetPiInLabor_ZeitAus: string; stdcall;
+    function GetPiInLabor_ZeitIn: string; stdcall;
+    function GetPI_Lfd: Integer; stdcall;
+    function GetPOA: Int64; stdcall;
+    function GetPruefauftragKategorie: Integer; stdcall;
+    function GetStandardTextVerwenden: Integer; stdcall;
+    function GetUnterauftrag: Integer; stdcall;
+    function GetUnterauftragWer: Integer; stdcall;
+    function GetUnterschriftNr: Integer; stdcall;
+    function GetVersandDatum: TDateTime; stdcall;
+    procedure SetAbschlussDatum(Value: TDateTime); stdcall;
+    procedure SetAkkreditiert(Value: Integer); stdcall;
+    procedure SetBeginnDatum(Value: TDateTime); stdcall;
+    procedure SetBeginnWer(Value: Integer); stdcall;
+    procedure SetBeurteilung(const Value: string); stdcall;
+    procedure SetEndeDatum(Value: TDateTime); stdcall;
+    procedure SetEndeWer(Value: Integer); stdcall;
+    procedure SetEnde_Zeit(const Value: string); stdcall;
+    procedure SetErfassKz(Value: Integer); stdcall;
+    procedure SetErgebnisTextNr(Index: Integer; Value: Integer); stdcall;
+    procedure SetHistorie(const Value: string); stdcall;
+    procedure SetKundenAuftrag(const Value: string); stdcall;
+    procedure SetPBGenehmigung_Datum(Value: TDateTime); stdcall;
+    procedure SetPBGenehmigung_Genehmigt(Value: Integer); stdcall;
+    procedure SetPBGenehmigung_Wer(Value: Integer); stdcall;
+    procedure SetPBGenehmigung_Zeit(const Value: string); stdcall;
+    procedure SetPiInLabor_DatumAus(Value: TDateTime); stdcall;
+    procedure SetPiInLabor_DatumIn(Value: TDateTime); stdcall;
+    procedure SetPiInLabor_Status(Value: Integer); stdcall;
+    procedure SetPiInLabor_WerAus(Value: Integer); stdcall;
+    procedure SetPiInLabor_WerIn(Value: Integer); stdcall;
+    procedure SetPiInLabor_ZeitAus(const Value: string); stdcall;
+    procedure SetPiInLabor_ZeitIn(const Value: string); stdcall;
+    procedure SetPI_Lfd(Value: Integer); stdcall;
+    procedure SetPOA(Value: Int64); stdcall;
+    procedure SetPruefauftragKategorie(Value: Integer); stdcall;
+    procedure SetStandardTextVerwenden(Value: Integer); stdcall;
+    procedure SetUnterauftrag(Value: Integer); stdcall;
+    procedure SetUnterauftragWer(Value: Integer); stdcall;
+    procedure SetUnterschriftNr(Value: Integer); stdcall;
+    procedure SetVersandDatum(Value: TDateTime); stdcall;
+    function GetBeginnZeit: string; stdcall;
+    procedure SetBeginnZeit(const Value: string); stdcall;
+    function GetPbVersionAsInt: Integer;
+    procedure SetPbVersionAsInt(Value: Integer);
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
@@ -207,7 +519,7 @@ type
     property PB: Int64 read GetPB write SetPB;
     property PI: Int64 read GetPI write SetPI;
     property AnalyseName: string read GetAnalyseName write SetAnalyseName;
-    property Genehmigt: Boolean read fGenehmigt write fGenehmigt;
+    property Genehmigt: Integer read GetGenehmigt write SetGenehmigt;
     property KundeName: string read GetKundeName write SetKundeName;
     property AltKundeNr: Integer read GetAltKundeNr write SetAltKundeNr;
     property KundeNr: Integer read GetKundeNr write SetKundeNr;
@@ -233,6 +545,57 @@ type
     property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
     property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
     property PA_Datum: TDateTime read fPA_Datum write fPA_Datum;
+    property Abgesendet: Integer read GetAbgesendet write SetAbgesendet;
+    property ABSent: Integer read GetABSent write SetABSent;
+    property FibuAusgegeben: Integer read GetFibuAusgegeben write SetFibuAusgegeben;
+    property FuerKunde: Integer read GetFuerKunde write SetFuerKunde;
+    property FuerKundeZ1: Integer read GetFuerKundeZ1 write SetFuerKundeZ1;
+    property FuerKundeZ2: Integer read GetFuerKundeZ2 write SetFuerKundeZ2;
+    property Gesamtergebnis: Integer read GetGesamtergebnis write SetGesamtergebnis;
+    property isActive: Integer read GetisActive write SetisActive;
+    property NachuntersuchNr: Integer read GetNachuntersuchNr write SetNachuntersuchNr;
+    property Produkt: string read GetProdukt write SetProdukt;
+    property Status: Integer read GetStatus write SetStatus;
+    property StatusLabor: Integer read GetStatusLabor write SetStatusLabor;
+    property TempSnr: Integer read GetTempSnr write SetTempSnr;
+    property TerminDatum: TDateTime read GetTerminDatum write SetTerminDatum;
+    property TerminZeit: string read GetTerminZeit write SetTerminZeit;
+    property WennDannTabNr: Integer read GetWennDannTabNr write SetWennDannTabNr;
+    property PruefErgebnis: Integer read GetPruefErgebnis write SetPruefErgebnis;
+    property ZusatzPB4KundNr: Integer read GetZusatzPB4KundNr write SetZusatzPB4KundNr;
+    property AbschlussDatum: TDateTime read GetAbschlussDatum write SetAbschlussDatum;
+    property Akkreditiert: Integer read GetAkkreditiert write SetAkkreditiert;
+    property BeginnDatum: TDateTime read GetBeginnDatum write SetBeginnDatum;
+    property BeginnWer: Integer read GetBeginnWer write SetBeginnWer;
+    property Beurteilung: string read GetBeurteilung write SetBeurteilung;
+    property EndeDatum: TDateTime read GetEndeDatum write SetEndeDatum;
+    property EndeWer: Integer read GetEndeWer write SetEndeWer;
+    property Ende_Zeit: string read GetEnde_Zeit write SetEnde_Zeit;
+    property ErfassKz: Integer read GetErfassKz write SetErfassKz;
+    property ErgebnisTextNr[Index: Integer]: Integer read GetErgebnisTextNr write SetErgebnisTextNr;
+    property Historie: string read GetHistorie write SetHistorie;
+    property KundenAuftrag: string read GetKundenAuftrag write SetKundenAuftrag;
+    property PBGenehmigung_Datum: TDateTime read GetPBGenehmigung_Datum write SetPBGenehmigung_Datum;
+    property PBGenehmigung_Genehmigt: Integer read GetPBGenehmigung_Genehmigt write SetPBGenehmigung_Genehmigt;
+    property PBGenehmigung_Wer: Integer read GetPBGenehmigung_Wer write SetPBGenehmigung_Wer;
+    property PBGenehmigung_Zeit: string read GetPBGenehmigung_Zeit write SetPBGenehmigung_Zeit;
+    property PiInLabor_DatumAus: TDateTime read GetPiInLabor_DatumAus write SetPiInLabor_DatumAus;
+    property PiInLabor_DatumIn: TDateTime read GetPiInLabor_DatumIn write SetPiInLabor_DatumIn;
+    property PiInLabor_Status: Integer read GetPiInLabor_Status write SetPiInLabor_Status;
+    property PiInLabor_WerAus: Integer read GetPiInLabor_WerAus write SetPiInLabor_WerAus;
+    property PiInLabor_WerIn: Integer read GetPiInLabor_WerIn write SetPiInLabor_WerIn;
+    property PiInLabor_ZeitAus: string read GetPiInLabor_ZeitAus write SetPiInLabor_ZeitAus;
+    property PiInLabor_ZeitIn: string read GetPiInLabor_ZeitIn write SetPiInLabor_ZeitIn;
+    property PI_Lfd: Integer read GetPI_Lfd write SetPI_Lfd;
+    property POA: Int64 read GetPOA write SetPOA;
+    property PruefauftragKategorie: Integer read GetPruefauftragKategorie write SetPruefauftragKategorie;
+    property StandardTextVerwenden: Integer read GetStandardTextVerwenden write SetStandardTextVerwenden;
+    property Unterauftrag: Integer read GetUnterauftrag write SetUnterauftrag;
+    property UnterauftragWer: Integer read GetUnterauftragWer write SetUnterauftragWer;
+    property UnterschriftNr: Integer read GetUnterschriftNr write SetUnterschriftNr;
+    property VersandDatum: TDateTime read GetVersandDatum write SetVersandDatum;
+    property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
+    property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -317,8 +680,13 @@ type
     procedure SetzeAltKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aHoneytraceModus: THoneytraceModus; aForce: Boolean; aIsSorted: Boolean = false);
+    procedure SetzeKunde0(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+    procedure SetzeKunde1(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+    procedure SetzeKunde2(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
     procedure SetzeKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    procedure SetzePB(aPI: int64; aUlfd: Integer; aPB: int64; aIsSorted: Boolean = false);
+    procedure SetzeVersion(aPI: int64; aUlfd, aVersion: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
     function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
@@ -344,7 +712,7 @@ type
 implementation
 
 uses
-  JclStrings, uAnalyse, uProbe, uPruefSatz, Calls, Sonstig, uException;
+  JclStrings, uAnalyse, uProbe, Calls, Sonstig, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbenAnalyse ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -369,6 +737,7 @@ end;
 constructor TProbenAnalyse.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string);
 begin
   inherited Create;
+  fPbVersionObject := TVersion.Create;
   fPB := aPB;
   fPI := aPI;
   fPA := aPA;
@@ -378,22 +747,43 @@ begin
   fKundeNr := aKundeNr;
   fAltKundeNr := aKundeNr;
   fKundeName := aKundeName;
-  fPbVersion := aPbVersion;
+  PbVersion := aPbVersion;
   fDataRowID := ADataRowID;
   fULfd := aULfd;
-  fGenehmigt := aGenehmigt;
+  fGenehmigt := Integer(aGenehmigt);
   fPB_PDF := TStream.Create();
 end;
 
 destructor TProbenAnalyse.Destroy;
 begin
+  FreeAndNil(fPbVersionObject);
   FreeAndNil(fPB_PDF);
   inherited Destroy;
 end;
 
 function TProbenAnalyse.Copy: IProbenAnalyse;
 begin
-  result := TProbenAnalyse.Create(PB, PbVersion, PI, Analyse, AnalyseName, KundeNr, KundeName, DataRowID, ULfd, PA, Genehmigt, PortalNotizen);
+  result := TProbenAnalyse.Create(PB, PbVersion, PI, Analyse, AnalyseName, KundeNr, KundeName, DataRowID, ULfd, PA, Boolean(Genehmigt), PortalNotizen);
+end;
+
+function TProbenAnalyse.GetAbgesendet: Integer;
+begin
+  result := fAbgesendet;
+end;
+
+function TProbenAnalyse.GetAbschlussDatum: TDateTime;
+begin
+  result := fAbschlussdatum;
+end;
+
+function TProbenAnalyse.GetABSent: Integer;
+begin
+  result := fAbSent;
+end;
+
+function TProbenAnalyse.GetAkkreditiert: Integer;
+begin
+  result := fAkkreditiert;
 end;
 
 function TProbenAnalyse.GetAltKundeNr: Integer;
@@ -429,14 +819,94 @@ begin
   result := fAngelegtVon;
 end;
 
+function TProbenAnalyse.GetBeginnDatum: TDateTime;
+begin
+  result := fBeginnDatum;
+end;
+
+function TProbenAnalyse.GetBeginnWer: Integer;
+begin
+  result := fBeginnWer;
+end;
+
+function TProbenAnalyse.GetBeginnZeit: string;
+begin
+  result := fBeginnZeit;
+end;
+
+function TProbenAnalyse.GetBeurteilung: string;
+begin
+  result := fBeurteilung;
+end;
+
 function TProbenAnalyse.GetDataRowID: Integer;
 begin
   result := fDataRowID;
 end;
 
+function TProbenAnalyse.GetEndeDatum: TDateTime;
+begin
+  result := fEndeDatum;
+end;
+
+function TProbenAnalyse.GetEndeWer: Integer;
+begin
+  result := fEndeWer;
+end;
+
+function TProbenAnalyse.GetEnde_Zeit: string;
+begin
+  result := fEnde_Zeit;
+end;
+
+function TProbenAnalyse.GetErfassKz: Integer;
+begin
+  result := fErfassKz;
+end;
+
+function TProbenAnalyse.GetErgebnisTextNr(Index: Integer): Integer;
+begin
+  result := fErgebnisTextNummern[Index];
+end;
+
 function TProbenAnalyse.GetFehlerInfo: string;
 begin
   result := fFehlerInfo;
+end;
+
+function TProbenAnalyse.GetFibuAusgegeben: Integer;
+begin
+  result := fFibuAusgegeben;
+end;
+
+function TProbenAnalyse.GetFuerKunde: Integer;
+begin
+  result := fFuerKunde;
+end;
+
+function TProbenAnalyse.GetFuerKundeZ1: Integer;
+begin
+  result := fFuerKundeZ1;
+end;
+
+function TProbenAnalyse.GetFuerKundeZ2: Integer;
+begin
+  result := fFuerKundeZ2;
+end;
+
+function TProbenAnalyse.GetGenehmigt: Integer;
+begin
+  result := fGenehmigt;
+end;
+
+function TProbenAnalyse.GetGesamtergebnis: Integer;
+begin
+     result := fGesamtergebnis;
+end;
+
+function TProbenAnalyse.GetHistorie: string;
+begin
+  result := fHistorie;
 end;
 
 function TProbenAnalyse.GetHoneytraceBatch: string;
@@ -469,6 +939,11 @@ begin
   result := fID;
 end;
 
+function TProbenAnalyse.GetisActive: Integer;
+begin
+  result := fisActive;
+end;
+
 function TProbenAnalyse.GetJsonPfad: string;
 begin
   result := fJsonPfad;
@@ -479,9 +954,19 @@ begin
   result := fKundeName;
 end;
 
+function TProbenAnalyse.GetKundenAuftrag: string;
+begin
+  result := fKundenAuftrag;
+end;
+
 function TProbenAnalyse.GetKundeNr: Integer;
 begin
   result := fKundeNr;
+end;
+
+function TProbenAnalyse.GetNachuntersuchNr: Integer;
+begin
+  result := fNachuntersuchNr;
 end;
 
 function TProbenAnalyse.GetPA: Integer;
@@ -504,6 +989,26 @@ begin
   result := fPB;
 end;
 
+function TProbenAnalyse.GetPBGenehmigung_Datum: TDateTime;
+begin
+  result := fPBGenehmigung_Datum;
+end;
+
+function TProbenAnalyse.GetPBGenehmigung_Genehmigt: Integer;
+begin
+  result := fPBGenehmigung_Genehmigt;
+end;
+
+function TProbenAnalyse.GetPBGenehmigung_Wer: Integer;
+begin
+  result := fPBGenehmigung_Wer;
+end;
+
+function TProbenAnalyse.GetPBGenehmigung_Zeit: string;
+begin
+  result := fPBGenehmigung_Zeit;
+end;
+
 function TProbenAnalyse.GetPbMitVersion: string;
 begin
   result := IntToStr(PB) + Trim(PbVersion);
@@ -511,7 +1016,12 @@ end;
 
 function TProbenAnalyse.GetPbVersion: string;
 begin
-   result := fPbVersion;
+  result := fPbVersionObject.PbVersion;
+end;
+
+function TProbenAnalyse.GetPbVersionAsInt: Integer;
+begin
+  result := fPbVersionObject.PbVersionInt;
 end;
 
 function TProbenAnalyse.GetPB_PDF: TStream;
@@ -534,14 +1044,154 @@ begin
   result := fPI;
 end;
 
+function TProbenAnalyse.GetPiInLabor_DatumAus: TDateTime;
+begin
+  result := fPiInLabor_DatumAus;
+end;
+
+function TProbenAnalyse.GetPiInLabor_DatumIn: TDateTime;
+begin
+  result := fPiInLabor_DatumIn;
+end;
+
+function TProbenAnalyse.GetPiInLabor_Status: Integer;
+begin
+  result := fPiInLabor_Status;
+end;
+
+function TProbenAnalyse.GetPiInLabor_WerAus: Integer;
+begin
+  result := fPiInLabor_WerAus;
+end;
+
+function TProbenAnalyse.GetPiInLabor_WerIn: Integer;
+begin
+  result := fPiInLabor_WerIn;
+end;
+
+function TProbenAnalyse.GetPiInLabor_ZeitAus: string;
+begin
+  result := fPiInLabor_ZeitAus
+end;
+
+function TProbenAnalyse.GetPiInLabor_ZeitIn: string;
+begin
+  result := fPiInLabor_ZeitIn;
+end;
+
 function TProbenAnalyse.GetPIPABemerkung: string;
 begin
   result := fPIPABemerkung;
 end;
 
+function TProbenAnalyse.GetPI_Lfd: Integer;
+begin
+  result := fPI_Lfd;
+end;
+
+function TProbenAnalyse.GetPOA: Int64;
+begin
+  result := fPOA;
+end;
+
+function TProbenAnalyse.GetProdukt: string;
+begin
+  result := fProdukt;
+end;
+
+function TProbenAnalyse.GetPruefauftragKategorie: Integer;
+begin
+  result := fPruefauftragKategorie;
+end;
+
+function TProbenAnalyse.GetPruefErgebnis: Integer;
+begin
+  result := fPruefErgebnis;
+end;
+
+function TProbenAnalyse.GetStandardTextVerwenden: Integer;
+begin
+  result := fStandardTextVerwenden;
+end;
+
+function TProbenAnalyse.GetStatus: Integer;
+begin
+  result := fStatus;
+end;
+
+function TProbenAnalyse.GetStatusLabor: Integer;
+begin
+  result := fStatusLabor;
+end;
+
+function TProbenAnalyse.GetTempSnr: Integer;
+begin
+  result := fTempSnr;
+end;
+
+function TProbenAnalyse.GetTerminDatum: TDateTime;
+begin
+  result := fTerminDatum;
+end;
+
+function TProbenAnalyse.GetTerminZeit: string;
+begin
+  result := fTerminZeit;
+end;
+
 function TProbenAnalyse.GetULfd: Integer;
 begin
   result := fUlfd;
+end;
+
+function TProbenAnalyse.GetUnterauftrag: Integer;
+begin
+  result := fUnterauftrag;
+end;
+
+function TProbenAnalyse.GetUnterauftragWer: Integer;
+begin
+  result := fUnterauftragWer;
+end;
+
+function TProbenAnalyse.GetUnterschriftNr: Integer;
+begin
+  result := fUnterschriftNr;
+end;
+
+function TProbenAnalyse.GetVersandDatum: TDateTime;
+begin
+  result := fVersandDatum;
+end;
+
+function TProbenAnalyse.GetWennDannTabNr: Integer;
+begin
+  result := fWennDannTabNr;
+end;
+
+function TProbenAnalyse.GetZusatzPB4KundNr: Integer;
+begin
+  result := fZusatzPB4KundNr;
+end;
+
+procedure TProbenAnalyse.SetAbgesendet(Value: Integer);
+begin
+  fAbgesendet := Value;
+end;
+
+procedure TProbenAnalyse.SetAbschlussDatum(Value: TDateTime);
+begin
+  fAbschlussDatum := value;
+end;
+
+procedure TProbenAnalyse.SetABSent(Value: Integer);
+begin
+  fAbSent := Value;
+end;
+
+procedure TProbenAnalyse.SetAkkreditiert(Value: Integer);
+begin
+  fAkkreditiert := Value;
 end;
 
 procedure TProbenAnalyse.SetAltKundeNr(Value: Integer);
@@ -569,14 +1219,94 @@ begin
   fAngelegtVon := Value;
 end;
 
+procedure TProbenAnalyse.SetBeginnDatum(Value: TDateTime);
+begin
+  fBeginnDatum := value;
+end;
+
+procedure TProbenAnalyse.SetBeginnWer(Value: Integer);
+begin
+  fBeginnWer := value;
+end;
+
+procedure TProbenAnalyse.SetBeginnZeit(const Value: string);
+begin
+  fBeginnZeit := Value;
+end;
+
+procedure TProbenAnalyse.SetBeurteilung(const Value: string);
+begin
+  fBeurteilung := value;
+end;
+
 procedure TProbenAnalyse.SetDataRowID(Value: Integer);
 begin
   fDataRowID := Value;
 end;
 
+procedure TProbenAnalyse.SetEndeDatum(Value: TDateTime);
+begin
+  fEndeDatum := value;
+end;
+
+procedure TProbenAnalyse.SetEndeWer(Value: Integer);
+begin
+  fEndeWer := value;
+end;
+
+procedure TProbenAnalyse.SetEnde_Zeit(const Value: string);
+begin
+  fEnde_Zeit := value;
+end;
+
+procedure TProbenAnalyse.SetErfassKz(Value: Integer);
+begin
+  fErfassKz := value;
+end;
+
+procedure TProbenAnalyse.SetErgebnisTextNr(Index: Integer; Value: Integer);
+begin
+  fErgebnisTextNummern[index] := value;
+end;
+
 procedure TProbenAnalyse.SetFehlerInfo(const Value: string);
 begin
   fFehlerInfo := Value;
+end;
+
+procedure TProbenAnalyse.SetFibuAusgegeben(Value: Integer);
+begin
+     fFibuAusgegeben := Value;
+end;
+
+procedure TProbenAnalyse.SetFuerKunde(Value: Integer);
+begin
+     fFuerKunde := value;
+end;
+
+procedure TProbenAnalyse.SetFuerKundeZ1(Value: Integer);
+begin
+     fFuerKundeZ1 := value;
+end;
+
+procedure TProbenAnalyse.SetFuerKundeZ2(Value: Integer);
+begin
+     fFuerKundeZ2 := value;
+end;
+
+procedure TProbenAnalyse.SetGenehmigt(Value: Integer);
+begin
+ fGenehmigt := value;
+end;
+
+procedure TProbenAnalyse.SetGesamtergebnis(Value: Integer);
+begin
+  fGesamtergebnis := value;
+end;
+
+procedure TProbenAnalyse.SetHistorie(const Value: string);
+begin
+  fHistorie := value;
 end;
 
 procedure TProbenAnalyse.SetHoneytraceBatch(const Value: string);
@@ -609,6 +1339,11 @@ begin
   fID := Value;
 end;
 
+procedure TProbenAnalyse.SetisActive(Value: Integer);
+begin
+  fisActive := value;
+end;
+
 procedure TProbenAnalyse.SetJsonPfad(const Value: string);
 begin
   fJsonPfad := Value;
@@ -619,9 +1354,19 @@ begin
   fKundeName := Value;
 end;
 
+procedure TProbenAnalyse.SetKundenAuftrag(const Value: string);
+begin
+  fKundenAuftrag := value;
+end;
+
 procedure TProbenAnalyse.SetKundeNr(Value: Integer);
 begin
   fKundeNr := Value;
+end;
+
+procedure TProbenAnalyse.SetNachuntersuchNr(Value: Integer);
+begin
+  fNachuntersuchNr := value;
 end;
 
 procedure TProbenAnalyse.SetPA(Value: Integer);
@@ -644,9 +1389,34 @@ begin
   fPB := Value;
 end;
 
-procedure TProbenAnalyse.SetPbVersion(Value: string);
+procedure TProbenAnalyse.SetPBGenehmigung_Datum(Value: TDateTime);
 begin
-  fPbVersion := Value;
+  fPBGenehmigung_Datum := value;
+end;
+
+procedure TProbenAnalyse.SetPBGenehmigung_Genehmigt(Value: Integer);
+begin
+  fPBGenehmigung_Genehmigt := value;
+end;
+
+procedure TProbenAnalyse.SetPBGenehmigung_Wer(Value: Integer);
+begin
+  fPBGenehmigung_Wer := value;
+end;
+
+procedure TProbenAnalyse.SetPBGenehmigung_Zeit(const Value: string);
+begin
+  fPBGenehmigung_Zeit := value;
+end;
+
+procedure TProbenAnalyse.SetPbVersion(const Value: string);
+begin
+  fPbVersionObject.PbVersion := Value;
+end;
+
+procedure TProbenAnalyse.SetPbVersionAsInt(Value: Integer);
+begin
+  fPbVersionObject.PbVersionInt := Value;
 end;
 
 procedure TProbenAnalyse.SetPB_PDF(Value: TStream);
@@ -669,14 +1439,134 @@ begin
   fPI := Value;
 end;
 
+procedure TProbenAnalyse.SetPiInLabor_DatumAus(Value: TDateTime);
+begin
+  fPiInLabor_DatumAus := value;
+end;
+
+procedure TProbenAnalyse.SetPiInLabor_DatumIn(Value: TDateTime);
+begin
+  fPiInLabor_DatumIn := value;
+end;
+
+procedure TProbenAnalyse.SetPiInLabor_Status(Value: Integer);
+begin
+  fPiInLabor_Status := value;
+end;
+
+procedure TProbenAnalyse.SetPiInLabor_WerAus(Value: Integer);
+begin
+  fPiInLabor_WerAus := value;
+end;
+
+procedure TProbenAnalyse.SetPiInLabor_WerIn(Value: Integer);
+begin
+  fPiInLabor_WerIn := value;
+end;
+
+procedure TProbenAnalyse.SetPiInLabor_ZeitAus(const Value: string);
+begin
+  fPiInLabor_ZeitAus := value;
+end;
+
+procedure TProbenAnalyse.SetPiInLabor_ZeitIn(const Value: string);
+begin
+  fPiInLabor_ZeitIn := value;
+end;
+
 procedure TProbenAnalyse.SetPIPABemerkung(const Value: string);
 begin
   fPIPABemerkung := Value;
 end;
 
+procedure TProbenAnalyse.SetPI_Lfd(Value: Integer);
+begin
+  fPI_Lfd := value;
+end;
+
+procedure TProbenAnalyse.SetPOA(Value: Int64);
+begin
+  fPOA := value;
+end;
+
+procedure TProbenAnalyse.SetProdukt(const Value: string);
+begin
+  fProdukt := value;
+end;
+
+procedure TProbenAnalyse.SetPruefauftragKategorie(Value: Integer);
+begin
+  fPruefauftragKategorie := value;
+end;
+
+procedure TProbenAnalyse.SetPruefErgebnis(Value: Integer);
+begin
+  fPruefErgebnis := value;
+end;
+
+procedure TProbenAnalyse.SetStandardTextVerwenden(Value: Integer);
+begin
+  fStandardTextVerwenden := value;
+end;
+
+procedure TProbenAnalyse.SetStatus(Value: Integer);
+begin
+  fStatus := value;
+end;
+
+procedure TProbenAnalyse.SetStatusLabor(Value: Integer);
+begin
+  fStatusLabor := value;
+end;
+
+procedure TProbenAnalyse.SetTempSnr(Value: Integer);
+begin
+  fTempSnr := value;
+end;
+
+procedure TProbenAnalyse.SetTerminDatum(Value: TDateTime);
+begin
+     fTerminDatum := value;
+end;
+
+procedure TProbenAnalyse.SetTerminZeit(const Value: string);
+begin
+  fTerminZeit := value;
+end;
+
 procedure TProbenAnalyse.SetULfd(Value: Integer);
 begin
   fUlfd := Value;
+end;
+
+procedure TProbenAnalyse.SetUnterauftrag(Value: Integer);
+begin
+  fUnterauftrag := value;
+end;
+
+procedure TProbenAnalyse.SetUnterauftragWer(Value: Integer);
+begin
+  fUnterauftragWer := value;
+end;
+
+procedure TProbenAnalyse.SetUnterschriftNr(Value: Integer);
+begin
+  fUnterschriftNr := value;
+end;
+
+procedure TProbenAnalyse.SetVersandDatum(Value: TDateTime);
+begin
+  fVersandDatum := Value;
+end;
+
+procedure TProbenAnalyse.SetWennDannTabNr(Value: Integer);
+begin
+  fWennDannTabNr := value;
+end;
+
+procedure TProbenAnalyse.SetZusatzPB4KundNr(Value: Integer);
+begin
+  fZusatzPB4KundNr := Value;
 end;
 
 class function TProbenAnalyse.StaticGetPB(const aPB: string): Int64;
@@ -1122,6 +2012,42 @@ begin
                          aIsSorted);
 end;
 
+procedure TProbenAnalysenListe.SetzeKunde0(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aNummer,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.FuerKunde := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzeKunde1(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aNummer,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.FuerKundeZ1 := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzeKunde2(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aNummer,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.FuerKundeZ2 := aWert;
+                         end,
+                         aIsSorted);
+end;
+
 procedure TProbenAnalysenListe.SetzeKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
 begin
   SetzeProbenAnalyseWert(aPI,
@@ -1142,6 +2068,18 @@ begin
                          procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
                          begin
                            aProbenAnalyse.PA := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzePB(aPI: int64; aUlfd: Integer; aPB: int64; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aPB,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PB := aWert;
                          end,
                          aIsSorted);
 end;
@@ -1178,6 +2116,18 @@ begin
   finally
     mFindList.Free;
   end;
+end;
+
+procedure TProbenAnalysenListe.SetzeVersion(aPI: int64; aUlfd, aVersion: Integer; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aVersion,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PbVersionAsInt := aWert;
+                         end,
+                         aIsSorted);
 end;
 
 procedure TProbenAnalysenListe.SortPB_MitVersion;

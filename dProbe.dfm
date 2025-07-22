@@ -141,15 +141,15 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_SafePAPIAnalyse'
     Parameters = <>
-    Left = 600
-    Top = 224
+    Left = 592
+    Top = 88
   end
   object prcD_SafePAPIAnalyse: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_V'
     Parameters = <>
-    Left = 600
-    Top = 280
+    Left = 592
+    Top = 144
   end
   object prcD_Safe_PA_KundeNr: TADOStoredProc
     Connection = Connection
@@ -162,8 +162,8 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_PKPAU'
     Parameters = <>
-    Left = 816
-    Top = 280
+    Left = 720
+    Top = 216
   end
   object qrPA_Detail: TADOQuery
     Connection = Connection
@@ -174,8 +174,8 @@ object ProbeData: TProbeData
   object qrPruef: TADOQuery
     Connection = Connection
     Parameters = <>
-    Left = 184
-    Top = 16
+    Left = 176
+    Top = 112
   end
   object qrPA_MD: TADOQuery
     Connection = Connection
@@ -217,8 +217,8 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'U_SafePA_RgNr'
     Parameters = <>
-    Left = 600
-    Top = 344
+    Left = 592
+    Top = 208
   end
   object mtProbenAnalyse: TClientDataSet
     Aggregates = <>
@@ -332,8 +332,8 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'Inc_SafePA_Version'
     Parameters = <>
-    Left = 816
-    Top = 328
+    Left = 720
+    Top = 264
   end
   object qrMaxVersion: TADOQuery
     Connection = Connection
@@ -395,7 +395,100 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_PI_Ulfd'
     Parameters = <>
-    Left = 816
-    Top = 232
+    Left = 720
+    Top = 168
+  end
+  object qrFehlendeInSafePA: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'VonPI'
+        DataType = ftString
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'SELECT DISTINCT'
+      #9'pp.PaNr'
+      'FROM dbo.probe_pruefauftrag pp'
+      'WHERE pp.PINr >= :VonPI'
+      'EXCEPT'
+      '-- Nicht vorhandene Datens'#228'tze in SafePA_V'
+      'SELECT distinct'
+      #9'spv.PANr '
+      'FROM dbo.SafePA_V spv')
+    Left = 719
+    Top = 78
+  end
+  object qrFehlendeInSafePAPIAnalyse: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'VonPI1'
+        DataType = ftLargeint
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'VonPI2'
+        DataType = ftLargeint
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'Select a.*, px.PruefauftragGedrucktAm from'
+      '(SELECT'
+      '  '#9' pp.PaNr'
+      #9', pp.PINr'
+      #9', pp.P_ULfd'
+      #9', pp.Art'
+      'FROM dbo.probe_pruefauftrag pp'
+      'WHERE pp.PINr >= :VonPI1'
+      #9'AND pp.PaNr IN (SELECT spv.PANr FROM dbo.SafePA_V spv)'
+      'EXCEPT'
+      '-- Nicht vorhandene Datens'#228'tze in SafePAPIAnalyse'
+      'SELECT'
+      #9'spmdv.PANr'
+      #9', spmdv.PINr'
+      #9', spmdv.Ulfd AS P_ULfd'
+      #9', spmdv.Analyseart AS Art'
+      'FROM dbo.SafePA_MasterDetail_V spmdv'
+      'WHERE spmdv.PINr >= :VonPI2) a'
+      'left join ProbeEx Px on Px.PI = a.PINr  '
+      'ORDER BY PaNR, PiNr, P_ULfd ')
+    Left = 720
+    Top = 124
+  end
+  object qrProbePruefauftrag: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 176
+    Top = 64
+  end
+  object qrProbe: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 176
+    Top = 16
+  end
+  object IU_ProbePruefauftrag: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'prcImportLABPruefAuftrag'
+    Parameters = <>
+    Left = 720
+    Top = 320
+  end
+  object prcTagesStatistik: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'prcTagesStatistik'
+    Parameters = <>
+    Left = 872
+    Top = 32
+  end
+  object qrTagesStatistik: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 888
+    Top = 96
   end
 end

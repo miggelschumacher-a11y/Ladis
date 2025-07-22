@@ -123,6 +123,7 @@ type
   THoleProbenAnalysePA_BemerkungDB = reference to function(aPI: int64; aULfd: integer):string;
   TDoPruefauftragGedrucktAm = reference to procedure (aPI_Liste: TStrings);
   TPruefauftragModus = (pamDruck, pamDatensammeln);
+  TMovePiLfdToArchivFn = reference to procedure(var aProbe: ProbenType);
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -147,7 +148,7 @@ procedure SaveWFix;
 procedure CreateVars;
 procedure CloseFiles;   // alle in Openfiles geöffneten Dateien wieder schließen
 function  OpenFiles(aLetztenProgStartPruefen : Boolean = true) : boolean;  // true=alles ok, false=reorganisieren notwendig
-procedure Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean;Quiet:Boolean);
+function Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean;Quiet:Boolean):Boolean;
 procedure CheckKonsistenz;
 procedure KillDir  (st:string);
 function  FileExist(st:string) : boolean;
@@ -241,7 +242,7 @@ function  GetPiBewertung    (var PiSatz:ProbenType) : integer;
 procedure CheckPruefNummer  (snr,Nr:integer; var Data : ProbenType);
 procedure GetPruefung  (PiDat:TTag; PiLfd:integer; ULfd:integer; var Satz : PruefType);
 procedure LoadProbe         (Nr : integer; var Satz : ProbenType);
-procedure SaveProbe         (Nr : integer; var Satz : ProbenType);
+procedure SaveProbe         (Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
 procedure GetProbe          (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure LoadAvProbe       (Nr : integer; var Satz : ProbenType);
 procedure SaveAvProbe       (Nr : integer; var Satz : ProbenType);
@@ -249,14 +250,14 @@ procedure LoadPvProbe       (Nr : integer; var Satz : ProbenType);
 procedure SavePvProbe       (Nr : integer; var Satz : ProbenType);
 procedure GetPvProbe        (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure LoadArProbe       (Nr : integer; var Satz : ProbenType);
-procedure SaveArProbe       (Nr : integer; var Satz : ProbenType);
+procedure SaveArProbe       (Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
 procedure GetArProbe        (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure GetArPruefung     (PiDat:TTag; PiLfd:integer; ULfd:integer; var Satz : PruefType);
 procedure LoadArPruef       (Nr : integer; var Satz : PruefType);               //MD 23.04.2012
 procedure LoadPruef         (Nr : integer; var Satz : PruefType);               //MD 23.04.2012
 procedure SaveArPruef       (Nr : integer; var Satz : PruefType);               //MD 12.03.2013
 procedure SavePruef         (Nr : integer; var Satz : PruefType);               //MD 12.03.2013
-procedure MovePiLfdToArchiv(PiDat:TTag; PiLfd:integer; var snr:integer; var ArchivMj:TMonatJahr);
+procedure MovePiLfdToArchiv(PiDat:TTag; PiLfd:integer; var aSatzNr:integer; var ArchivMj:TMonatJahr; aMovePiLfdToArchivFn: TMovePiLfdToArchivFn);
 function MovePiArchivToLfd(PiDat:TTag; PiLfd:integer; var snr:integer; var ArchivMj:TMonatJahr):Boolean;
 procedure LoadPruefArr(var Satz : ProbenType; var PruefArr:PPruefArrayType);
 procedure PbAnlegen(PiDat:TTag; PiLfd:integer);
@@ -315,7 +316,7 @@ procedure DruckeAiBericht(MitLogo:boolean; KuNr:integer;
 function  ArchivExists(mj:TMonatJahr):boolean;
 procedure OpenArchiv(mj:TMonatJahr);
 procedure CloseArchiv;
-procedure AddArchiv(var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
+function AddArchiv(var PiSatz:ProbenType; PrArr:PruefArraySatznrType):Boolean;
 procedure DelArchiv(snr:integer; var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
 procedure AddOffen(var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
 procedure DelOffen(snr:integer; var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
@@ -367,7 +368,7 @@ function holeErstenPruefleiter(aProbe : ProbenType; aAuftragLfdNr : Integer; aRe
 // Im KundenType und im ProbenType gibt es jeweils ein neues Feld PBSprache bzw. PBSpracheEx
 // Bisher konnte man für die Prüfberichte nur eine Sprache auswählen.
 // Durch die neuen Felder sind auch mehrere Sprachen (zurzeit Deutsch und Englisch) möglich.
-// Die neuen Felder müssen nallerdings vorbelegt werden.
+// Die neuen Felder müssen allerdings vorbelegt werden.
 // Dazu dient diese procedure -> ACHTUNG nur EINMAL laufen lassen
 procedure patchSpracheZuSprachePB;
 // MS: 25.02.2019
@@ -440,7 +441,7 @@ uses LZExpand, dPerformanceInfo,Variants,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose, uVorblattManager,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei, dVorblatt,
   uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum,
-  uGLimsKunde;
+  uGLimsKunde, uProbeManager;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -1416,7 +1417,7 @@ begin
   Fix.Load(aLetztenProgStartPruefen);
 end;                          {##}
 
-procedure Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean; Quiet:Boolean);             //MD 20.03.2013
+function Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean; Quiet:Boolean):Boolean;             //MD 20.03.2013
 var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     b,GenauFlag,FehlerBehoben : boolean;
     st,sh : string;
@@ -1441,12 +1442,15 @@ var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     mProtokoll : TStringlist;
     mDatum, mCmpDatum: TDatetime;
 begin
+  result := true;
   mProtokoll := TStringlist.Create;
   try
     //XF 18.12.2014 Beginn
     Path := OrigDirVz + 'LAB-IMPORT\AMPEL.ROT'; //Get the path of the selected file
-    if FindFirst(Path, faArchive, SR) = 0 then begin
-      if MitFrage=true then begin
+    if FindFirst(Path, faArchive, SR) = 0
+    then begin
+      if MitFrage=true
+      then begin
         WinClr('Reorganisierung ist jetzt nicht möglich weil...');
         WinSet('- Probenbegleitschein sind gerade importiert');
         WinSet('- Andere Reorganisierung läuft gerade');
@@ -1458,8 +1462,9 @@ begin
         WinShowIcon(0,1,i);
       end;  // Anzeige nicht notwendig
       //
+      result := false;
       exit;  //Dürfen nichr reorganisieren
-    end;
+    end;//if
 
     Path := OrigDirVz + 'LAB-IMPORT\AMPEL.GRUEN'; //Get the path of the selected file
     if FindFirst(Path, faArchive, SR) = 0 then  // Beschildern die Reorganisierung
@@ -2257,24 +2262,27 @@ begin
 
     if MitFrage=false then exit;  // Anzeige nicht notwendig
 
-    WinClr(gx('851:Indexdateien neu angelegt.'));
-    WinSet(gx('852:Die Verzeichnisse sind neu aufgebaut worden.'));
-    WinSet(gx('853:Folgende Datenmengen sind zur Zeit vorhanden:'));
-    WinSet(stri(anz[3])+gx('854: Kunden'));
-    WinSet(stri(anz[6])+gx('855: Lieferanten'));
-    WinSet(stri(anz[7])+gx('856: Adressen'));
-    WinSet(stri(anz[13])+gx('857: Mitarbeiter'));
-    WinSet(stri(anz[4])+gx('858: Analysearten'));
-    WinSet(stri(anz[11])+gx('859: Methoden'));
-    WinSet(stri(anz[10])+gx('860: PV-Proben'));
-    WinSet(stri(anz[14])+'API-Proben');
-    WinSet(stri(anz[1])+gx('861: Proben'));
-    WinSet(stri(anz[5])+gx('862: Einzelanalysen'));
-    WinSet(stri(anz[8])+gx('863: Fakturierungs-Datensätze'));
-    WinSet(stri(anz[2])+gx('864: Info-Datensätze'));
-    WinSet(stri(anz[9])+gx('865: Paketpreis-Datensätze'));
-    WinSet(stri(anz[12])+gx('866: Strukturen'));
-    WinShowIcon(0,1,i);
+    if not Quiet
+    then begin
+      WinClr(gx('851:Indexdateien neu angelegt.'));
+      WinSet(gx('852:Die Verzeichnisse sind neu aufgebaut worden.'));
+      WinSet(gx('853:Folgende Datenmengen sind zur Zeit vorhanden:'));
+      WinSet(stri(anz[3])+gx('854: Kunden'));
+      WinSet(stri(anz[6])+gx('855: Lieferanten'));
+      WinSet(stri(anz[7])+gx('856: Adressen'));
+      WinSet(stri(anz[13])+gx('857: Mitarbeiter'));
+      WinSet(stri(anz[4])+gx('858: Analysearten'));
+      WinSet(stri(anz[11])+gx('859: Methoden'));
+      WinSet(stri(anz[10])+gx('860: PV-Proben'));
+      WinSet(stri(anz[14])+'API-Proben');
+      WinSet(stri(anz[1])+gx('861: Proben'));
+      WinSet(stri(anz[5])+gx('862: Einzelanalysen'));
+      WinSet(stri(anz[8])+gx('863: Fakturierungs-Datensätze'));
+      WinSet(stri(anz[2])+gx('864: Info-Datensätze'));
+      WinSet(stri(anz[9])+gx('865: Paketpreis-Datensätze'));
+      WinSet(stri(anz[12])+gx('866: Strukturen'));
+      WinShowIcon(0,1,i);
+    end; //if
   finally
     mProtokoll.Free;
   end;
@@ -3572,16 +3580,23 @@ begin
   ReadDatenSatz(fProben,Nr,Satz);
 end;
 
-procedure SaveProbe(Nr : integer; var Satz : ProbenType);
+procedure SaveProbe(Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
+var
+  mProbeManager: TProbeManager;
 begin
-  WriteDatenSatz(fProben,Nr,Satz);
-  //
-  //XF 29.09.2016 Beginn
-  AuditTraceProbe(Satz);
-  //XF 29.09.2016 Ende
-  //
-    //      ,
-  //
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.SpeicherProbeDB(Satz);
+
+    if Assigned(aProbenAnalysenListe)
+    then mProbeManager.SpeicherProbenAnalyse(aProbenAnalysenListe)
+  finally
+    mProbeManager.Free;
+    WriteDatenSatz(fProben,Nr,Satz);
+    //XF 29.09.2016 Beginn
+    AuditTraceProbe(Satz);
+    //XF 29.09.2016 Ende
+  end;
 end;
 
 procedure GetProbe(PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
@@ -3630,9 +3645,20 @@ begin
   ReadDatenSatz(fArProben,Nr,Satz);
 end;
 
-procedure SaveArProbe(Nr : integer; var Satz : ProbenType);
+procedure SaveArProbe(Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
+var
+  mProbeManager: TProbeManager;
 begin
-  WriteDatenSatz(fArProben,Nr,Satz);
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.SpeicherProbeDB(Satz);
+
+    if Assigned(aProbenAnalysenListe)
+    then mProbeManager.SpeicherProbenAnalyse(aProbenAnalysenListe)
+  finally
+    mProbeManager.Free;
+    WriteDatenSatz(fArProben,Nr,Satz);
+  end;
 end;
 
 procedure GetArProbe(PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
@@ -3682,70 +3708,99 @@ begin
       end;
 end;
 
-procedure MovePiLfdToArchiv(PiDat:TTag; PiLfd:integer; var snr:integer; var ArchivMj:TMonatJahr);
+procedure MovePiLfdToArchiv(PiDat:TTag; PiLfd:integer; var aSatzNr:integer; var ArchivMj:TMonatJahr; aMovePiLfdToArchivFn: TMovePiLfdToArchivFn);
 var i,k,ka,sa : integer;
     sh : string;
-    PiSatz : ProbenType;
-    PrSatz : PruefType;
+    mProbe : ProbenType;
+    mPrSatz : PruefType;
 begin
   ArchivMj:=0;  // meine lokale Variable, die globale darf nicht einfach gesetzt werden!
+
   if PiDat>0
-    then snr:=ProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
-    else snr:=0;
-  if snr=0 then exit;  // totaler Blödsinn, ex. schon nicht mehr im lfd. Bereich
-  if NetLock(fProben,snr,0)=false then exit; // keine Sperre möglich
-  LoadProbe(snr,PiSatz);
-  ArchivMj:=GetMjAusDat(PiDat);
-  OpenArchiv(ArchivMj);
-  ArProbPbVz.Lock;
-  ArPruefVz.Lock;
-  for i:=1 to MaxPruefAuftrag do
-    if PiSatz.PruefAuftrag[i].Art>0
-      then
+  then aSatzNr:=ProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
+  else aSatzNr:=0;
+
+  if aSatzNr=0
+  then exit;  // totaler Blödsinn, ex. schon nicht mehr im lfd. Bereich
+
+  if NetLock(fProben,aSatzNr,0)=false
+  then exit; // keine Sperre möglich
+
+  try
+    LoadProbe(aSatzNr,mProbe);
+    ArchivMj:=GetMjAusDat(PiDat);
+    OpenArchiv(ArchivMj);
+
+    if not ArProbPbVz.Lock
+    then exit;
+
+    if not ArPruefVz.Lock
+    then exit;
+
+    for i:=1 to MaxPruefAuftrag
+    do begin
+      if mProbe.PruefAuftrag[i].Art>0
+      then begin
+        sh:=GetPruefKey(PiDat,PiLfd,i);
+        k:=PruefVz.ReadStr(sh);
+        if k>0 then
         begin
-          sh:=GetPruefKey(PiDat,PiLfd,i);
-          k:=PruefVz.ReadStr(sh);
-          if k>0
-            then
-              begin
-                fSeek(fPruef,k);
-                fRead(fPruef,PrSatz);
-                InsertIntegerSatz(fArPruef,k,ka);
-                if PrSatz.AbschlussDat=0 then PrSatz.AbschlussDat:=DatumVali(Datum);
-                WriteDatenSatz(fArPruef,ka,PrSatz);
-                DeleteDatenSatz(fPruef,k);
-                ArPruefVz.InsertStrTemp(sh,ka);
-                PruefVz.DeleteStr(sh,k);
-                if PiSatz.PruefAuftrag[i].PBDat>0
-                  then
-                    begin
-                      sh:=GetPiKey(PiSatz.PruefAuftrag[i].PBDat,PiSatz.PruefAuftrag[i].PBLfd);
-                      ArProbPbVz.InsertStrTemp(sh,ka);
-                      ProbPbVz.DeleteStr(sh,k);
-                    end;
-              end;
-        end;
-  ArProbPbVz.Save;
-  ArPruefVz.Save;
-  ArProbPbVz.UnLock;
-  ArPruefVz.UnLock;
-  InsertIntegerSatz(fArProben,snr,sa);
-  SaveArProbe(sa,PiSatz);
-  ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),sa);
-  if PiSatz.KundenNummer1>0
-    then ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),sa);
-  if PiSatz.KundenNummer2>0
-    then ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),sa);
-  ProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),snr);
-  if PiSatz.KundenNummer1>0
-    then ProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),snr);
-  if PiSatz.KundenNummer2>0
-    then ProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),snr);
-  ArProbPiVz.InsertStr(GetPiKey(PiDat,PiLfd),sa);
-  ProbPiVz.DeleteStr(GetPiKey(PiDat,PiLfd),snr);
-  NetUnlock(fProben,snr,0);
-  DeleteDatenSatz(fProben,snr);
-  snr:=sa;
+          fSeek(fPruef,k);
+          fRead(fPruef,mPrSatz);
+          InsertIntegerSatz(fArPruef,k,ka);
+
+          if mPrSatz.AbschlussDat=0
+          then mPrSatz.AbschlussDat:=DatumVali(Datum);
+
+          WriteDatenSatz(fArPruef,ka,mPrSatz);
+          DeleteDatenSatz(fPruef,k);
+          ArPruefVz.InsertStrTemp(sh,ka);
+          PruefVz.DeleteStr(sh,k);
+
+          if mProbe.PruefAuftrag[i].PBDat>0
+          then begin
+            sh:=GetPiKey(mProbe.PruefAuftrag[i].PBDat,mProbe.PruefAuftrag[i].PBLfd);
+            ArProbPbVz.InsertStrTemp(sh,ka);
+            ProbPbVz.DeleteStr(sh,k);
+          end;//if
+        end;//if
+      end;//if
+    end;//for
+
+    ArProbPbVz.Save;
+    ArPruefVz.Save;
+    ArProbPbVz.UnLock;
+    ArPruefVz.UnLock;
+
+    if Assigned(aMovePiLfdToArchivFn)
+    then aMovePiLfdToArchivFn(mProbe);
+
+    InsertIntegerSatz(fArProben,aSatzNr,sa);
+    SaveArProbe(sa,mProbe);
+    ArProbenVz.InsertStr(GetProbenKey(mProbe.KundenNummer0,PiDat,PiLfd),sa);
+
+    if mProbe.KundenNummer1>0
+    then ArProbenVz.InsertStr(GetProbenKey(mProbe.KundenNummer1,PiDat,PiLfd),sa);
+
+    if mProbe.KundenNummer2>0
+    then ArProbenVz.InsertStr(GetProbenKey(mProbe.KundenNummer2,PiDat,PiLfd),sa);
+
+    ProbenVz.DeleteStr(GetProbenKey(mProbe.KundenNummer0,PiDat,PiLfd),aSatzNr);
+
+    if mProbe.KundenNummer1>0
+    then ProbenVz.DeleteStr(GetProbenKey(mProbe.KundenNummer1,PiDat,PiLfd),aSatzNr);
+
+    if mProbe.KundenNummer2>0
+    then ProbenVz.DeleteStr(GetProbenKey(mProbe.KundenNummer2,PiDat,PiLfd),aSatzNr);
+
+    ArProbPiVz.InsertStr(GetPiKey(PiDat,PiLfd),sa);
+    ProbPiVz.DeleteStr(GetPiKey(PiDat,PiLfd),aSatzNr);
+  finally
+    NetUnlock(fProben,aSatzNr,0);
+  end;
+
+  DeleteDatenSatz(fProben,aSatzNr);
+  aSatzNr:=sa;
 end;
 
 function MovePiArchivToLfd(PiDat:TTag; PiLfd:integer; var snr:integer; var ArchivMj:TMonatJahr):Boolean;
@@ -3757,11 +3812,16 @@ begin
   result := false;
   if ArchivMj=0 then exit;
   OpenArchiv(ArchivMj);
+
   if PiDat>0
-    then snr:=ArProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
-    else snr:=0;
-  if snr=0 then exit;  // totaler Blödsinn, ex. schon nicht mehr im Archiv
-  if NetLock(fArProben,snr,0)=false then exit; // keine Sperre möglich
+  then snr:=ArProbPiVz.ReadStr(GetPiKey(PiDat,PiLfd))
+  else snr:=0;
+
+  if snr=0
+  then exit;  // totaler Blödsinn, ex. schon nicht mehr im Archiv
+
+  if NetLock(fArProben,snr,0)=false
+  then exit; // keine Sperre möglich
 
   LoadArProbe(snr,PiSatz);
   InsertIntegerSatz(fProben,snr,sa);   // hier den neuen Speicherplatz anfordern
@@ -3800,18 +3860,22 @@ begin
   PiSatz.Abgeschlossen:=0; // kann nicht mehr als abgeschlossen gelten
   SaveProbe(sa,PiSatz);
   ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),sa);
+
   if PiSatz.KundenNummer1>0
-    then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),sa);
+  then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),sa);
+
   if PiSatz.KundenNummer2>0
-    then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),sa);
+  then ProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),sa);
   ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiDat,PiLfd),snr);
+
   if PiSatz.KundenNummer1>0
-    then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),snr);
+  then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiDat,PiLfd),snr);
+
   if PiSatz.KundenNummer2>0
-    then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),snr);
+  then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiDat,PiLfd),snr);
+
   ProbPiVz.InsertStr(GetPiKey(PiDat,PiLfd),sa);
   ArProbPiVz.DeleteStr(GetPiKey(PiDat,PiLfd),snr);
-
   NetUnlock(fArProben,snr,0);
   DeleteDatenSatz(fArProben,snr);
   snr:=sa;
@@ -5558,16 +5622,20 @@ begin
                                                           true // sortiert
                                                           )
                 then begin
+                  // Alte PA-Nummer merken
                   mAltePaNr := mSuchListe.First.AltPA;
+                  // Alte Kunden-Nummer merken
                   mAlteKundeNr := mSuchListe.First.AltKundeNr;
-                  GetKunde(mSuchListe.First.KundeNr, mKuSatz);
                 end
                 else begin
+                  // Alte PA-Nummer auf aktuelle PA-Nummer setzen
                   mAltePaNr := PaNr;
+                  // Bisherige Kunden-Nummer auf aktuelle Kunden-Nummer setzen
                   mAlteKundeNr := KuNr;
-                  GetKunde(KuNr, mKuSatz);
                 end;//if
 
+                // Den Kundensatz mit der aktuellen Kunden-Nummer laden
+                GetKunde(KuNr, mKuSatz);
                 aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
                                    p, // aUlfd
                                    PaNr,
@@ -8936,20 +9004,24 @@ begin
     then ArchivReorganisieren(mZeitPunkt);    // jetzt reorganisieren
 end;                                               {##}
 
-procedure AddArchiv(var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
+function AddArchiv(var PiSatz:ProbenType; PrArr:PruefArraySatznrType):Boolean;
 var k,sni,snb,KuNr : integer;
     PbSatz : PruefType;
 begin
+  result := false;
   KuNr:=PiSatz.KundenNummer0;
   InsertIntegerSatz(fArProben,KuNr,sni);
   WriteDatenSatz(fArProben,sni,PiSatz);
   //trace('Add-Archiv: PI'+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+' sni='+Stri(sni)+' '+Strip(PiSatz.Charge1)); //##
   ArProbPiVz.InsertStr(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),sni);
   ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer0,PiSatz.PiDat,PiSatz.PiLfd),sni);
+
   if PiSatz.KundenNummer1>0
-    then ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiSatz.PiDat,PiSatz.PiLfd),sni);
+  then ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer1,PiSatz.PiDat,PiSatz.PiLfd),sni);
+
   if PiSatz.KundenNummer2>0
-    then ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiSatz.PiDat,PiSatz.PiLfd),sni);
+  then ArProbenVz.InsertStr(GetProbenKey(PiSatz.KundenNummer2,PiSatz.PiDat,PiSatz.PiLfd),sni);
+
   ArProbPbVz.Lock;
   ArPruefVz.Lock;
   for k:=1 to MaxPruefAuftrag do
@@ -8968,6 +9040,7 @@ begin
               then ArPruefVz.InsertStrTemp(GetPruefKey(PbSatz.PiDat,PbSatz.PiLfd,PbSatz.ULfd),snb)
               else ZurInfo(gx('956:Fehler: Probe enthält defekten Prüfauftrag ')+Stri(k));
             //trace('Add-Archiv: PB'+GetPiKey(PBDat,PBLfd)+'  snb='+Stri(snb)); //##
+            result := true;
           end;
   ArProbPbVz.Save;
   ArProbPbVz.Unlock;
@@ -9763,8 +9836,14 @@ begin
     k:=0;
     for i:=1 to MaxPruefAuftrag do
       if (PiSatz.PruefAuftrag[i].Art>0) and
+         // Ist die PB-Nummer des PruefAuftrags gleich der Parameters "Pbtxt"?
          (GetPiKey(PiSatz.PruefAuftrag[i].PbDat,PiSatz.PruefAuftrag[i].PbLfd)=Pbtxt)
-        then begin k:=i; break; end; // gewünschten PB gefunden
+        then begin
+          // Die PB-Nummer des PruefAuftrags ist gleich der Parameters "Pbtxt"
+          // gewünschten PB gefunden
+          k:=i;
+          break;
+        end;
     i:=k;
 
     if((i <= 0)
@@ -9784,9 +9863,11 @@ begin
       exit;
     end;//if
 
+    // Die PB-Nummer aus dem Parameter "Pbtxt" wurde im PruefAuftrags-Array mit dem Index i gefunden
     if i>0
       then
         begin
+          // Satz-Nr laden aus PruefVz
           sn:=PruefVz.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,i));
           PrArr[i]:=sn;  // merken für spätere Zugriffe
           if sn>0
@@ -9798,9 +9879,7 @@ begin
                 if NetLock(fPruef,sn,0, mMsgWin)
                  then
                   begin
-  //MD 23.02.2012 Beginn
                    PbWDMeldung(snr,sn,i);
-  //MD 23.02.2012 Ende
                    b:=PbAbschlussSub(snr,sn,i,PiSatz);
 
                    // MS 07.12.2017
@@ -9843,17 +9922,23 @@ begin
                   end;
                 NetUnlock(fProben,snr,0);  // freigeben
                 if b
-                  then     // der endgültige Abschluss führt zum Verschieben ins Archiv
-                    begin  // diese Funktion könnte auch etwas später über Merkfunktion ausgeführt werden
-                      for j:=1 to MaxPruefAuftrag do
-                        if (j<>i) and (PiSatz.PruefAuftrag[j].Art>0)
-                          then PrArr[j]:=PruefVz.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j));
-                      OpenArchiv(GetMjAusDat(PiSatz.PiDat));
-                      AddArchiv(PiSatz,PrArr);
-                      DelOffen(snr,PiSatz,PrArr);
-                    end;
-              end;
-          end;
+                then begin
+                  // der endgültige Abschluss führt zum Verschieben ins Archiv
+                  // diese Funktion könnte auch etwas später über Merkfunktion ausgeführt werden
+                  for j:=1 to MaxPruefAuftrag do
+                    if (j<>i) and (PiSatz.PruefAuftrag[j].Art>0)
+                    then PrArr[j]:=PruefVz.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j));
+
+                  OpenArchiv(GetMjAusDat(PiSatz.PiDat));
+                  if not AddArchiv(PiSatz,PrArr)
+                  then begin
+                    { TODO :  AddArchiv hat nicht geklappt }
+                  end;//if
+
+                  DelOffen(snr,PiSatz,PrArr);
+                end;//if
+              end;//if
+          end;//if
   finally
     mFehlerList.Free;
   end;

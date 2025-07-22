@@ -8,7 +8,7 @@ uses
   {$endif}
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
   uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst,
-  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm;
+  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm, uProbenAnalyse;
 
 type
   TPbPruefResult = (pfrKeineSuche,
@@ -90,10 +90,15 @@ type
     fGenehmigungen: TGenehmigungsListe;
     fNetJobNr: Integer;
     fProbenVzPtr: TMVerz;
+    fLocked: Boolean;
     procedure DateiSpeicherReservieren;
     function GetProbePruefauftraege(Index: Integer): TPruefAuftrag;
     procedure SetProbePruefauftraege(Index: Integer; Value: TPruefAuftrag);
     procedure SetLadisProbe(Value: ProbenType);
+    {{
+    Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    }
+    function PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult; overload;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -107,8 +112,9 @@ type
     function LoadProbe(const aPI: string; aMitPruefsaetze: Boolean = true): Boolean;
     function LoadProbePerPIundKunde(const aPI: string; aKundeNr: Integer; aMitPruefsaetze: Boolean = true): Boolean;
     procedure RemoveAnalyse(aPruefSatz: TPruefsatz);
-    function SaveProbe: TSaveAction;
-    procedure SaveProbeInDatei;
+    procedure SaveNeuProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil);
+    function SaveProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil): TSaveAction;
+    procedure SaveProbeInDatei(aProbeAnalyseListe: TProbenAnalysenListe = nil);
     procedure SetKunden(aQuelle: TKundenListe);
     class function Static_GetPI(aProbe: ProbenType): string; overload;
     class function Static_GetPI(aPiDat: TTag; aPiLfd: integer): string; overload;
@@ -132,6 +138,7 @@ type
     }
     function EvalAbschluss(aAbschlussWennKeineAnalysenVorhanden: Boolean; aLadisProgressForm: TLadisProgressForm = nil): Boolean;
     function LockRecord(aProbe: ProbenType; aMsgReceiver: THandle = 0): Boolean; overload;
+    function LockRecord(aMsgReceiver: THandle = 0): Boolean; overload;
     class function StaticExtractPiDat(const aPI: string): Integer; static;
     class function StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean; static;
     class function StaticExtractPiJahr(const aPI: string): Integer; static;
@@ -160,13 +167,12 @@ type
     }
     function Repair(aPruefSatzListe: TPruefsatzListe; aNurPruefen: Boolean; aProtokoll: TStringlist = nil): Boolean;
     {{
-    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
-    }
-    function PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult; overload;
-    {{
-    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des des Pruefsatzes.
     }
     function PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean; overload;
+    function GetHistorie: string;
+    function GetInfo: string;
+    function GetPA_Bemerkung: string;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr write fMonatJahr;
@@ -178,6 +184,7 @@ type
     property ProbePruefauftraege[Index: Integer]: TPruefAuftrag read GetProbePruefauftraege write SetProbePruefauftraege;
     property Datei: string read fDatei write fDatei;
     property Genehmigungen: TGenehmigungsListe read fGenehmigungen write fGenehmigungen;
+    property Locked: Boolean read fLocked;
   end;
 
   TProbenListe = class(TBasisList<TProbe>)
@@ -213,7 +220,7 @@ uses
   dKalender, DateUtils, uDatei, System.IOUtils, uInfoTextManager, Probe1, dSyncDB;
 
 {
-************************************************************************************************************************************************************************************************************************************************ TProbenIdentListe *************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenIdentListe ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenIdentListe.FindPI(aPI: int64; aIsSorted: Boolean = false): Boolean;
 var
@@ -265,7 +272,7 @@ begin
 end;
 
 {
-******************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPi *********************************************************************************************************************************************************************************************************************************************
+****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPi *******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenIdentListe.TSortPi.Compare(const aIdent1, aIdent2: TProbenIdent): Integer;
 begin
@@ -273,7 +280,7 @@ begin
 end;
 
 {
-****************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPiUlfd *******************************************************************************************************************************************************************************************************************************************
+**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPiUlfd *****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenIdentListe.TSortPiUlfd.Compare(const aIdent1, aIdent2: TProbenIdent): Integer;
 begin
@@ -283,7 +290,7 @@ begin
 end;
 
 {
-****************************************************************************************************************************************************************************************************************************************************** TProbe ******************************************************************************************************************************************************************************************************************************************************
+**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbe ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbe.Create;
 begin
@@ -519,6 +526,43 @@ begin
 //end;//for
 end;
 
+function TProbe.GetHistorie: string;
+var
+  s: astring;
+  mLadisProbe: ProbenType;
+begin
+  mLadisProbe := LadisProbe;
+
+  GetStr(s,
+         mLadisProbe.Historie,
+         SizeOf(mLadisProbe.Historie));
+  result := s;
+end;
+
+function TProbe.GetInfo: string;
+var
+  s: astring;
+  mLadisProbe: ProbenType;
+begin
+  mLadisProbe := LadisProbe;
+  GetStr(s,
+         mLadisProbe.Infos,
+         SizeOf(mLadisProbe.Infos));
+  result := s;
+end;
+
+function TProbe.GetPA_Bemerkung: string;
+var
+  s: astring;
+  mLadisProbe: ProbenType;
+begin
+  mLadisProbe := LadisProbe;
+  GetStr(s,
+         mLadisProbe.PaBemerkung,
+         SizeOf(mLadisProbe.PaBemerkung));
+  result := s;
+end;
+
 function TProbe.GetPI: string;
 begin
   result := GetPiKey(FLadisProbe.PIDat, FLadisProbe.PILfd);
@@ -666,10 +710,18 @@ begin
   if ProbeExists(GetPI,aMsgReceiver)
   then begin
     fNetJobNr := AddJob('TProbe.LockRecord');
+
     if self.Laufend
-    then result := NetLock(fProben, fSatznr , fNetJobNr, aMsgReceiver)
-    else result := NetLock(fArProben, fSatznr , fNetJobNr, aMsgReceiver);
-  end;
+    then fLocked := NetLock(fProben, fSatznr , fNetJobNr, aMsgReceiver)
+    else fLocked := NetLock(fArProben, fSatznr , fNetJobNr, aMsgReceiver);
+
+    result := Locked;
+end;
+end;
+
+function TProbe.LockRecord(aMsgReceiver: THandle = 0): Boolean;
+begin
+  result := LockRecord(LadisProbe,aMsgReceiver);
 end;
 
 function TProbe.ProbeExists(const aPI: string; aMsgReceiver: THandle = 0): Boolean;
@@ -822,7 +874,7 @@ begin
 end;
 
 {{
-Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
 }
 function TProbe.PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult;
 var
@@ -863,7 +915,7 @@ begin
 end;
 
 {{
-Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+Prueft und koorigiert gebenenfalls die Felder PBDat und PBLfd des des Pruefsatzes.
 }
 function TProbe.PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean;
 var
@@ -1171,24 +1223,34 @@ exit;
   end;//for
 end;
 
-function TProbe.SaveProbe: TSaveAction;
+procedure TProbe.SaveNeuProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil);
 begin
-  result := TSaveAction.svaUeberschrieben;
-  if not ProbeExists(GetPi)
-  then begin
-    DateiSpeicherReservieren();
-    IndexDateiSchluesselErzeugen();
-    DatenDateiSchluesselErzeugen();
-    result := TSaveAction.svaNeu;
-  end;
-  SaveProbeInDatei();
+  DateiSpeicherReservieren();
+  IndexDateiSchluesselErzeugen();
+  DatenDateiSchluesselErzeugen();
+  SaveProbeInDatei(aProbeAnalyseListe);
 end;
 
-procedure TProbe.SaveProbeInDatei;
+function TProbe.SaveProbe(aProbeAnalyseListe: TProbenAnalysenListe = nil): TSaveAction;
+begin
+  if not ProbeExists(GetPi)
+  then begin
+    SaveNeuProbe;
+    result := TSaveAction.svaNeu;
+  end
+  else begin
+    SaveProbeInDatei(aProbeAnalyseListe);
+    result := TSaveAction.svaUeberschrieben;
+  end;
+end;
+
+procedure TProbe.SaveProbeInDatei(aProbeAnalyseListe: TProbenAnalysenListe = nil);
 begin
   if( MonatJahr = 0)
-  then Calls.SaveProbe(fSatzNr, fLadisProbe)
-  else Calls.SaveArProbe(fSatzNr, fLadisProbe);
+  then Calls.SaveProbe(fSatzNr,
+                       fLadisProbe,
+                       aProbeAnalyseListe)
+  else Calls.SaveArProbe(fSatzNr,fLadisProbe);
 end;
 
 procedure TProbe.SetKunden(aQuelle: TKundenListe);
@@ -1467,6 +1529,7 @@ begin
 //    NetUnLock(fArPruef, fSatzNr,  fNetJobNr);
 
   DelJob (fNetJobNr);
+  fLocked := false;
 end;
 
 //1 Vorbereiten zum Probenbegleitschein-Druck
@@ -1476,7 +1539,7 @@ end;
 //1 Vorbereiten zum Probenbegleitschein-Druck
 //1 Vorbereiten zum Probenbegleitschein-Druck
 {
-*************************************************************************************************************************************************************************************************************************************************** TProbenListe ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TProbenListe *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenListe.AddEineProbe(const aPI: string): Boolean;
 var
@@ -1695,7 +1758,7 @@ begin
 end;
 
 {
-*********************************************************************************************************************************************************************************************************************************************** TProbenListe.TSortPi ***********************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TProbenListe.TSortPi *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenListe.TSortPi.Compare(const aProbe1, aProbe2: TProbe): Integer;
 var

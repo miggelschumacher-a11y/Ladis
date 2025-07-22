@@ -22,8 +22,8 @@ type
   TDoAfterLoadBeleg = reference to procedure(aFakturBelegKopf: IFakturBelegKopf);
   TOpenBelegDateiFn = reference to procedure;
 
-  TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz, aPaList01, aPaList02, aPaList03,
-      aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer of object;
+  TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz, aPaList01,
+      aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer of object;
   TSaveAuftragPosPrimFn = function (aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer of object;
   TSaveAuftragKopf = function (aFakturBelegKopf: IFakturBelegKopf; aID: Integer = 0): Integer of object;
   TLafaktuManager = class(TInterfacedObject)
@@ -137,7 +137,7 @@ uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Va
   Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, uEMail, JclStrings, uNummernliste, uStringlistEx, uBuchung, uProbe;
 
 {
-*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TLafaktuManager ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TLafaktuManager ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TLafaktuManager.Create(aMitInfo: Boolean; aMsgWin: THandle);
 var
@@ -3297,14 +3297,14 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
     found,b,b1,PaketMwst16 : boolean;
     e1 : integer;
     NurAuftrag : boolean;
-    PaUsed,PiUsed,NeuPiFlag,NichtOk : boolean;
+    mPA_Used,mPI_Used,NeuPiFlag,NichtOk : boolean;
     BiodataFlag : boolean;
-    n64,br64 : int64;
+    mNetto64,mBrutto64 : int64;
     ms,hs : TMemorystream;
     Stl,PiStl,EStl : TStringlist;
     ErrorStl,InfoStl : TStringlist;  // 20.06.2020 als Fehlerprotokoll mitschreiben und anzeigen
 //    n1 : TTreeNode;
-    AuSatz : AuftragPostenType_LaFaktu;
+    mAuSatz : AuftragPostenType_LaFaktu;
     KuSatz : KundenType;
     PrSatz : ProbenType;
 //    PruefArr : PruefArrayType;
@@ -3317,58 +3317,75 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
     PaketArr : array [1..MaxPruefAuftrag] of record PaketNr,lfdNr:integer; pbnr:char20; end;
 //    Data: AuftragType;
     mAuftragType_LaFaktu: AuftragType_LaFaktu;
-    procedure AddZeile(ArtNr:integer; st:string; Preis:real; BiodataFlag,PaketFlag:boolean; ze:integer);
+    //----------------
+    procedure AddZeile(aArtNr:integer; aSt:string; aPreis:real; aBiodataFlag,aPaketFlag:boolean; aZeile:integer);
     var MaxRabatt : integer;
-        d : TTag;
+        mIntDatum : TTag;
     begin
-      Preis:=Round(Preis);
-      Clear(AuSatz,Sizeof(AuSatz));
-      SetStr('',AuSatz.Einheit,Sizeof(AuSatz.Einheit));
-      SetStr(st,AuSatz.Bezeichnung,Sizeof(AuSatz.Bezeichnung));
-      AuSatz.StrukturKey:=PrSatz.StrukturKey;  // ab 26.04.2011 je nach Probeneingruppierung
-      AuSatz.LaNummer:=ArtNr;
-      AuSatz.Einzelpreis:=Round(Preis);  // 18.01.2021 lt. Gamradt gerundet
-      d:=PrSatz.PruefAuftrag[ze].PBDat;  // 02.07.2020 pbdat statt pblfd !!!
-      if PaketFlag
-        then if (ArtNr<>0) or (Preis<>0) then AuSatz.PaketFlag:=1; // 26.03.2010
-      if Preis<>0
-        then
-          begin
-            AuSatz.Menge:=1;
-            AuSatz.RabattProzentAlt:=0; // unbenutzt
-            AuSatz.RabattProzentNeu:=0; // 15.03.2018 statt KuSatz.RabattProzent_alt;
-            if KuSatz.RabattProzent_Neu<>0
-              then AuSatz.RabattProzentNeu:=KuSatz.RabattProzent_Neu;
-            if PaketFlag
-              then MaxRabatt:=PaketSatz.MaxRabatt  // neu ab 02.03.2013
-              else MaxRabatt:=AnSatz.MaxRabatt;
-            if MaxRabatt=255
-              then AuSatz.RabattProzentNeu:=0
-              else
-            if MaxRabatt>0
-              then if AuSatz.RabattProzentNeu>MaxRabatt then AuSatz.RabattProzentNeu:=MaxRabatt;
-            AuSatz.MwstKz:=KuSatz.MwstKz; // 0 oder 1
-            if AuSatz.MwstKz>1 then AuSatz.MwstKz:=1; // nichts anderes zulassen
-            // 20.06.2020 Steuer umsetzen!! 1->3 19 / 16
-            if (AuSatz.MwstKz=1) and (d>=DatumGeti(1,7,2020)) and (d<=DatumGeti(31,12,2020))
-              then AuSatz.MwstKz:=3; // aus 19% mache 16%
-            if PaketFlag and (AuSatz.MwstKz>0)
-              then  // prüfen, welches MWStKz diesmal genommen werden muss
-                begin
-                  AuSatz.MwstKz:=1;
-                  if PaketMwst16 then AuSatz.MwstKz:=3; // statt der üblichen 19% wird auf 16% umgeschaltet
-                end;
-            if PruefArr[ze].Unterauftrag=1
-              then ; // AuSatz.RabattProzent:=0; // kein Rabatt bei Unterauftrag, raus 14.12.2011
-            if AuSatz.RabattProzentNeu<>0
-              then Preis:=Round(Preis-Round(Preis*AuSatz.RabattProzentNeu/100));
-            AuSatz.GesamtNetto:=Val64(Rdm(Preis));
-            if AuSatz.MwstKz=0
-              then AuSatz.GesamtBrutto:=AuSatz.GesamtNetto
-              else AuSatz.GesamtBrutto:=Val64(Rdm(Preis*(100+Fix.FixData.MwStSatz[AuSatz.MwstKz])/100));
-          end;
-      ms.Write(AuSatz,Sizeof(AuSatz));
+      aPreis:=Round(aPreis);
+      Clear(mAuSatz,Sizeof(mAuSatz));
+      SetStr('',mAuSatz.Einheit,Sizeof(mAuSatz.Einheit));
+      SetStr(aSt,mAuSatz.Bezeichnung,Sizeof(mAuSatz.Bezeichnung));
+      mAuSatz.StrukturKey:=PrSatz.StrukturKey;  // ab 26.04.2011 je nach Probeneingruppierung
+      mAuSatz.LaNummer:=aArtNr;
+      mAuSatz.Einzelpreis:=Round(aPreis);  // 18.01.2021 lt. Gamradt gerundet
+      mIntDatum:=PrSatz.PruefAuftrag[aZeile].PBDat;  // 02.07.2020 pbdat statt pblfd !!!
+
+      if aPaketFlag
+      then if (aArtNr<>0) or (aPreis<>0)
+      then mAuSatz.PaketFlag:=1; // 26.03.2010
+
+      if aPreis<>0
+      then begin
+        mAuSatz.Menge:=1;
+        mAuSatz.RabattProzentAlt:=0; // unbenutzt
+        mAuSatz.RabattProzentNeu:=0; // 15.03.2018 statt KuSatz.RabattProzent_alt;
+
+        if KuSatz.RabattProzent_Neu<>0
+        then mAuSatz.RabattProzentNeu:=KuSatz.RabattProzent_Neu;
+
+        if aPaketFlag
+        then MaxRabatt:=PaketSatz.MaxRabatt  // neu ab 02.03.2013
+        else MaxRabatt:=AnSatz.MaxRabatt;
+
+        if MaxRabatt=255
+        then mAuSatz.RabattProzentNeu:=0
+        else if MaxRabatt>0
+        then if mAuSatz.RabattProzentNeu>MaxRabatt
+        then mAuSatz.RabattProzentNeu:=MaxRabatt;
+
+        mAuSatz.MwstKz:=KuSatz.MwstKz; // 0 oder 1
+        if mAuSatz.MwstKz>1
+        then mAuSatz.MwstKz:=1; // nichts anderes zulassen
+        // 20.06.2020 Steuer umsetzen!! 1->3 19 / 16
+        if (mAuSatz.MwstKz=1) and (mIntDatum>=DatumGeti(1,7,2020))
+        and (mIntDatum<=DatumGeti(31,12,2020))
+        then mAuSatz.MwstKz:=3; // aus 19% mache 16%
+
+        if aPaketFlag and (mAuSatz.MwstKz>0)
+        // prüfen, welches MWStKz diesmal genommen werden muss
+        then begin
+          mAuSatz.MwstKz:=1;
+
+          if PaketMwst16
+          then mAuSatz.MwstKz:=3; // statt der üblichen 19% wird auf 16% umgeschaltet
+        end;//if
+
+        if PruefArr[aZeile].Unterauftrag=1
+        then ; // AuSatz.RabattProzent:=0; // kein Rabatt bei Unterauftrag, raus 14.12.2011
+
+        if mAuSatz.RabattProzentNeu<>0
+        then aPreis:=Round(aPreis-Round(aPreis*mAuSatz.RabattProzentNeu/100));
+
+        mAuSatz.GesamtNetto:=Val64(Rdm(aPreis));
+
+        if mAuSatz.MwstKz=0
+        then mAuSatz.GesamtBrutto:=mAuSatz.GesamtNetto
+        else mAuSatz.GesamtBrutto:=Val64(Rdm(aPreis*(100+Fix.FixData.MwStSatz[mAuSatz.MwstKz])/100));
+      end;//if
+      ms.Write(mAuSatz,Sizeof(mAuSatz));
     end;
+    //----------------
     function Metallpreis(DateiNr,MetallNr:integer) : real;
     var fs : TFilestream;
         ParaFix : ParaFixType;
@@ -3713,7 +3730,7 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
       Stl.Free;  // 27.10.2017 hinzugefügt
     end;
     procedure Aufbereiten;
-    var i,j,k,ze : integer;
+    var i,j,k,mZeile : integer;
         r,r1,r2,sum16,sum19 : real;
         b : boolean;
         st : string;
@@ -3729,38 +3746,49 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
           // erst kurz vor dem Ausdruck unten ersetzen und anderen Text nehmen
           PaketDurchsuchen; // 26.03.2010 baut Array auf, versucht Paketpreise zu ermitteln
 
-          for ze:=1 to MaxPruefAuftrag do
-            if PrSatz.PruefAuftrag[ze].Art>0
+          for mZeile:=1 to MaxPruefAuftrag do
+            if PrSatz.PruefAuftrag[mZeile].Art>0
              then
-              if (PrSatz.PruefAuftrag[ze].Status in [1,2])  // 1=erfaßt, 2=fertig, 3=deaktiviert
+              if (PrSatz.PruefAuftrag[mZeile].Status in [1,2])  // 1=erfaßt, 2=fertig, 3=deaktiviert
                 or
-                ((PrSatz.PruefAuftrag[ze].Status=0) and NurAuftrag) // zusätzlich ab 2.9.06
+                ((PrSatz.PruefAuftrag[mZeile].Status=0) and NurAuftrag) // zusätzlich ab 2.9.06
                 or
-                ((PrSatz.PruefAuftrag[ze].Status=0) and (RgArt=2))  // zusätzlich ab 26.03.13
+                ((PrSatz.PruefAuftrag[mZeile].Status=0) and (RgArt=2))  // zusätzlich ab 26.03.13
                then
                 begin
-                  if PruefArr[ze].PaNr=PaNr
+                  if PruefArr[mZeile].PaNr=PaNr
                     then
-                  if (PrSatz.PruefAuftrag[ze].PBDat=0) and (NurAuftrag=false) and (RgArt<>2)
+                  if (PrSatz.PruefAuftrag[mZeile].PBDat=0) and (NurAuftrag=false) and (RgArt<>2)
                     then NichtOk:=true
                     else  // muß mindestens existieren
                       begin
-                        if PaUsed=false
+                        if mPA_Used=false
                           then
                             begin
                               if mAuftragType_LaFaktu.Sprache=1
-                                then Addzeile(0,'Intertek-Order-No. '+Stri(PaNr),0,false,false,ze)
-                                else Addzeile(0,'Intertek-Auftrag-Nr. '+Stri(PaNr),0,false,false,ze);
-                              PaUsed:=true;
-                              PiUsed:=false;
+                              then Addzeile(0,// ArtNr
+                                            'Intertek-Order-No. '+Stri(PaNr),
+                                            0, // Preis
+                                            false, // BiodataFlag
+                                            false, // PaketFlag
+                                            mZeile)
+                                            //AddZeile(ArtNr:integer; st:string; Preis:real; BiodataFlag,PaketFlag:boolean; ze:integer);
+                              else Addzeile(0,
+                                            'Intertek-Auftrag-Nr. '+Stri(PaNr),
+                                            0, // Preis
+                                            false,// BiodataFlag
+                                            false, // PaketFlag
+                                            mZeile);
+                              mPA_Used:=true;
+                              mPI_Used:=false;
                             end;
                         if NeuPiFlag
                           then
                             begin
-                              if PiUsed
+                              if mPI_Used
                                 then st:='<L>'
                                 else st:='';
-                              Addzeile(0,st,0,false,false,ze);
+                              Addzeile(0,st,0,false,false,mZeile);
                               if mAuftragType_LaFaktu.Sprache=1
                                 then st:='Your Reference: '
                                 else st:='Ihre Probe: ';
@@ -3784,7 +3812,7 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                                         if (GetArialTextLen(40,0,0,0,Copy(st,1,j))<=4.0) and
                                            (j<=60)
                                           then k:=j;
-                                  Addzeile(0,Strip(Copy(st,1,k)),0,false,false,ze);
+                                  Addzeile(0,Strip(Copy(st,1,k)),0,false,false,mZeile);
                                   Delete(st,1,k);
                                 end;
                               // 19.10.2011 Ende der Zerteilungsroutine für zu lange Bezeichnungen
@@ -3792,30 +3820,30 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                                 then
                                   if (GetArialTextLen(40,0,0,0,st+' '+sh)<=4.0)
                                     then st:=st+' '+sh
-                                    else begin Addzeile(0,st,0,false,false,ze); st:=sh; end;
-                              Addzeile(0,st,0,false,false,ze);
+                                    else begin Addzeile(0,st,0,false,false,mZeile); st:=sh; end;
+                              Addzeile(0,st,0,false,false,mZeile);
                               if mAuftragType_LaFaktu.Sprache=1
                                 then st:='Our Reference: PI'+GetPiKey(PrSatz.PiDat,PrSatz.PiLfd)+' dated '
                                 else st:='Unsere Nr: PI'+GetPiKey(PrSatz.PiDat,PrSatz.PiLfd)+' vom ';
-                              Addzeile(0,st+Datumstri(PrSatz.PIDat),0,false,false,ze);
+                              Addzeile(0,st+Datumstri(PrSatz.PIDat),0,false,false,mZeile);
                               NeuPiFlag:=false;
                             end;
-                        LoadAnalyseart(AnalyseVz.ReadInt(PruefArr[ze].Analyseart),AnSatz);
+                        LoadAnalyseart(AnalyseVz.ReadInt(PruefArr[mZeile].Analyseart),AnSatz);
                         BiodataFlag:=false;
-                        if AnSatz.Nummer<>PruefArr[ze].Analyseart
-                          then ErrorStl.Add('Fehler bei Analysenart: gesucht='+Stri(PruefArr[ze].Analyseart)+'  gefunden='+Stri(AnSatz.Nummer));
+                        if AnSatz.Nummer<>PruefArr[mZeile].Analyseart
+                          then ErrorStl.Add('Fehler bei Analysenart: gesucht='+Stri(PruefArr[mZeile].Analyseart)+'  gefunden='+Stri(AnSatz.Nummer));
                         // hier prüfen, ob Teil eines Paket und ob 1.Zeile oder Folgezeile
                         // anders darstellen, textlich anders aufbereiten, PB-Nrn aufzählen
                         // zwei Wege daraus machen, a) den neuen, b) den alten unverändert lassen
-                      if PaketArr[ze].PaketNr<>0
+                      if PaketArr[mZeile].PaketNr<>0
                       then  // Paket verwenden
                        begin
-                        if PaketArr[ze].lfdNr=1
+                        if PaketArr[mZeile].lfdNr=1
                         then
                         begin
-                        GetPaket(PaketArr[ze].PaketNr,PaketSatz);
-                        if PaketArr[ze].PaketNr<>PaketSatz.Nummer
-                          then ErrorStl.Add('Fehler bei Paketen: gesucht='+Stri(PaketArr[ze].PaketNr)+'  gefunden='+Stri(PaketSatz.Nummer));
+                        GetPaket(PaketArr[mZeile].PaketNr,PaketSatz);
+                        if PaketArr[mZeile].PaketNr<>PaketSatz.Nummer
+                          then ErrorStl.Add('Fehler bei Paketen: gesucht='+Stri(PaketArr[mZeile].PaketNr)+'  gefunden='+Stri(PaketSatz.Nummer));
                         j:=1;
                         if (KuSatz.PreisKategorie in [1..4]) and (KuSatz.PreisKategorie>j)  // 4 statt 3 ab 2021
                           then j:=KuSatz.PreisKategorie;
@@ -3853,12 +3881,12 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                         ArtNr:=PaketSatz.Nummer;
                         for i:=0 to Stl.Count-1-1 do // den letzten nicht mehr
                           begin
-                            Addzeile(ArtNr,Stl[i],0,false,true,ze);
+                            Addzeile(ArtNr,Stl[i],0,false,true,mZeile);
                             ArtNr:=0;
                           end;
                         st:=Stl[Stl.Count-1];
                         Stl.Free;
-                        sh:=Strip(PruefArr[ze].KundenAuftrag);
+                        sh:=Strip(PruefArr[mZeile].KundenAuftrag);
                         if Length(sh)>0
                           then
                             begin
@@ -3874,18 +3902,18 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                                   end;
                             end;
                         r1:=0; if NurAuftrag and (Length(sh)=0) then r1:=r;
-                        Addzeile(ArtNr,Strip(st),r1,BiodataFlag,true,ze);  // Rest einfügen vom Text, evtl. Preis
+                        Addzeile(ArtNr,Strip(st),r1,BiodataFlag,true,mZeile);  // Rest einfügen vom Text, evtl. Preis
                         if Length(sh)>0
                           then
                             begin
                               r1:=0; if NurAuftrag then r1:=r;
-                              Addzeile(0,sh,r1,BiodataFlag,true,ze);
+                              Addzeile(0,sh,r1,BiodataFlag,true,mZeile);
                             end;
                         if NurAuftrag=false
                         then
                          begin
                           j:=0;
-                          for i:=ze to MaxPruefAuftrag do
+                          for i:=mZeile to MaxPruefAuftrag do
                             if PaketArr[i].PaketNr=PaketSatz.Nummer
                               then j:=i;  // den letzten Eintrag dieses Pakets suchen, nur dieser wird mit dem Endpreis versehen
                           for i:=1 to MaxPruefAuftrag do
@@ -3901,36 +3929,36 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                                   then   // diesen Punkt nur in Sonderfällen: beide Steuersätze und Preisberechnung
                                     begin
                                       PaketMwst16:=true;
-                                      Addzeile(0,st,0,BiodataFlag,true,ze);  // Rest einfügen ohne Preis
+                                      Addzeile(0,st,0,BiodataFlag,true,mZeile);  // Rest einfügen ohne Preis
                                       r2:=sum16/(sum16+sum19);   // Verhältnis von 16% zu 19% über Listenpreis ermittelt
                                       r2:=Round(r1*r2);
-                                      Addzeile(0,'Leistungen mit Steuersatz 16%',r2,BiodataFlag,true,ze);  // Rest einfügen und Preis
+                                      Addzeile(0,'Leistungen mit Steuersatz 16%',r2,BiodataFlag,true,mZeile);  // Rest einfügen und Preis
                                       PaketMwst16:=false;
                                       r2:=Round(r1-r2);
-                                      Addzeile(0,'Leistungen mit Steuersatz 19%',r2,BiodataFlag,true,ze);  // Rest einfügen und Preis
+                                      Addzeile(0,'Leistungen mit Steuersatz 19%',r2,BiodataFlag,true,mZeile);  // Rest einfügen und Preis
                                     end
                                   else
                                 if (sum16>0) and (r1<>0) and (mAuftragType_LaFaktu.MwstKz>0)  // nur Spezialfall mit 16% MWSt und Berechnung
                                   then
                                     begin
                                       PaketMwst16:=true;
-                                      Addzeile(0,st,r1,BiodataFlag,true,ze);  // Rest einfügen und Preis
+                                      Addzeile(0,st,r1,BiodataFlag,true,mZeile);  // Rest einfügen und Preis
                                     end
                                   else   // alle übrigen Fälle laufen hier rüber
                                     begin
                                       PaketMwst16:=false;
-                                      Addzeile(0,st,r1,BiodataFlag,true,ze);  // Rest einfügen und Preis
+                                      Addzeile(0,st,r1,BiodataFlag,true,mZeile);  // Rest einfügen und Preis
                                     end;
                               end;
                          end;
-                         n64:=n64+Val64(Rdm(r)); // der Nettopreis wird hier eingerechnet
+                         mNetto64:=mNetto64+Val64(Rdm(r)); // der Nettopreis wird hier eingerechnet
                         end; // nur bei lfd=1 anzeigen, nicht die Folgepunkte
                        end  // Paketpreis verwendet
                       else  // kein Paketpreis verwendet
                        begin
                         b:=false;
                         for j:=1 to AnSatz.AnzahlWerte do
-                          if PruefArr[ze].Messwert[j].FixListItem>0 then begin b:=true; break; end;
+                          if PruefArr[mZeile].Messwert[j].FixListItem>0 then begin b:=true; break; end;
                         j:=1;
                         if (KuSatz.PreisKategorie in [1..4]) and (KuSatz.PreisKategorie>j)  // 4 statt 3 ab 2021
                           then j:=KuSatz.PreisKategorie;
@@ -3938,7 +3966,7 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                         if b and (j=3) // 25.02.2021 Schwermetalle und Mineralien usw, nur von 3 wegnehmen und auf 1 setzen, sonst die Kategorie lassen
                           then j:=1;      // grundsätzlich hier den ersten Preis nehmen. wg. Max s.u.
                         r:=AnSatz.VkPreis[j];  // Preis 1, 2 oder 3 nehmen, 4 ab 2021 möglich
-                        r:=r+SucheMetallpreis(AnSatz,PruefArr[ze]); // 25.07.2015 incl. Paketsuche
+                        r:=r+SucheMetallpreis(AnSatz,PruefArr[mZeile]); // 25.07.2015 incl. Paketsuche
 
                         if b // eigentlich nur bei Mineralien
                              // hier Kennzeichen für nach-oben-begrenzen-auf-VK3 einbauen
@@ -3970,12 +3998,12 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                                 for j:=1 to Length(st) do
                                   if GetArialTextLen(40,0,0,0,Copy(st,1,j))<=4.0
                                     then k:=j;
-                            Addzeile(ArtNr,Strip(Copy(st,1,k)),0,false,false,ze);
+                            Addzeile(ArtNr,Strip(Copy(st,1,k)),0,false,false,mZeile);
                             ArtNr:=0;
                             Delete(st,1,k);
                           end;
 
-                        sh:=Strip(PruefArr[ze].KundenAuftrag);
+                        sh:=Strip(PruefArr[mZeile].KundenAuftrag);
                         if Length(sh)>0
                           then
                             begin
@@ -3991,21 +4019,21 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                                   end;
                             end;
                         r1:=0; if NurAuftrag and (Length(sh)=0) then r1:=r;
-                        Addzeile(ArtNr,Strip(st),r1,BiodataFlag,false,ze);  // Rest einfügen vom Text, evtl. Preis
+                        Addzeile(ArtNr,Strip(st),r1,BiodataFlag,false,mZeile);  // Rest einfügen vom Text, evtl. Preis
                         if Length(sh)>0
                           then
                             begin
                               r1:=0; if NurAuftrag then r1:=r;
-                              Addzeile(0,sh,r1,BiodataFlag,false,ze);
+                              Addzeile(0,sh,r1,BiodataFlag,false,mZeile);
                             end;
 
                         st:='';  // 29.11.2012 Fixliste-Texte auch anzeigen
                         for j:=1 to AnSatz.AnzahlWerte do
-                          if (PruefArr[ze].Messwert[j].FixListItem>0) and
+                          if (PruefArr[mZeile].Messwert[j].FixListItem>0) and
                              (AnSatz.Teil[j].FixListeNr>0)
                             then
                               begin
-                                sh:=Metalltext(AnSatz.Teil[j].FixListeNr,PruefArr[ze].Messwert[j].FixListItem);
+                                sh:=Metalltext(AnSatz.Teil[j].FixListeNr,PruefArr[mZeile].Messwert[j].FixListItem);
                                 if Length(sh)>0   // 04.12.2012 nicht bei unterdrückten Texten
                                  then
                                   begin
@@ -4017,8 +4045,8 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                          then
                           begin
                            if KuSatz.Sprache = 1
-                             then Addzeile(0,'with following parameter(s)',0,false,false,ze)
-                             else Addzeile(0,'mit folgenden Parameter(n)',0,false,false,ze);
+                             then Addzeile(0,'with following parameter(s)',0,false,false,mZeile)
+                             else Addzeile(0,'mit folgenden Parameter(n)',0,false,false,mZeile);
 
                            while GetArialTextLen(40,0,0,0,st)>4.0 do
                             begin
@@ -4033,11 +4061,11 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                                 for j:=1 to Length(st) do
                                   if GetArialTextLen(40,0,0,0,Copy(st,1,j))<=4.0
                                     then k:=j;
-                             Addzeile(0,Strip(Copy(st,1,k)),0,false,false,ze);
+                             Addzeile(0,Strip(Copy(st,1,k)),0,false,false,mZeile);
                              Delete(st,1,k);
                             end;
                            if Length(st)>0
-                             then Addzeile(0,st,0,false,false,ze);
+                             then Addzeile(0,st,0,false,false,mZeile);
                            st:='';
                           end;    // Ende Fixliste Texte anzeigen 29.11.2012
 
@@ -4045,22 +4073,22 @@ var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
                         if NurAuftrag=false
                         then
                          begin
-                          st:=GetPiKey(PrSatz.PruefAuftrag[ze].PBDat,PrSatz.PruefAuftrag[ze].PbLfd);
+                          st:=GetPiKey(PrSatz.PruefAuftrag[mZeile].PBDat,PrSatz.PruefAuftrag[mZeile].PbLfd);
                           if KuSatz.Sprache=1
-                           then st:='Analytical Report No.'+st+' dated '+DatumStri(PrSatz.PruefAuftrag[ze].PBDat)
-                           else st:='Prüfbericht-Nr. PB'+st+' vom '+DatumStri(PrSatz.PruefAuftrag[ze].PBDat);
-                          if PrSatz.PruefAuftrag[ze].PBDat=0 then st:=''; // ohne Text
-                          Addzeile(0,st,r,BiodataFlag,false,ze);  // Rest einfügen und Preis
+                           then st:='Analytical Report No.'+st+' dated '+DatumStri(PrSatz.PruefAuftrag[mZeile].PBDat)
+                           else st:='Prüfbericht-Nr. PB'+st+' vom '+DatumStri(PrSatz.PruefAuftrag[mZeile].PBDat);
+                          if PrSatz.PruefAuftrag[mZeile].PBDat=0 then st:=''; // ohne Text
+                          Addzeile(0,st,r,BiodataFlag,false,mZeile);  // Rest einfügen und Preis
                          end;
                         //Addzeile(0,'',0);  // Leerzeile  nicht notwendig, automatisch beim nä.Posten
-                        n64:=n64+Val64(Rdm(r));
+                        mNetto64:=mNetto64+Val64(Rdm(r));
                        end;  // kein Paketpreis verwendet
-                        PiUsed:=true;
+                        mPI_Used:=true;
                         if mAuftragType_LaFaktu.LeistVonDat=0 then mAuftragType_LaFaktu.LeistVonDat:=PrSatz.PIDat;
                         if PrSatz.PIDat<mAuftragType_LaFaktu.LeistVonDat then mAuftragType_LaFaktu.LeistVonDat:=PrSatz.PIDat;
                         if mAuftragType_LaFaktu.LeistBisDat=0 then mAuftragType_LaFaktu.LeistBisDat:=PrSatz.PIDat;
                         if mAuftragType_LaFaktu.LeistBisDat<PrSatz.PIDat then mAuftragType_LaFaktu.LeistBisDat:=PrSatz.PIDat;
-                        if mAuftragType_LaFaktu.LeistBisDat<PrSatz.PruefAuftrag[ze].PBDat then mAuftragType_LaFaktu.LeistBisDat:=PrSatz.PruefAuftrag[ze].PBDat;
+                        if mAuftragType_LaFaktu.LeistBisDat<PrSatz.PruefAuftrag[mZeile].PBDat then mAuftragType_LaFaktu.LeistBisDat:=PrSatz.PruefAuftrag[mZeile].PBDat;
                       end;
                 end;
 
@@ -4103,12 +4131,22 @@ begin
   new(PruefArr);
   try
     st:='Neue PA-Rechnung';
-    if NurAuftrag then st:='Neue Auftragsbestätigung';
-    if RgArt=2 then st:='Neue Proforma-Rechnung';
+    if NurAuftrag
+    then st:='Neue Auftragsbestätigung';
+
+    if RgArt=2
+    then st:='Neue Proforma-Rechnung';
+
     st:=Strip(InputBox(st,'PA-Nummer eingeben:',''));
-    if Length(st)=0 then exit;
+
+    if Length(st)=0
+    then exit;
+
     PaNr:=Vali(st);
-    if PaNr=0 then exit;
+
+    if PaNr=0
+    then exit;
+
     nr:=FaktuVz.ReadInt(PaNr);
     //trace('suche PaNr='+stri(PaNr)+'  sn='+Stri(nr)+'  Anz='+Stri(FaktuVz.Anzahl));
     if nr=0
@@ -4198,11 +4236,11 @@ begin
 
     ms.Position:=0;
 
-    n64:=0;
+    mNetto64:=0;
     PaAnz:=0;
     repeat
       NichtOk:=false;
-      PaUsed:=false;
+      mPA_Used:=false;
       st:='';
       ErrorStl:=TStringlist.Create;
       InfoStl:=TStringlist.Create;
@@ -4232,7 +4270,7 @@ begin
                       begin
                         if (PrSatz.PruefAuftrag[i].PBDat=0) and (NurAuftrag=false) and (RgArt<>2)
                           then begin NichtOk:=true; st:=GetPiKey(PrSatz.PiDat,PrSatz.PiLfd); break; end
-                          else PaUsed:=true;
+                          else mPA_Used:=true;
                       end;
           if NichtOk
             then break; //found:=false;
@@ -4263,7 +4301,7 @@ begin
                           then InfoStl.Add('Fehler in der PI'+GetPikey(PrSatz.PIDat,PrSatz.PILfd)+' : Zeile '+Stri(i)+' sollte ein PB-Datum enthalten.');
                         if (PrSatz.PruefAuftrag[i].PBDat=0) and (NurAuftrag=false) and (RgArt<>2)
                           then begin NichtOk:=true; st:=GetPiKey(PrSatz.PiDat,PrSatz.PiLfd); break; end
-                          else PaUsed:=true;
+                          else mPA_Used:=true;
                       end;
           if NichtOk then break;
         end;
@@ -4271,14 +4309,14 @@ begin
       if NichtOk
         then ZurInfo('Für die Probe PI'+st+' ist noch kein Prüfbericht erstellt worden.')
         else
-      if PaUsed=false
+      if mPA_Used=false
         then
           begin
             ZurInfo('Die PA-Nr. '+Stri(PaNr)+' wurde bislang nicht verwendet.');
             NichtOk:=true;
           end;
-      PaUsed:=false;
-      PiUsed:=false;
+      mPA_Used:=false;
+      mPI_Used:=false;
 
       PiStl:=TStringlist.Create;
       ProbenVz.FirstStr(ky,nr,found);
@@ -4400,7 +4438,7 @@ begin
       ErrorStl.Free;
       InfoStl.Free;
 
-      if PaUsed
+      if mPA_Used
         then
           begin
             if NichtOk
@@ -4479,27 +4517,28 @@ begin
                 end;
           end;
     until PaNr=0;
+
     if KuSatz.MwstKz=1
       then i:=1
       else i:=0;
     if i=0
       then
         begin
-          br64:=n64;
+          mBrutto64:=mNetto64;
         end
       else
         begin
           try
-            br64:=Val64(Rdm(n64/100*(100+Fix.FixData.MwStSatz[i])/100));
-            except
-            br64:=0;
+            mBrutto64:=Val64(Rdm(mNetto64/100*(100+Fix.FixData.MwStSatz[i])/100));
+          except
+            mBrutto64:=0;
           end;
           mAuftragType_LaFaktu.RechnungMwstSatz[i]:=Fix.FixData.MwStSatz[i]/100;
         end;
-    mAuftragType_LaFaktu.RechnungNetto[i]:=n64;
-    mAuftragType_LaFaktu.RechnungBrutto[i]:=br64;
-    mAuftragType_LaFaktu.RechnungMwst[i]:=br64-n64;
-    mAuftragType_LaFaktu.Endbetrag:=br64;
+    mAuftragType_LaFaktu.RechnungNetto[i]:=mNetto64;
+    mAuftragType_LaFaktu.RechnungBrutto[i]:=mBrutto64;
+    mAuftragType_LaFaktu.RechnungMwst[i]:=mBrutto64-mNetto64;
+    mAuftragType_LaFaktu.Endbetrag:=mBrutto64;
     ms.Position:=0;
 
     if PaAnz=0

@@ -467,6 +467,16 @@ var i,sn,
                                   then Konto:=StrukturSatz.KontoEgAusland
                                   else Konto:=StrukturSatz.KontoSoAusland;
                             Clear(KostArr,Sizeof(KostArr));
+                            if PaketArr[k].PaketNr>0  // 07.07.2025 bei Paketen gilt die Analysen-Kostenstelle nicht mehr,
+                            then                    // durch Paket ersetzen
+                              begin
+                                GetPaket(PaketArr[k].PaketNr,PaketSatz);
+                                for i:=1 to 5 do  // einfach die bisher gespeicherten Kostenstellen durch Paket-KoSt ersetzen
+                                  begin
+                                    AnSatz.Kostenstellen5[i].Kostenstelle:=PaketSatz.Kostenstellen[i].Kostenstelle;
+                                    AnSatz.Kostenstellen5[i].Anteil:=PaketSatz.Kostenstellen[i].Anteil;
+                                  end;
+                              end;
                             Anzks:=0;
                             AnteilSum:=0;
                             for i:=1 to 5 do
@@ -628,14 +638,20 @@ var i,sn,
         PaketSatz : PaketType;
     begin
       PaketVz.FirstInt(pn,sn,found);
-      while found do
-            begin
-              LoadPaket(sn,PaketSatz);
-              j:=0;
-              for i:=1 to 15 do if PaketSatz.AnalyseArr15[i].e[1]>0 then j:=j+1;
-              PaketStl.Add(Rights('0'+Stri(j),2)+Rights('00000000'+Stri(pn),8));
-              PaketVz.NextInt(pn,sn,found);
-            end;
+      while found
+      do begin
+        LoadPaket(sn,PaketSatz);
+        j:=0;
+
+        for i:=1 to 15
+        do begin
+          if PaketSatz.AnalyseArr15[i].e[1]>0
+          then j:=j+1;
+
+          PaketStl.Add(Rights('0'+Stri(j),2)+Rights('00000000'+Stri(pn),8));
+        end;
+        PaketVz.NextInt(pn,sn,found);
+      end;
       PaketStl.Sort;  // das Laden und Aufbauen des Strings einmal vorgezogen
     end;
 var

@@ -123,7 +123,7 @@ begin
     mSql.Add(',Data');
     mSql.Add(',Name');
     mSql.Add(',SuchName');
-    mSql.Add('FROM PDF');
+    mSql.Add('FROM PDF_V');
     mSql.Add('where 1=1');
     result := mSql.Text;
   finally

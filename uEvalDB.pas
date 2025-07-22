@@ -9,7 +9,7 @@ uses
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
   uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,dPerformanceInfo,
-  System.Generics.Defaults, uProbenAnalysePA, uBarcode;
+  System.Generics.Defaults, uProbenAnalysePA, uBarcode, dProbe;
 
 const
   cEvalDataFreeMem = true;
@@ -134,6 +134,7 @@ type
       fPerformanceInfoData: TPerformanceInfoData;
       fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
       fBarcode: TBarcode;
+      fProbeData: TProbeData;
     class var
       fStaticLock: TCriticalSection;
     procedure AddProbe(aEvalData: TEvalData);
@@ -274,6 +275,7 @@ type
     property ArbeitsProbe: ProbenType read fArbeitsProbe write fArbeitsProbe;
     property Barcode: TBarcode read fBarcode;
     class property StaticLock: TCriticalSection read fStaticLock write fStaticLock;
+    property ProbeData: TProbeData read fProbeData;
   end;
 
 implementation
@@ -685,10 +687,12 @@ begin
   fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+fProbeData := TProbeData.Create(nil);
 end;
 
 destructor TEvalDB.Destroy;
 begin
+FreeAndNil(fProbeData);
   FreeAndNil(fPA_ProbenAnalyseListe);
   fPerformanceInfoData.Free;
   FreeAndNil(fprcD_Pruef);
@@ -1380,88 +1384,16 @@ end;
 
 function TEvalDB.DoProbePruefauftrag(aProbe: ProbenType): Boolean;
 var
-  wlPidat, wlPvdat, wlEingang, wlVerfall, wlTermin : astring;
-  strStrukturKey, strAnzahl, strTemperatur, strSichtpruefung: astring;
-  strInfos, strProdukt, strCharge1, strCharge2: astring;
-  strIntFirma, strIntLandKz, strHerkunftslandKz : astring;
-  strIntKopierGrund, strSiegelnummer, strHistorie : astring;
-  strPaBemerkung, strProbenentnahme, strVersenderLandKz : astring;
-  keepSending : bool;
-  i : integer;
+  i: integer;
 begin
-  wlPidat := DatumStri(aProbe.PIDat);
-  wlPvdat := DatumStri(aProbe.PVDat);
-  wlEingang := DatumStri(aProbe.ProbenEingang);
-  wlVerfall := DatumStri(aProbe.VerfallDat);
-  wlTermin := DatumStri(aProbe.TerminDat);
-  strStrukturKey := DecodeStruktur(aProbe.StrukturKey, False);
-  strAnzahl := Strip(aProbe.Anzahl);
-  strTemperatur := Strip(aProbe.Temperatur);
-  strSichtpruefung := Strip(aProbe.Sichtpruefung);
-  SetString(strInfos, PAnsiChar(@aProbe.Infos), 200);
-  strInfos := strip(strInfos);
-  strProdukt := Strip(aProbe.Produkt);
-  strCharge1 := Strip(aProbe.Charge1);
-  strCharge2 := Strip(aProbe.Charge2);
-  strProbenentnahme := Strip(aProbe.Probenentnahme);
-  strIntFirma := Strip(aProbe.IntFirma);
-  strIntLandKz := Strip(aProbe.IntLandKz);
-  strHerkunftslandKz := Strip(aProbe.HerkunftslandKz);
-  strIntKopierGrund := Strip(aProbe.IntKopierGrund);
-  SetString(strPaBemerkung, PAnsiChar(@aProbe.PaBemerkung), 160);
-  strSiegelnummer := Strip(aProbe.Siegelnummer);
-  SetString(strHistorie, PAnsiChar(@aProbe.Historie), 499);
-  strVersenderLandKz := Strip(aProbe.VersenderLandKz);
-
+  result := false;
   for i := 1 to Length(aProbe.PruefAuftrag) do
   begin
     if(aProbe.PruefAuftrag[i].Art <= 0)
     then continue;
 
-    fprcProbePruefauftrag.Parameters.Refresh;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMPINr').Value := GetPI(aProbe);
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMPULfd').Value := i;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMArt').Value := aProbe.Pruefauftrag[i].Art;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMPANr').Value := aProbe.Pruefauftrag[i].PaNr;
-
-    wlPvdat := DatumStri(aProbe.Pruefauftrag[i].PBDat);
-
-    if (Copy(wlPvdat,7,4)<>'0000')
-    then fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := Copy(wlPvdat,7,4)+'/'+Copy(wlPvdat,4,2)+'/'+Copy(wlPvdat,1,2)
-    else fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
-
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMPBLfd').Value := aProbe.Pruefauftrag[i].PBLfd;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMULfd').Value := aProbe.Pruefauftrag[i].ULfd;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMStatus').Value := aProbe.Pruefauftrag[i].Status;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMPruefErgebnis').Value := aProbe.Pruefauftrag[i].PruefErgebnis;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMAbgesendet').Value := aProbe.Pruefauftrag[i].Abgesendet;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMFibuAusgegeben_').Value := aProbe.Pruefauftrag[i].FibuAusgegeben_;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMFuerKunde').Value := aProbe.Pruefauftrag[i].FuerKunde;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMNachuntersuchNr').Value := aProbe.Pruefauftrag[i].NachuntersuchNr;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMWennDannTabNr').Value := aProbe.Pruefauftrag[i].WennDannTabNr;
-
-    wlTermin := DatumStri(aProbe.Pruefauftrag[i].TerminDat);
-
-    if (Copy(wlTermin,7,4)<>'0000')
-    then fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := Copy(wlTermin,7,4)+'/'+Copy(wlTermin,4,2)+'/'+Copy(wlTermin,1,2)
-    else fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
-
-    if(aProbe.Pruefauftrag[i].TerminZeit > 0)
-    then fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := aProbe.Pruefauftrag[i].TerminZeit
-    else fprcProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := '00:00:00';
-
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMTempSnr').Value := aProbe.Pruefauftrag[i].TempSnr;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMABSent').Value := aProbe.Pruefauftrag[i].ABSent;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMStatusLabor').Value := aProbe.Pruefauftrag[i].StatusLabor;
-    { TODO : @PRMFuerKundeZ1 }
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ1').Value := 0;
-    { TODO : @PRMFuerKundeZ2 }
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ2').Value := 0;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMGenehmigt').Value := aProbe.Pruefauftrag[i].Genehmigt;
-    fprcProbePruefauftrag.Parameters.ParamByName('@PRMZusatzPB4KundNr').Value := aProbe.Pruefauftrag[i].ZusatzPB4KundNr;
-
     try
-      fprcProbePruefauftrag.ExecProc;
+      ProbeData.SpeicherProbePruefauftrag(aProbe);
       result := true;
     except
       on E : Exception do

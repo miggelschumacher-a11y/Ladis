@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource, uProbenAnalyse, uProbenAnalysePA,
-  uHoneytrace, JvADOQuery;
+  uHoneytrace, JvADOQuery, Typen;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -70,6 +70,13 @@ type
     prcIU_ProbeEX: TADOStoredProc;
     prcD_ProbeEx: TADOStoredProc;
     prcD_SafePAPIAnalyse_PI_Ulfd: TADOStoredProc;
+    qrFehlendeInSafePA: TADOQuery;
+    qrFehlendeInSafePAPIAnalyse: TADOQuery;
+    qrProbePruefauftrag: TADOQuery;
+    qrProbe: TADOQuery;
+    IU_ProbePruefauftrag: TADOStoredProc;
+    prcTagesStatistik: TADOStoredProc;
+    qrTagesStatistik: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -85,15 +92,20 @@ type
     fSafePA_MD_Where: TStringList;
     fProbenAnalyseWhere: TStringList;
     fProbeExWhere: TStringList;
-    function LadeProbeEx(aID: Integer; const aPI: string): Boolean; overload;
+    fProbePruefauftragWhere: TStringList;
+    fProbeWhere: TStringList;
+    function LadeProbeEx(aID: Integer; const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
-    procedure PrepProbeExPI_WhereSql; overload;
+    procedure PrepProbeExAbPI_WhereSql;
+    procedure PrepProbeExPI_WhereSql;
     procedure PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive); overload;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
     function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
+    function LadeProbe(aID: Integer; const aPI: string): Boolean;
+    function LadeProbenPruefauftrag(aID: Integer; const aPI: string; aUlfd, aPA: Integer): Boolean;
     function MakeSqlPA_Detail: string;
     function MakeSqlPA_Master: string;
     function MakeSqlPA_MD: string;
@@ -101,6 +113,7 @@ type
     procedure PrepSafePA_MD_AnalyseNr;
     procedure PrepSafePA_Detail_SafePA_ID;
     procedure PrepSafePA_MD_SafePA_ID;
+    procedure PrepProbeWherePI;
     procedure PrepSafePA_Detail_PI;
     procedure PrepSafePA_MD_PI;
     procedure PrepSafePA_Detail_Ulfd;
@@ -121,17 +134,30 @@ type
     procedure PrepProbenAnalyseWherePA;
     procedure PrepProbenAnalyseWherePI;
     procedure PrepProbenAnalyseWhereUlfd;
+    procedure PrepProbePruefauftragWherePA;
+    procedure PrepProbePruefauftragWherePI;
+    procedure PrepProbePruefauftragWhereP_Ulfd;
     procedure PrepPruefWherePA;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
     function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
     function MakeSqlHoneytrace(aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): string;
     function MakeSqlProbenAnalyse(aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): string;
+    function MakeSqlProbe: string;
+    function MakeSqlProbePruefauftrag: string;
     function IU_Honeytrace: Integer;
-    function IU_ProbenAnalyse: Integer;
   public
-    function LadeProbeEx(aID: Integer): Boolean; overload;
-    function LadeProbeEx(const aPI: string): Boolean; overload;
+    function SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer): Boolean; overload;
+    function SpeicherProbePruefauftrag(aProbe: ProbenType): Boolean; overload;
+    function LadeProbePI(const aPI: string): Boolean;
+    function LadeProbenPruefauftragPA(aPA: Integer): Boolean;
+    function LadeFehlendeSafeDetailPA(const aVonPI: string): Boolean;
+    function LadeProbenPruefauftragPI(const aPI: string): Boolean;
+    function LadeProbenPruefauftragPI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+    function LadeFehlendeSafePA(const aVonPI: string): Boolean;
+    function LadeProbeExID(aID: Integer; aLockType: TADOLockType = ltOptimistic): Boolean;
+    function LadeProbeExPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
+    function LadeProbeExAbPI(const aAbPI: string; aLockType: TADOLockType = ltOptimistic): Boolean; overload;
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoeschePruefDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -202,8 +228,9 @@ type
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
-    function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr: string; const aPDF_DB_Ref: Integer): Integer;
-    function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr: string; aID, aPDF_DB_Ref: Integer): Integer;
+    function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer;
+        aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
+    function U_ProbenAnalysePB_VersionNR(aID: Integer; const aPB_Nr: string; aVersionNr: Integer): Integer;
     function U_ProbenAnalysePB_PDF_ID(aID, aPDF_DB_Ref: Integer): Integer;
     function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: THoneytraceModus);
@@ -231,15 +258,15 @@ type
     class procedure StaticLoescheProbeEx(aID: Integer); overload; static;
     class procedure StaticLoescheProbeEx(const aPI: string); overload; static;
     procedure LoescheProbeExPI(const aPI: string);
-    function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm: TDateTime): Integer; overload;
-    function IU_ProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer; overload;
+    function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer; overload;
+    procedure LadeTagesStatistik(aDatum: TDateTime; aAbKundeGroesser: Integer = 10000);
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen, uConvertDatum;
+uses Funktion, uException, uProbe, dDB, Calls, JclStrings, uConvertDatum, Sonstig;
 
 {$R *.dfm}
 
@@ -253,6 +280,8 @@ end;
 
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
+  fProbeWhere:= TStringList.Create;
+  fProbePruefauftragWhere:= TStringList.Create;
   fProbeExWhere:= TStringList.Create;
   fPruefWhere := TStringList.Create();
   fProbenAnalyseWhere := TStringList.Create();
@@ -275,6 +304,8 @@ end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
 begin
+  fProbeWhere.Free;
+  fProbePruefauftragWhere.Free;
   fProbeExWhere.Free;
   fPruefWhere.Free;
   fProbenAnalyseWhere.Free;
@@ -316,17 +347,70 @@ begin
   end;
 end;
 
-function TProbeData.IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm: TDateTime): Integer;
+function TProbeData.IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer;
 begin
   try
     prcIU_ProbeEx.Parameters.Refresh;
     prcIU_ProbeEx.Parameters.ParamByName('@ID').Value := aID;
     prcIU_ProbeEx.Parameters.ParamByName('@PI').Value := aPI;
-    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
+    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtAm').Value := TConvertDatum.StaticDateStringToDate(DateTimeToStr(aAngelegtAm),
+                                                                                                                    true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                    );
+    prcIU_ProbeEx.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := TConvertDatum.StaticDateStringToDate(DateTimeToStr(aPruefauftragGedrucktAm),
+                                                                                                                  true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                  );
+    prcIU_ProbeEx.Parameters.ParamByName('@PIDat').Value := TConvertDatum.StaticDateStringToDate(DateTimeToStr(aPIDat),
+                                                                                                 true // Gibt null zurueck bei ungültigem Datum
+                                                                                                 );
+    prcIU_ProbeEx.Parameters.ParamByName('@PVDat').Value := TConvertDatum.StaticDateStringToDate(DateTimeToStr(aPVDatum),
+                                                                                                 true // Gibt null zurueck bei ungültigem Datum
+                                                                                                 );
+    prcIU_ProbeEx.Parameters.ParamByName('@ProbenEingang').Value := TConvertDatum.StaticDateStringToDate(DateTimeToStr(aProbenEingangDatum),
+                                                                                                       true // Gibt null zurueck bei ungültigem Datum
+                                                                                                       );
+    prcIU_ProbeEx.Parameters.ParamByName('@VerfallDat').Value := TConvertDatum.StaticDateStringToDate(DateTimeToStr(aVerfallDatum),
+                                                                                                      true // Gibt null zurueck bei ungültigem Datum
+                                                                                                      );
+    prcIU_ProbeEx.Parameters.ParamByName('@TerminDat').Value := TConvertDatum.StaticDateStringToDate(DateTimeToStr(aTerminDatum),
+                                                                                                     true // Gibt null zurueck bei ungültigem Datum
+                                                                                                     );
     prcIU_ProbeEx.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
     prcIU_ProbeEx.Parameters.ParamByName('@Produktbezeichnung3').Value := aProduktbezeichnung3;
     prcIU_ProbeEx.Parameters.ParamByName('@HoneytraceBatch').Value := aHoneytraceBatch;
-    prcIU_ProbeEx.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := aPruefauftragGedrucktAm;
+    prcIU_ProbeEx.Parameters.ParamByName('@PILfd').Value := aPI_Lfd;
+    prcIU_ProbeEx.Parameters.ParamByName('@KundenNummer0').Value := aKundenNummer0;
+    prcIU_ProbeEx.Parameters.ParamByName('@KundenNummer1').Value := aKundenNummer1;
+    prcIU_ProbeEx.Parameters.ParamByName('@KundenNummer2').Value := aKundenNummer2;
+    prcIU_ProbeEx.Parameters.ParamByName('@KopieNr').Value := aKopieNr;
+    prcIU_ProbeEx.Parameters.ParamByName('@StrukturKey').Value := aStrukturKey;
+    prcIU_ProbeEx.Parameters.ParamByName('@Abgeschlossen').Value := aAbgeschlossen;
+    prcIU_ProbeEx.Parameters.ParamByName('@Gesamtergebnis').Value := aGesamtergebnis;
+    prcIU_ProbeEx.Parameters.ParamByName('@VorlaeufigKz').Value := aVorlaeufigKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@PVLfd').Value := aPVLfd;
+    prcIU_ProbeEx.Parameters.ParamByName('@ErfassKz').Value := aErfassKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@EingangPer').Value := aEingangPer;
+    prcIU_ProbeEx.Parameters.ParamByName('@Verpackung').Value := aVerpackung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Anzahl').Value := aAnzahlStr;
+    prcIU_ProbeEx.Parameters.ParamByName('@Temperatur').Value := aTemperaturStr;
+    prcIU_ProbeEx.Parameters.ParamByName('@Sicherung').Value := aSicherung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Sichtpruefung').Value := aSichtpruefung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Infos').Value := aInfos;
+    prcIU_ProbeEx.Parameters.ParamByName('@Produkt').Value := aProdukt;
+    prcIU_ProbeEx.Parameters.ParamByName('@Charge1').Value := aCharge1;
+    prcIU_ProbeEx.Parameters.ParamByName('@Charge2').Value := aCharge2;
+    prcIU_ProbeEx.Parameters.ParamByName('@Charge3').Value := aCharge3;
+    prcIU_ProbeEx.Parameters.ParamByName('@Probenentnahme').Value := aProbenentnahme;
+    prcIU_ProbeEx.Parameters.ParamByName('@TerminZeit').Value := aTerminZeit;
+    prcIU_ProbeEx.Parameters.ParamByName('@IntFirma').Value := aIntFirma;
+    prcIU_ProbeEx.Parameters.ParamByName('@IntLandKz').Value := aIntLandKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@LagerraumKz').Value := aLagerraumKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@HerkunftslandKz').Value := aHerkunftslandKz;
+    prcIU_ProbeEx.Parameters.ParamByName('@IntKopierGrund').Value := aIntKopierGrund;
+    prcIU_ProbeEx.Parameters.ParamByName('@PaBemerkung').Value := aPaBemerkung;
+    prcIU_ProbeEx.Parameters.ParamByName('@Siegelnummer').Value := aSiegelnummer;
+    prcIU_ProbeEx.Parameters.ParamByName('@Probenlagerzeit').Value := aProbenlagerzeit;
+    prcIU_ProbeEx.Parameters.ParamByName('@Historie').Value := aHistorie;
+    prcIU_ProbeEx.Parameters.ParamByName('@VersenderLand').Value := aVersenderLand;
     prcIU_ProbeEx.ExecProc;
     result := prcIU_ProbeEx.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -335,30 +419,101 @@ begin
   end;
 end;
 
-function TProbeData.IU_ProbeEx(const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3: string): Integer;
+function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn:
+    Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
 begin
   try
-    prcIU_ProbeEx.Parameters.Refresh;
-    prcIU_ProbeEx.Parameters.ParamByName('@PI').Value := aPI;
-    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
-    prcIU_ProbeEx.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
-    prcIU_ProbeEx.Parameters.ParamByName('@Produktbezeichnung3').Value := aProduktbezeichnung3;
-    prcIU_ProbeEx.ExecProc;
-    result := prcIU_ProbeEx.Parameters.ParamByName('@ReturnID').Value;
-  except
-    on E: Exception
-    do raise ELadisException.Create('TProbeData.IU_ProbeEX'+#13#10+E.Message);
-  end;
-end;
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefPDF').Value := aPDF_DB_Ref;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_PDF_Name').Value := aPB_PDF_Name;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@isActive').Value := aIsActive;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Produkt').Value := aProdukt;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@GesamtErgebnis').Value := aGesamtergebnis;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Art').Value := aAnalyseNr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Status').Value := aStatus;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PruefErgebnis').Value := aPruefErgebnis;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Abgesendet').Value := aAbgesendet;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@FibuAusgegeben').Value := aFibuAusgegeben;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@FuerKunde').Value := aFuerKunde;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@NachuntersuchNr').Value := aNachuntersuchNr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@WennDannTabNr').Value := aWennDannTabNr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@TerminDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aTerminDatum),
+                                                                                                          true // Gibt null zurueck bei ungültigem Datum
+                                                                                                          );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@TerminZeit').Value := aTerminZeit;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@TempSnr').Value := aTempSnr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ABSent').Value := aABSent;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@StatusLabor').Value := aStatusLabor;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@FuerKundeZ1').Value := aFuerKundeZ1;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@FuerKundeZ2').Value := aFuerKundeZ2;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Genehmigt').Value := aGenehmigt;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ZusatzPB4KundNr').Value := aZusatzPB4KundNr;
 
-function TProbeData.IU_ProbenAnalyse: Integer;
-begin
-  try
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@UnterschriftNr').Value := aUnterschriftNr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Akkreditiert').Value := aAkkreditiert;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Unterauftrag').Value := aUnterauftrag;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@UnterauftragWer').Value := aUnterauftragWer;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Beginn_Wer').Value := aBeginn_Wer;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Beginn_Datum').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aBeginn_Datum),
+                                                                                                              true // Gibt null zurueck bei ungültigem Datum
+                                                                                                              );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Beginn_Zeit').Value := aBeginn_Zeit;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ende_Wer').Value := aEnde_Wer;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ende_Datum').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aEnde_Datum),
+                                                                                                            true // Gibt null zurueck bei ungültigem Datum
+                                                                                                            );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ende_Zeit').Value := aEnde_Zeit;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Beurteilung').Value := aBeurteilung;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@AbschlussDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aAbschluss_Datum),
+                                                                                                              true // Gibt null zurueck bei ungültigem Datum
+                                                                                                              );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ErfassKz').Value := aErfassKz;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@KundenAuftrag').Value := aKundenAuftrag;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@VersandDatum').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aVersandDatum),
+                                                                                                              true // Gibt null zurueck bei ungültigem Datum
+                                                                                                              );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Historie').Value := aHistorie;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PBGenehmigung_Genehmigt').Value := aPBGenehmigung_Genehmigt;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PBGenehmigung_Wer').Value := aPBGenehmigung_Wer;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PBGenehmigung_Datum').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aPBGenehmigung_Datum),
+                                                                                                                     true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                    );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PBGenehmigung_Zeit').Value := aPBGenehmigung_Zeit;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PiInLabor_Status').Value := aPiInLabor_Status;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PiInLabor_WerIn').Value := aPiInLabor_WerIn;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PiInLabor_DatumIn').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aPiInLabor_DatumIn),
+                                                                                                                   true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                   );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PiInLabor_ZeitIn').Value := aPiInLabor_ZeitIn;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PiInLabor_WerAus').Value := aPiInLabor_WerAus;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PiInLabor_DatumAus').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aPiInLabor_DatumAus),
+                                                                                                                    true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                    );
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PiInLabor_ZeitAus').Value := aPiInLabor_ZeitAus;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@StandardTextVerwenden').Value := aStandardTextVerwenden;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@POA').Value := aPOA;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PruefauftragKategorie').Value := aPruefauftragKategorie;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ErgebnisTextNr1').Value := aErgebnisTextNr1;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ErgebnisTextNr2').Value := aErgebnisTextNr2;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ErgebnisTextNr3').Value := aErgebnisTextNr3;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ErgebnisTextNr4').Value := aErgebnisTextNr4;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ErgebnisTextNr5').Value := aErgebnisTextNr5;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_Lfd').Value := aPI_Lfd;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PbNr').Value := aPb_Nr;
     prcIU_ProbenAnalyse.ExecProc;
     result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
-    do raise ELadisException.Create('TProbeData.IU_ProbenAnalyse'+#13#10+E.Message);
+    do raise ELadisException.Create('TProbeData.U_ProbenAnalyse'+#13#10+E.Message);
   end;
 end;
 
@@ -378,25 +533,6 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.I_Honeytrace'+#13#10+E.Message);
-  end;
-end;
-
-function TProbeData.I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr: string; const aPDF_DB_Ref: Integer): Integer;
-begin
-  try
-    prcIU_ProbenAnalyse.Parameters.Refresh;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefPDF').Value := aPDF_DB_Ref;
-    result := IU_ProbenAnalyse();
-  except
-    on E: Exception
-    do raise ELadisException.Create('TProbeData.NeuProbenAnalyse'+#13#10+E.Message);
   end;
 end;
 
@@ -621,6 +757,38 @@ begin
   except
     on E : Exception
     do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_MD'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeFehlendeSafeDetailPA(const aVonPI: string): Boolean;
+var
+  mPI: int64;
+begin
+  try
+    TryStrToInt64(aVonPI,mPI);
+    qrFehlendeInSafePAPIAnalyse.Close;
+    qrFehlendeInSafePAPIAnalyse.Parameters.ParamValues['VonPI1'] := mPI;
+    qrFehlendeInSafePAPIAnalyse.Parameters.ParamValues['VonPI2'] := mPI;
+//    LadisSaveToFile(qrFehlendeInSafePAPIAnalyse.SQL);
+    qrFehlendeInSafePAPIAnalyse.Open;
+    result := not qrFehlendeInSafePAPIAnalyse.IsEmpty;
+  except
+    on E : Exception do
+    raise Exception.CreateFmt('TProdeData.LadeFehlendeSafeDetailPA'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeFehlendeSafePA(const aVonPI: string): Boolean;
+begin
+  try
+    qrFehlendeInSafePA.Close;
+    qrFehlendeInSafePA.Parameters.ParamValues['VonPI'] := aVonPI;
+//    LadisSaveToFile(qrFehlendeInSafePA.SQL);
+    qrFehlendeInSafePA.Open;
+    result := not qrFehlendeInSafePA.IsEmpty;
+  except
+    on E : Exception do
+    raise Exception.CreateFmt('TProdeData.LadeFehlendeSafePA'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -988,16 +1156,44 @@ begin
                                 );
 end;
 
-function TProbeData.LadeProbeEx(aID: Integer): Boolean;
+function TProbeData.LadeProbe(aID: Integer; const aPI: string): Boolean;
+var
+  mPara : TParameter;
 begin
-  fProbeExWhere.clear;
-  PrepProbeExID_WhereSql;
-  result := LadeProbeEx(aID,
-                        '' // PI
-                       );
+  result := false;
+  try
+    qrProbe.Close;
+    qrProbe.Sql.Clear;
+    qrProbe.Sql.Text := MakeSqlProbe();
+    qrProbe.Sql.AddStrings(fProbeWhere);
+    qrProbe.Prepared := true;
+
+    mPara := qrProbe.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrProbe.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftLargeint;
+      mPara.Value := aPI;
+    end;
+
+//    LadisSaveToFile(qrProbe.SQL);
+    qrProbe.Open;
+    result := not qrProbe.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadeProbe'+#13#10+'%s',[E.Message]);
+  end;
 end;
 
-function TProbeData.LadeProbeEx(aID: Integer; const aPI: string): Boolean;
+function TProbeData.LadeProbeEx(aID: Integer; const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
 
 var
   mPara : TParameter;
@@ -1009,6 +1205,7 @@ begin
     qrProbeEx.Sql.Text := MakeProbeExSql;
     qrProbeEx.Sql.AddStrings(fProbeExWhere);
     qrProbeEx.Prepared := true;
+    qrProbeEx.LockType := aLockType;
 
     mPara := qrProbeEx.Parameters.FindParam('ID');
     if (mPara <> nil) then
@@ -1035,12 +1232,33 @@ begin
   end;
 end;
 
-function TProbeData.LadeProbeEx(const aPI: string): Boolean;
+function TProbeData.LadeProbeExAbPI(const aAbPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExAbPI_WhereSql;
+  result := LadeProbeEx(0, // ID
+                        aAbPI,
+                        aLockType
+                       );
+end;
+
+function TProbeData.LadeProbeExID(aID: Integer; aLockType: TADOLockType = ltOptimistic): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExID_WhereSql;
+  result := LadeProbeEx(aID,
+                        '', // PI
+                        aLockType
+                       );
+end;
+
+function TProbeData.LadeProbeExPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
 begin
   fProbeExWhere.clear;
   PrepProbeExPI_WhereSql;
   result := LadeProbeEx(0, // ID
-                        aPI
+                        aPI,
+                        aLockType
                        );
 end;
 
@@ -1176,6 +1394,92 @@ begin
   end;
 end;
 
+function TProbeData.LadeProbenPruefauftrag(aID: Integer; const aPI: string; aUlfd, aPA: Integer): Boolean;
+var
+  mPara : TParameter;
+begin
+  result := false;
+  try
+    qrProbePruefauftrag.Close;
+    qrProbePruefauftrag.Sql.Clear;
+    qrProbePruefauftrag.Sql.Text := MakeSqlProbePruefauftrag();
+    qrProbePruefauftrag.Sql.AddStrings(fProbePruefauftragWhere);
+    qrProbePruefauftrag.Prepared := true;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftLargeint;
+      mPara.Value := aPI;
+    end;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('P_Ulfd');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+    mPara := qrProbePruefauftrag.Parameters.FindParam('PANr');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPA;
+    end;
+
+//    LadisSaveToFile(qrProbePruefauftrag.SQL);
+    qrProbePruefauftrag.Open;
+    result := not qrProbePruefauftrag.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadeProbenPruefauftrag '+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeProbenPruefauftragPA(aPA: Integer): Boolean;
+begin
+  fProbePruefauftragWhere.Clear;
+  PrepProbePruefauftragWherePA;
+  result := LadeProbenPruefauftrag(0, //aID
+                                   '',  // aPI
+                                   0, //aUlfd
+                                   aPA);
+end;
+
+function TProbeData.LadeProbenPruefauftragPI(const aPI: string): Boolean;
+begin
+  fProbePruefauftragWhere.Clear;
+  PrepProbePruefauftragWherePI;
+  result := LadeProbenPruefauftrag(0, //aID
+                                   aPI,  // aPI
+                                   0, //aUlfd
+                                   0 // PA
+                                   );
+end;
+
+function TProbeData.LadeProbenPruefauftragPI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  fProbePruefauftragWhere.Clear;
+  PrepProbePruefauftragWherePI;
+  PrepProbePruefauftragWhereP_Ulfd;
+  result := LadeProbenPruefauftrag(0, //aID
+                                   aPI,  // aPI
+                                   aUlfd, //aUlfd
+                                   0 // PA
+                                   );
+end;
+
 function TProbeData.LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
 var
   mQueryPtr: TADOQuery;
@@ -1192,6 +1496,20 @@ begin
   except
     on E:Exception
     do raise ELadisException.Create('TProbeData.LadeProbenPruefauftrgaDupAllRows'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.LadeProbePI(const aPI: string): Boolean;
+begin
+  fProbeWhere.Clear;
+  PrepProbeWherePI;
+  try
+    result := LadeProbe(0, // ID
+                        aPI
+                       );
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadeProbePI'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -1335,9 +1653,26 @@ begin
                       );
 end;
 
+procedure TProbeData.LadeTagesStatistik(aDatum: TDateTime; aAbKundeGroesser: Integer = 10000);
+begin
+  try
+    prcTagesStatistik.Parameters.Refresh;
+    prcTagesStatistik.Parameters.ParamByName('@Datum').Value := aDatum;
+    prcTagesStatistik.Parameters.ParamByName('@AbKundeNr').Value := aAbKundeGroesser;
+    prcTagesStatistik.ExecProc;
+//    prcTagesStatistik.Parameters.ParamByName('@AnzProben').Value;
+//    prcTagesStatistik.Parameters.ParamByName('@AnzAnalysen').Value;
+//    prcTagesStatistik.Parameters.ParamByName('@Pruefberichte').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LadeTagesStatistik'+#13#10+E.Message);
+  end;
+end;
+
 function TProbeData.LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
 begin
   try
+    prcD_Safe_PA_KundeNr.Parameters.Refresh;
     prcD_Safe_PA_KundeNr.Parameters.ParamByName('@PaNr').Value := aPaNr;
     prcD_Safe_PA_KundeNr.Parameters.ParamByName('@KundenNr').Value := aKundeNr;
     prcD_Safe_PA_KundeNr.ExecProc;
@@ -1350,6 +1685,7 @@ end;
 procedure TProbeData.LoeschePA_ID(aID: Integer);
 begin
   try
+    prcD_SafePA.Parameters.Refresh;
     prcD_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aID;
     prcD_SafePA.ExecProc;
   except
@@ -1361,6 +1697,7 @@ end;
 function TProbeData.LoeschePA_Nr(aPA_Nr: Integer): Boolean;
 begin
   try
+    prcD_SafePA.Parameters.Refresh;
     prcD_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
     prcD_SafePA.ExecProc;
   except
@@ -1547,6 +1884,45 @@ begin
     mSql.Add(',PI');
     mSql.Add(',PruefauftragGedrucktAm');
     mSql.Add(',PruefauftragGedrucktVon');
+    mSql.Add(',PIDat');
+    mSql.Add(',PILfd');
+    mSql.Add(',KundenNummer0');
+    mSql.Add(',KundenNummer1');
+    mSql.Add(',KundenNummer2');
+    mSql.Add(',KopieNr');
+    mSql.Add(',StrukturKey');
+    mSql.Add(',Abgeschlossen');
+    mSql.Add(',Gesamtergebnis');
+    mSql.Add(',VorlaeufigKz');
+    mSql.Add(',PVDat');
+    mSql.Add(',PVLfd');
+    mSql.Add(',ErfassKz');
+    mSql.Add(',ProbenEingang');
+    mSql.Add(',VerfallDat');
+    mSql.Add(',EingangPer');
+    mSql.Add(',Verpackung');
+    mSql.Add(',Anzahl');
+    mSql.Add(',Temperatur');
+    mSql.Add(',Sicherung');
+    mSql.Add(',Sichtpruefung');
+    mSql.Add(',Infos');
+    mSql.Add(',Produkt');
+    mSql.Add(',Charge1');
+    mSql.Add(',Charge2');
+    mSql.Add(',Charge3');
+    mSql.Add(',Probenentnahme');
+    mSql.Add(',TerminDat');
+    mSql.Add(',TerminZeit');
+    mSql.Add(',IntFirma');
+    mSql.Add(',IntLandKz');
+    mSql.Add(',LagerraumKz');
+    mSql.Add(',HerkunftslandKz');
+    mSql.Add(',IntKopierGrund');
+    mSql.Add(',PaBemerkung');
+    mSql.Add(',Siegelnummer');
+    mSql.Add(',Probenlagerzeit');
+    mSql.Add(',Historie');
+    mSql.Add(',VersenderLand');
     mSql.Add('from ProbeEx');
     mSql.Add('where 1=1');
     result := mSql.Text;
@@ -1742,6 +2118,61 @@ begin
   end;
 end;
 
+function TProbeData.MakeSqlProbe: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('REC_ID');
+    mSql.Add(',PINr');
+    mSql.Add(',PIDat');
+    mSql.Add(',PILfd');
+    mSql.Add(',KundenNummer0');
+    mSql.Add(',KundenNummer1');
+    mSql.Add(',KundenNummer2');
+    mSql.Add(',KopieNr');
+    mSql.Add(',StrukturKey');
+    mSql.Add(',Abgeschlossen');
+    mSql.Add(',Gesamtergebnis');
+    mSql.Add(',VorlaeufigKz');
+    mSql.Add(',PVDat');
+    mSql.Add(',PVLfd');
+    mSql.Add(',ErfassKz');
+    mSql.Add(',ProbenEingang');
+    mSql.Add(',VerfallDat');
+    mSql.Add(',EingangPer');
+    mSql.Add(',Verpackung');
+    mSql.Add(',Anzahl');
+    mSql.Add(',Temperatur');
+    mSql.Add(',Sicherung');
+    mSql.Add(',Sichtpruefung');
+    mSql.Add(',Infos');
+    mSql.Add(',Produkt');
+    mSql.Add(',Charge1');
+    mSql.Add(',Charge2');
+    mSql.Add(',Probenentnahme');
+    mSql.Add(',TerminDat');
+    mSql.Add(',TerminZeit');
+    mSql.Add(',IntFirma');
+    mSql.Add(',IntLandKz');
+    mSql.Add(',LagerraumKz');
+    mSql.Add(',HerkunftslandKz');
+    mSql.Add(',IntKopierGrund');
+    mSql.Add(',PaBemerkung');
+    mSql.Add(',Siegelnummer');
+    mSql.Add(',Probenlagerzeit');
+    mSql.Add(',Historie');
+    mSql.Add(',VersenderLand');
+    mSql.Add('FROM proben');
+    mSql.Add('where 1=1');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
 function TProbeData.MakeSqlProbenAnalyse(aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): string;
 var
   mSql: TStringList;
@@ -1794,6 +2225,67 @@ begin
     mSql.Add(',P.GesamtErgebnis');
     mSql.Add(',P.Produkt');
     mSql.Add(',H.ID HoneytraceID');
+    mSql.Add(',P.AngelegtAmNurDatum');
+    mSql.Add(',P.PI_Datum');
+    mSql.Add(',P.Art');
+    mSql.Add(',P.PruefErgebnis');
+    mSql.Add(',P.Abgesendet');
+    mSql.Add(',P.FibuAusgegeben_');
+    mSql.Add(',P.FuerKunde');
+    mSql.Add(',P.NachuntersuchNr');
+    mSql.Add(',P.WennDannTabNr');
+    mSql.Add(',P.TerminDat');
+    mSql.Add(',P.TerminZeit');
+    mSql.Add(',P.TempSnr');
+    mSql.Add(',P.ABSent');
+    mSql.Add(',P.StatusLabor');
+    mSql.Add(',P.FuerKundeZ1');
+    mSql.Add(',P.FuerKundeZ2');
+    mSql.Add(',P.Genehmigt');
+    mSql.Add(',P.ZusatzPB4KundNr');
+    mSql.Add(',P.PbKorrNr');
+    mSql.Add(',P.UnterschriftNr');
+    mSql.Add(',P.Akkreditiert');
+    mSql.Add(',P.Unterauftrag');
+    mSql.Add(',P.UnterauftragWer');
+    mSql.Add(',P.Beginn_Wer');
+    mSql.Add(',P.Beginn_Datum');
+    mSql.Add(',P.Beginn_Zeit');
+    mSql.Add(',P.Ende_Wer');
+    mSql.Add(',P.Ende_Datum');
+    mSql.Add(',P.Ende_Zeit');
+    mSql.Add(',P.Beurteilung');
+    mSql.Add(',P.AbschlussDat');
+    mSql.Add(',P.ErfassKz');
+    mSql.Add(',P.KundenAuftrag');
+    mSql.Add(',P.VersandDatum');
+    mSql.Add(',P.Historie');
+    mSql.Add(',P.PBGenehmigung_Genehmigt');
+    mSql.Add(',P.PBGenehmigung_Wer');
+    mSql.Add(',P.PBGenehmigung_Datum');
+    mSql.Add(',P.PBGenehmigung_Zeit');
+    mSql.Add(',P.PiInLabor_Status');
+    mSql.Add(',P.PiInLabor_WerIn');
+    mSql.Add(',PiInLabor_DatumIn');
+    mSql.Add(',P.PiInLabor_ZeitIn');
+    mSql.Add(',P.PiInLabor_WerAus');
+    mSql.Add(',P.PiInLabor_DatumAus');
+    mSql.Add(',P.PiInLabor_ZeitAus');
+    mSql.Add(',P.StandardTextVerwenden');
+    mSql.Add(',P.POA');
+    mSql.Add(',P.ErgebnisTextNr1');
+    mSql.Add(',P.ErgebnisTextNr2');
+    mSql.Add(',P.ErgebnisTextNr3');
+    mSql.Add(',P.ErgebnisTextNr4');
+    mSql.Add(',P.ErgebnisTextNr5');
+    mSql.Add(',P.PI_Lfd');
+    mSql.Add(',P.PbNr');
+    mSql.Add(',P.PB_Lfd');
+    mSql.Add(',P.PB_NrMitKorr');
+    mSql.Add(',P.PruefauftragKategorie');
+    mSql.Add(',P.HoneytraceBatch');
+    mSql.Add(',P.PruefauftragGedrucktAm');
+    mSql.Add(',P.KundeNr');
     mSql.Add('FROM ProbenAnalyse_V P');
     mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
 
@@ -1821,6 +2313,45 @@ begin
     if(Trim(s) <> '' )
     then mSql.Add(Format('and isActive in (%s)',[s]));
 
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+function TProbeData.MakeSqlProbePruefauftrag: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('REC_ID');
+    mSql.Add(',PINr');
+    mSql.Add(',P_ULfd');
+    mSql.Add(',Art');
+    mSql.Add(',PaNr');
+    mSql.Add(',PbDat');
+    mSql.Add(',PBLfd');
+    mSql.Add(',ULfd');
+    mSql.Add(',Status');
+    mSql.Add(',PruefErgebnis');
+    mSql.Add(',Abgesendet');
+    mSql.Add(',FibuAusgegeben_');
+    mSql.Add(',FuerKunde');
+    mSql.Add(',NachuntersuchNr');
+    mSql.Add(',WennDannTabNr');
+    mSql.Add(',TerminDat');
+    mSql.Add(',TerminZeit');
+    mSql.Add(',TempSnr');
+    mSql.Add(',ABSent');
+    mSql.Add(',StatusLabor');
+    mSql.Add(',FuerKundeZ1');
+    mSql.Add(',FuerKundeZ2');
+    mSql.Add(',Genehmigt');
+    mSql.Add(',ZusatzPB4KundNr');
+    mSql.Add('FROM probe_pruefauftrag');
+    mSql.Add('where 1=1');
     result := mSql.Text;
   finally
     mSql.Free;
@@ -1885,6 +2416,11 @@ begin
   then fProbenAnalyseWhere.Add('and Status in ('+s+')');
 end;
 
+procedure TProbeData.PrepProbeExAbPI_WhereSql;
+begin
+  fProbeExWhere.Add('and PI >= :PI');
+end;
+
 procedure TProbeData.PrepProbeExID_WhereSql;
 begin
   fProbeExWhere.Add('and ID = :ID');
@@ -1930,6 +2466,26 @@ end;
 procedure TProbeData.PrepProbenAnalyseWhereUlfd;
 begin
   fProbenAnalyseWhere.Add('and P.Ulfd = :Ulfd');
+end;
+
+procedure TProbeData.PrepProbePruefauftragWherePA;
+begin
+  fProbePruefauftragWhere.Add('and PaNr = :PaNr');
+end;
+
+procedure TProbeData.PrepProbePruefauftragWherePI;
+begin
+  fProbePruefauftragWhere.Add('and PiNr = :PI');
+end;
+
+procedure TProbeData.PrepProbePruefauftragWhereP_Ulfd;
+begin
+  fProbePruefauftragWhere.Add('and P_Ulfd = :P_Ulfd');
+end;
+
+procedure TProbeData.PrepProbeWherePI;
+begin
+  fProbeWhere.Add('and PiNr = :PI');
 end;
 
 procedure TProbeData.PrepPruefWherePA;
@@ -2296,6 +2852,75 @@ begin
   end;
 end;
 
+function TProbeData.SpeicherProbePruefauftrag(aProbe: ProbenType): Boolean;
+var
+  i : integer;
+begin
+  for i := 1 to Length(aProbe.PruefAuftrag) do
+  begin
+    if(aProbe.PruefAuftrag[i].Art <= 0)
+    then continue;
+
+    result := SpeicherProbePruefauftrag(aProbe.PruefAuftrag[i],
+                                        TProbe.Static_GetPI(aProbe),
+                                        i);
+  end; //for
+end;
+
+function TProbeData.SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer): Boolean;
+var
+  mPB_Dat, mTermin : astring;
+begin
+  try
+    IU_ProbePruefauftrag.Parameters.Refresh;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPINr').Value := aPI;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPULfd').Value := aUlfd;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMArt').Value := aPruefauftrag.Art;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPANr').Value := aPruefauftrag.PaNr;
+
+    mPB_Dat:= DatumStri(aPruefauftrag.PBDat);
+
+    if (Copy(mPB_Dat,7,4)<>'0000')
+    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := Copy(mPB_Dat,7,4)+'/'+Copy(mPB_Dat,4,2)+'/'+Copy(mPB_Dat,1,2)
+    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
+
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBLfd').Value := aPruefauftrag.PBLfd;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMULfd').Value := aPruefauftrag.ULfd;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMStatus').Value := aPruefauftrag.Status;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPruefErgebnis').Value := aPruefauftrag.PruefErgebnis;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMAbgesendet').Value := aPruefauftrag.Abgesendet;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFibuAusgegeben_').Value := aPruefauftrag.FibuAusgegeben_;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKunde').Value := aPruefauftrag.FuerKunde;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMNachuntersuchNr').Value := aPruefauftrag.NachuntersuchNr;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMWennDannTabNr').Value := aPruefauftrag.WennDannTabNr;
+
+    mTermin := DatumStri(aPruefauftrag.TerminDat);
+
+    if (Copy(mTermin,7,4)<>'0000')
+    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := Copy(mTermin,7,4)+'/'+Copy(mTermin,4,2)+'/'+Copy(mTermin,1,2)
+    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
+
+    if(aPruefauftrag.TerminZeit > 0)
+    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := ZeitStri(aPruefauftrag.TerminZeit)
+    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := '00:00:00';
+
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTempSnr').Value := aPruefauftrag.TempSnr;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMABSent').Value := aPruefauftrag.ABSent;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMStatusLabor').Value := aPruefauftrag.StatusLabor;
+    { TODO : @PRMFuerKundeZ1 }
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ1').Value := 0;
+    { TODO : @PRMFuerKundeZ2 }
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ2').Value := 0;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMGenehmigt').Value := aPruefauftrag.Genehmigt;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMZusatzPB4KundNr').Value := aPruefauftrag.ZusatzPB4KundNr;
+    IU_ProbePruefauftrag.ExecProc;
+    result := true;
+  except
+    on E : Exception
+    do raise ELadisException.Create('Fehler in TProbeData.SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer)'+#13#10+E.Message);
+  end;
+end;
+
 class procedure TProbeData.StaticLoescheProbeEx(aID: Integer);
 var
   mProbeData: TProbeData;
@@ -2390,39 +3015,90 @@ begin
   end;
 end;
 
-function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr: string; aID, aPDF_DB_Ref: Integer): Integer;
-begin
-  try
-    prcIU_ProbenAnalyse.Parameters.Refresh;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefPDF').Value := aPDF_DB_Ref;
-    result := IU_ProbenAnalyse();
-  except
-    on E: Exception
-    do raise ELadisException.Create('TProbeData.U_ProbenAnalyse'+#13#10+E.Message);
-  end;
-end;
-
 function TProbeData.U_ProbenAnalysePB_PDF_ID(aID, aPDF_DB_Ref: Integer): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@RefPDF').Value := aPDF_DB_Ref;
-    result := IU_ProbenAnalyse();
+    prcIU_ProbenAnalyse.ExecProc;
+    result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.U_ProbenAnalysePB_PDF_ID'+#13#10+E.Message);
   end;
 end;
 
+function TProbeData.U_ProbenAnalysePB_VersionNR(aID: Integer; const aPB_Nr: string; aVersionNr: Integer): Integer;
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PbKorrNr').Value := aVersionNr;
+    prcIU_ProbenAnalyse.ExecProc;
+    result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_ProbenAnalysePbDatum_PbLfd'+#13#10+E.Message);
+  end;
+end;
+
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

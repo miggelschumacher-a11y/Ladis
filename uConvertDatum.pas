@@ -25,6 +25,8 @@ type
     class function Static_DbTimeStrToInt(const aZeittext: string; aDelimiter: Char = ':'): Integer; static;
     class function Static_DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string; static;
     class function Static_DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string; static;
+    class function Static_GetDateTimeFormat: string; static;
+    class function Static_GetLadisMinDateTime: TDateTime; static;
     class function Static_GetMinDateTimeStr: string; static;
     class function StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime; static;
     class function StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean; static;
@@ -32,6 +34,7 @@ type
     class function StaticCheckDateTimeString(const aValue: string): TDateTime; static;
     class function StaticDateStringToDate(const aDateString: string; aNullDateOnNoDate: Boolean = false): Variant; static;
     class function StaticPrepDateForDB(aValue: TDateTime): Variant; static;
+    class function StaticPrepDateIntForDB(aDateInt: Integer; aNullDateOnNoDate: Boolean = true): Variant; static;
     class function StaticPrepDateTimeForDB(aValue: TDateTime): Variant; static;
     function FormatDateTimeStr(const aDateTimeStr: string): string;
   end;
@@ -42,7 +45,7 @@ uses
   classes, sysutils, sonstig, DateUtils, variants , windows;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TConvertDatum ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TConvertDatum *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TConvertDatum.DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
 var
@@ -184,7 +187,7 @@ var
   mDatum : TDateTime;
 begin
   TryStrToDateTime(aDateString, mDatum);
-  if((mDatum = 0)or(FormatDateTime('dd.mm.yyyy', mDatum) = '30.12.1899'))
+  if((mDatum = 0)or(FormatDateTime('dd.mm.yyyy h:ss:nn', mDatum) = Static_GetMinDateTimeStr()))
   then begin
     if aNullDateOnNoDate
     then result := null
@@ -275,6 +278,11 @@ begin
   else result := Trunc(aValue); // Static_DbDateToStr(mDatumMitZeit);
 end;
 
+class function TConvertDatum.StaticPrepDateIntForDB(aDateInt: Integer; aNullDateOnNoDate: Boolean = true): Variant;
+begin
+  result := StaticDateStringToDate(DateTimeToStr(TConvertDatum.StaticIntDateToDateTime(aDateInt)),aNullDateOnNoDate);
+end;
+
 class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;
 var
   mDay, mMonth, mYear, mMilliSek, mSek, mMinute, mHour: word;
@@ -354,7 +362,7 @@ begin
   end;
 end;
 
-class function TConvertDatum.Static_GetMinDateTimeStr: string;
+class function TConvertDatum.Static_GetDateTimeFormat: string;
 var
   mSettings: TFormatSettings;
 begin
@@ -362,8 +370,22 @@ begin
   //  'M/d/yyyy' -> USA
   // 'dd/MM/yyyy' -> DEU
   if(mSettings.ShortDateFormat = 'M/d/yyyy')
-  then Result := '12/30/1899 00:00:00.000'
-  else Result := '30.12.1899 00:00:00.000';
+  then Result := 'MM/dd/yyyy hh:nn:ss:zzz'
+  else Result := 'dd.mm.yyyy hh:nn:ss:zzz';
+end;
+
+class function TConvertDatum.Static_GetLadisMinDateTime: TDateTime;
+begin
+  result := StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr);
+end;
+
+class function TConvertDatum.Static_GetMinDateTimeStr: string;
+var
+  mSettings: TFormatSettings;
+begin
+  if(mSettings.LongDateFormat = 'M/d/yyyy')
+  then result := '12/30/1899 00:00:00.000'
+  else result := '30.12.1899 00:00:00.000';
 end;
 
 

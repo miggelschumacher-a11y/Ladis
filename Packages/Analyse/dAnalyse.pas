@@ -6,17 +6,21 @@ uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
 
 type
+  TAnalyseAI = (aaiOhne, aaiMit);
   TAnalyseDaten = class(TDataModule)
     qrAnalyse: TADOQuery;
+    procedure DataModuleCreate(Sender: TObject);
   private
     fConnectionPtr: TAdoConnection;
     fWhereSql: TStringList;
     function MakeSql: string;
-    function Lade(aQuery: TADOQuery; aID, aAnalyseNr: integer): Boolean;
-    procedure PrepAnalyseWhereSql;
+    function Lade(aQuery: TADOQuery; aID, aAnalyseNr: integer; aAI: TAnalyseAI): Boolean;
+    procedure PrepAnalyseAI_WhereSql;
+    procedure PrepAnalyseNrWhereSql;
   public
     destructor Destroy; override;
     class function StaticCreateAnalyseDaten(aOwner: TComponent; const aConnection: TAdoConnection): TAnalyseDaten; static;
+    function LadeAnalyseAI(aAI: TAnalyseAI): Boolean;
     function LadeAnalyseNr(aAnalyseNr: Integer): Boolean;
     procedure Init(const aConnection: TAdoConnection);
     property ConnectionPtr: TAdoConnection read fConnectionPtr write fConnectionPtr;
@@ -29,10 +33,12 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
+uses dDB, Calls;
+
 {$R *.dfm}
 
 {
-************************************************************************************************************************************************************************************************************************************************** TAnalyseDaten ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TAnalyseDaten *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 destructor TAnalyseDaten.Destroy;
 begin
@@ -40,14 +46,19 @@ begin
   inherited Destroy;
 end;
 
+procedure TAnalyseDaten.DataModuleCreate(Sender: TObject);
+begin
+  fWhereSql := TStringList.Create();
+  qrAnalyse.Connection := DataDB.MainCon;
+end;
+
 procedure TAnalyseDaten.Init(const aConnection: TAdoConnection);
 begin
   ConnectionPtr := aConnection;
   qrAnalyse.Connection := aConnection;
-  fWhereSql := TStringList.Create();
 end;
 
-function TAnalyseDaten.Lade(aQuery: TADOQuery; aID, aAnalyseNr: integer): Boolean;
+function TAnalyseDaten.Lade(aQuery: TADOQuery; aID, aAnalyseNr: integer; aAI: TAnalyseAI): Boolean;
 var
   mPara : TParameter;
 begin
@@ -72,6 +83,15 @@ begin
       mPara.Value := aAnalyseNr;
     end;
 
+    mPara := aQuery.Parameters.FindParam('AI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := Integer(aAI);
+    end;
+
+//    LadisSaveToFile(aQuery.Sql);
     aQuery.Open;
     result := not aQuery.IsEmpty;
   except
@@ -80,13 +100,25 @@ begin
   end;
 end;
 
+function TAnalyseDaten.LadeAnalyseAI(aAI: TAnalyseAI): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepAnalyseAI_WhereSql;
+  result := Lade(qrAnalyse,
+                 0, // ID
+                 0, // aAnalyseNr,
+                 aAI
+                 );
+end;
+
 function TAnalyseDaten.LadeAnalyseNr(aAnalyseNr: Integer): Boolean;
 begin
   fWhereSql.Clear;
-  PrepAnalyseWhereSql;
+  PrepAnalyseNrWhereSql;
   result := Lade(qrAnalyse,
                  0, // ID
-                 aAnalyseNr
+                 aAnalyseNr,
+                 TAnalyseAI.aaiOhne // Nur Dummy
                  );
 end;
 
@@ -175,7 +207,12 @@ begin
   end;
 end;
 
-procedure TAnalyseDaten.PrepAnalyseWhereSql;
+procedure TAnalyseDaten.PrepAnalyseAI_WhereSql;
+begin
+  fWhereSql.Add('and a.AdditionalInfo = :AI');
+end;
+
+procedure TAnalyseDaten.PrepAnalyseNrWhereSql;
 begin
   fWhereSql.Add('and a.Nummer = :AnalyseNr');
 end;
@@ -198,6 +235,12 @@ end.
 //
 //finalization
 //   UnregisterClass([TAnalyseDatenModule.TAnalyseDaten]);
+
+
+
+
+
+
 
 
 

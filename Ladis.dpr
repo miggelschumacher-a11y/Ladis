@@ -287,7 +287,7 @@ uses
   uPruefBrow in 'uPruefBrow.pas' {PruefBrow},
   uCheckParaName in 'uCheckParaName.pas',
   uParameterEx in 'uParameterEx.pas',
-  dMethode in 'dMethode.pas' {MethodeData: TDataModule},
+  dMethode in 'dMethode.pas', {MethodeData: TDataModule}
   uMethode in 'uMethode.pas',
   uMethodenManager in 'uMethodenManager.pas',
   uZusatzInfoPDF in 'uZusatzInfoPDF.pas' {/  uLafaktuFixDaten in 'uLafaktuFixDaten.pas'},
@@ -312,7 +312,12 @@ uses
   dChangeLog in 'dChangeLog.pas' {ChangeLogData: TDataModule},
   dMitarbeiter in 'dMitarbeiter.pas' {MitarbeiterData: TDataModule},
   uPBneuErstellt in 'uPBneuErstellt.pas',
-  dProbe in 'dProbe.pas' {ProbeData: TDataModule};
+  dProbe in 'dProbe.pas' {ProbeData: TDataModule},
+  dCheck in 'dCheck.pas' {CheckData: TDataModule},
+  uPrognosePI_List in 'uPrognosePI_List.pas' {PrognosePI_ListForm},
+  dPDF in 'dPDF.pas' {PDF_Data: TDataModule},
+  uRechnungErstellen in 'uRechnungErstellen.pas'
+  ;
 
 {$R *.RES}
 

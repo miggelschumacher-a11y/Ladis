@@ -6,17 +6,6 @@ uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Dialogs, Typen, uPruefsatz,uProbe;
 
 type
-  TVersion = class(TObject)
-  private
-    fPbVersion: string;
-    fPbVersionInt: Integer;
-    procedure SetPbVersion(const Value: string);
-    procedure SetPbVersionInt(const Value: Integer);
-  public
-    property PbVersion: string read fPbVersion write SetPbVersion;
-    property PbVersionInt: Integer read fPbVersionInt write SetPbVersionInt;
-  end;
-
   TGenehmigungAenderStatus = ( genKeineAenderung,
                                genNichtGenehmigt,
                                genGenehmigt
@@ -77,7 +66,7 @@ uses Funktion, Calls, Variants, JclStrings, uConvertDatum, Sonstig, dDB, uExcept
 
 {$R *.dfm}
 {
-**************************************************************************************************************************************************************************************************************************************************** TSyncData *****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TSyncData ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TSyncData.Create(aOwner: TComponent);
 begin
@@ -684,25 +673,6 @@ begin
   end;
 end;
 
-{
-***************************************************************************************************************************************************************************************************************************************************** TVersion *****************************************************************************************************************************************************************************************************************************************************
-}
-procedure TVersion.SetPbVersion(const Value: string);
-begin
-  fPbVersion := Value;
-  if(length(Value) > 0)
-  then fPbVersionInt := Ord(Value[1]) - 64
-  else fPbVersionInt := 0;
-end;
-
-procedure TVersion.SetPbVersionInt(const Value: Integer);
-begin
-  fPbVersionInt := Value;
-  if(Value > 0)
-  then fPbVersion := Chr(Value + 64)
-  else fPbVersion := '';
-end;
-
 
 
 //function TSyncData.NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
@@ -785,6 +755,7 @@ end;
 
 
 end.
+
 
 
 

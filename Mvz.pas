@@ -187,18 +187,20 @@ begin
         then
           begin
             trace('Warte in Mvz.Lock '+Filename);  //##
+            result := false;
+
             if (MsgReceiver > 0) then
             begin
-              result := false;
               PostMessage(MsgReceiver, cMsgInfo, Integer(self), Integer(PChar('TMVerz.Lock')));
               Application.ProcessMessages;
             end
             else
             begin
               if Application.MessageBox(PChar(gx('2197:Datenzugriff auf ')+FileName+gx('2198: z.Zt. nicht möglich. Weiter warten?')),PChar(gx('2199:Netzwerk-Problem')),mb_YesNo)=idYes
-                then
-                else Application.MessageBox(PChar(gx('2200:Abbrechen ist an dieser Stelle nicht möglich')),PChar(gx('2201:Netzwerk-Problem')),mb_Ok);
-            end;
+              then
+              else Application.MessageBox(PChar(gx('2200:Abbrechen ist an dieser Stelle nicht möglich')),PChar(gx('2201:Netzwerk-Problem')),mb_Ok);
+            end;//if
+
             z:=0;
           end;
     end;
@@ -219,9 +221,12 @@ begin
         fs.Position:=0;
         fs.Read(i,4);
       end;
-  if TraceFlag then Trace('Lock: i='+Stri(i)+', aktstand='+Stri(AktStand)); //##
+
+  if TraceFlag
+  then Trace('Lock: i='+Stri(i)+', aktstand='+Stri(AktStand)); //##
+
   if (i=AktStand) and (i<>-1)
-    then exit;  // ist bereits eingelesen, aber fs offen lassen mit r/w-Zugriff
+  then exit;  // ist bereits eingelesen, aber fs offen lassen mit r/w-Zugriff
 
   AktStand:=i;           // aktuelle lfd-Zugriffsnummer merken
   FStatistik[1]:=FStatistik[1]+1;

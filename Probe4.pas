@@ -38,7 +38,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   uUniLabSql, uPbVersandManager, uLaborManager,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
-  uStapelAbschlussPB,uWirkstoff,uKundeEx,
+  uStapelAbschlussPB,uWirkstoff,uKundeEx,uProbeManager,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
   BemerkungText, uPruefSatz,Data.Win.ADODB, uPollenanalyse,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
@@ -47,6 +47,7 @@ uses
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse, dParameter;
 
 type
+  TPruefEinzelModus = (pemNormal, pemCheckOhneBefund);
   TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
   TPruefEinzel = class(TForm)
       StatusZeile: TStatusBar;
@@ -219,6 +220,7 @@ type
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
+      fPruefEinzelModus: TPruefEinzelModus;
       fKundeEx: TKundeEx;
       fUniLabSql: TdUniLabSql;
       fC13data: TC13data;
@@ -246,6 +248,7 @@ type
       fMesswertExDB: TMesswertExDB;
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
+      fOrgGenehmigungWer: integer;
       fGenemigungAutoZurueck: Boolean;
       fOhneBefundFehlerListePtr: TStringList;
       fBrukerFehlerFn: TBrukerFehlerFn;
@@ -253,6 +256,7 @@ type
       fMeldungFn: TMeldungFn;
       fProbenAnalysenListe: TProbenAnalysenListe;
       fParameterData: TParameterData;
+      fProbeManager: TProbeManager;
     procedure FuellUnterschriftCombo;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
@@ -315,6 +319,8 @@ type
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
+    property PruefEinzelModus: TPruefEinzelModus read fPruefEinzelModus write fPruefEinzelModus;
+    property ProbeManager: TProbeManager read fProbeManager;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
   end;
 
@@ -334,7 +340,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   *************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
 }
 {
-*************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPruefEinzel *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TPruefEinzel.Abbruch(Sender: TObject);
 var
@@ -616,7 +622,6 @@ end;
 procedure TPruefEinzel.CheckGenehmigt;
 var
   mDatum: TDatetime;
-  mMitarbeiterNr: integer;
   mPbNr64: int64;
 begin
   if (CheckZugriff(78) = false)
@@ -630,16 +635,14 @@ begin
     PSatz.PBGenehmigung.Dat := 0;
     PSatz.PBGenehmigung.Zeit := 0;
     mDatum := 0;
-    mMitarbeiterNr := 0;
   end
   else begin
     TryStrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit),mDatum);
-    mMitarbeiterNr := Zugriff.Nummer;
-    PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
   end; // if
 
   if(fOrgGenehmigungsDat = mDatum)
-  // Wenn sich der Genehmigungszeitpunkt nicht geändert hat, wird hier abgebrochen.
+  and(fOrgGenehmigungWer = PSatz.PBGenehmigung.Wer)
+  // Wenn sich der Genehmigungszeitpunkt und die genehmigende Person nicht geändert haben, wird hier abgebrochen.
   then exit;
 
   TryStrToInt64(TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr),mPbNr64);
@@ -648,7 +651,7 @@ begin
                                   mPbNr64,
                                   PSatz.PbKorrNr,
                                   PSatz.PBGenehmigung.Genehmigt,
-                                  mMitarbeiterNr,
+                                  PSatz.PBGenehmigung.Wer,
                                   mDatum);
 end;
 
@@ -1422,7 +1425,7 @@ begin
   fBrukerFehlerFn := MessageBrukerDoOhneBefund;
   fWirkstoffFehlerFn := MessageWirkstoffDoOhneBefund;
   fMeldungFn := MessageDoOhneBefund;
-
+  PruefEinzelModus := TPruefEinzelModus.pemCheckOhneBefund;
   mProbe := TProbe.Create;
   mPruefsatz := TPruefsatz.CreateSimple;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
@@ -1578,7 +1581,6 @@ begin
           //
           mStl.Clear;
           Calls.GetZugriffKuerzelStl(mStl, false);
-          mStl.Sort;
 
           for I := 0 to mStl.Count - 1 do
           begin
@@ -1588,6 +1590,8 @@ begin
               // Delete(st,j+1,3);
               mStl[I] := Copy(s, j + 1, 4);
           end;
+
+          mStl.Sorted := true;
           PBGenehmKuerzelBox.Items.Clear;
           PBGenehmKuerzelBox.Items.Add('');
           PBGenehmKuerzelBox.Items.AddStrings(mStl);
@@ -1678,6 +1682,8 @@ procedure TPruefEinzel.EinfachExportPB2Web;
 var
   KuNr, I: integer;
   mCmpDatum: TDatetime;
+  mMessageData: TStringlist;
+  mPI,mPB: int64;
 begin
   if ((ErfassBox.Checked) and (ArchivMj = 0)) then
   begin
@@ -1695,6 +1701,34 @@ begin
 
     CheckPruefNummer(fProbeSatzNr, Ulfd, Data);
     LoadAll;
+    ProbeManager.SetzeProbenAnalyse_PbNr(GetPI_Nr,
+                                         PSatz.Ulfd,
+                                         GetPiKey(PSatz.PbDat,PSatz.PbLfd),
+                                         PSatz.PbKorrNr);
+
+//    if (PruefEinzelModus = TPruefEinzelModus.pemNormal)
+//    then begin
+      // Speicher wird in Message-Ziel freigegeben
+      mMessageData:= TStringlist.Create;
+      mMessageData.Values['PI'] := GetPI_Nr;
+      mMessageData.Values['Ulfd'] := IntToStr(PSatz.Ulfd);
+      mMessageData.Values['PB'] := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+      mMessageData.Values['Version'] := IntToStr(PSatz.PbKorrNr);
+      PostMessage(ParentHandle,
+                  cProbenAnalyseSetPB,
+                  Integer(mMessageData),
+                  0);
+//    end;//if
+
+    TryStrToInt64(getPI_Nr,mPI);
+    TryStrToInt64(GetPiKey(PSatz.PbDat,PSatz.PbLfd),mPB);
+    ProbenAnalysenListe.SetzePB(mPI,
+                                PSatz.ULfd,
+                                mPB);
+    ProbenAnalysenListe.SetzeVersion(mPI,
+                                     PSatz.ULfd,
+                                     PSatz.PbKorrNr);
+
     //
     LogExportPB2Web(PSatz, KuNr);
     TExportToSqlDB_Data.StaticDoExport(Data, PSatz, Ulfd, fPruefSatzNr);
@@ -1813,6 +1847,7 @@ end;
 
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
+  fProbeManager.Free;
   fProbenAnalysenListe.Free;
   fKundeEx.Free;
   fUniLabSql.Free;
@@ -1981,6 +2016,7 @@ var
   I: integer;
 begin
 {$I *.txt}
+  fProbeManager := TProbeManager.Create;
   // 04.01.2024
   // Procedure-Pointer für Fehler beim Bruker-Check setzen
   // Wird in "DoOhneBefund" geändert
@@ -1993,7 +2029,7 @@ begin
   // Procedure-Pointer für verschiedene Meldungen setzen
   // Wird in "DoOhneBefund" geändert
   fMeldungFn := ScreenMessage;
-
+  PruefEinzelModus := TPruefEinzelModus.pemNormal;
   fParameterData:= TParameterData.Create(nil);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
@@ -2117,8 +2153,7 @@ begin
       begin
         CheckGridItemsSumVrhlt(1, rw);
       end
-      else if (Pos('Verhältnis', PruefGrid.Cells[cPruefGrid_PruefungAuf, rw]
-        ) > 0) then
+      else if (Pos('Verhältnis', PruefGrid.Cells[cPruefGrid_PruefungAuf, rw]) > 0) then
       begin
         CheckGridItemsSumVrhlt(2, rw);
       end;
@@ -2269,6 +2304,10 @@ var
   Stl: TStringlist;
   Memo: TMemotext;
 begin
+  // Im pemCheckOhneBefund-Modus läuft Ladis als Server-Task. Daher kein Fenster öffnen.
+  if (PruefEinzelModus = TPruefEinzelModus.pemCheckOhneBefund)
+  then exit;
+
   Application.CreateForm(TMemotext, Memo);
   Memo.InfoLabel.Caption :=
     gx('3041:Folgende Vereinbarungen bestehen mit diesem Kunden:');
@@ -2277,7 +2316,8 @@ begin
   Stl := TStringlist.create;
   try
     GetStlFromBuffer(KuSatz.PruefberichtNotizen,
-      Sizeof(KuSatz.PruefberichtNotizen), Stl);
+                     Sizeof(KuSatz.PruefberichtNotizen),
+                     Stl);
     Memo.TextFeld.Lines.Clear;
     Memo.TextFeld.Lines.AddStrings(Stl);
   finally
@@ -2547,7 +2587,9 @@ begin
     then EndePersonImLaborKuerzelBox.ItemIndex := 0;
 
     GetZugriff(PSatz.PBGenehmigung.Wer, MitSatz);
-    SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(MitSatz.Kuerzel));
+
+    if (PSatz.PBGenehmigung.Wer = 0)
+    then SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(MitSatz.Kuerzel));
 
     if PSatz.PBGenehmigung.Wer = 0
     then PBGenehmKuerzelBox.ItemIndex := 0;
@@ -3129,6 +3171,7 @@ var
   mPI64: Int64;
   mPruefEingangsStatus: TStringlist;
   mOrgGenehmigtClickFn: TNotifyEvent;
+  mMitarbeiter: ZugriffType;
 begin
   fC13data:= TC13data.Create(self);
   fNMR_Data:= TNMR_Data.Create(self);
@@ -3139,15 +3182,12 @@ begin
   GetAnalyseart(Data.PruefAuftrag[Ulfd].Art, AnSatz);
   // 1x holen, konstant im Speicher
   Caption := gx('3010:Prüfauftrag ') + Strip(AnSatz.Kurztext) + gx('3011: zu ')
-    + cxPI + GetPiKey(Data.PiDat, Data.PiLfd) + gx('3012: von ') +
-    Strip(KuSatz.KKuerzel);
-  NameLabel.Caption := gx('3013:Kunde: ') + stri(KuSatz.Nummer) + '  ' +
-    Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
+                + cxPI + GetPiKey(Data.PiDat, Data.PiLfd) + gx('3012: von ')
+                + Strip(KuSatz.KKuerzel);
+  NameLabel.Caption := gx('3013:Kunde: ') + stri(KuSatz.Nummer) + '  ' + Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
   DatumLabel.Caption := gx('3014:Datum : ') + DatumStri(Data.PiDat);
   PruefLabel.Caption := gx('3015:Prüfauftrag: ') + Strip(AnSatz.Oberbegriff);
-
   PSatz.PBGenehmigung.Genehmigt := Data.PruefAuftrag[Ulfd].Genehmigt;
-
   PruefGrid.ColCount := cPruefGrid_ColCount; // MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd] := 25;
   PruefGrid.ColWidths[cPruefGrid_PruefungAuf] := 140;
@@ -3422,7 +3462,11 @@ begin
 
     if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
     then begin
-      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
+      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Wer').AsInteger;
+      // Mitarbeiter in Zugriff-Daten suchen
+      GetZugriff(PSatz.PBGenehmigung.Wer, mMitarbeiter);
+      // Genehmigungs-Combo-Box mit mMitarbeiter.Kuerzel auf richtigen Eintrag setzen
+      SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(mMitarbeiter.Kuerzel));
       PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
       PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
     end
@@ -3433,6 +3477,7 @@ begin
     end; // if
   end; // if
 
+  fOrgGenehmigungWer := PSatz.PBGenehmigung.Wer;
   TryStrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit),fOrgGenehmigungsDat);
   Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
   // Die Checkbox "chkGenehmigt" wird gesetzt
@@ -3523,6 +3568,7 @@ begin
   // finally
   // mTmpList.Free
   // end;
+
 
   // MS 13.03.2018 Ende
   fSeek(fPruef, fPruefSatzNr);
@@ -4495,6 +4541,7 @@ begin
 end;
 
 end.
+
 
 
 

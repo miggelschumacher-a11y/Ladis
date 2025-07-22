@@ -378,7 +378,7 @@
     Top = 159
     Width = 1121
     Height = 388
-    ActivePage = TabBemerkung
+    ActivePage = TabErgebnis
     TabOrder = 15
     OnChange = PageControl1Change
     object TabEingang: TTabSheet
@@ -692,10 +692,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -733,10 +729,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -1695,7 +1687,7 @@
     Top = 231
   end
   object popPA_Bemerkung: TPopupMenu
-    Left = 568
+    Left = 592
     Top = 552
     object SetzeTextaus1: TMenuItem
       Caption = 'Setze Text aus "Hinweis auf dem Pr'#252'fauftrag:"'

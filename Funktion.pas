@@ -293,6 +293,10 @@ type
     InitKundenXML1: TMenuItem;
     DBKundeninitialsieren1: TMenuItem;
     AbgrenzungoffenePB1: TMenuItem;
+    Monate1: TMenuItem;
+    PrognosePIListe2: TMenuItem;
+    Zeitraum1: TMenuItem;
+    ErstellefehlendeProbenausDBDaten1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -427,7 +431,6 @@ type
     procedure EinenodermehrereDatenstzeauslesen1Click(Sender: TObject);
     procedure EinenodermehrereDatenstzeeinlesen1Click(Sender: TObject);
     procedure EineodermehrerePBNummernnachtragen1Click(Sender: TObject);
-    procedure Prognose1Click(Sender: TObject);
     procedure mnImportVonGlobalClick(Sender: TObject);
     procedure DatenCheck1Click(Sender: TObject);
     procedure mnMesswertImportInfoClick(Sender: TObject);
@@ -448,7 +451,6 @@ type
     procedure mnVorblaetterClick(Sender: TObject);
     procedure mnProbenabschlussClick(Sender: TObject);
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
-    procedure Prognose2Click(Sender: TObject);
     procedure Proben1Click(Sender: TObject);
     procedure MehrerePANummerndern1Click(Sender: TObject);
     procedure RGAnlagesimulieren1Click(Sender: TObject);
@@ -458,6 +460,10 @@ type
     procedure InitKundenXML1Click(Sender: TObject);
     procedure DBKundeninitialsieren1Click(Sender: TObject);
     procedure AbgrenzungoffenePB1Click(Sender: TObject);
+    procedure Monate1Click(Sender: TObject);
+    procedure PrognosePIListe2Click(Sender: TObject);
+    procedure Zeitraum1Click(Sender: TObject);
+    procedure ErstellefehlendeProbenausDBDaten1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -595,7 +601,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe;
 
 
 {$R *.DFM}
@@ -3613,6 +3619,7 @@ begin
 
   if fEvalPA then
   begin
+    TProbeManager.StaticCheckSafePA;
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
     TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
     Close;
@@ -3631,7 +3638,8 @@ begin
 
   if fRepair then
   begin
-    TProbeManager.StaticDoRepair();
+    TProbeManager.StaticCheckLadisProben;
+//    TProbeManager.StaticDoRepair();
     Close;
     Application.Terminate;
     exit;
@@ -4373,6 +4381,11 @@ begin
   TWirkstoffForm.StaticShow()
 end;
 
+procedure TMain.Monate1Click(Sender: TObject);
+begin
+  TPrognose.StaticDoPrognoseAktuellerMonat(true); // true ->  // Mit Prognose-Protokoll
+end;
+
 procedure TMain.LiesMichClick(Sender: TObject);
 var RM : TReadMeText;
 begin
@@ -4455,54 +4468,9 @@ begin
   Clear(FStatistik,SizeOf(FStatistik));
 end;
 
-procedure TMain.Prognose1Click(Sender: TObject);
-var
-  mVonDatum : TDateTime;
-  mMonateStr : String;
-  mAnzahlMonate : integer;
-  mJahr, mMonat, mTag : word;
+procedure TMain.PrognosePIListe2Click(Sender: TObject);
 begin
-  if not CheckZugriff(271) then
-  begin
-    LadisMessage(cKeineBerechtigung + ' (271)!');
-    exit;
-  end;
-
-  if not CheckUniqueUser
-  then exit;
-
-  repeat
-    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr)
-    then exit;
-
-    mAnzahlMonate := ValI(mMonateStr);
-
-    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0))
-    then begin
-      LadisMessage('Anzahl der Monate muss zwischen 0 und 12 sein!');
-      continue;
-    end;
-
-    if not StrIsDigit(mMonateStr)
-    then begin
-      LadisMessage('Eingabe ist keine Zahl!');
-      continue;
-    end;
-
-    break;
-  until false;
-
-  mVondatum := IncMonth(now,-mAnzahlMonate);
-  DecodeDate(mVonDatum, mJahr, mMonat, mTag);
-  mVonDatum := EncodeDate(mJahr, mMonat, 1);
-  TPrognose.StaticDoPrognoseZeitraum(mVondatum,
-                                     true // true ->  // Mit Prognose-Protokoll
-                                     );
-end;
-
-procedure TMain.Prognose2Click(Sender: TObject);
-begin
-  TPrognose.StaticDoPrognoseAktuellerMonat(true); // true ->  // Mit Prognose-Protokoll
+  TPrognosePI_ListForm.StaticExecute;
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);
@@ -7402,6 +7370,7 @@ var Prg : TDruckFrage;
     PiSatz : ProbenType;
     AnSatz : AnalyseType;
     KuSatz : KundenType;
+    mProbeData: TProbeData;
     //PrSatz : Prueftype;                                                         //MD 12.07.2013
     procedure Einzelauswertung;
     var i,k,KuNr : integer;
@@ -7676,10 +7645,19 @@ begin
             WinSet(gx('5714:Prüfberichte heute: ') + Stri(PBsHeute));
             WinShowIcon(0,1,control);
           end
-          else TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
-                                                       PBsHeute,
-                                                       mAnalysenHeute,
-                                                       DataDB.MainCon);
+          { TODO : TPerformanceInfoData.StaticSetBelegInfo }
+          else begin
+            mProbeData:= TProbeData.Create(nil);
+            try
+              mProbeData.LadeTagesStatistik(now);
+              TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
+                                                      PBsHeute,
+                                                      mAnalysenHeute,
+                                                      DataDB.MainCon);
+            finally
+              mProbeData.Free;
+            end;
+          end;
       end
     else
       begin
@@ -8467,7 +8445,8 @@ end;
 
 procedure TMain.DBKundeninitialsieren1Click(Sender: TObject);
 begin
-TParameterData.StaticInitFixPara;
+//TParameterData.StaticInitFixPara;
+ TKundeManager.StaticInitZahlziel;
 //  TKundeManager.StaticInitXML(CurrentConString);
 end;
 
@@ -10713,6 +10692,16 @@ begin
 end;
 
 
+procedure TMain.ErstellefehlendeProbenausDBDaten1Click(Sender: TObject);
+begin
+  if not prpDevMode
+  then begin
+    LadisMessage('Diese Funktion ist noch nicht fertig!');
+    exit;
+  end;//if
+  TProbeManager.StaticErstelleProbenAusDB_Daten;
+end;
+
 procedure TMain.ErzeugeXMLTestImportDaten1Click(Sender: TObject);
 var
   mImportTestData: TXmlImportTestData;
@@ -10898,9 +10887,111 @@ end;
 
 procedure TMain.DatenCheck1Click(Sender: TObject);
 begin
-  if not CheckFreigabe then
-    exit;
-  TDatenCheck.StaticCheckDaten(1);
+//  if not CheckFreigabe
+//  then exit;
+
+  TProbeManager.StaticCheckPI('2501000000',
+                              procedure(aPI_List: TStringList)
+                              begin
+                                TLadisProgressForm.StaticShowProgressSingle(Format('Prüfe, ob %d Proben ab PI2501000001 geladen werden können',[aPI_List.Count]),
+                                                                            aPI_List.Count,
+                                                                            'Prüfe PI',
+                                                                            '', // aCaptionBottom1
+                                                                            true, // aShowListbox,
+                                                                            true, //aListboxScrollbars
+                                                                            true, // aShowButton
+                                                                            false, // aAutoClose
+                                                                            true, // aResizeable
+                                                                            true, // aFreeOnClose
+                                                                            '', // aButtonCaption
+                                                                            //TListboxItemLeftClick
+                                                                            procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
+                                                                            var
+                                                                              s : string;
+                                                                              mPI64: int64;
+                                                                            begin
+                                                                              s := JclStrings.StrKeepChars(aListBoxItem, Typen.cZiffern);
+                                                                              if TryStrToInt64(s,mPI64)
+                                                                              then PostMessage( Application.MainFormHandle,cOnShowProbe,mPI64,0)
+                                                                              else LadisMessage(Format('PI nicht aus Listen-Eintrag "%s" erkannt!',[aListBoxItem]));
+                                                                            end,
+                                                                            // TLadisProgressOnCloseClick
+                                                                            procedure(aLadisProgressForm: TLadisProgressForm)
+                                                                            begin
+                                                                              aLadisProgressForm.Close;
+                                                                            end,
+                                                                            // TLadisProgressAction
+                                                                            procedure(aLadisProgressForm: TLadisProgressForm)
+                                                                            var
+                                                                              i, mIndex: Integer;
+                                                                              mProbe: TProbe;
+                                                                              mPI64: int64;
+                                                                            begin
+                                                                              // Nach Proben suchen, die nicht abgeschlossen sind, aber jede ihre Analysen
+                                                                              mProbe:= TProbe.Create;
+                                                                              try
+                                                                                for i := 1 to aPI_List.Count-1
+                                                                                do begin
+                                                                                  TryStrToInt64(aPI_List[i], mPI64);
+                                                                                  if (mPI64 <= 0)
+                                                                                  then continue;
+
+                                                                                  if not mProbe.LoadProbe(aPI_List[i],
+                                                                                                          false // ohne Prüfsätze laden
+                                                                                                          )
+                                                                                  then begin
+                                                                                    mIndex := aLadisProgressForm.Listbox.Items.Add(Format('PI %s konnte NICHT geladen werden!',[aPI_List[i]]));
+                                                                                    aLadisProgressForm.Listbox.UnselectAll;
+                                                                                    aLadisProgressForm.Listbox.Selected[mIndex] := true;
+                                                                                  end;//if
+
+                                                                                  aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                                                  Application.ProcessMessages;
+
+                                                                                  if aLadisProgressForm.Abbruch
+                                                                                  then break;
+                                                                                end;//for
+
+                                                                                if (aLadisProgressForm.Listbox.Count <= 0)
+                                                                                then aLadisProgressForm.lbBottomPanel1.Caption := 'Alle Proben sind in Ladis vorhanden!'
+                                                                                else if (aLadisProgressForm.Listbox.Count = 1)
+                                                                                then aLadisProgressForm.lbBottomPanel1.Caption := 'Eine Probe ist NICHT in Ladis vorhanden!'
+                                                                                else aLadisProgressForm.lbBottomPanel1.Caption := Format('%d Proben sind NICHT in Ladis vorhanden!',[aLadisProgressForm.Listbox.Count]);
+
+                                                                                aLadisProgressForm.ProgressBar1.Position := 0;
+                                                                                aLadisProgressForm.InProgress := false;
+                                                                                aLadisProgressForm.btnAktion.Enabled := true;
+                                                                              finally
+                                                                                mProbe.Free;
+                                                                              end;
+                                                                            end,// <<< TLadisProgressAction
+                                                                            'Versuche PI öffnen', // aListboxHint
+                                                                            //TListboxItemRightClick
+                                                                            procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
+                                                                            begin
+                                                                              if(aListItemIndex < 0)
+                                                                              then exit;
+
+                                                                              aLadisProgressForm.Listbox.UnselectAll;
+                                                                              aLadisProgressForm.Listbox.Selected[aListItemIndex] := true;
+
+                                                                              if LadisJaNein('Zeile löschen?')
+                                                                              then aLadisProgressForm.Listbox.Items.Delete(aListItemIndex);
+
+                                                                              if(aLadisProgressForm.Listbox.Count > 0)
+                                                                              then aLadisProgressForm.SetAktionButtonCaption(Format('%d Proben können abschlossen werden - Weiter',[aLadisProgressForm.Listbox.Count]))
+                                                                              else begin
+                                                                                aLadisProgressForm.LadisProgressOnCloseClick := nil;
+                                                                                aLadisProgressForm.ProgressBar1.Position := 0;
+                                                                                aLadisProgressForm.InProgress := false;
+                                                                                aLadisProgressForm.btnAktion.Enabled := true;
+                                                                                aLadisProgressForm.SetAktionButtonCaption('Schliessen');
+                                                                              end;//if
+                                                                            end
+                                                                          );
+                              end
+                             );
+//  TDatenCheck.StaticCheckDaten(1);
 end;
 
 procedure TMain.DatenexportAnalysearten1Click(Sender: TObject);     {##}
@@ -20100,6 +20191,52 @@ begin
   //
   trace('LaDIS Start - XML_PBEXPORT - Vorende!');
 end;
+
+procedure TMain.Zeitraum1Click(Sender: TObject);
+var
+  mVonDatum : TDateTime;
+  mMonateStr : String;
+  mAnzahlMonate : integer;
+  mJahr, mMonat, mTag : word;
+begin
+  if not CheckZugriff(271) then
+  begin
+    LadisMessage(cKeineBerechtigung + ' (271)!');
+    exit;
+  end;
+
+  if not CheckUniqueUser
+  then exit;
+
+  repeat
+    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr)
+    then exit;
+
+    mAnzahlMonate := ValI(mMonateStr);
+
+    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0))
+    then begin
+      LadisMessage('Anzahl der Monate muss zwischen 0 und 12 sein!');
+      continue;
+    end;
+
+    if not StrIsDigit(mMonateStr)
+    then begin
+      LadisMessage('Eingabe ist keine Zahl!');
+      continue;
+    end;
+
+    break;
+  until false;
+
+  mVondatum := IncMonth(now,-mAnzahlMonate);
+  DecodeDate(mVonDatum, mJahr, mMonat, mTag);
+  mVonDatum := EncodeDate(mJahr, mMonat, 1);
+  TPrognose.StaticDoPrognoseZeitraum(mVondatum,
+                                     true // true ->  // Mit Prognose-Protokoll
+                                     );
+end;
+
 //
 // XF 12.05.2017 Beginn
 // PDF2PRINT.TXT

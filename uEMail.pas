@@ -50,11 +50,18 @@ type
                 OhneBefund,
                 FaktuPaCheck,
                 TilkalVersand,
-                WIP // Work in Progress
+                WIP, // Work in Progress
+                Kein,
+                RechnungErstellen,
+                ProbenCheck
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand', 'WIP' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde',
+                                                    'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose',
+                                                    'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import',
+                                                    'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand',
+                                                    'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
@@ -586,7 +593,10 @@ var
 begin
   aKategorienListe.Clear;
   for I := Low(TEmail.TEmailTyp) to High(TEmail.TEmailTyp)
-  do aKategorienListe.Add(TEmail.cEmailTyp[i]);
+  do begin
+    if(i <> TEmail.TEmailTyp.Kein)
+    then aKategorienListe.Add(TEmail.cEmailTyp[i]);
+  end;//for
 
   aKategorienListe.Insert(0,'Keine');
 end;
