@@ -77,6 +77,7 @@ type
     IU_ProbePruefauftrag: TADOStoredProc;
     prcTagesStatistik: TADOStoredProc;
     qrTagesStatistik: TADOQuery;
+    prcD_Probe: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -255,6 +256,8 @@ type
     }
     function LadeHoneytraceForTilkal: Boolean;
     procedure LoescheProbeExID(aID: Integer);
+    procedure LoescheProbePI(const aPI, aBenutzer: string);
+    class procedure StaticLoescheProbePI(const aPI, aBenutzer: string); static;
     class procedure StaticLoescheProbeEx(aID: Integer); overload; static;
     class procedure StaticLoescheProbeEx(const aPI: string); overload; static;
     procedure LoescheProbeExPI(const aPI: string);
@@ -1807,6 +1810,19 @@ begin
   end;
 end;
 
+procedure TProbeData.LoescheProbePI(const aPI, aBenutzer: string);
+begin
+  try
+    prcD_Probe.Parameters.Refresh;
+    prcD_Probe.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_Probe.Parameters.ParamByName('@LoeschWer').Value := aBenutzer;
+    prcD_Probe.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbePI'+#13#10+E.Message);
+  end;
+end;
+
 procedure TProbeData.LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
 begin
   try
@@ -2945,6 +2961,18 @@ begin
   end;
 end;
 
+class procedure TProbeData.StaticLoescheProbePI(const aPI, aBenutzer: string);
+var
+  mProbeData: TProbeData;
+begin
+  mProbeData := TProbeData.Create(nil);
+  try
+    mProbeData.LoescheProbePI(aPI, aBenutzer);
+  finally
+    mProbeData.Free;
+  end;
+end;
+
 procedure TProbeData.U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
 begin
   try
@@ -3045,6 +3073,8 @@ begin
 end;
 
 end.
+
+
 
 
 
