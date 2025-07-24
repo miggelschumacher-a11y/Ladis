@@ -519,11 +519,6 @@ object ProbeData: TProbeData
         Name = 'Datum'
         Size = -1
         Value = Null
-      end
-      item
-        Name = 'AbKundeNr'
-        Size = -1
-        Value = Null
       end>
     SQL.Strings = (
       'select distinct PiNr'
@@ -532,7 +527,7 @@ object ProbeData: TProbeData
       #9'except'
       #9'select Pi'
       '    from probeEx'
-      #9'where KundenNummer0 > :AbKundeNr'
+      ''
       '')
     Left = 719
     Top = 374
