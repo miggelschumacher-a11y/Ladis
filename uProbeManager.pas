@@ -357,6 +357,7 @@ Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
 procedure TProbeManager.Add_ProbePruefauftrag_Exc_ProbeEx(aAbPI_Datum: TDateTime);
 var
   mProbe: TProbe;
+  mLadisProbe: ProbenType;
 begin
   if ProbeData.LadeProbePruefauftragNotExistInProbeEx(aAbPI_Datum)
   then begin
@@ -367,11 +368,65 @@ begin
       do begin
         if mProbe.LoadProbe(ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString)
         then begin
+          mLadisProbe := mProbe.LadisProbe;
+
+          if (ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString <> mProbe.GetPI)
+          then begin
+            fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s aus Ladis geladen, aber die Ladis-Probe hat eine andere PI -> PI%s!',[ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString,mProbe.GetPI]));
+            Continue;
+          end;//if
+
           fICheckProtokoll.AddProtokollEintrag(Format('Probe mit PI%s aus Ladis geladen.',[mProbe.GetPI]));
-          SpeicherProbeDB(mProbe.LadisProbe);
+          SpeicherProbeEx(  mProbe.GetPI
+                           ,now // Ist bei bestehendem Datensatz irrelevant
+                           ,ZugriffKomplettName
+                           ,Strip(mLadisProbe.Charge3) //aProduktbezeichnung3
+                           ,'' // HoneytraceBatch
+                           ,TConvertDatum.Static_GetLadisMinDateTime //PruefauftragGedrucktAm
+                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PIDat)
+                           ,mLadisProbe.PILfd
+                           ,mLadisProbe.KundenNummer0
+                           ,mLadisProbe.KundenNummer1
+                           ,mLadisProbe.KundenNummer2
+                           ,mLadisProbe.KopieNr
+                           ,Strip(mLadisProbe.StrukturKey)
+                           ,mLadisProbe.Abgeschlossen
+                           ,mLadisProbe.Gesamtergebnis
+                           ,mLadisProbe.VorlaeufigKz
+                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PVDat)
+                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.TerminDat)
+                           ,ZeitStri(mLadisProbe.TerminZeit)
+                           ,mLadisProbe.PVLfd
+                           ,mLadisProbe.ErfassKz
+                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.ProbenEingang)
+                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.VerfallDat)
+                           ,mLadisProbe.EingangPer
+                           ,mLadisProbe.Verpackung
+                           ,Strip(mLadisProbe.Anzahl)
+                           ,Strip(mLadisProbe.Temperatur)
+                           ,Strip(mLadisProbe.Sichtpruefung)
+                           ,mProbe.GetInfo
+                           ,Strip(mLadisProbe.Produkt)
+                           ,Strip(mLadisProbe.Charge1)
+                           ,Strip(mLadisProbe.Charge2)
+                           ,Strip(mLadisProbe.Charge3)
+                           ,Strip(mLadisProbe.Probenentnahme)
+                           ,Strip(mLadisProbe.IntFirma)
+                           ,Strip(mLadisProbe.IntLandKz)
+                           ,mLadisProbe.LagerraumKz
+                           ,Strip(mLadisProbe.HerkunftslandKz)
+                           ,Strip(mLadisProbe.IntKopierGrund)
+                           ,mProbe.GetPA_Bemerkung
+                           ,mProbe.GetHistorie
+                           ,Strip(mLadisProbe.VersenderLandKz)
+                           ,mLadisProbe.Sicherung
+                           ,Strip(mLadisProbe.Siegelnummer)
+                           ,mLadisProbe.ProbLagerZeit);
+
+//          SpeicherProbeDB(mProbe.LadisProbe);
           fICheckProtokoll.AddProtokollEintrag(Format('PI%s in DB-Tabelle "ProbeEx angelegt.',[mProbe.GetPI]));
         end
-        else fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s aus Ladis nicht laden!',[mProbe.GetPI]));
+        else fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString]));
 
         ProbeData.qrProbePruefauftrag_Exc_ProbeEx.Next;
       end;//while
