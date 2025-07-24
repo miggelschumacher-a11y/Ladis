@@ -710,6 +710,7 @@ begin
   fMitarbeitQuery.SQL.AddStrings(fMitarbeiterWhereSql);
   fMitarbeitQuery.SQL.Add('group by Nachname, Vorname, Nummer');
   fMitarbeitQuery.Prepared := true;
+//  LadisSaveToFile(fMitarbeitQuery.Sql);
 
   for I := 0 to Length(aPbVersandStatus)-1 do begin
     mPara := fMitarbeitQuery.Parameters.FindParam('Status' + IntToStr(i));
