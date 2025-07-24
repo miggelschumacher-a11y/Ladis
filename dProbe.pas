@@ -78,6 +78,7 @@ type
     prcTagesStatistik: TADOStoredProc;
     qrTagesStatistik: TADOQuery;
     prcD_Probe: TADOStoredProc;
+    qrProbePruefauftrag_Exc_ProbeEx: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -95,10 +96,11 @@ type
     fProbeExWhere: TStringList;
     fProbePruefauftragWhere: TStringList;
     fProbeWhere: TStringList;
-    function LadeProbeEx(aID: Integer; const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
+    function LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
     procedure PrepProbeExAbPI_WhereSql;
+    procedure PrepProbeExAbDatum_WhereSql;
     procedure PrepProbeExPI_WhereSql;
     procedure PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive); overload;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
@@ -167,6 +169,7 @@ type
     function LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
     function LoescheSafePAPIAnalyse_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+    function LadeProbeExAbDatum(aAbAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
     function Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
     procedure LoeschePA_ID(aID: Integer);
     procedure LoescheProbenAnalyse(aID: Integer); overload;
@@ -263,6 +266,10 @@ type
     procedure LoescheProbeExPI(const aPI: string);
     function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer; overload;
     procedure LadeTagesStatistik(aDatum: TDateTime; aAbKundeGroesser: Integer = 10000);
+    {{
+    Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+    }
+    function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime; aAbKunde: Integer = 10000): Boolean;
   end;
 
 implementation
@@ -1196,7 +1203,7 @@ begin
   end;
 end;
 
-function TProbeData.LadeProbeEx(aID: Integer; const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
+function TProbeData.LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
 
 var
   mPara : TParameter;
@@ -1226,6 +1233,14 @@ begin
       mPara.Value := aPI;
     end;
 
+    mPara := qrProbeEx.Parameters.FindParam('AngelegtAm');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftDatetime;
+      mPara.Value := aAngelegtAm;
+    end;
+
 //      LadisSaveToFile(qrPA.SQL);
     qrProbeEx.Open;
     result := not qrProbeEx.IsEmpty;
@@ -1235,12 +1250,24 @@ begin
   end;
 end;
 
+function TProbeData.LadeProbeExAbDatum(aAbAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExAbDatum_WhereSql;
+  result := LadeProbeEx(0, // ID
+                        '', // PI,
+                        aAbAngelegtAm,
+                        aLockType
+                       );
+end;
+
 function TProbeData.LadeProbeExAbPI(const aAbPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
 begin
   fProbeExWhere.clear;
   PrepProbeExAbPI_WhereSql;
   result := LadeProbeEx(0, // ID
                         aAbPI,
+                        0, // AngelegtAm
                         aLockType
                        );
 end;
@@ -1251,6 +1278,7 @@ begin
   PrepProbeExID_WhereSql;
   result := LadeProbeEx(aID,
                         '', // PI
+                        0, // AngelegtAm
                         aLockType
                        );
 end;
@@ -1261,6 +1289,7 @@ begin
   PrepProbeExPI_WhereSql;
   result := LadeProbeEx(0, // ID
                         aPI,
+                        0, // AngelegtAm
                         aLockType
                        );
 end;
@@ -1513,6 +1542,23 @@ begin
   except
     on E : Exception
     do raise Exception.CreateFmt('TPobeData.LadeProbePI'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+{{
+Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+}
+function TProbeData.LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime; aAbKunde: Integer = 10000): Boolean;
+begin
+  try
+    qrProbePruefauftrag_Exc_ProbeEx.Close;
+    qrProbePruefauftrag_Exc_ProbeEx.Parameters.ParamByName('Datum').Value := aPI_Datum;
+    qrProbePruefauftrag_Exc_ProbeEx.Parameters.ParamByName('AbKundeNr').Value := aAbKunde;
+    qrProbePruefauftrag_Exc_ProbeEx.Open;
+    result := not qrProbePruefauftrag_Exc_ProbeEx.IsEmpty;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TProbeData.LadeProbePruefauftragNotExistInProbeEx'+#13#10+E.Message);
   end;
 end;
 
@@ -2432,6 +2478,11 @@ begin
   then fProbenAnalyseWhere.Add('and Status in ('+s+')');
 end;
 
+procedure TProbeData.PrepProbeExAbDatum_WhereSql;
+begin
+  fProbeExWhere.Add('and AngelegtAm > :AngelegtAm');
+end;
+
 procedure TProbeData.PrepProbeExAbPI_WhereSql;
 begin
   fProbeExWhere.Add('and PI >= :PI');
@@ -3073,6 +3124,8 @@ begin
 end;
 
 end.
+
+
 
 
 
