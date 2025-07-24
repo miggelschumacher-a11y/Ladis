@@ -269,7 +269,7 @@ type
     {{
     Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
     }
-    function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime; aAbKunde: Integer = 10000): Boolean;
+    function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
   end;
 
 implementation
@@ -1548,12 +1548,11 @@ end;
 {{
 Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
 }
-function TProbeData.LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime; aAbKunde: Integer = 10000): Boolean;
+function TProbeData.LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
 begin
   try
     qrProbePruefauftrag_Exc_ProbeEx.Close;
     qrProbePruefauftrag_Exc_ProbeEx.Parameters.ParamByName('Datum').Value := aPI_Datum;
-    qrProbePruefauftrag_Exc_ProbeEx.Parameters.ParamByName('AbKundeNr').Value := aAbKunde;
     qrProbePruefauftrag_Exc_ProbeEx.Open;
     result := not qrProbePruefauftrag_Exc_ProbeEx.IsEmpty;
   except
@@ -3124,6 +3123,7 @@ begin
 end;
 
 end.
+
 
 
 
