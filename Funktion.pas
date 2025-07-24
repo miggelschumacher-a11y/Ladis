@@ -3638,7 +3638,8 @@ begin
 
   if fRepair then
   begin
-    TProbeManager.StaticCheckLadisProben;
+  //  TProbeManager.StaticCheckLadisProben;
+    TProbeManager.StaticCheckProbeEx;
 //    TProbeManager.StaticDoRepair();
     Close;
     Application.Terminate;
@@ -10699,7 +10700,8 @@ begin
     LadisMessage('Diese Funktion ist noch nicht fertig!');
     exit;
   end;//if
-  TProbeManager.StaticErstelleProbenAusDB_Daten;
+  TProbeManager.StaticAdd_ProbePruefauftrag_Exc_ProbeEx;
+//  TProbeManager.StaticErstelleProbenAusDB_Daten;
 end;
 
 procedure TMain.ErzeugeXMLTestImportDaten1Click(Sender: TObject);
