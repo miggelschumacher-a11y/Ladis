@@ -83,7 +83,7 @@ uses
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
   uStapelAbschlussPB, uUniLabSql,
   Typen, NetzIO, Sonstig, Calls, NeuFrage, DruFrage, CheckLst, Bemerkung,
-  BemerkungText, System.TypInfo,
+  BemerkungText, System.TypInfo,uInfoForm,
   fUniLabAuftrag, uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF,
   uPoaPara, uPB_XML, dKonfig, uAnalyseDB,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, frxbarcod,
@@ -293,6 +293,8 @@ type
       btnKeinerHoneytrace: TJvSpeedButton;
       btnAllHoneytrace: TJvSpeedButton;
       grpHoneytrace: TJvGroupBox;
+    Timer1: TTimer;
+    Button1: TButton;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -418,6 +420,8 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure Timer1Timer(Sender: TObject);
+    procedure Button1Click(Sender: TObject);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -440,6 +444,7 @@ type
       fBarCodeID: Integer;
       fAktuelleGridZeile: Integer;
       fHoneytraceSammelList: TProbenAnalysenListe;
+      fInfoForm: TInfoForm;
     const
       cPGS_DruckKz = 1;
       cPruefauftragDruckKz = 2;
@@ -500,6 +505,7 @@ type
       fKundeEx: TKundeEx;
       fMerkPA: Integer;
       fProbeData: TProbeData;
+      fNoInfoForm: Boolean;
     class var
       fStaticNeuPI_List: TStringList;
     procedure SelectRow(ARow: integer);
@@ -542,7 +548,9 @@ type
     procedure OnPB_Fehler(var Msg: TMessage); message cOnPB_Fehler;
     procedure OnHeristo_DataReceived(var Msg: TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg: TMessage); message cOnExportForNevisExcel;
+    procedure cCheckProbe(var Msg: TMessage); message cCheckProbe;
     procedure OnCsvExport(var Msg: TMessage); message cCsvExport;
+    procedure NoInfoForm(var Msg: TMessage); message cNoInfoForm;
     procedure OnPollenCsvExport(var Msg: TMessage); message cPolleCsvExport;
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: boolean; aSprachen: array of TSprache; var aProbeGeaendert: boolean): Boolean;
@@ -3971,6 +3979,13 @@ begin
   // MS 15.03.2018 Ende
 end;
 
+procedure TProbeEin.Button1Click(Sender: TObject);
+begin
+  fNoInfoForm := false;
+  fInfoForm.Visible := true;
+  Timer1Timer(nil);
+end;
+
 procedure TProbeEin.C13_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
 var
   mPI64: Int64;
@@ -3997,6 +4012,23 @@ begin
   end;
   lblTatManuell.Caption := TatManuell;
   // ShowMessage('It was ' + TatManuell);
+end;
+
+procedure TProbeEin.cCheckProbe(var Msg: TMessage);
+const cAllesOk = 1;
+begin
+  fInfoForm.Memo1.Lines.Clear;
+
+  if (Msg.LParam = cAllesOk)
+  then begin
+    if fInfoForm.Visible
+    then fInfoForm.Memo1.Lines.Add('Alles Ok!');
+  end
+  else begin
+    fInfoForm.Caption := 'Checks für PI' + getPI_Nr;
+    fInfoForm.Memo1.Lines.Add(PChar(Msg.WParam));
+    fInfoForm.Visible := fInfoForm.Memo1.Lines.Count > 0;
+  end;
 end;
 
 procedure TProbeEin.Charge1Change(Sender: TObject);
@@ -6470,6 +6502,9 @@ end;
 
 procedure TProbeEin.FormCreate(Sender: TObject);
 begin
+  fInfoForm := TInfoForm.Create(self);
+  fInfoForm.Left := 20;
+  fInfoForm.Top:= 20;
   fC13Data := TC13data.create(self);
   fNMRdata := TNMR_Data.create(self);
   fProbeData := TProbeData.Create(nil);
@@ -8196,6 +8231,11 @@ begin
     fSeek(aFileNr, aSnr);
     fWrite(aFileNr, aPrSatz);
   end;
+end;
+
+procedure TProbeEin.NoInfoForm(var Msg: TMessage);
+begin
+  fNoInfoForm := true;
 end;
 
 procedure TProbeEin.NuAm1DblClick(Sender: TObject);
@@ -13161,6 +13201,17 @@ begin
             Data,
             ProbenAnalysenListe);
   Load;
+end;
+
+procedure TProbeEin.Timer1Timer(Sender: TObject);
+begin
+  if (fPI64 > 0)
+  and(not fNoInfoForm)
+  then begin
+    fProbeManager.CheckProbe(Data,
+                             not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
+                             Handle);
+  end;
 end;
 
 procedure TProbeEin.UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
