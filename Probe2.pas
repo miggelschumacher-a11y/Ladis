@@ -548,7 +548,7 @@ type
     procedure OnPB_Fehler(var Msg: TMessage); message cOnPB_Fehler;
     procedure OnHeristo_DataReceived(var Msg: TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg: TMessage); message cOnExportForNevisExcel;
-    procedure cCheckProbe(var Msg: TMessage); message cCheckProbe;
+    procedure CheckProbe(var Msg: TMessage); message cCheckProbe;
     procedure OnCsvExport(var Msg: TMessage); message cCsvExport;
     procedure NoInfoForm(var Msg: TMessage); message cNoInfoForm;
     procedure OnPollenCsvExport(var Msg: TMessage); message cPolleCsvExport;
@@ -1225,7 +1225,7 @@ begin
                                                                    TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
         TProbenTermin.StaticEvalLetztenTermin(Data);
         Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
-
+        ResetPruefauftragGedruckt;
         try
           if AnSatz.Unterauftrag = 1 then
           // Termin einpflegen ab 23.07.2007, hier für Neueinträge per Rechtsklick
@@ -4014,7 +4014,7 @@ begin
   // ShowMessage('It was ' + TatManuell);
 end;
 
-procedure TProbeEin.cCheckProbe(var Msg: TMessage);
+procedure TProbeEin.CheckProbe(var Msg: TMessage);
 const cAllesOk = 1;
 begin
   fInfoForm.Memo1.Lines.Clear;
@@ -7807,15 +7807,16 @@ begin
       end;
 
       WinClr(gx('5457:Prüfaufträge ergänzen'));
-      WinSet(sx1(gx('5458:%1 Analysen sollen hinzugefügt werden.'),
-        Stri(mAnzahlNeu)));
+      WinSet(sx1(gx('5458:%1 Analysen sollen hinzugefügt werden.'),  Stri(mAnzahlNeu)));
 
       if (ArchivMj > 0) then
-        WinSet(gx(
-          '5459:Der Abschluss der Probe wird gleichzeitig wieder aufgehoben.'));
+        WinSet(gx('5459:Der Abschluss der Probe wird gleichzeitig wieder aufgehoben.'));
 
       WinSet(gx('5460:Sollen die neuen Prüfaufträge jetzt eingetragen werden?'));
       WinShowIcon(1, 3, Control);
+
+      if (mAnzahlNeu > 0)
+      then ResetPruefauftragGedruckt;
 
       if (Control = 0) then
       begin
