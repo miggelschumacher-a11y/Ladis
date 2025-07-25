@@ -2,7 +2,7 @@ object InfoForm: TInfoForm
   Left = 0
   Top = 0
   ClientHeight = 158
-  ClientWidth = 619
+  ClientWidth = 695
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -18,7 +18,7 @@ object InfoForm: TInfoForm
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 599
+    Width = 675
     Height = 148
     Margins.Left = 10
     Margins.Top = 0
@@ -27,15 +27,12 @@ object InfoForm: TInfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = 344
-    ExplicitTop = 192
-    ExplicitWidth = 1272
-    ExplicitHeight = 185
+    ExplicitWidth = 599
     object Memo1: TMemo
       AlignWithMargins = True
       Left = 0
       Top = 3
-      Width = 599
+      Width = 675
       Height = 145
       Margins.Left = 0
       Margins.Right = 0
@@ -46,8 +43,7 @@ object InfoForm: TInfoForm
       ReadOnly = True
       ScrollBars = ssBoth
       TabOrder = 0
-      ExplicitWidth = 615
-      ExplicitHeight = 231
+      ExplicitWidth = 599
     end
   end
 end
