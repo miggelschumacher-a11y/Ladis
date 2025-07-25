@@ -745,7 +745,10 @@ var
   mFehler,mPA_Liste: TStringList;
   mKundeNr, mPA: integer;
   mAnsatz: AnalyseType;
+  mPruef: TPruefsatz;
+  mPruefKey: string;
 begin
+  mPruef:= TPruefsatz.CreateSimple;
   mFehler:= TStringList.Create;
   mPA_Liste:= TStringList.Create;
   mPA_Liste.Duplicates := dupIgnore;
@@ -754,7 +757,7 @@ begin
   try
     mFehler.Duplicates := dupIgnore;
     mFehler.Sorted := true;
-    for I := 0 to Length(aLadisProbe.PruefAuftrag)
+    for I := 1 to Length(aLadisProbe.PruefAuftrag)
     do begin
       // Jede PA-Nr der Probe einmal in mPA_Liste eintragen
       if(aLadisProbe.PruefAuftrag[i].Art > 0)
@@ -771,7 +774,7 @@ begin
 
       // Faktursatz ist geladen.
       // Jetzt prüfen, ob alle Proben-Pruef-Auftraege mit der gleichen PA-Nr. wie im Faktusatz auch die gleiche Kundenummer haben.
-      for I := 0 to Length(aLadisProbe.PruefAuftrag)
+      for I := 1 to Length(aLadisProbe.PruefAuftrag)
       do begin
         // Pruefen, ob Analysen-Nr < 0 oder PaNr <> der des Faktusatzes ist.
         if(aLadisProbe.PruefAuftrag[i].Art < 0)
@@ -795,7 +798,7 @@ begin
 
     if not aPruefauftragGedruckt
     then begin
-      for I := 0 to Length(aLadisProbe.PruefAuftrag)
+      for I := 1 to Length(aLadisProbe.PruefAuftrag)
       do begin
         if(aLadisProbe.PruefAuftrag[i].Art > 0)
         and(aLadisProbe.PruefAuftrag[i].PaNr > 0)
@@ -805,6 +808,19 @@ begin
         end;//if
       end;//for
     end;//if
+
+    // Pruefsaetze suchen
+    for I := 1 to Length(aLadisProbe.PruefAuftrag)
+    do begin
+      if(aLadisProbe.PruefAuftrag[i].Art > 0)
+      then begin
+        mPruefKey := GetPruefKey(aLadisProbe.PIDat,
+                                 aLadisProbe.PILfd,
+                                 i);
+        if not mPruef.LoadPruefsatz(mPruefKey)
+        then mFehler.Add(Format('Prüf-Satz-Fehler in Zeile %d -> Konnte Prüf-Satz nicht finden!',[i]));
+      end;//if
+    end;//for
 
     if (mFehler.Count > 0)
     then begin
@@ -819,6 +835,7 @@ begin
     mFehler.Free;
     mFaktuTyp.Free;
     mPA_Liste.Free;
+    mPruef.Free;
   end;
 end;
 
