@@ -6988,9 +6988,9 @@ end;
 
 procedure TProbeEin.KundeAendern1Click(Sender: TObject);
 var
-  KuSatz: KundenType;
+  mKuSatz: KundenType;
   mMerkKundeNr: integer;
-  Ku0, Ku1, Ku2: integer;
+  i,mKu0, mKu1, mKu2: integer;
   procedure CheckKuEintrag(AltKu, NeuKu: integer);
   begin
     if AltKu = NeuKu then
@@ -7013,43 +7013,46 @@ begin
     SaveButtonClick(nil);
   end;
   mMerkKundeNr := Data.KundenNummer0;
-  Ku0 := Data.KundenNummer0;
-  Ku1 := Data.KundenNummer1;
-  Ku2 := Data.KundenNummer2;
+  mKu0 := Data.KundenNummer0;
+  mKu1 := Data.KundenNummer1;
+  mKu2 := Data.KundenNummer2;
 
-  if PopUpKunr = 1 then
-    Ku0 := Vali(InputBoxE(gx('2917:1. Kunde'),gx('2918:1. Kunde im Split-Auftrag:'), Stri(Ku0)));
-  if PopUpKunr = 2 then
-    Ku1 := Vali(InputBoxE(gx('2919:2. Kunde'),gx('2920:2. Kunde im Split-Auftrag:'), Stri(Ku1)));
-  if PopUpKunr = 3 then
-    Ku2 := Vali(InputBoxE(gx('2921:3. Kunde'),gx('2922:3. Kunde im Split-Auftrag:'), Stri(Ku2)));
-  if Ku0 = 0 then
-  begin
+  if PopUpKunr = 1
+  then mKu0 := Vali(InputBoxE(gx('2917:1. Kunde'),gx('2918:1. Kunde im Split-Auftrag:'), Stri(mKu0)));
+
+  if PopUpKunr = 2
+  then mKu1 := Vali(InputBoxE(gx('2919:2. Kunde'),gx('2920:2. Kunde im Split-Auftrag:'), Stri(mKu1)));
+
+  if PopUpKunr = 3
+  then mKu2 := Vali(InputBoxE(gx('2921:3. Kunde'),gx('2922:3. Kunde im Split-Auftrag:'), Stri(mKu2)));
+
+  if mKu0 = 0
+  then begin
     ZurInfo(gx('2923:Der 1. Kunde muss immer belegt sein!'));
     exit;
   end;
-  if Ku0 > 0 then
+  if mKu0 > 0 then
   begin
-    GetKunde(Ku0, KuSatz);
-    NameLabel0.Caption := gx('2924:1. Kunde: ') + Stri(Ku0) + '  ' + Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
+    GetKunde(mKu0, mKuSatz);
+    NameLabel0.Caption := gx('2924:1. Kunde: ') + Stri(mKu0) + '  ' + Strip(mKuSatz.Firma) + ' ' + Strip(mKuSatz.Zusatz1);
 
-    if (KuSatz.RechZeit_u_koPBn > 4) then
+    if (mKuSatz.RechZeit_u_koPBn > 4) then
     begin
       lblKeinPBDruck.Visible := true;
       NameLabel0.Caption := NameLabel0.Caption + ' (**)';
     end;
 
     if(Sender <> nil)
-    and (mMerkKundeNr <> KuSatz.Nummer)
-    then CheckHoneytraceKunde(KuSatz.Nummer, true);
+    and (mMerkKundeNr <> mKuSatz.Nummer)
+    then CheckHoneytraceKunde(mKuSatz.Nummer, true);
   end
   else
     NameLabel0.Caption := gx('2925:1. Kunde: -/-');
-  if Ku1 > 0 then
+  if mKu1 > 0 then
   begin
-    GetKunde(Ku1, KuSatz);
-    NameLabel1.Caption := gx('2926:2. Kunde: ') + Stri(Ku1) + '  ' + Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
-    if (KuSatz.RechZeit_u_koPBn > 4) then
+    GetKunde(mKu1, mKuSatz);
+    NameLabel1.Caption := gx('2926:2. Kunde: ') + Stri(mKu1) + '  ' + Strip(mKuSatz.Firma) + ' ' + Strip(mKuSatz.Zusatz1);
+    if (mKuSatz.RechZeit_u_koPBn > 4) then
     begin
       lblKeinPBDruck.Visible := true;
       NameLabel1.Caption := NameLabel1.Caption + ' (**)';
@@ -7057,12 +7060,12 @@ begin
   end
   else NameLabel1.Caption := gx('2927:2. Kunde: -/-');
 
-  if Ku2 > 0 then
+  if mKu2 > 0 then
   begin
-    GetKunde(Ku2, KuSatz);
-    NameLabel2.Caption := gx('2928:3. Kunde: ') + Stri(Ku2) + '  ' +
-      Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
-    if (KuSatz.RechZeit_u_koPBn > 4) then
+    GetKunde(mKu2, mKuSatz);
+    NameLabel2.Caption := gx('2928:3. Kunde: ') + Stri(mKu2) + '  ' +
+      Strip(mKuSatz.Firma) + ' ' + Strip(mKuSatz.Zusatz1);
+    if (mKuSatz.RechZeit_u_koPBn > 4) then
     begin
       lblKeinPBDruck.Visible := true;
       NameLabel2.Caption := NameLabel2.Caption + ' (**)';
@@ -7074,14 +7077,20 @@ begin
 
   if Sender <> nil then
   begin
-    AktPnr := Ku0; // eingefügt am 04.12.06
-    CheckKuEintrag(Data.KundenNummer0, Ku0);
-    CheckKuEintrag(Data.KundenNummer1, Ku1);
-    CheckKuEintrag(Data.KundenNummer2, Ku2);
+    AktPnr := mKu0; // eingefügt am 04.12.06
+    CheckKuEintrag(Data.KundenNummer0, mKu0);
+    CheckKuEintrag(Data.KundenNummer1, mKu1);
+    CheckKuEintrag(Data.KundenNummer2, mKu2);
 
-    Data.KundenNummer0 := Ku0;
-    Data.KundenNummer1 := Ku1;
-    Data.KundenNummer2 := Ku2;
+    if(Data.KundenNummer0 <> mKu0)
+    or(Data.KundenNummer1 <> mKu1)
+    or(Data.KundenNummer2 <> mKu2)
+    then ResetPruefauftragGedruckt;
+
+    Data.KundenNummer0 := mKu0;
+    Data.KundenNummer1 := mKu1;
+    Data.KundenNummer2 := mKu2;
+
     SaveButtonClick(nil);
     ZurInfo(gx ('2930:Denken Sie daran, dass die PA-Nummernzuordnung nun nicht mehr richtig sein kann!'));
   end;
@@ -8051,12 +8060,14 @@ end;
 
 procedure TProbeEin.NameLabel0DblClick(Sender: TObject);
 begin
-  if Sender = NameLabel0 then
-    KundenEingabe(Data.KundenNummer0);
-  if Sender = NameLabel1 then
-    KundenEingabe(Data.KundenNummer1);
-  if Sender = NameLabel2 then
-    KundenEingabe(Data.KundenNummer2);
+  if Sender = NameLabel0
+  then KundenEingabe(Data.KundenNummer0);
+
+  if Sender = NameLabel1
+  then KundenEingabe(Data.KundenNummer1);
+
+  if Sender = NameLabel2
+  then KundenEingabe(Data.KundenNummer2);
 end;
 
 procedure TProbeEin.NetSubErrInfoFn(aNetSub: TNetSub);
@@ -10928,7 +10939,6 @@ begin
                                          Zugriff.Nummer,
                                          getPI_Nr,
                                          Handle);
-
         ProbenAnalysenListe.SyncAltPAzuPA;
         ProbenAnalysenListe.SyncAltKundeNrZuKundeNr;
 
