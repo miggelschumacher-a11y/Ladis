@@ -219,6 +219,7 @@ type
     class procedure StaticAdd_ProbePruefauftrag_Exc_ProbeEx; static;
     procedure CheckProbeEx;
     class procedure StaticCheckProbeEx; static;
+    procedure CheckProbe(aLadisProbe: ProbenType; aPruefauftragGedruckt: Boolean; aMsgWin: THandle);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -734,6 +735,90 @@ begin
     mLoadFailListe.Free;
     mPI_Liste.Free;
     mProbe.Free;
+  end;
+end;
+
+procedure TProbeManager.CheckProbe(aLadisProbe: ProbenType; aPruefauftragGedruckt: Boolean; aMsgWin: THandle);
+var
+  mFaktuTyp: TFaktuTyp;
+  i,j: integer;
+  mFehler,mPA_Liste: TStringList;
+  mKundeNr, mPA: integer;
+  mAnsatz: AnalyseType;
+begin
+  mFehler:= TStringList.Create;
+  mPA_Liste:= TStringList.Create;
+  mPA_Liste.Duplicates := dupIgnore;
+  mPA_Liste.Sorted := true;
+  mFaktuTyp := TFaktuTyp.Create();
+  try
+    mFehler.Duplicates := dupIgnore;
+    mFehler.Sorted := true;
+    for I := 0 to Length(aLadisProbe.PruefAuftrag)
+    do begin
+      // Jede PA-Nr der Probe einmal in mPA_Liste eintragen
+      if(aLadisProbe.PruefAuftrag[i].Art > 0)
+      and(aLadisProbe.PruefAuftrag[i].PaNr > 0)
+      then mPA_Liste.Add(IntToStr(aLadisProbe.PruefAuftrag[i].PaNr));
+    end;//for
+
+    // Prüfen, ob bei allen in mPA_Liste PA die Kundennummern mit denen in den Proben-Pruef-Auftraegen übereinstimmen.
+    for j := 0 to mPA_Liste.Count - 1
+    do begin
+      mPA := StrToInt(mPA_Liste[j]);
+      if not mFaktuTyp.LadeFaktuSatzPA(mPA)
+      then Continue;
+
+      // Faktursatz ist geladen.
+      // Jetzt prüfen, ob alle Proben-Pruef-Auftraege mit der gleichen PA-Nr. wie im Faktusatz auch die gleiche Kundenummer haben.
+      for I := 0 to Length(aLadisProbe.PruefAuftrag)
+      do begin
+        // Pruefen, ob Analysen-Nr < 0 oder PaNr <> der des Faktusatzes ist.
+        if(aLadisProbe.PruefAuftrag[i].Art < 0)
+        or (aLadisProbe.PruefAuftrag[i].PaNr <> mFaktuTyp.LadisLafaktuSatz.PaNr)
+        then Continue;
+
+        // Kunden-Nr aus PruefAuftrag[i] ermitteln
+        mKundeNr := GetKuNrFuerAuftrag(i,aLadisProbe);
+        if(mKundeNr <> mFaktuTyp.LadisLafaktuSatz.KuNr)
+        then begin
+          GetAnalyseart(aLadisProbe.PruefAuftrag[i].Art, mAnsatz);
+          mFehler.Add(Format('PA-Fehler in Zeile %d: %s --- PA: %d -> Kunde-Nr. in Faktusatz ist: %d in Analyse %d',
+                             [i,//Zeile
+                              Strip(mAnsatz.Oberbegriff),
+                              aLadisProbe.PruefAuftrag[i].PaNr,
+                              mKundeNr,
+                              mFaktuTyp.LadisLafaktuSatz.KuNr]));
+        end;//if
+      end;//for
+    end;//for
+
+    if not aPruefauftragGedruckt
+    then begin
+      for I := 0 to Length(aLadisProbe.PruefAuftrag)
+      do begin
+        if(aLadisProbe.PruefAuftrag[i].Art > 0)
+        and(aLadisProbe.PruefAuftrag[i].PaNr > 0)
+        then begin
+          mFehler.Add('Prüfauftrag ist noch nicht gedruckt');
+          break;
+        end;//if
+      end;//for
+    end;//if
+
+    if (mFehler.Count > 0)
+    then begin
+      PostMessage(aMsgWin,
+                  cCheckProbe,
+                  Integer(PChar(mFehler.Text)),
+                  0);
+//      Application.ProcessMessages;
+    end
+    else PostMessage(aMsgWin, cCheckProbe, 0, 1);
+  finally
+    mFehler.Free;
+    mFaktuTyp.Free;
+    mPA_Liste.Free;
   end;
 end;
 
