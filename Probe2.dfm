@@ -1353,6 +1353,15 @@
       end
     end
   end
+  object Button1: TButton
+    Left = 492
+    Top = 3
+    Width = 85
+    Height = 25
+    Caption = 'Proben-Check'
+    TabOrder = 33
+    OnClick = Button1Click
+  end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
     Left = 284
@@ -1697,5 +1706,11 @@
   object srcProbeEx: TJvDataSource
     Left = 784
     Top = 232
+  end
+  object Timer1: TTimer
+    Interval = 2000
+    OnTimer = Timer1Timer
+    Left = 592
+    Top = 296
   end
 end
