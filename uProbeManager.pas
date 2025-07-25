@@ -828,7 +828,6 @@ begin
                   cCheckProbe,
                   Integer(PChar(mFehler.Text)),
                   0);
-//      Application.ProcessMessages;
     end
     else PostMessage(aMsgWin, cCheckProbe, 0, 1);
   finally
