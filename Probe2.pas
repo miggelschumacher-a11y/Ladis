@@ -420,7 +420,6 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure Timer1Timer(Sender: TObject);
     procedure Button1Click(Sender: TObject);
   private
       fPI64: Int64;
@@ -580,6 +579,7 @@ type
     procedure CheckPruefauftragDruckKz;
     procedure CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
     function CheckPruefsatzAI(aPruefsatz: PruefType; aAnalyse: AnalyseType): Boolean;
+    procedure onIdle(sender: TObject; var done: Boolean);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -3990,7 +3990,6 @@ procedure TProbeEin.Button1Click(Sender: TObject);
 begin
   fNoInfoForm := false;
   fInfoForm.Visible := true;
-  Timer1Timer(nil);
 end;
 
 procedure TProbeEin.C13_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
@@ -6492,6 +6491,7 @@ end;
 
 procedure TProbeEin.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
+  Application.OnIdle := nil;
   JobAustragen(sender,Action);
 end;
 
@@ -6506,6 +6506,7 @@ end;
 
 procedure TProbeEin.FormCreate(Sender: TObject);
 begin
+  Application.OnIdle := onIdle;
   fInfoForm := TInfoForm.Create(self);
   fInfoForm.Left := 20;
   fInfoForm.Top:= 20;
@@ -7813,17 +7814,10 @@ begin
       end;
 
       WinClr(gx('5457:Prüfaufträge ergänzen'));
-<<<<<<< HEAD
       WinSet(sx1(gx('5458:%1 Analysen sollen hinzugefügt werden.'),Stri(mAnzahlNeu)));
 
       if (fArchivMj > 0)
       then WinSet(gx('5459:Der Abschluss der Probe wird gleichzeitig wieder aufgehoben.'));
-=======
-      WinSet(sx1(gx('5458:%1 Analysen sollen hinzugefügt werden.'),  Stri(mAnzahlNeu)));
-
-      if (ArchivMj > 0) then
-        WinSet(gx('5459:Der Abschluss der Probe wird gleichzeitig wieder aufgehoben.'));
->>>>>>> Arbeit
 
       WinSet(gx('5460:Sollen die neuen Prüfaufträge jetzt eingetragen werden?'));
       WinShowIcon(1, 3, Control);
@@ -8739,6 +8733,17 @@ begin
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
+  end;
+end;
+
+procedure TProbeEin.onIdle(sender: TObject; var done: Boolean);
+begin
+  if (fPI64 > 0)
+  and(not fNoInfoForm)
+  then begin
+    fProbeManager.CheckProbe(Data,
+                             not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
+                             Handle);
   end;
 end;
 
@@ -13250,17 +13255,6 @@ begin
             Data,
             ProbenAnalysenListe);
   Load;
-end;
-
-procedure TProbeEin.Timer1Timer(Sender: TObject);
-begin
-  if (fPI64 > 0)
-  and(not fNoInfoForm)
-  then begin
-    fProbeManager.CheckProbe(Data,
-                             not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
-                             Handle);
-  end;
 end;
 
 procedure TProbeEin.UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
