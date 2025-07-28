@@ -27,7 +27,6 @@ object InfoForm: TInfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 675
     object Memo1: TMemo
       Left = 0
       Top = 0
@@ -37,7 +36,6 @@ object InfoForm: TInfoForm
       BorderStyle = bsNone
       ParentColor = True
       TabOrder = 0
-      ExplicitWidth = 675
     end
     object HtmlViewer1: THtmlViewer
       Left = 0
@@ -46,6 +44,7 @@ object InfoForm: TInfoForm
       Height = 148
       BorderStyle = htNone
       HistoryMaxCount = 0
+      LoadCursor = crDefault
       NoSelect = False
       PrintMarginBottom = 2.000000000000000000
       PrintMarginLeft = 2.000000000000000000
@@ -56,10 +55,6 @@ object InfoForm: TInfoForm
       TabOrder = 1
       Touch.InteractiveGestures = [igPan]
       Touch.InteractiveGestureOptions = [igoPanSingleFingerHorizontal, igoPanSingleFingerVertical, igoPanInertia]
-      ExplicitLeft = 384
-      ExplicitTop = 64
-      ExplicitWidth = 150
-      ExplicitHeight = 150
     end
   end
 end
