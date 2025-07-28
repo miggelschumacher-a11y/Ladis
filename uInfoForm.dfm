@@ -2,7 +2,7 @@ object InfoForm: TInfoForm
   Left = 0
   Top = 0
   ClientHeight = 158
-  ClientWidth = 695
+  ClientWidth = 1278
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -18,7 +18,7 @@ object InfoForm: TInfoForm
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 675
+    Width = 1258
     Height = 148
     Margins.Left = 10
     Margins.Top = 0
@@ -27,23 +27,39 @@ object InfoForm: TInfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 599
+    ExplicitWidth = 675
     object Memo1: TMemo
-      AlignWithMargins = True
       Left = 0
-      Top = 3
-      Width = 675
-      Height = 145
-      Margins.Left = 0
-      Margins.Right = 0
-      Margins.Bottom = 0
+      Top = 0
+      Width = 1258
+      Height = 148
       Align = alClient
       BorderStyle = bsNone
       ParentColor = True
-      ReadOnly = True
-      ScrollBars = ssBoth
       TabOrder = 0
-      ExplicitWidth = 599
+      ExplicitWidth = 675
+    end
+    object HtmlViewer1: THtmlViewer
+      Left = 0
+      Top = 0
+      Width = 1258
+      Height = 148
+      BorderStyle = htNone
+      HistoryMaxCount = 0
+      NoSelect = False
+      PrintMarginBottom = 2.000000000000000000
+      PrintMarginLeft = 2.000000000000000000
+      PrintMarginRight = 2.000000000000000000
+      PrintMarginTop = 2.000000000000000000
+      PrintScale = 1.000000000000000000
+      Align = alClient
+      TabOrder = 1
+      Touch.InteractiveGestures = [igPan]
+      Touch.InteractiveGestureOptions = [igoPanSingleFingerHorizontal, igoPanSingleFingerVertical, igoPanInertia]
+      ExplicitLeft = 384
+      ExplicitTop = 64
+      ExplicitWidth = 150
+      ExplicitHeight = 150
     end
   end
 end
