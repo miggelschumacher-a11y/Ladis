@@ -742,21 +742,35 @@ procedure TProbeManager.CheckProbe(aLadisProbe: ProbenType; aPruefauftragGedruck
 var
   mFaktuTyp: TFaktuTyp;
   i,j: integer;
-  mFehler,mPA_Liste: TStringList;
+  mInfo,mPA_Liste: TStringList;
   mKundeNr, mPA: integer;
   mAnsatz: AnalyseType;
   mPruef: TPruefsatz;
   mPruefKey: string;
+  mOk: Boolean;
+  s: string;
+  //-------------
+  function BlackHTML(aText: string):string;
+  begin
+    result := '<span style="color:black"><color>'+aText+'</span>';
+  end;
+  function StrongRedHTML(aText: string):string;
+  begin
+    result := '<strong style="color:red"><color>'+aText+'</strong>';
+  end;
+  function GreenHTML(aText: string):string;
+  begin
+    result := '<span style="color:green"><color>'+aText+'</span>';
+  end;
+  //-------------
 begin
+  s := '';
   mPruef:= TPruefsatz.CreateSimple;
-  mFehler:= TStringList.Create;
   mPA_Liste:= TStringList.Create;
   mPA_Liste.Duplicates := dupIgnore;
   mPA_Liste.Sorted := true;
   mFaktuTyp := TFaktuTyp.Create();
   try
-    mFehler.Duplicates := dupIgnore;
-    mFehler.Sorted := true;
     for I := 1 to Length(aLadisProbe.PruefAuftrag)
     do begin
       // Jede PA-Nr der Probe einmal in mPA_Liste eintragen
@@ -765,6 +779,8 @@ begin
       then mPA_Liste.Add(IntToStr(aLadisProbe.PruefAuftrag[i].PaNr));
     end;//for
 
+    mOk:= true;
+    s := s + BlackHTML('Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten vergleichen.');
     // Prüfen, ob bei allen in mPA_Liste PA die Kundennummern mit denen in den Proben-Pruef-Auftraegen übereinstimmen.
     for j := 0 to mPA_Liste.Count - 1
     do begin
@@ -785,17 +801,24 @@ begin
         mKundeNr := GetKuNrFuerAuftrag(i,aLadisProbe);
         if(mKundeNr <> mFaktuTyp.LadisLafaktuSatz.KuNr)
         then begin
+          mOk:= false;
           GetAnalyseart(aLadisProbe.PruefAuftrag[i].Art, mAnsatz);
-          mFehler.Add(Format('PA-Fehler in Zeile %d: %s --- PA: %d -> Kunde-Nr. in Faktusatz ist: %d in Analyse %d',
-                             [i,//Zeile
-                              Strip(mAnsatz.Oberbegriff),
-                              aLadisProbe.PruefAuftrag[i].PaNr,
-                              mKundeNr,
-                              mFaktuTyp.LadisLafaktuSatz.KuNr]));
+          s := s + StrongRedHTML(Format('PA-Fehler in Zeile %d: %s --- PA: %d -> Kunde-Nr. in Faktusatz ist: %d in Analyse %d!',
+                                     [i,//Zeile
+                                      Strip(mAnsatz.Oberbegriff),
+                                      aLadisProbe.PruefAuftrag[i].PaNr,
+                                      mKundeNr,
+                                      mFaktuTyp.LadisLafaktuSatz.KuNr]));
         end;//if
       end;//for
     end;//for
 
+    if mOk
+    then s := s +  GreenHTML('-> Keine Fehler gefunden beim Vergleich von Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten.');
+
+    s := s + '<br>';
+    mOk := true;
+    s := s +  BlackHTML('Prüfen, ob Prüfauftrag gedruckt ist.');
     if not aPruefauftragGedruckt
     then begin
       for I := 1 to Length(aLadisProbe.PruefAuftrag)
@@ -803,12 +826,19 @@ begin
         if(aLadisProbe.PruefAuftrag[i].Art > 0)
         and(aLadisProbe.PruefAuftrag[i].PaNr > 0)
         then begin
-          mFehler.Add('Prüfauftrag ist noch nicht gedruckt');
+          mOk := false;
+          s := s + StrongRedHTML('Prüfauftrag ist noch nicht gedruckt!');
           break;
         end;//if
       end;//for
     end;//if
 
+    if mOk
+    then     s := s + GreenHTML('Prüfauftrag ist gedruckt.');
+
+    s := s + '<br>';
+    mOk := true;
+    s := s + BlackHTML('Prüfen, ob Prüf-Datensätze in Ladis vorhanden sind.');
     // Pruefsaetze suchen
     for I := 1 to Length(aLadisProbe.PruefAuftrag)
     do begin
@@ -818,20 +848,22 @@ begin
                                  aLadisProbe.PILfd,
                                  i);
         if not mPruef.LoadPruefsatz(mPruefKey)
-        then mFehler.Add(Format('Prüf-Satz-Fehler in Zeile %d -> Konnte Prüf-Satz nicht finden!',[i]));
+        then begin
+          mOk := false;
+          s := s + StrongRedHTML(Format('Prüf-Satz-Fehler in Zeile %d -> Konnte Prüf-Satz nicht finden!',[i]));
+        end;//if
       end;//if
     end;//for
 
-    if (mFehler.Count > 0)
-    then begin
-      PostMessage(aMsgWin,
-                  cCheckProbe,
-                  Integer(PChar(mFehler.Text)),
-                  0);
-    end
-    else PostMessage(aMsgWin, cCheckProbe, 0, 1);
+    if mOk
+    then s := s + GreenHTML('Alle Prüf-Datensätze sind in Ladis vorhanden.');
+
+    s := '<HTML <head> <style> body { font-family: Arial, sans-serif; font-size:14px } </style> </head><BODY>'+s+'</BODY></HTML>';
+    PostMessage(aMsgWin,
+                cCheckProbe,
+                Integer(PChar(s)),
+                0);
   finally
-    mFehler.Free;
     mFaktuTyp.Free;
     mPA_Liste.Free;
     mPruef.Free;
