@@ -752,15 +752,15 @@ var
   //-------------
   function BlackHTML(aText: string):string;
   begin
-    result := '<span style="color:black"><color>'+aText+'</span>';
+    result := '<span style="color:black">'+aText+'</span>';
   end;
   function StrongRedHTML(aText: string):string;
   begin
-    result := '<strong style="color:red"><color>'+aText+'</strong>';
+    result := '<strong style="color:red">'+aText+'</strong>';
   end;
   function GreenHTML(aText: string):string;
   begin
-    result := '<span style="color:green"><color>'+aText+'</span>';
+    result := '<span style="color:green">'+aText+'</span>';
   end;
   //-------------
 begin
