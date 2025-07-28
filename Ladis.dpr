@@ -317,11 +317,9 @@ uses
   uPrognosePI_List in 'uPrognosePI_List.pas' {PrognosePI_ListForm},
   dPDF in 'dPDF.pas' {PDF_Data: TDataModule},
   uRechnungErstellen in 'uRechnungErstellen.pas',
-<<<<<<< HEAD
-  uReturnCheck in 'uReturnCheck.pas';
-=======
+  uReturnCheck in 'uReturnCheck.pas',
   uInfoForm in 'uInfoForm.pas' {InfoForm};
->>>>>>> Arbeit
+
 
 {$R *.RES}
 
