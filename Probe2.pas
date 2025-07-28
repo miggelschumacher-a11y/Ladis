@@ -3989,6 +3989,7 @@ procedure TProbeEin.Button1Click(Sender: TObject);
 begin
   fNoInfoForm := false;
   fInfoForm.Visible := true;
+  fInfoForm.BringToFront;
 end;
 
 procedure TProbeEin.C13_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
@@ -6490,7 +6491,6 @@ end;
 
 procedure TProbeEin.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
-  Application.OnIdle := nil;
   JobAustragen(sender,Action);
 end;
 
@@ -6505,7 +6505,6 @@ end;
 
 procedure TProbeEin.FormCreate(Sender: TObject);
 begin
-  Application.OnIdle := onIdle;
   fInfoForm := TInfoForm.Create(self);
   fInfoForm.Left := 20;
   fInfoForm.Top:= 20;
@@ -6530,6 +6529,7 @@ end;
 
 procedure TProbeEin.FormDeactivate(Sender: TObject);
 begin
+  Application.OnIdle := nil;
   ShowHint := false;
 end;
 
@@ -11478,6 +11478,7 @@ var
   mPi: Int64;
   mProbeGeaendert: boolean;
 begin
+  Application.OnIdle := onIdle;
   Application.OnHint := DoShowHint;
   mnPollenanalysesetzen.Visible := CheckZugriff(268);
   mnKorrektur.Visible := CheckZugriff(269);
