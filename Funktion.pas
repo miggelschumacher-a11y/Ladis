@@ -601,7 +601,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm;
 
 
 {$R *.DFM}
@@ -3638,7 +3638,8 @@ begin
 
   if fRepair then
   begin
-    TProbeManager.StaticCheckLadisProben;
+  //  TProbeManager.StaticCheckLadisProben;
+    TProbeManager.StaticCheckProbeEx;
 //    TProbeManager.StaticDoRepair();
     Close;
     Application.Terminate;
@@ -10699,7 +10700,8 @@ begin
     LadisMessage('Diese Funktion ist noch nicht fertig!');
     exit;
   end;//if
-  TProbeManager.StaticErstelleProbenAusDB_Daten;
+  TProbeManager.StaticAdd_ProbePruefauftrag_Exc_ProbeEx;
+//  TProbeManager.StaticErstelleProbenAusDB_Daten;
 end;
 
 procedure TMain.ErzeugeXMLTestImportDaten1Click(Sender: TObject);
@@ -10886,111 +10888,121 @@ begin
 end;
 
 procedure TMain.DatenCheck1Click(Sender: TObject);
+var
+  mDatum: TDateTime;
+  mPiStr: string;
 begin
 //  if not CheckFreigabe
 //  then exit;
 
-  TProbeManager.StaticCheckPI('2501000000',
-                              procedure(aPI_List: TStringList)
-                              begin
-                                TLadisProgressForm.StaticShowProgressSingle(Format('Prüfe, ob %d Proben ab PI2501000001 geladen werden können',[aPI_List.Count]),
-                                                                            aPI_List.Count,
-                                                                            'Prüfe PI',
-                                                                            '', // aCaptionBottom1
-                                                                            true, // aShowListbox,
-                                                                            true, //aListboxScrollbars
-                                                                            true, // aShowButton
-                                                                            false, // aAutoClose
-                                                                            true, // aResizeable
-                                                                            true, // aFreeOnClose
-                                                                            '', // aButtonCaption
-                                                                            //TListboxItemLeftClick
-                                                                            procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
-                                                                            var
-                                                                              s : string;
-                                                                              mPI64: int64;
-                                                                            begin
-                                                                              s := JclStrings.StrKeepChars(aListBoxItem, Typen.cZiffern);
-                                                                              if TryStrToInt64(s,mPI64)
-                                                                              then PostMessage( Application.MainFormHandle,cOnShowProbe,mPI64,0)
-                                                                              else LadisMessage(Format('PI nicht aus Listen-Eintrag "%s" erkannt!',[aListBoxItem]));
-                                                                            end,
-                                                                            // TLadisProgressOnCloseClick
-                                                                            procedure(aLadisProgressForm: TLadisProgressForm)
-                                                                            begin
-                                                                              aLadisProgressForm.Close;
-                                                                            end,
-                                                                            // TLadisProgressAction
-                                                                            procedure(aLadisProgressForm: TLadisProgressForm)
-                                                                            var
-                                                                              i, mIndex: Integer;
-                                                                              mProbe: TProbe;
-                                                                              mPI64: int64;
-                                                                            begin
-                                                                              // Nach Proben suchen, die nicht abgeschlossen sind, aber jede ihre Analysen
-                                                                              mProbe:= TProbe.Create;
-                                                                              try
-                                                                                for i := 1 to aPI_List.Count-1
-                                                                                do begin
-                                                                                  TryStrToInt64(aPI_List[i], mPI64);
-                                                                                  if (mPI64 <= 0)
-                                                                                  then continue;
+  // Default für Kalender
+  mDatum := IncDay(now - 30);
+  if TDatumForm.StaticSelectDatumScreenCenter(mDatum,'Ab Datum')
+  then begin
+    mPiStr := TProbe.StaticDateToPI(mDatum);
+    TProbeManager.StaticCheckPI(mPiStr,
+                                procedure(aPI_List: TStringList)
+                                begin
+                                  TLadisProgressForm.StaticShowProgressSingle(Format('Prüfe, ob %d Proben ab PI%s geladen werden können',[aPI_List.Count,mPiStr]),
+                                                                              aPI_List.Count,
+                                                                              'Prüfe PI',
+                                                                              '', // aCaptionBottom1
+                                                                              true, // aShowListbox,
+                                                                              true, //aListboxScrollbars
+                                                                              true, // aShowButton
+                                                                              false, // aAutoClose
+                                                                              true, // aResizeable
+                                                                              true, // aFreeOnClose
+                                                                              '', // aButtonCaption
+                                                                              //TListboxItemLeftClick
+                                                                              procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
+                                                                              var
+                                                                                s : string;
+                                                                                mPI64: int64;
+                                                                              begin
+                                                                                s := JclStrings.StrKeepChars(aListBoxItem, Typen.cZiffern);
+                                                                                if TryStrToInt64(s,mPI64)
+                                                                                then PostMessage( Application.MainFormHandle,cOnShowProbe,mPI64,0)
+                                                                                else LadisMessage(Format('PI nicht aus Listen-Eintrag "%s" erkannt!',[aListBoxItem]));
+                                                                              end,
+                                                                              // TLadisProgressOnCloseClick
+                                                                              procedure(aLadisProgressForm: TLadisProgressForm)
+                                                                              begin
+                                                                                aLadisProgressForm.Close;
+                                                                              end,
+                                                                              // TLadisProgressAction
+                                                                              procedure(aLadisProgressForm: TLadisProgressForm)
+                                                                              var
+                                                                                i, mIndex: Integer;
+                                                                                mProbe: TProbe;
+                                                                                mPI64: int64;
+                                                                              begin
+                                                                                // Nach Proben suchen, die nicht abgeschlossen sind, aber jede ihre Analysen
+                                                                                mProbe:= TProbe.Create;
+                                                                                try
+                                                                                  for i := 1 to aPI_List.Count-1
+                                                                                  do begin
+                                                                                    TryStrToInt64(aPI_List[i], mPI64);
+                                                                                    if (mPI64 <= 0)
+                                                                                    then continue;
 
-                                                                                  if not mProbe.LoadProbe(aPI_List[i],
-                                                                                                          false // ohne Prüfsätze laden
-                                                                                                          )
-                                                                                  then begin
-                                                                                    mIndex := aLadisProgressForm.Listbox.Items.Add(Format('PI %s konnte NICHT geladen werden!',[aPI_List[i]]));
-                                                                                    aLadisProgressForm.Listbox.UnselectAll;
-                                                                                    aLadisProgressForm.Listbox.Selected[mIndex] := true;
-                                                                                  end;//if
+                                                                                    if not mProbe.LoadProbe(aPI_List[i],
+                                                                                                            false // ohne Prüfsätze laden
+                                                                                                            )
+                                                                                    then begin
+                                                                                      mIndex := aLadisProgressForm.Listbox.Items.Add(Format('PI %s konnte NICHT geladen werden!',[aPI_List[i]]));
+                                                                                      aLadisProgressForm.Listbox.UnselectAll;
+                                                                                      aLadisProgressForm.Listbox.Selected[mIndex] := true;
+                                                                                    end;//if
 
-                                                                                  aLadisProgressForm.ProgressBar1.StepBy(1);
-                                                                                  Application.ProcessMessages;
+                                                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                                                    Application.ProcessMessages;
 
-                                                                                  if aLadisProgressForm.Abbruch
-                                                                                  then break;
-                                                                                end;//for
+                                                                                    if aLadisProgressForm.Abbruch
+                                                                                    then break;
+                                                                                  end;//for
 
-                                                                                if (aLadisProgressForm.Listbox.Count <= 0)
-                                                                                then aLadisProgressForm.lbBottomPanel1.Caption := 'Alle Proben sind in Ladis vorhanden!'
-                                                                                else if (aLadisProgressForm.Listbox.Count = 1)
-                                                                                then aLadisProgressForm.lbBottomPanel1.Caption := 'Eine Probe ist NICHT in Ladis vorhanden!'
-                                                                                else aLadisProgressForm.lbBottomPanel1.Caption := Format('%d Proben sind NICHT in Ladis vorhanden!',[aLadisProgressForm.Listbox.Count]);
+                                                                                  if (aLadisProgressForm.Listbox.Count <= 0)
+                                                                                  then aLadisProgressForm.lbBottomPanel1.Caption := 'Alle Proben sind in Ladis vorhanden!'
+                                                                                  else if (aLadisProgressForm.Listbox.Count = 1)
+                                                                                  then aLadisProgressForm.lbBottomPanel1.Caption := 'Eine Probe ist NICHT in Ladis vorhanden!'
+                                                                                  else aLadisProgressForm.lbBottomPanel1.Caption := Format('%d Proben sind NICHT in Ladis vorhanden!',[aLadisProgressForm.Listbox.Count]);
 
-                                                                                aLadisProgressForm.ProgressBar1.Position := 0;
-                                                                                aLadisProgressForm.InProgress := false;
-                                                                                aLadisProgressForm.btnAktion.Enabled := true;
-                                                                              finally
-                                                                                mProbe.Free;
-                                                                              end;
-                                                                            end,// <<< TLadisProgressAction
-                                                                            'Versuche PI öffnen', // aListboxHint
-                                                                            //TListboxItemRightClick
-                                                                            procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
-                                                                            begin
-                                                                              if(aListItemIndex < 0)
-                                                                              then exit;
+                                                                                  aLadisProgressForm.ProgressBar1.Position := 0;
+                                                                                  aLadisProgressForm.InProgress := false;
+                                                                                  aLadisProgressForm.btnAktion.Enabled := true;
+                                                                                  aLadisProgressForm.btnAktion.Caption := 'Schliessen';
+                                                                                finally
+                                                                                  mProbe.Free;
+                                                                                end;
+                                                                              end,// <<< TLadisProgressAction
+                                                                              'Versuche PI öffnen', // aListboxHint
+                                                                              //TListboxItemRightClick
+                                                                              procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
+                                                                              begin
+                                                                                if(aListItemIndex < 0)
+                                                                                then exit;
 
-                                                                              aLadisProgressForm.Listbox.UnselectAll;
-                                                                              aLadisProgressForm.Listbox.Selected[aListItemIndex] := true;
+                                                                                aLadisProgressForm.Listbox.UnselectAll;
+                                                                                aLadisProgressForm.Listbox.Selected[aListItemIndex] := true;
 
-                                                                              if LadisJaNein('Zeile löschen?')
-                                                                              then aLadisProgressForm.Listbox.Items.Delete(aListItemIndex);
+                                                                                if LadisJaNein('Zeile löschen?')
+                                                                                then aLadisProgressForm.Listbox.Items.Delete(aListItemIndex);
 
-                                                                              if(aLadisProgressForm.Listbox.Count > 0)
-                                                                              then aLadisProgressForm.SetAktionButtonCaption(Format('%d Proben können abschlossen werden - Weiter',[aLadisProgressForm.Listbox.Count]))
-                                                                              else begin
-                                                                                aLadisProgressForm.LadisProgressOnCloseClick := nil;
-                                                                                aLadisProgressForm.ProgressBar1.Position := 0;
-                                                                                aLadisProgressForm.InProgress := false;
-                                                                                aLadisProgressForm.btnAktion.Enabled := true;
-                                                                                aLadisProgressForm.SetAktionButtonCaption('Schliessen');
-                                                                              end;//if
-                                                                            end
-                                                                          );
-                              end
-                             );
+                                                                                if(aLadisProgressForm.Listbox.Count > 0)
+                                                                                then aLadisProgressForm.SetAktionButtonCaption(Format('%d Proben können abschlossen werden - Weiter',[aLadisProgressForm.Listbox.Count]))
+                                                                                else begin
+                                                                                  aLadisProgressForm.LadisProgressOnCloseClick := nil;
+                                                                                  aLadisProgressForm.ProgressBar1.Position := 0;
+                                                                                  aLadisProgressForm.InProgress := false;
+                                                                                  aLadisProgressForm.btnAktion.Enabled := true;
+                                                                                  aLadisProgressForm.SetAktionButtonCaption('Schliessen');
+                                                                                end;//if
+                                                                              end
+                                                                            );
+                                end
+                               );
+  end;//if
 //  TDatenCheck.StaticCheckDaten(1);
 end;
 

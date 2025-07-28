@@ -50,7 +50,7 @@ object DatumForm: TDatumForm
         TabOrder = 1
       end
     end
-    object JvMonthCalendar21: TJvMonthCalendar2
+    object Calendar: TJvMonthCalendar2
       Left = 0
       Top = 0
       Width = 242
@@ -64,7 +64,8 @@ object DatumForm: TDatumForm
       Colors.MonthBackColor = clSilver
       DateFirst = 44231.000000000000000000
       Today = 44231.695217418980000000
-      OnSelect = JvMonthCalendar21Select
+      OnSelect = CalendarSelect
+      ExplicitTop = 8
     end
   end
 end

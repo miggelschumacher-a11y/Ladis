@@ -146,7 +146,8 @@ const MaxPruefAuftrag = 30;
       cRefreshVersandFormNotizen      = cDelProbenAnalysePA               + 1;                            // MS 08.01.2025
       cDelPI                          = cRefreshVersandFormNotizen        + 1;                            // MS 13.01.2025
       cProbenAnalyseSetPB             = cDelPI                            + 1;                            // MS 15.05.2025
-
+      cCheckProbe                     = cProbenAnalyseSetPB               + 1;                            // MS 25.07.2025
+      cNoInfoForm                     = cCheckProbe                       + 1;                            // MS 25.07.2025
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;

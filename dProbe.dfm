@@ -512,4 +512,24 @@ object ProbeData: TProbeData
     Left = 888
     Top = 168
   end
+  object qrProbePruefauftrag_Exc_ProbeEx: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'Datum'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select distinct PiNr'
+      '    from probe_pruefauftrag'
+      #9'where PI_Dat > cast(:Datum as date)'
+      #9'except'
+      #9'select Pi'
+      '    from probeEx'
+      ''
+      '')
+    Left = 719
+    Top = 374
+  end
 end
