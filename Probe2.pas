@@ -293,7 +293,6 @@ type
       btnKeinerHoneytrace: TJvSpeedButton;
       btnAllHoneytrace: TJvSpeedButton;
       grpHoneytrace: TJvGroupBox;
-    Timer1: TTimer;
     Button1: TButton;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
