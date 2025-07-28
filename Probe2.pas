@@ -1225,7 +1225,8 @@ begin
                                                                    TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
         TProbenTermin.StaticEvalLetztenTermin(Data);
         Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
-        ResetPruefauftragGedruckt;
+        { TODO : ResetPruefauftragGedruckt? }
+//        ResetPruefauftragGedruckt;
         try
           if AnSatz.Unterauftrag = 1 then
           // Termin einpflegen ab 23.07.2007, hier für Neueinträge per Rechtsklick
@@ -4015,20 +4016,17 @@ begin
 end;
 
 procedure TProbeEin.CheckProbe(var Msg: TMessage);
-const cAllesOk = 1;
+var
+  s: string;
 begin
   fInfoForm.Memo1.Lines.Clear;
+  fInfoForm.Caption := 'Checks für PI' + getPI_Nr;
+  s := PChar(Msg.wParam);
 
-  if (Msg.LParam = cAllesOk)
-  then begin
-    if fInfoForm.Visible
-    then fInfoForm.Memo1.Lines.Add('Alles Ok!');
-  end
-  else begin
-    fInfoForm.Caption := 'Checks für PI' + getPI_Nr;
-    fInfoForm.Memo1.Lines.Add(PChar(Msg.WParam));
-    fInfoForm.Visible := fInfoForm.Memo1.Lines.Count > 0;
-  end;
+  if(Trim(s) <> '')
+  then fInfoForm.HtmlViewer1.Text := s;
+
+  fInfoForm.Visible := Trim(s) <> '';
 end;
 
 procedure TProbeEin.Charge1Change(Sender: TObject);
@@ -7815,8 +7813,9 @@ begin
       WinSet(gx('5460:Sollen die neuen Prüfaufträge jetzt eingetragen werden?'));
       WinShowIcon(1, 3, Control);
 
-      if (mAnzahlNeu > 0)
-      then ResetPruefauftragGedruckt;
+      { TODO : ResetPruefauftragGedruckt? }
+//      if (mAnzahlNeu > 0)
+//      then ResetPruefauftragGedruckt;
 
       if (Control = 0) then
       begin
