@@ -10978,27 +10978,7 @@ begin
                                                                               end,// <<< TLadisProgressAction
                                                                               'Versuche PI öffnen', // aListboxHint
                                                                               //TListboxItemRightClick
-                                                                              procedure(aLadisProgressForm: TLadisProgressForm; aListItemIndex: integer; const aListBoxItem: string)
-                                                                              begin
-                                                                                if(aListItemIndex < 0)
-                                                                                then exit;
-
-                                                                                aLadisProgressForm.Listbox.UnselectAll;
-                                                                                aLadisProgressForm.Listbox.Selected[aListItemIndex] := true;
-
-                                                                                if LadisJaNein('Zeile löschen?')
-                                                                                then aLadisProgressForm.Listbox.Items.Delete(aListItemIndex);
-
-                                                                                if(aLadisProgressForm.Listbox.Count > 0)
-                                                                                then aLadisProgressForm.SetAktionButtonCaption(Format('%d Proben können abschlossen werden - Weiter',[aLadisProgressForm.Listbox.Count]))
-                                                                                else begin
-                                                                                  aLadisProgressForm.LadisProgressOnCloseClick := nil;
-                                                                                  aLadisProgressForm.ProgressBar1.Position := 0;
-                                                                                  aLadisProgressForm.InProgress := false;
-                                                                                  aLadisProgressForm.btnAktion.Enabled := true;
-                                                                                  aLadisProgressForm.SetAktionButtonCaption('Schliessen');
-                                                                                end;//if
-                                                                              end
+                                                                              nil
                                                                             );
                                 end
                                );
