@@ -803,7 +803,7 @@ begin
         then begin
           mOk:= false;
           GetAnalyseart(aLadisProbe.PruefAuftrag[i].Art, mAnsatz);
-          s := s + StrongRedHTML(Format('PA-Fehler in Zeile %d: %s --- PA: %d -> Kunde-Nr. in Faktusatz ist: %d in Analyse %d!',
+          s := s + StrongRedHTML(Format('PA-Fehler in Zeile %d: %s --- PA: %d -> Kunde-Nr. in Faktusatz ist: %d in Analyse: %d!',
                                      [i,//Zeile
                                       Strip(mAnsatz.Oberbegriff),
                                       aLadisProbe.PruefAuftrag[i].PaNr,
@@ -814,7 +814,7 @@ begin
     end;//for
 
     if mOk
-    then s := s +  GreenHTML('-> Keine Fehler gefunden beim Vergleich von Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten.');
+    then s := s +  GreenHTML('Keine Fehler gefunden beim Vergleich von Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten.');
 
     s := s + '<br>';
     mOk := true;
