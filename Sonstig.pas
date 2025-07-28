@@ -750,16 +750,28 @@ function ConvertDosToWin(st:shortstring) : string;
   var i : integer;
   begin
     for i:=1 to length(st) do
-      case st[i] of
-       #38  : st[i]:='&';
-       #142 : st[i]:=#196;
-       #153 : st[i]:=#214;
-       #154 : st[i]:=#220;
-       #132 : st[i]:=#228;
-       #148 : st[i]:=#246;
-       #129 : st[i]:=#252;
-       #225 : st[i]:=#223;
+      case Ord(st[i]) of
+       38  : st[i]:='&';
+       142 : st[i]:=#196;
+       153 : st[i]:=#214;
+       154 : st[i]:=#220;
+       132 : st[i]:=#228;
+       148 : st[i]:=#246;
+       129 : st[i]:=#252;
+       225 : st[i]:=#223;
       end;
+
+//    for i:=1 to length(st) do
+//      case st[i] of
+//       #38  : st[i]:='&';
+//       #142 : st[i]:=#196;
+//       #153 : st[i]:=#214;
+//       #154 : st[i]:=#220;
+//       #132 : st[i]:=#228;
+//       #148 : st[i]:=#246;
+//       #129 : st[i]:=#252;
+//       #225 : st[i]:=#223;
+//      end;
     Result:=st;
   end;
 
