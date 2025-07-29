@@ -891,6 +891,7 @@ var i,k,sn,KuNr : integer;
     mPI64: int64;
     mProbe: TProbe;
     mProbenListe: TProbenListe;
+    mTreeNode: TTreeNode;
 begin
   if NetLock(fProben,snr,NetJobNr)=false
   then exit;
@@ -976,7 +977,7 @@ begin
   finally
     NetUnlock(fProben,snr,NetJobNr);
   end;
-  AnzeigeRefresh(nil);
+//  AnzeigeRefresh(nil);
 end;
 
 procedure TProbeAuswahl.DelPi(snr:integer);
