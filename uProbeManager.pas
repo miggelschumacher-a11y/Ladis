@@ -780,6 +780,7 @@ begin
     end;//for
 
     mOk:= true;
+    s := s + Format('<strong>PI%s</strong><br>',[GetPiKey(aLadisProbe.PIDat,aLadisProbe.PILfd)]);
     s := s + BlackHTML('Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten vergleichen.');
     // Prüfen, ob bei allen in mPA_Liste PA die Kundennummern mit denen in den Proben-Pruef-Auftraegen übereinstimmen.
     for j := 0 to mPA_Liste.Count - 1
@@ -817,24 +818,24 @@ begin
     then s := s +  GreenHTML('Keine Fehler gefunden beim Vergleich von Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten.');
 
     s := s + '<br>';
-    mOk := true;
+    mOk := aPruefauftragGedruckt;
     s := s +  BlackHTML('Prüfen, ob Prüfauftrag gedruckt ist.');
     if not aPruefauftragGedruckt
     then begin
       for I := 1 to Length(aLadisProbe.PruefAuftrag)
       do begin
         if(aLadisProbe.PruefAuftrag[i].Art > 0)
-        and(aLadisProbe.PruefAuftrag[i].PaNr > 0)
+        and(aLadisProbe.PruefAuftrag[i].PaNr = 0)
         then begin
           mOk := false;
-          s := s + StrongRedHTML('Prüfauftrag ist noch nicht gedruckt!');
           break;
         end;//if
       end;//for
     end;//if
 
     if mOk
-    then     s := s + GreenHTML('Prüfauftrag ist gedruckt.');
+    then s := s + GreenHTML('Prüfauftrag ist gedruckt.')
+    else s := s + StrongRedHTML('Prüfauftrag ist noch nicht gedruckt!');
 
     s := s + '<br>';
     mOk := true;
