@@ -7362,7 +7362,7 @@ var Prg : TDruckFrage;
     NurKuNr, control, I: integer;                                               //MD 12.07.2013
     mj,VonMon,BisMon : TMonatJahr;
     d,VonPi,BisPi,VonPb,BisPb : TTag;
-    sn,zb,zi,zm,z1,z2,z3,z0, PiSHeute, mAnalysenHeute,
+    mCmpSatzNr, sn,zb,zi,zm,z1,z2,z3,z0, PiSHeute, mAnalysenHeute,
     OffeneProben, OffeneAnalysen, PBsHeute : integer;
     zb_ITK,zi_ITK,zm_ITK,z1_ITK,z2_ITK,z3_ITK,z0_ITK: integer;                  //XF 16.06.2014
     found : boolean;
@@ -7495,9 +7495,14 @@ begin
         OpenArchiv(0);   // Archiv schließen
         //datum:='11.07.2013';                                                     //Zum Test
         ProbPiVz.FirstStr(sh,sn,found);
+        mCmpSatzNr := 0;
         while found
         do begin
+          if(mCmpSatzNr = sn)
+          then exit;
+
           LoadProbe(sn,PiSatz);
+          mCmpSatzNr := sn;
           if PISatz.Abgeschlossen = 0
           then begin
             lSummieren := false;
