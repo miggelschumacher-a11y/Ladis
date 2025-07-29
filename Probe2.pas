@@ -294,6 +294,7 @@ type
       btnAllHoneytrace: TJvSpeedButton;
       grpHoneytrace: TJvGroupBox;
     Button1: TButton;
+    Timer1: TTimer;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -420,6 +421,7 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
+    procedure Timer1Timer(Sender: TObject);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -578,7 +580,6 @@ type
     procedure CheckPruefauftragDruckKz;
     procedure CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
     function CheckPruefsatzAI(aPruefsatz: PruefType; aAnalyse: AnalyseType): Boolean;
-    procedure onIdle(sender: TObject; var done: Boolean);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -6529,7 +6530,6 @@ end;
 
 procedure TProbeEin.FormDeactivate(Sender: TObject);
 begin
-  Application.OnIdle := nil;
   ShowHint := false;
 end;
 
@@ -8732,17 +8732,6 @@ begin
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
-  end;
-end;
-
-procedure TProbeEin.onIdle(sender: TObject; var done: Boolean);
-begin
-  if (fPI64 > 0)
-  and(not fNoInfoForm)
-  then begin
-    fProbeManager.CheckProbe(Data,
-                             not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
-                             Handle);
   end;
 end;
 
@@ -11478,7 +11467,6 @@ var
   mPi: Int64;
   mProbeGeaendert: boolean;
 begin
-  Application.OnIdle := onIdle;
   Application.OnHint := DoShowHint;
   mnPollenanalysesetzen.Visible := CheckZugriff(268);
   mnKorrektur.Visible := CheckZugriff(269);
@@ -13255,6 +13243,17 @@ begin
             Data,
             ProbenAnalysenListe);
   Load;
+end;
+
+procedure TProbeEin.Timer1Timer(Sender: TObject);
+begin
+  if (fPI64 > 0)
+  and(not fNoInfoForm)
+  then begin
+    fProbeManager.CheckProbe(Data,
+                             not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
+                             Handle);
+  end;
 end;
 
 procedure TProbeEin.UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
