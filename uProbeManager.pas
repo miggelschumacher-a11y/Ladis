@@ -786,6 +786,7 @@ begin
     for j := 0 to mPA_Liste.Count - 1
     do begin
       mPA := StrToInt(mPA_Liste[j]);
+
       if not mFaktuTyp.LadeFaktuSatzPA(mPA)
       then Continue;
 
@@ -800,6 +801,7 @@ begin
 
         // Kunden-Nr aus PruefAuftrag[i] ermitteln
         mKundeNr := GetKuNrFuerAuftrag(i,aLadisProbe);
+        // Jetzt die Kunden-Nummern vergleichen
         if(mKundeNr <> mFaktuTyp.LadisLafaktuSatz.KuNr)
         then begin
           mOk:= false;
