@@ -7495,110 +7495,110 @@ begin
         OpenArchiv(0);   // Archiv schließen
         //datum:='11.07.2013';                                                     //Zum Test
         ProbPiVz.FirstStr(sh,sn,found);
-        while found do
-          begin
-            LoadProbe(sn,PiSatz);
-              if PISatz.Abgeschlossen = 0
-                then
-                  begin
-                    lSummieren := false;
-                    if (PiSatz.KundenNummer0 > 10000) then lSummieren:= True;
-                    if (PiSatz.KundenNummer1 > 10000) then lSummieren:= True;
-                    if (PiSatz.KundenNummer2 > 10000) then lSummieren:= True;
-                    if lSummieren
-                      then
-                        begin
-                          OffeneProben := OffeneProben + 1;
-                          if PiSatz.PIDat = DatumVali(datum)
-                            then
-                              begin
-                                PisHeute:= PisHeute + 1;
-                                for I := 1 to MaxPruefauftrag do
-                                  begin
-                                    if PiSatz.PruefAuftrag[i].Art > 0
-                                      then
-                                        begin
-                                          case Pisatz.PruefAuftrag[I].FuerKunde of
-                                            0: begin
-                                                 if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
-                                                 begin
-                                                    OffeneAnalysen := OffeneAnalysen + 1;
-                                                    Inc(mAnalysenHeute);
-                                                 end;
-                                               End;
-                                            1: begin
-                                                 if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
-                                                 begin
-                                                    OffeneAnalysen := OffeneAnalysen + 1;
-                                                    Inc(mAnalysenHeute);
-                                                 end;
-                                               End;
-                                            2: begin
-                                                 if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
-                                                 begin
-                                                    OffeneAnalysen := OffeneAnalysen + 1;
-                                                    Inc(mAnalysenHeute);
-                                                 end;
-                                               End;
-                                          end;
-                                        end;
-                                  end;
-                              end
-                            else
-                              begin
-                                for I := 1 to MaxPruefauftrag do
-                                  begin
-                                    if PiSatz.PruefAuftrag[i].Art > 0
-                                      then
-                                        begin
-                                          case Pisatz.PruefAuftrag[I].FuerKunde of
-                                            0: begin
-                                               if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
-                                                 then OffeneAnalysen := OffeneAnalysen + 1;
-                                               End;
-                                            1: begin
-                                               if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
-                                                 then OffeneAnalysen := OffeneAnalysen + 1;
-                                               End;
-                                            2: begin
-                                               if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
-                                                 then OffeneAnalysen := OffeneAnalysen + 1;
-                                               End;
-                                          end;{case}
-                                        end;
-                                  end;
-                              end;
-                        end;
-                  end;
-            for I := 1 to MaxPruefauftrag do
+        while found
+        do begin
+          LoadProbe(sn,PiSatz);
+          if PISatz.Abgeschlossen = 0
+          then begin
+            lSummieren := false;
+            if (PiSatz.KundenNummer0 > 10000)
+            then lSummieren:= True;
+
+            if (PiSatz.KundenNummer1 > 10000)
+            then lSummieren:= True;
+
+            if (PiSatz.KundenNummer2 > 10000)
+            then lSummieren:= True;
+
+            if lSummieren
+            then begin
+              OffeneProben := OffeneProben + 1;
+              if PiSatz.PIDat = DatumVali(datum)
+              then begin
+                PisHeute:= PisHeute + 1;
+                for I := 1 to MaxPruefauftrag
+                do begin
+                  if PiSatz.PruefAuftrag[i].Art > 0
+                  then begin
+                    case Pisatz.PruefAuftrag[I].FuerKunde of
+                      0: begin
+                           if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
+                           begin
+                              OffeneAnalysen := OffeneAnalysen + 1;
+                              Inc(mAnalysenHeute);
+                           end;
+                         End;
+                      1: begin
+                           if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
+                           begin
+                              OffeneAnalysen := OffeneAnalysen + 1;
+                              Inc(mAnalysenHeute);
+                           end;
+                         End;
+                      2: begin
+                           if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
+                           begin
+                              OffeneAnalysen := OffeneAnalysen + 1;
+                              Inc(mAnalysenHeute);
+                           end;
+                         end;
+                    end;//case
+                  end;//if
+                end;//for
+              end else
               begin
-                if PiSatz.PruefAuftrag[i].Art > 0
-                  then
-                    begin
-                      //GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
-                      //if PrSatz.PbDat = DatumVali(datum)
-                      if PiSatz.Pruefauftrag[i].PBDat = DatumVali(datum)
-                        then
-                          Begin
-                            case Pisatz.PruefAuftrag[I].FuerKunde of
-                              0: begin
-                                   if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                                     then PBsHeute := PBsHeute + 1;
-                                  End;
-                              1: begin
-                                   if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                                     then PBsHeute := PBsHeute + 1;
-                                 End;
-                              2: begin
-                                   if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                                     then PBsHeute := PBsHeute + 1;
-                                 End;
-                            end;
-                          end;
-                    end;
-              end;
-            ProbPiVz.NextStr(sh,sn,found);
-          end;
+                for I := 1 to MaxPruefauftrag
+                do begin
+                  if PiSatz.PruefAuftrag[i].Art > 0
+                  then begin
+                        case Pisatz.PruefAuftrag[I].FuerKunde of
+                          0: begin
+                               if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
+                               then OffeneAnalysen := OffeneAnalysen + 1;
+                             End;
+                          1: begin
+                               if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
+                               then OffeneAnalysen := OffeneAnalysen + 1;
+                             End;
+                          2: begin
+                               if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
+                               then OffeneAnalysen := OffeneAnalysen + 1;
+                             End;
+                        end;{case}
+                      end;//if
+                end;//for
+              end;//else
+            end;//if
+          end;//if
+
+          for I := 1 to MaxPruefauftrag
+          do begin
+            if PiSatz.PruefAuftrag[i].Art > 0
+            then begin
+              //GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
+              //if PrSatz.PbDat = DatumVali(datum)
+              if PiSatz.Pruefauftrag[i].PBDat = DatumVali(datum)
+              then Begin
+                case Pisatz.PruefAuftrag[I].FuerKunde of
+                  0: begin
+                       if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                         then PBsHeute := PBsHeute + 1;
+                      End;
+                  1: begin
+                       if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                         then PBsHeute := PBsHeute + 1;
+                     End;
+                  2: begin
+                       if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                         then PBsHeute := PBsHeute + 1;
+                     End;
+                end;//case
+              end;//if
+            end;//if
+          end;//for
+          ProbPiVz.NextStr(sh,sn,found);
+        end;//while
+
           Bismon:=GetMjAusDat(Datumvali(datum));
 //          VonMon:=GetMjAusDat(Datumvali('01.05.2013'));
           VonMon:=BisMon - 2;     //Zwei Monate zurück
@@ -7650,7 +7650,7 @@ begin
           else begin
             mProbeData:= TProbeData.Create(nil);
             try
-              mProbeData.LadeTagesStatistik(now);
+              //mProbeData.LadeTagesStatistik(now);
               TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
                                                       PBsHeute,
                                                       mAnalysenHeute,
