@@ -1223,7 +1223,7 @@ begin
         TProbenTermin.StaticEvalLetztenTermin(Data);
         Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
         { TODO : ResetPruefauftragGedruckt? }
-//        ResetPruefauftragGedruckt;
+        ResetPruefauftragGedruckt;
         try
           if AnSatz.Unterauftrag = 1
           // Termin einpflegen ab 23.07.2007, hier für Neueinträge per Rechtsklick
@@ -7822,8 +7822,8 @@ begin
       WinShowIcon(1, 3, Control);
 
       { TODO : ResetPruefauftragGedruckt? }
-//      if (mAnzahlNeu > 0)
-//      then ResetPruefauftragGedruckt;
+      if (mAnzahlNeu > 0)
+      then ResetPruefauftragGedruckt;
 
       if (Control = 0) then
       begin
