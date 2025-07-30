@@ -1905,8 +1905,8 @@ object KundenStamm: TKundenStamm
         Width = 118
         Height = 17
         Alignment = taLeftJustify
-        Caption = 'Sammelrechnung'
-        DataField = 'Sammelrechnung'
+        Caption = 'Einzelfakturierung'
+        DataField = 'Einzelfakturierung'
         DataSource = srcKunde
         TabOrder = 17
         ValueChecked = '1'
