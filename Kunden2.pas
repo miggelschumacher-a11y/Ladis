@@ -310,6 +310,7 @@ type
     stbAnalyseAI: TJvStatusBar;
     provAnalysenWeglassen: TDataSetProvider;
     stbAnalysenWeglassen: TJvStatusBar;
+    DBCheckBox1: TDBCheckBox;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -2257,4 +2258,5 @@ end;
 
 {s.d.g.}
 end.
+
 

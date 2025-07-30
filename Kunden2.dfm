@@ -35,7 +35,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabSheet1
+    ActivePage = TabFaktu
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
@@ -1899,6 +1899,19 @@ object KundenStamm: TKundenStamm
         TabOrder = 16
         ReadOnly = True
       end
+      object DBCheckBox1: TDBCheckBox
+        Left = 8
+        Top = 247
+        Width = 118
+        Height = 17
+        Alignment = taLeftJustify
+        Caption = 'Sammelrechnung'
+        DataField = 'Sammelrechnung'
+        DataSource = srcKunde
+        TabOrder = 17
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+      end
     end
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
@@ -2148,8 +2161,6 @@ object KundenStamm: TKundenStamm
         BevelOuter = bvNone
         ParentBackground = False
         TabOrder = 0
-        ExplicitLeft = 10
-        ExplicitWidth = 1107
         object pnAI: TJvPanel
           AlignWithMargins = True
           Left = 5
@@ -2171,8 +2182,6 @@ object KundenStamm: TKundenStamm
           ParentBackground = False
           ParentFont = False
           TabOrder = 0
-          ExplicitLeft = 0
-          ExplicitWidth = 1107
           object pnAnalysen: TJvPanel
             AlignWithMargins = True
             Left = 0
@@ -2364,8 +2373,6 @@ object KundenStamm: TKundenStamm
             Font.Style = []
             ParentFont = False
             TabOrder = 2
-            ExplicitLeft = 384
-            ExplicitWidth = 723
             object JvPanel6: TJvPanel
               AlignWithMargins = True
               Left = 0
@@ -2385,7 +2392,6 @@ object KundenStamm: TKundenStamm
               Font.Style = []
               ParentFont = False
               TabOrder = 0
-              ExplicitWidth = 723
               object JvDBNavigator2: TJvDBNavigator
                 Left = 0
                 Top = 252
@@ -2396,7 +2402,6 @@ object KundenStamm: TKundenStamm
                 Align = alBottom
                 Kind = dbnHorizontal
                 TabOrder = 0
-                ExplicitWidth = 723
               end
               object JvPanel7: TJvPanel
                 AlignWithMargins = True
@@ -2411,7 +2416,6 @@ object KundenStamm: TKundenStamm
                 Align = alTop
                 BevelOuter = bvNone
                 TabOrder = 1
-                ExplicitWidth = 723
                 object Label84: TLabel
                   AlignWithMargins = True
                   Left = 3
@@ -2485,7 +2489,6 @@ object KundenStamm: TKundenStamm
                 Height = 19
                 Panels = <>
                 SimplePanel = True
-                ExplicitWidth = 723
               end
             end
           end
