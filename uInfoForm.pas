@@ -27,7 +27,7 @@ uses Calls, Typen;
 procedure TInfoForm.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   PostMessage(TForm(Owner).Handle,cNoInfoForm,0,0);
-  Action := caFree;
+  Action := caHide;
 end;
 
 end.
