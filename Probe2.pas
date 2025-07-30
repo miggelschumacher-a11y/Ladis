@@ -4032,7 +4032,7 @@ begin
   if(Trim(s) <> '')
   then fInfoForm.HtmlViewer1.Text := s;
 
-  fInfoForm.Visible := Trim(s) <> '';
+//  fInfoForm.Visible := Trim(s) <> '';
 end;
 
 procedure TProbeEin.Charge1Change(Sender: TObject);
