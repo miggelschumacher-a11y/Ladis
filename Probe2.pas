@@ -13248,6 +13248,7 @@ end;
 procedure TProbeEin.Timer1Timer(Sender: TObject);
 begin
   if (fPI64 > 0)
+  and(fInfoForm.Visible)
   and(not fNoInfoForm)
   then begin
     fProbeManager.CheckProbe(Data,
