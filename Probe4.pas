@@ -1728,7 +1728,7 @@ begin
     ProbenAnalysenListe.SetzeVersion(mPI,
                                      PSatz.ULfd,
                                      PSatz.PbKorrNr);
-
+    ProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
     //
     LogExportPB2Web(PSatz, KuNr);
     TExportToSqlDB_Data.StaticDoExport(Data, PSatz, Ulfd, fPruefSatzNr);
@@ -3641,7 +3641,9 @@ begin
   if k > 3 then
     k := 0;
   hData.GesamtErgebnis := k; // falls kein Prüfauftrag ex. ist es immer offen!
-  SaveProbe(fProbeSatzNr, hData);
+  SaveProbe(fProbeSatzNr,
+            hData,
+            ProbenAnalysenListe);
   CheckGenehmigt;
   Data := hData; // aktuellen Stand für internes merken
   if ParentHandle <> 0 then
