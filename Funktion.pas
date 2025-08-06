@@ -7463,295 +7463,298 @@ begin
 
   // Unterscheidung: liste der wählbaren Analyse, PI-Datum von PI-Datum bis
   // PB-Datum von bis
-  if not fTagesstatistikInDB then
-  begin
-    if CheckZugriffT(126)=false
-    then exit;
-    Application.CreateForm(TDruckFrage,Prg);
-    Prg.Init(3);
-    if Prg.ShowModal<>mrOk
-      then begin Prg.Free; exit; end;
-    VonPi:=DatumVali(FormDatum(Prg.ZePiVonDat.Text));
-    BisPi:=DatumVali(FormDatum(Prg.ZePiBisDat.Text));
-    VonPb:=DatumVali(FormDatum(Prg.ZePbVonDat.Text));
-    BisPb:=DatumVali(FormDatum(Prg.ZePbBisDat.Text));
-    NurKuNr:=Vali(Prg.ZeKuNr.Text);
-    SofortDruck:=Prg.CheckDrucker.Checked=false;
-    lTagesstatistik:=Prg.cbTagesstatistik.Checked;
-    Prg.Free;
-  end
-  else
-    lTagesstatistik := true;
+  try
+    if not fTagesstatistikInDB then
+    begin
+      if CheckZugriffT(126)=false
+      then exit;
+      Application.CreateForm(TDruckFrage,Prg);
+      Prg.Init(3);
+      if Prg.ShowModal<>mrOk
+        then begin Prg.Free; exit; end;
+      VonPi:=DatumVali(FormDatum(Prg.ZePiVonDat.Text));
+      BisPi:=DatumVali(FormDatum(Prg.ZePiBisDat.Text));
+      VonPb:=DatumVali(FormDatum(Prg.ZePbVonDat.Text));
+      BisPb:=DatumVali(FormDatum(Prg.ZePbBisDat.Text));
+      NurKuNr:=Vali(Prg.ZeKuNr.Text);
+      SofortDruck:=Prg.CheckDrucker.Checked=false;
+      lTagesstatistik:=Prg.cbTagesstatistik.Checked;
+      Prg.Free;
+    end
+    else
+      lTagesstatistik := true;
 
-//MD 12.07.2013 Beginn
-  if lTagesstatistik
-    then
-      begin
-        OffeneProben:= 0;
-        OffeneAnalysen:= 0;
-        PIsHeute:= 0;
-        mAnalysenHeute := 0;
-        PBsHeute:= 0;
-        OpenArchiv(0);   // Archiv schließen
-        //datum:='11.07.2013';                                                     //Zum Test
-        ProbPiVz.FirstStr(sh,sn,found);
-        mCmpSatzNr := 0;
-        while found
-        do begin
-          if(mCmpSatzNr = sn)
-          then exit;
-
-          LoadProbe(sn,PiSatz);
-          mCmpSatzNr := sn;
-          if PISatz.Abgeschlossen = 0
-          then begin
-            lSummieren := false;
-            if (PiSatz.KundenNummer0 > 10000)
-            then lSummieren:= True;
-
-            if (PiSatz.KundenNummer1 > 10000)
-            then lSummieren:= True;
-
-            if (PiSatz.KundenNummer2 > 10000)
-            then lSummieren:= True;
-
-            if lSummieren
-            then begin
-              OffeneProben := OffeneProben + 1;
-              if PiSatz.PIDat = DatumVali(datum)
-              then begin
-                PisHeute:= PisHeute + 1;
-                for I := 1 to MaxPruefauftrag
-                do begin
-                  if PiSatz.PruefAuftrag[i].Art > 0
-                  then begin
-                    case Pisatz.PruefAuftrag[I].FuerKunde of
-                      0: begin
-                           if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
-                           begin
-                              OffeneAnalysen := OffeneAnalysen + 1;
-                              Inc(mAnalysenHeute);
-                           end;
-                         End;
-                      1: begin
-                           if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
-                           begin
-                              OffeneAnalysen := OffeneAnalysen + 1;
-                              Inc(mAnalysenHeute);
-                           end;
-                         End;
-                      2: begin
-                           if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
-                           begin
-                              OffeneAnalysen := OffeneAnalysen + 1;
-                              Inc(mAnalysenHeute);
-                           end;
-                         end;
-                    end;//case
-                  end;//if
-                end;//for
-              end else
-              begin
-                for I := 1 to MaxPruefauftrag
-                do begin
-                  if PiSatz.PruefAuftrag[i].Art > 0
-                  then begin
-                        case Pisatz.PruefAuftrag[I].FuerKunde of
-                          0: begin
-                               if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
-                               then OffeneAnalysen := OffeneAnalysen + 1;
-                             End;
-                          1: begin
-                               if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
-                               then OffeneAnalysen := OffeneAnalysen + 1;
-                             End;
-                          2: begin
-                               if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
-                               then OffeneAnalysen := OffeneAnalysen + 1;
-                             End;
-                        end;{case}
-                      end;//if
-                end;//for
-              end;//else
-            end;//if
-          end;//if
-
-          for I := 1 to MaxPruefauftrag
+  //MD 12.07.2013 Beginn
+    if lTagesstatistik
+      then
+        begin
+          OffeneProben:= 0;
+          OffeneAnalysen:= 0;
+          PIsHeute:= 0;
+          mAnalysenHeute := 0;
+          PBsHeute:= 0;
+          OpenArchiv(0);   // Archiv schließen
+          //datum:='11.07.2013';                                                     //Zum Test
+          ProbPiVz.FirstStr(sh,sn,found);
+          mCmpSatzNr := 0;
+          while found
           do begin
-            if PiSatz.PruefAuftrag[i].Art > 0
+            if(mCmpSatzNr = sn)
+            then exit;
+
+            LoadProbe(sn,PiSatz);
+            mCmpSatzNr := sn;
+            if PISatz.Abgeschlossen = 0
             then begin
-              //GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
-              //if PrSatz.PbDat = DatumVali(datum)
-              if PiSatz.Pruefauftrag[i].PBDat = DatumVali(datum)
-              then Begin
-                case Pisatz.PruefAuftrag[I].FuerKunde of
-                  0: begin
-                       if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                         then PBsHeute := PBsHeute + 1;
-                      End;
-                  1: begin
-                       if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                         then PBsHeute := PBsHeute + 1;
-                     End;
-                  2: begin
-                       if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                         then PBsHeute := PBsHeute + 1;
-                     End;
-                end;//case
+              lSummieren := false;
+              if (PiSatz.KundenNummer0 > 10000)
+              then lSummieren:= True;
+
+              if (PiSatz.KundenNummer1 > 10000)
+              then lSummieren:= True;
+
+              if (PiSatz.KundenNummer2 > 10000)
+              then lSummieren:= True;
+
+              if lSummieren
+              then begin
+                OffeneProben := OffeneProben + 1;
+                if PiSatz.PIDat = DatumVali(datum)
+                then begin
+                  PisHeute:= PisHeute + 1;
+                  for I := 1 to MaxPruefauftrag
+                  do begin
+                    if PiSatz.PruefAuftrag[i].Art > 0
+                    then begin
+                      case Pisatz.PruefAuftrag[I].FuerKunde of
+                        0: begin
+                             if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
+                             begin
+                                OffeneAnalysen := OffeneAnalysen + 1;
+                                Inc(mAnalysenHeute);
+                             end;
+                           End;
+                        1: begin
+                             if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
+                             begin
+                                OffeneAnalysen := OffeneAnalysen + 1;
+                                Inc(mAnalysenHeute);
+                             end;
+                           End;
+                        2: begin
+                             if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2) then
+                             begin
+                                OffeneAnalysen := OffeneAnalysen + 1;
+                                Inc(mAnalysenHeute);
+                             end;
+                           end;
+                      end;//case
+                    end;//if
+                  end;//for
+                end else
+                begin
+                  for I := 1 to MaxPruefauftrag
+                  do begin
+                    if PiSatz.PruefAuftrag[i].Art > 0
+                    then begin
+                          case Pisatz.PruefAuftrag[I].FuerKunde of
+                            0: begin
+                                 if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
+                                 then OffeneAnalysen := OffeneAnalysen + 1;
+                               End;
+                            1: begin
+                                 if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
+                                 then OffeneAnalysen := OffeneAnalysen + 1;
+                               End;
+                            2: begin
+                                 if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[I].Status < 2)
+                                 then OffeneAnalysen := OffeneAnalysen + 1;
+                               End;
+                          end;{case}
+                        end;//if
+                  end;//for
+                end;//else
               end;//if
             end;//if
-          end;//for
-          ProbPiVz.NextStr(sh,sn,found);
-        end;//while
 
-        Bismon:=GetMjAusDat(Datumvali(datum));
-//          VonMon:=GetMjAusDat(Datumvali('01.05.2013'));
-        VonMon:=BisMon - 2;     //Zwei Monate zurück
-        for Mj := VonMon to BisMon
-        do Begin
-          if ArchivExists(mj)
-          then begin
-            OpenArchiv(mj);
-            ArProbPiVz.FirstStr(sh,sn,found);
-            while found
+            for I := 1 to MaxPruefauftrag
             do begin
-              LoadArProbe(sn,PiSatz);
-              for I := 1 to MaxPruefauftrag
-              do begin
-                if PiSatz.Pruefauftrag[I].art > 0
-                then begin
-                  //GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
-                  //if PrSatz.PbDat = datumvali(datum)
-                  if PiSatz.Pruefauftrag[i].PBDat = datumvali(datum)
-                  then begin
-                    if (PiSatz.KundenNummer0 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 0) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                    then PBsHeute := PBsHeute + 1;
-
-                    if (PiSatz.KundenNummer1 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 1) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                    then PBsHeute := PBsHeute + 1;
-
-                    if (PiSatz.KundenNummer2 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 2) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                    then PBsHeute := PBsHeute + 1;
-                  end;//if
+              if PiSatz.PruefAuftrag[i].Art > 0
+              then begin
+                //GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
+                //if PrSatz.PbDat = DatumVali(datum)
+                if PiSatz.Pruefauftrag[i].PBDat = DatumVali(datum)
+                then Begin
+                  case Pisatz.PruefAuftrag[I].FuerKunde of
+                    0: begin
+                         if (PiSatz.KundenNummer0 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                           then PBsHeute := PBsHeute + 1;
+                        End;
+                    1: begin
+                         if (PiSatz.KundenNummer1 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                           then PBsHeute := PBsHeute + 1;
+                       End;
+                    2: begin
+                         if (PiSatz.KundenNummer2 > 10000) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                           then PBsHeute := PBsHeute + 1;
+                       End;
+                  end;//case
                 end;//if
-              end;//for
-              ArProbPiVz.NextStr(sh,sn,found);
-            end;//while
+              end;//if
+            end;//for
+            ProbPiVz.NextStr(sh,sn,found);
+          end;//while
+
+          Bismon:=GetMjAusDat(Datumvali(datum));
+  //          VonMon:=GetMjAusDat(Datumvali('01.05.2013'));
+          VonMon:=BisMon - 2;     //Zwei Monate zurück
+          for Mj := VonMon to BisMon
+          do Begin
+            if ArchivExists(mj)
+            then begin
+              OpenArchiv(mj);
+              ArProbPiVz.FirstStr(sh,sn,found);
+              while found
+              do begin
+                LoadArProbe(sn,PiSatz);
+                for I := 1 to MaxPruefauftrag
+                do begin
+                  if PiSatz.Pruefauftrag[I].art > 0
+                  then begin
+                    //GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
+                    //if PrSatz.PbDat = datumvali(datum)
+                    if PiSatz.Pruefauftrag[i].PBDat = datumvali(datum)
+                    then begin
+                      if (PiSatz.KundenNummer0 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 0) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                      then PBsHeute := PBsHeute + 1;
+
+                      if (PiSatz.KundenNummer1 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 1) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                      then PBsHeute := PBsHeute + 1;
+
+                      if (PiSatz.KundenNummer2 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 2) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                      then PBsHeute := PBsHeute + 1;
+                    end;//if
+                  end;//if
+                end;//for
+                ArProbPiVz.NextStr(sh,sn,found);
+              end;//while
+            end;//if
+            closeArchiv();
+          end;//for
+
+          if not fTagesstatistikInDB
+          then begin
+            WinClr(gx('5710:Probenstatistik'));
+            WinSet(gx('5711:Offene Proben: ') + Stri(OffeneProben));
+            WinSet(gx('5713:Offene Analysen: ') + Stri(OffeneAnalysen));
+            WinSet(gx('5712:Proben heute: ') + Stri(PIsHeute));
+            WinSet(gx('5714:Prüfberichte heute: ') + Stri(PBsHeute));
+            WinShowIcon(0,1,control);
+          end
+          { TODO : TPerformanceInfoData.StaticSetBelegInfo }
+          else begin
+            mProbeData:= TProbeData.Create(nil);
+            try
+              //mProbeData.LadeTagesStatistik(now);
+              TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
+                                                      PBsHeute,
+                                                      mAnalysenHeute,
+                                                      DataDB.MainCon);
+            finally
+              mProbeData.Free;
+            end;
           end;//if
-          closeArchiv();
-        end;//for
-
-        if not fTagesstatistikInDB
-        then begin
-          WinClr(gx('5710:Probenstatistik'));
-          WinSet(gx('5711:Offene Proben: ') + Stri(OffeneProben));
-          WinSet(gx('5713:Offene Analysen: ') + Stri(OffeneAnalysen));
-          WinSet(gx('5712:Proben heute: ') + Stri(PIsHeute));
-          WinSet(gx('5714:Prüfberichte heute: ') + Stri(PBsHeute));
-          WinShowIcon(0,1,control);
         end
-        { TODO : TPerformanceInfoData.StaticSetBelegInfo }
-        else begin
-          mProbeData:= TProbeData.Create(nil);
-          try
-            //mProbeData.LadeTagesStatistik(now);
-            TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
-                                                    PBsHeute,
-                                                    mAnalysenHeute,
-                                                    DataDB.MainCon);
-          finally
-            mProbeData.Free;
-          end;
-        end;//if
-      end
-    else
-      begin
-//MD 12.07.2013 Ende
-        if BisPi<VonPi then exit;
-        if BisPb<VonPb then exit;
-        if BisPi=0 then BisPi:=DatumVali('31.12.2050');
-        if VonPi=0 then VonPi:=DatumVali('01.01.1980');
-        if BisPb=0 then BisPb:=DatumVali('31.12.2050');
-        if VonPb=0 then VonPb:=0;  // Sonderfall: auch 0-Werte drucken können
-        VonMon:=GetMjAusDat(VonPi);
-        if VonPb=0 then VonMon:=GetMJ(1,2011);
-        BisMon:=GetMjAusDat(BisPi);
-        if BisPb>BisPi then BisMon:=GetMjAusDat(BisPb);
+      else
+        begin
+  //MD 12.07.2013 Ende
+          if BisPi<VonPi then exit;
+          if BisPb<VonPb then exit;
+          if BisPi=0 then BisPi:=DatumVali('31.12.2050');
+          if VonPi=0 then VonPi:=DatumVali('01.01.1980');
+          if BisPb=0 then BisPb:=DatumVali('31.12.2050');
+          if VonPb=0 then VonPb:=0;  // Sonderfall: auch 0-Werte drucken können
+          VonMon:=GetMjAusDat(VonPi);
+          if VonPb=0 then VonMon:=GetMJ(1,2011);
+          BisMon:=GetMjAusDat(BisPi);
+          if BisPb>BisPi then BisMon:=GetMjAusDat(BisPb);
 
-        zb:=0; zi:=0; zm:=0;
-        z0:=0; z1:=0; z2:=0; z3:=0;
+          zb:=0; zi:=0; zm:=0;
+          z0:=0; z1:=0; z2:=0; z3:=0;
 
-        zb_ITK:=0; zi_ITK:=0; zm_ITK:=0;
-        z0_ITK:=0; z1_ITK:=0; z2_ITK:=0; z3_ITK:=0;
-        Drucker:=TDru.Create();
-        with Drucker do
-          begin
-            Drucker.Reset(0);
-            Drucker.Titel:=gx('151:Statistik der Proben');
-            for mj:=VonMon to BisMon do
-              if ArchivExists(mj)
-                then
-                  begin
-                    OpenArchiv(mj);
-                    ArProbPiVz.FirstStr(sh,sn,found);
-                    while found do
-                      begin
-                        d:=DatumVali(sh[5]+sh[6]+'.'+sh[3]+sh[4]+'.'+sh[1]+sh[2]);
-                        if (d>=VonPi) and (d<=BisPi)
-                          then
-                            begin
-                              LoadArProbe(sn,PiSatz);
-                              Einzelauswertung;
-                            end;
-                        ArProbPiVz.NextStr(sh,sn,found);
-                      end;
-                  end;
-            OpenArchiv(0);   // Archiv schließen
-            ProbPiVz.FirstStr(sh,sn,found);
-            while found do
-              begin
-                d:=DatumVali(sh[5]+sh[6]+'.'+sh[3]+sh[4]+'.'+sh[1]+sh[2]);
-                if (d>=VonPi) and (d<=BisPi)
+          zb_ITK:=0; zi_ITK:=0; zm_ITK:=0;
+          z0_ITK:=0; z1_ITK:=0; z2_ITK:=0; z3_ITK:=0;
+          Drucker:=TDru.Create();
+          with Drucker do
+            begin
+              Drucker.Reset(0);
+              Drucker.Titel:=gx('151:Statistik der Proben');
+              for mj:=VonMon to BisMon do
+                if ArchivExists(mj)
                   then
                     begin
-                      LoadProbe(sn,PiSatz);
-                      Einzelauswertung;
+                      OpenArchiv(mj);
+                      ArProbPiVz.FirstStr(sh,sn,found);
+                      while found do
+                        begin
+                          d:=DatumVali(sh[5]+sh[6]+'.'+sh[3]+sh[4]+'.'+sh[1]+sh[2]);
+                          if (d>=VonPi) and (d<=BisPi)
+                            then
+                              begin
+                                LoadArProbe(sn,PiSatz);
+                                Einzelauswertung;
+                              end;
+                          ArProbPiVz.NextStr(sh,sn,found);
+                        end;
                     end;
-                ProbPiVz.NextStr(sh,sn,found);
-              end;
-
-            if zi>0
-              then
+              OpenArchiv(0);   // Archiv schließen
+              ProbPiVz.FirstStr(sh,sn,found);
+              while found do
                 begin
-//XF 16.06.2014 Beginn
-                  PrintLine(gx('5775:Kunden-Proben:'));
-//XF 16.06.2014 Ende
-                  PrintLine(sx2(gx('159:%1 Proben und %2 Analysen'),Stri(zi),Stri(zb))+' ('+
-                            sx3(gx('160:%1 ok, %2 Fehler, %3 offen'),Stri(z1+z2),Stri(z3),Stri(z0))+')');
-                  if zm>0
-                    then PrintLine(sx1(gx('161:%1 Zeilen sind wegen unterschiedlicher Kunden mehrfach aufgeführt.'),Stri(zm)));
+                  d:=DatumVali(sh[5]+sh[6]+'.'+sh[3]+sh[4]+'.'+sh[1]+sh[2]);
+                  if (d>=VonPi) and (d<=BisPi)
+                    then
+                      begin
+                        LoadProbe(sn,PiSatz);
+                        Einzelauswertung;
+                      end;
+                  ProbPiVz.NextStr(sh,sn,found);
                 end;
 
-//XF 16.06.2014 Beginn
-            if zi_ITK>0
-              then
-                begin
-                  PrintLine(gx('5774:Interne Proben:'));
-                  PrintLine(sx2(gx('159:%1 Proben und %2 Analysen'),Stri(zi_ITK),Stri(zb_ITK))+' ('+
-                            sx3(gx('160:%1 ok, %2 Fehler, %3 offen'),Stri(z1_ITK+z2_ITK),Stri(z3_ITK),Stri(z0_ITK))+')');
-                  if zm_ITK>0
-                    then PrintLine(sx1(gx('161:%1 Zeilen sind wegen unterschiedlicher Kunden mehrfach aufgeführt.'),Stri(zm_ITK)));
-                end;
-//XF 16.06.2014 Ende
-            if PrintNr>0 then PrintNewpage;
-            if PrintPageNr>0
-              then
-                if Sofortdruck
-                  then Print
-                  else Preview;
-          end;
-        Drucker.Free;
-      end;
+              if zi>0
+                then
+                  begin
+  //XF 16.06.2014 Beginn
+                    PrintLine(gx('5775:Kunden-Proben:'));
+  //XF 16.06.2014 Ende
+                    PrintLine(sx2(gx('159:%1 Proben und %2 Analysen'),Stri(zi),Stri(zb))+' ('+
+                              sx3(gx('160:%1 ok, %2 Fehler, %3 offen'),Stri(z1+z2),Stri(z3),Stri(z0))+')');
+                    if zm>0
+                      then PrintLine(sx1(gx('161:%1 Zeilen sind wegen unterschiedlicher Kunden mehrfach aufgeführt.'),Stri(zm)));
+                  end;
+
+  //XF 16.06.2014 Beginn
+              if zi_ITK>0
+                then
+                  begin
+                    PrintLine(gx('5774:Interne Proben:'));
+                    PrintLine(sx2(gx('159:%1 Proben und %2 Analysen'),Stri(zi_ITK),Stri(zb_ITK))+' ('+
+                              sx3(gx('160:%1 ok, %2 Fehler, %3 offen'),Stri(z1_ITK+z2_ITK),Stri(z3_ITK),Stri(z0_ITK))+')');
+                    if zm_ITK>0
+                      then PrintLine(sx1(gx('161:%1 Zeilen sind wegen unterschiedlicher Kunden mehrfach aufgeführt.'),Stri(zm_ITK)));
+                  end;
+  //XF 16.06.2014 Ende
+              if PrintNr>0 then PrintNewpage;
+              if PrintPageNr>0
+                then
+                  if Sofortdruck
+                    then Print
+                    else Preview;
+            end;
+          Drucker.Free;
+        end;
+  except
+  end;
 end;
 
 procedure TMain.DefErgebnistextClick(Sender: TObject);
