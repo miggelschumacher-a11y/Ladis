@@ -206,7 +206,7 @@ uses
   uNevis in 'uNevis.pas',
   uNevisConst in 'uNevisConst.pas',
   uNevisDB in 'uNevisDB.pas',
-  uNummernliste in 'uNummernliste.pas',
+  uNummernliste in 'uNummernliste.pas' {/  uObjectList in 'uObjectList.pas',},
   uObjectList in 'uObjectList.pas',
   uPaket in 'uPaket.pas',
   uPaketManager in 'uPaketManager.pas',
@@ -287,7 +287,7 @@ uses
   uPruefBrow in 'uPruefBrow.pas' {PruefBrow},
   uCheckParaName in 'uCheckParaName.pas',
   uParameterEx in 'uParameterEx.pas',
-  dMethode in 'dMethode.pas', {MethodeData: TDataModule}
+  dMethode in 'dMethode.pas' {MethodeData: TDataModule},
   uMethode in 'uMethode.pas',
   uMethodenManager in 'uMethodenManager.pas',
   uZusatzInfoPDF in 'uZusatzInfoPDF.pas' {/  uLafaktuFixDaten in 'uLafaktuFixDaten.pas'},
@@ -316,8 +316,10 @@ uses
   dCheck in 'dCheck.pas' {CheckData: TDataModule},
   uPrognosePI_List in 'uPrognosePI_List.pas' {PrognosePI_ListForm},
   dPDF in 'dPDF.pas' {PDF_Data: TDataModule},
-  uRechnungErstellen in 'uRechnungErstellen.pas'
-  ;
+  uRechnungErstellen in 'uRechnungErstellen.pas',
+  uReturnCheck in 'uReturnCheck.pas',
+  uInfoForm in 'uInfoForm.pas' {InfoForm};
+
 
 {$R *.RES}
 

@@ -230,7 +230,7 @@ implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
-     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst,
+     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst,uReturnCheck,
      JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager, dProbe;
 
 {$R *.DFM}
@@ -891,6 +891,7 @@ var i,k,sn,KuNr : integer;
     mPI64: int64;
     mProbe: TProbe;
     mProbenListe: TProbenListe;
+    mTreeNode: TTreeNode;
 begin
   if NetLock(fProben,snr,NetJobNr)=false
   then exit;
@@ -976,7 +977,7 @@ begin
   finally
     NetUnlock(fProben,snr,NetJobNr);
   end;
-  AnzeigeRefresh(nil);
+//  AnzeigeRefresh(nil);
 end;
 
 procedure TProbeAuswahl.DelPi(snr:integer);
@@ -3624,7 +3625,7 @@ begin
 end;
 
 procedure TProbeAuswahl.PIwiederOeffnen1Click(Sender: TObject);
-var j,snr,sn,control,l : integer;
+var j,snr,sn,control,l: integer;
     b : boolean;
     mj : TMonatJahr;
     n1 : TTreeNode;                                                             //MD 03.11.2011
@@ -3632,8 +3633,10 @@ var j,snr,sn,control,l : integer;
     PrSatz : PruefType;
     TempLeg : TLegitimationFrage;
     s,st : aString;
+    mMerkProbenSatz: ProbenType;
     //Combo : TComboAuswahl;
 begin
+  mMerkProbenSatz := Data;
   if Sender=PiWiederOeffnenMitFrage
     then
       begin
@@ -3755,10 +3758,24 @@ begin
     then begin ZurInfo(gx('2623:Fehlende Berechtigung!')); exit; end;
 
   if mj<>0
-    then calls.MovePiArchivToLfd(Data.PIDat,Data.PILfd,snr,mj); // verschieben auf mj=0
+  then begin
+     // verschieben auf mj=0
+     { TODO -cDoppelte Proben : MovePiArchivToLfd }
+     // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
+     // Bei einem Fehler gibt es eine Fehlermeldung und false zurückgegeben.
+     if not TReturnCheck.StaticCheck(MovePiArchivToLfd(Data.PIDat,
+                                                       Data.PILfd,
+                                                       snr,
+                                                       mj))
+    then begin
+      Data := mMerkProbenSatz;
+      exit;
+    end;
+  end;//if
 
   if NetLock(fProben,snr,NetJobNr)=false
-    then exit;
+  then exit;
+
   LoadProbe(snr,Data);
   for j:=1 to MaxPruefAuftrag do
     if Data.PruefAuftrag[j].Art>0
@@ -3786,6 +3803,7 @@ begin
         end;
   SaveProbe(snr,Data);
   NetUnlock(fProben,snr,NetJobNr);
+
   Application.ProcessMessages; // und ausführen, Datei freigeben per netunlock
   FormActivate(nil);
   ZurInfo(gx('2625:OK: Probe ist wieder offen'));
@@ -3800,7 +3818,9 @@ var j,snr,sn,control,l,i : integer;                                             
     KuSatz : KundenType;
     PrSatz : PruefType;
     TempLeg : TLegitimationFrage;
-    st, sh, s1 : astring;                                                           //MD 03.11.2011
+    st, sh, s1 : astring; //MD 03.11.2011
+    mReturn : TReturn;
+  mMerkProbenSatz: ProbenType;
 
     procedure OeffneOffen;
     begin
@@ -3892,6 +3912,7 @@ var j,snr,sn,control,l,i : integer;                                             
       n1.Collapse(true);
     end;
 begin
+  mMerkProbenSatz := Data;
 //MD 03.11.2011 Beginn
   if Sender=PbWiederOeffnenMitFrage
   then begin
@@ -4077,11 +4098,21 @@ begin
 
   if mj>0
   then begin
+    { TODO -cDoppelte Proben : MovePiArchivToLfd }
     // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
     // und das Kennzeichen "abgeschlossen" wieder wegnehmen
-    OpenArchiv(mj);
-    //SaveArProbe(snr,Data);
-    MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,mj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
+    // einmal komplett ummodeln und neues snr+ArchivMJ merken
+     // Ergebnis von MovePiArchivToLfd wird von TReturnCheck.StaticCheck ausgewertet.
+     // Bei einem Fehler gibt es eine Fehlermeldung und false zurückgegeben.
+    if not(TReturnCheck.StaticCheck(MovePiArchivToLfd( Data.PiDat,
+                                                       Data.PiLfd,
+                                                       snr,
+                                                       mj)))
+    then begin
+      Data := mMerkProbenSatz;
+      exit;
+    end;//if
+
     LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
     //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
   end;//if

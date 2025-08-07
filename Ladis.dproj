@@ -112,6 +112,8 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\HtmlViewer\HtmlViewer-11.9\source;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<Debugger_RunParams>/ISEB </Debugger_RunParams>
 			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
@@ -123,16 +125,15 @@
 			<BCC_DebugLineNumbers>true</BCC_DebugLineNumbers>
 			<DCC_OutputDRCFile>true</DCC_OutputDRCFile>
 			<DCC_IOChecking>true</DCC_IOChecking>
-			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<DCC_LongStrings>true</DCC_LongStrings>
-			<VerInfo_MinorVer>7</VerInfo_MinorVer>
+			<VerInfo_MinorVer>8</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
-			<VerInfo_Release>17</VerInfo_Release>
+			<VerInfo_Release>6</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.7.17.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.8.6.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 			<BT_BuildType>Debug</BT_BuildType>
 		</PropertyGroup>
@@ -773,6 +774,10 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uRechnungErstellen.pas"/>
+			<DCCReference Include="uReturnCheck.pas"/>
+			<DCCReference Include="uInfoForm.pas">
+				<Form>InfoForm</Form>
+			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
@@ -1840,17 +1845,17 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSSimARM64"/>
+					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Linux64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSXARM64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64x"/>
-					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Linux64"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android64"/>
 					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice32"/>
 				</Deployment>
 				<UnitTesting>

@@ -422,6 +422,7 @@ begin
                               fqKunde.FieldByName('PB_PerFTP').AsInteger,
                               Integer(mLadisKunde.EigeneParameter),
                               THoneytraceModus(fqKunde.FieldByName('Honeytrace').AsInteger),
+                              0, // Einzelfakturierung
                               fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger);
           // AutoUnterschriftPB
           // WirkstoffeInPB

@@ -1,0 +1,60 @@
+object InfoForm: TInfoForm
+  Left = 0
+  Top = 0
+  ClientHeight = 158
+  ClientWidth = 1278
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  OldCreateOrder = False
+  Position = poDesigned
+  OnClose = FormClose
+  PixelsPerInch = 96
+  TextHeight = 13
+  object pnFirst: TJvPanel
+    AlignWithMargins = True
+    Left = 10
+    Top = 0
+    Width = 1258
+    Height = 148
+    Margins.Left = 10
+    Margins.Top = 0
+    Margins.Right = 10
+    Margins.Bottom = 10
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 0
+    object Memo1: TMemo
+      Left = 0
+      Top = 0
+      Width = 1258
+      Height = 148
+      Align = alClient
+      BorderStyle = bsNone
+      ParentColor = True
+      TabOrder = 0
+    end
+    object HtmlViewer1: THtmlViewer
+      Left = 0
+      Top = 0
+      Width = 1258
+      Height = 148
+      BorderStyle = htNone
+      HistoryMaxCount = 0
+      LoadCursor = crDefault
+      NoSelect = False
+      PrintMarginBottom = 2.000000000000000000
+      PrintMarginLeft = 2.000000000000000000
+      PrintMarginRight = 2.000000000000000000
+      PrintMarginTop = 2.000000000000000000
+      PrintScale = 1.000000000000000000
+      Align = alClient
+      TabOrder = 1
+      Touch.InteractiveGestures = [igPan]
+      Touch.InteractiveGestureOptions = [igoPanSingleFingerHorizontal, igoPanSingleFingerVertical, igoPanInertia]
+    end
+  end
+end

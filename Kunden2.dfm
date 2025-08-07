@@ -35,7 +35,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabSheet1
+    ActivePage = TabFaktu
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
@@ -844,7 +844,7 @@ object KundenStamm: TKundenStamm
       Caption = 'Sonstiges'
       ImageIndex = 4
       object Label24: TLabel
-        Left = 580
+        Left = 631
         Top = 53
         Width = 34
         Height = 13
@@ -865,42 +865,42 @@ object KundenStamm: TKundenStamm
         Caption = 'Version :'
       end
       object Label27: TLabel
-        Left = 580
+        Left = 631
         Top = 77
         Width = 34
         Height = 13
         Caption = 'Datum:'
       end
       object Bevel1: TBevel
-        Left = 390
+        Left = 441
         Top = 25
         Width = 9
         Height = 201
         Shape = bsLeftLine
       end
       object Bevel2: TBevel
-        Left = 11
+        Left = 62
         Top = 113
         Width = 698
         Height = 9
         Shape = bsBottomLine
       end
       object Label51: TLabel
-        Left = 396
+        Left = 447
         Top = 159
         Width = 168
         Height = 13
         Caption = 'Sonderdarstellung in Pr'#252'fberichten :'
       end
       object Label52: TLabel
-        Left = 420
+        Left = 471
         Top = 179
         Width = 139
         Height = 13
         Caption = 'Darstellung im Wertebereich :'
       end
       object Label53: TLabel
-        Left = 420
+        Left = 471
         Top = 203
         Width = 148
         Height = 13
@@ -914,14 +914,14 @@ object KundenStamm: TKundenStamm
         Caption = 'Datum:'
       end
       object Label67: TLabel
-        Left = 376
-        Top = 8
+        Left = 456
+        Top = 6
         Width = 170
         Height = 13
         Caption = 'Letztes Ausgabedatum an Sage-CL:'
       end
       object Label76: TLabel
-        Left = 396
+        Left = 447
         Top = 128
         Width = 158
         Height = 13
@@ -988,7 +988,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 2
       end
       object CheckMail1: TCheckBox
-        Left = 428
+        Left = 479
         Top = 52
         Width = 129
         Height = 17
@@ -996,7 +996,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 23
       end
       object CheckMail2: TCheckBox
-        Left = 428
+        Left = 479
         Top = 76
         Width = 129
         Height = 17
@@ -1004,7 +1004,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 17
       end
       object Mail1Dat: TEdit
-        Left = 620
+        Left = 671
         Top = 50
         Width = 73
         Height = 21
@@ -1015,7 +1015,7 @@ object KundenStamm: TKundenStamm
         OnKeyPress = LInput
       end
       object Mail2Dat: TEdit
-        Left = 620
+        Left = 671
         Top = 74
         Width = 73
         Height = 21
@@ -1046,7 +1046,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 8
       end
       object SonderKz1: TComboBox
-        Left = 570
+        Left = 621
         Top = 175
         Width = 137
         Height = 21
@@ -1056,7 +1056,7 @@ object KundenStamm: TKundenStamm
         OnKeyPress = LInput
       end
       object SonderKz2: TComboBox
-        Left = 570
+        Left = 621
         Top = 199
         Width = 137
         Height = 21
@@ -1117,8 +1117,8 @@ object KundenStamm: TKundenStamm
         TabOrder = 11
       end
       object SageDat: TEdit
-        Left = 568
-        Top = 6
+        Left = 632
+        Top = 2
         Width = 73
         Height = 21
         Hint = '|dieses Datum auf Null setzen, falls neue Ausgabe gew'#252'nscht'
@@ -1140,7 +1140,7 @@ object KundenStamm: TKundenStamm
         OnEnter = KeinAiEnter
       end
       object ProbLagerZeit: TEdit
-        Left = 620
+        Left = 671
         Top = 128
         Width = 73
         Height = 21
@@ -1172,12 +1172,12 @@ object KundenStamm: TKundenStamm
         TabOrder = 21
       end
       object JvDBCheckBox2: TJvDBCheckBox
-        Left = 191
+        Left = 192
         Top = 101
-        Width = 193
+        Width = 236
         Height = 17
         Hint = 'Wird nur bei C13 verwendet'
-        Caption = 'Zusatz-Info (AI) weglassen (Nur C13)'
+        Caption = 'Zusatz-Info (AI) weglassen (C13 bzw. Text-AI)'
         DataField = 'ZusatzInfoWeglassen'
         DataSource = srcKunde
         TabOrder = 22
@@ -1899,6 +1899,19 @@ object KundenStamm: TKundenStamm
         TabOrder = 16
         ReadOnly = True
       end
+      object DBCheckBox1: TDBCheckBox
+        Left = 8
+        Top = 247
+        Width = 118
+        Height = 17
+        Alignment = taLeftJustify
+        Caption = 'Einzelfakturierung'
+        DataField = 'Einzelfakturierung'
+        DataSource = srcKunde
+        TabOrder = 17
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+      end
     end
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
@@ -2148,8 +2161,6 @@ object KundenStamm: TKundenStamm
         BevelOuter = bvNone
         ParentBackground = False
         TabOrder = 0
-        ExplicitLeft = 10
-        ExplicitWidth = 1107
         object pnAI: TJvPanel
           AlignWithMargins = True
           Left = 5
@@ -2171,8 +2182,6 @@ object KundenStamm: TKundenStamm
           ParentBackground = False
           ParentFont = False
           TabOrder = 0
-          ExplicitLeft = 0
-          ExplicitWidth = 1107
           object pnAnalysen: TJvPanel
             AlignWithMargins = True
             Left = 0
@@ -2364,8 +2373,6 @@ object KundenStamm: TKundenStamm
             Font.Style = []
             ParentFont = False
             TabOrder = 2
-            ExplicitLeft = 384
-            ExplicitWidth = 723
             object JvPanel6: TJvPanel
               AlignWithMargins = True
               Left = 0
@@ -2385,7 +2392,6 @@ object KundenStamm: TKundenStamm
               Font.Style = []
               ParentFont = False
               TabOrder = 0
-              ExplicitWidth = 723
               object JvDBNavigator2: TJvDBNavigator
                 Left = 0
                 Top = 252
@@ -2396,7 +2402,6 @@ object KundenStamm: TKundenStamm
                 Align = alBottom
                 Kind = dbnHorizontal
                 TabOrder = 0
-                ExplicitWidth = 723
               end
               object JvPanel7: TJvPanel
                 AlignWithMargins = True
@@ -2411,7 +2416,6 @@ object KundenStamm: TKundenStamm
                 Align = alTop
                 BevelOuter = bvNone
                 TabOrder = 1
-                ExplicitWidth = 723
                 object Label84: TLabel
                   AlignWithMargins = True
                   Left = 3
@@ -2485,7 +2489,6 @@ object KundenStamm: TKundenStamm
                 Height = 19
                 Panels = <>
                 SimplePanel = True
-                ExplicitWidth = 723
               end
             end
           end
@@ -2714,13 +2717,13 @@ object KundenStamm: TKundenStamm
   end
   object srcAnalysenAI: TJvDataSource
     DataSet = cdsAnalyseAI
-    Left = 168
-    Top = 232
+    Left = 888
+    Top = 128
   end
   object srcAnalysenWeglassen: TJvDataSource
     DataSet = cdsAnalysenWeglassen
-    Left = 456
-    Top = 232
+    Left = 1000
+    Top = 288
   end
   object cdsAnalyseAI: TClientDataSet
     Aggregates = <>
@@ -2730,8 +2733,8 @@ object KundenStamm: TKundenStamm
     AfterOpen = cdsAnalyseAIAfterOpen
     AfterPost = cdsAnalyseAIAfterOpen
     AfterDelete = cdsAnalyseAIAfterOpen
-    Left = 264
-    Top = 216
+    Left = 840
+    Top = 312
   end
   object cdsAnalysenWeglassen: TClientDataSet
     Aggregates = <>
@@ -2741,15 +2744,15 @@ object KundenStamm: TKundenStamm
     AfterOpen = cdsAnalysenWeglassenAfterOpen
     AfterPost = cdsAnalysenWeglassenAfterOpen
     AfterDelete = cdsAnalysenWeglassenAfterOpen
-    Left = 576
-    Top = 248
+    Left = 792
+    Top = 184
   end
   object provAnalyseAI: TDataSetProvider
-    Left = 248
-    Top = 280
+    Left = 928
+    Top = 208
   end
   object provAnalysenWeglassen: TDataSetProvider
-    Left = 736
-    Top = 256
+    Left = 864
+    Top = 216
   end
 end

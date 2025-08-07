@@ -48,7 +48,7 @@ type
     class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
     class procedure StaticFuellReportRequestList(aNameList: TStrings); overload; static;
     class procedure StaticFuellReportRequestList(aNameList, aValueList: TStrings); overload; static;
-    function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aHoneytrace: THoneytraceModus; aID: Integer = 0): Integer;
+    function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aHoneytrace: THoneytraceModus; aEinzelfakturierung: Integer; aID: Integer = 0): Integer;
     function isHoneytrace(aNummer: Integer): THoneytraceModus;
     function SetzeXML(aPB_XML, aPB_Auto_XML, aID: Integer): Integer;
     function KundeAnalyseKeinAI(aKundeNr, aAnalyseNr: Integer): Boolean;
@@ -81,11 +81,6 @@ destructor TKundeEx.Destroy;
 begin
   FreeAndNil(fIU_Kunde_V);
   inherited Destroy;
-end;
-
-function TKundeEx.KundeAnalyseKeinAI(aKundeNr, aAnalyseNr: Integer): Boolean;
-begin
-  result := LadeKundeAnalyseAI_KundeNr_AnalyseNr(aKundeNr,aAnalyseNr);
 end;
 
 function TKundeEx.GetAnalyseNameInPBDateiname: Boolean;
@@ -152,6 +147,8 @@ begin
   fKundeSelectSql.Add(',PB_PerFTP');
   // MS 24.10.2024
   fKundeSelectSql.Add(',EigeneParameter');
+  // MS 30.07.2025
+  fKundeSelectSql.Add(',Einzelfakturierung');
   fKundeSelectSql.Add('FROM Kunde_V');
   fKundeSelectSql.Add('where 1=1');
 end;
@@ -163,7 +160,7 @@ begin
   else result := THoneytraceModus.htmNoCreate;
 end;
 
-function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aHoneytrace: THoneytraceModus; aID: Integer = 0): Integer;
+function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aHoneytrace: THoneytraceModus; aEinzelfakturierung: Integer; aID: Integer = 0): Integer;
 begin
   try
     fIU_Kunde_V.Parameters.Refresh;
@@ -183,6 +180,7 @@ begin
     fIU_Kunde_V.Parameters.ParamByName('@PB_PerFTP').Value := aPB_PerFTP;
     fIU_Kunde_V.Parameters.ParamByName('@EigeneParameter').Value := aEigeneParameter;
     fIU_Kunde_V.Parameters.ParamByName('@Honeytrace').Value := aHoneytrace;
+    fIU_Kunde_V.Parameters.ParamByName('@Einzelfakturierung').Value :=  aEinzelfakturierung;
     fIU_Kunde_V.Parameters.ParamByName('@ID').Value := aID;
     fIU_Kunde_V.ExecProc;
     result := fIU_Kunde_V.Parameters.ParamByName('@ReturnID').Value;
@@ -197,6 +195,11 @@ begin
   result := false;
   if LadeKunde(aKundeNr, TADOLockType.ltOptimistic,KundeSelectQuery, false)
   then result := (Self.KundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger = Integer(TReportErstellung.Komplett));
+end;
+
+function TKundeEx.KundeAnalyseKeinAI(aKundeNr, aAnalyseNr: Integer): Boolean;
+begin
+  result := LadeKundeAnalyseAI_KundeNr_AnalyseNr(aKundeNr,aAnalyseNr);
 end;
 
 function TKundeEx.KundeAutoUnterschriftPB(aKundeNr: Integer): Boolean;

@@ -408,15 +408,23 @@ object ProbeData: TProbeData
         Value = Null
       end>
     SQL.Strings = (
+      
+        '-- Vorhandene Datens'#228'tze in probenanalyse - Nicht vorhandene in ' +
+        'SafePA_V'
       'SELECT DISTINCT'
-      #9'pp.PaNr'
-      'FROM dbo.probe_pruefauftrag pp'
-      'WHERE pp.PINr >= :VonPI'
+      #9'Pa as PaNr,'
+      #9'KundeNr'
+      'FROM dbo.probenanalyse'
+      'WHERE PI >= :VonPI'
+      '  and PA > 0'
+      '  and KundeNr > 0'
       'EXCEPT'
       '-- Nicht vorhandene Datens'#228'tze in SafePA_V'
       'SELECT distinct'
-      #9'spv.PANr '
-      'FROM dbo.SafePA_V spv')
+      #9'PANr,'
+      #9'Kundennummer'
+      'FROM dbo.SafePA_V'
+      'where isActive = 1')
     Left = 719
     Top = 78
   end
@@ -425,37 +433,43 @@ object ProbeData: TProbeData
     Parameters = <
       item
         Name = 'VonPI1'
-        DataType = ftLargeint
         Size = -1
         Value = Null
       end
       item
         Name = 'VonPI2'
-        DataType = ftLargeint
         Size = -1
         Value = Null
       end>
     SQL.Strings = (
+      
+        '-- Vorhanden in probenanalyse und Probe -- Nnicht vorhanden in S' +
+        'afePA_MasterDetail_V'
       'Select a.*, px.PruefauftragGedrucktAm from'
       '(SELECT'
-      '  '#9' pp.PaNr'
-      #9', pp.PINr'
-      #9', pp.P_ULfd'
+      '  '#9' pp.Pa'
+      #9', pp.PI'
+      #9', pp.ULfd'
       #9', pp.Art'
-      'FROM dbo.probe_pruefauftrag pp'
-      'WHERE pp.PINr >= :VonPI1'
-      #9'AND pp.PaNr IN (SELECT spv.PANr FROM dbo.SafePA_V spv)'
+      #9', KundeNr'
+      'FROM dbo.probenanalyse pp'
+      'WHERE pp.PI >= :VonPI1'
+      '    and PA > 0'
+      #9'and KundeNr > 0'
+      #9'AND pp.Pa IN (SELECT spv.PANr FROM dbo.SafePA_V spv)'
       'EXCEPT'
       '-- Nicht vorhandene Datens'#228'tze in SafePAPIAnalyse'
       'SELECT'
-      #9'spmdv.PANr'
-      #9', spmdv.PINr'
-      #9', spmdv.Ulfd AS P_ULfd'
-      #9', spmdv.Analyseart AS Art'
-      'FROM dbo.SafePA_MasterDetail_V spmdv'
-      'WHERE spmdv.PINr >= :VonPI2) a'
-      'left join ProbeEx Px on Px.PI = a.PINr  '
-      'ORDER BY PaNR, PiNr, P_ULfd ')
+      #9'  PANr'
+      #9', PINr'
+      #9', Ulfd'
+      #9', Analyseart'
+      #9', Kundennummer'
+      'FROM dbo.SafePA_MasterDetail_V'
+      'WHERE PINr >= :VonPI2'
+      '  and isActive = 1'
+      ') a'
+      'left join ProbeEx Px on Px.PI = a.PI')
     Left = 720
     Top = 124
   end
@@ -490,5 +504,32 @@ object ProbeData: TProbeData
     Parameters = <>
     Left = 888
     Top = 96
+  end
+  object prcD_Probe: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_Probe'
+    Parameters = <>
+    Left = 888
+    Top = 168
+  end
+  object qrProbePruefauftrag_Exc_ProbeEx: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'Datum'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select distinct PiNr'
+      '    from probe_pruefauftrag'
+      #9'where PI_Dat > cast(:Datum as date)'
+      #9'except'
+      #9'select Pi'
+      '    from probeEx'
+      ''
+      '')
+    Left = 719
+    Top = 374
   end
 end
