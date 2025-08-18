@@ -4628,30 +4628,39 @@ begin
                                                       // Probe konnte nicht geladen werden
                                                       then Continue;
 
-                                                      aLadisProgressForm.ProgressBar1.StepBy(1);
-                                                      Application.ProcessMessages;
-                                                      mProbensatz := mProbe.LadisProbe;
-                                                      // Abschluß-Daten setzen
-                                                      mProbensatz.Abgeschlossen := 1;
-                                                      Clear(mPrArr, Sizeof(mPrArr));
-                                                      for j := 1 to MaxPruefAuftrag
-                                                      do begin
-                                                        if (mProbensatz.PruefAuftrag[j].Art > 0)
-                                                        then mPrArr[j] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, j));
-                                                      end; //for
-                                                      // Proben-Archiv öffnen
+                                                      // Die abzuschließende Probe sperren
+                                                      if not mProbe.LockRecord()
+                                                      // Probe konnte nicht gesperrt werden
+                                                      then Continue;
+
                                                       try
-                                                        OpenArchiv(GetMjAusDat(mProbensatz.PiDat));
-                                                        // Probe in Archiv speichern
-                                                        AddArchiv(mProbensatz, mPrArr);
+                                                        aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                        Application.ProcessMessages;
+                                                        mProbensatz := mProbe.LadisProbe;
+                                                        // Abschluß-Daten setzen
+                                                        mProbensatz.Abgeschlossen := 1;
+                                                        Clear(mPrArr, Sizeof(mPrArr));
+                                                        for j := 1 to MaxPruefAuftrag
+                                                        do begin
+                                                          if (mProbensatz.PruefAuftrag[j].Art > 0)
+                                                          then mPrArr[j] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, j));
+                                                        end; //for
+                                                        // Proben-Archiv öffnen
+                                                        try
+                                                          OpenArchiv(GetMjAusDat(mProbensatz.PiDat));
+                                                          // Probe in Archiv speichern
+                                                          AddArchiv(mProbensatz, mPrArr);
+                                                        finally
+                                                          CloseArchiv();
+                                                        end;
+                                                        // Probe aus offenen Daten löschen
+                                                        mProbe.LadisProbe := mProbensatz;
+                                                        DelOffen(mProbe.SatzNr, mProbensatz, mPrArr);
+                                                        aLadisProgressForm.Listbox.Items[i] := Format('PI %s abgeschlossen',[mProbe.GetPI]);
+                                                        Inc(mAnzahlAbgeschlossen);
                                                       finally
-                                                        CloseArchiv();
+                                                        mProbe.UnLockRecord;
                                                       end;
-                                                      // Probe aus offenen Daten löschen
-                                                      mProbe.LadisProbe := mProbensatz;
-                                                      DelOffen(mProbe.SatzNr, mProbensatz, mPrArr);
-                                                      aLadisProgressForm.Listbox.Items[i] := Format('PI %s abgeschlossen',[mProbe.GetPI]);
-                                                      Inc(mAnzahlAbgeschlossen);
                                                     end;//for
 
                                                     aLadisProgressForm.SetAktionButtonCaption(Format('%d Proben abgeschlossen - Fenster schliessen',[mAnzahlAbgeschlossen]));
@@ -4671,7 +4680,13 @@ begin
                                                 found: Boolean;
                                                 mProbensatz : ProbenType;
                                                 mProbe: TProbe;
+                                                mPiStr: string;
+                                                mPiDat: integer;
+                                                mHeute,
+                                                mCmpDat: TDateTime;
                                               begin
+                                                mHeute := trunc(now);
+                                                mCmpDat := StrToDate('01.01.2010');
                                                 // Nach Proben suchen, die nicht abgeschlossen sind, aber jede ihre Analysen
                                                 mProbe:= TProbe.Create;
                                                 try
@@ -4684,23 +4699,42 @@ begin
                                                     // Probe konnte nicht geladen werden
                                                     then continue;
 
-                                                    mProbe.LadisProbe := mProbensatz;
-                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
-                                                    Application.ProcessMessages;
-                                                    // Prüfe, ob die aktuelle Probe nicht abgeschlossen ist, aber jede ihre Analysen
-                                                    if mProbe.EvalAbschluss(false, // aAbschlussWennKeineAnalysenVorhanden
-                                                                            aLadisProgressForm)
-                                                    then begin
-                                                      if aLadisProgressForm.Abbruch
-                                                      then begin
-                                                        mAbbruch := true;
-                                                        break;
-                                                      end;//if
+                                                    mPiStr := TProbe.Static_GetPI(mProbensatz);
+                                                    mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+                                                    if (TConvertDatum.StaticIntDateToDateTime(mPiDat) < mCmpDat)
+                                                    // PI ist fehlerhaft, da PIDat in der Zukunft liegt.
+                                                    then continue;
 
-                                                      i := aLadisProgressForm.Listbox.Items.Add(Format('PI %s sollte abgeschlossen werden.',[mProbe.GetPI]));
-                                                      aLadisProgressForm.Listbox.UnselectAll;
-                                                      aLadisProgressForm.Listbox.Selected[i] := true;
-                                                    end;//if
+                                                    if (TConvertDatum.StaticIntDateToDateTime(mPiDat) = mHeute)
+                                                    // PI von heute weglassen.
+                                                    then continue;
+
+                                                    // Die abzuschließende Probe sperren
+                                                    if not mProbe.LockRecord()
+                                                    // Probe konnte nicht gesperrt werden
+                                                    then Continue;
+
+                                                    try
+                                                      mProbe.LadisProbe := mProbensatz;
+                                                      aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                      Application.ProcessMessages;
+                                                      // Prüfe, ob die aktuelle Probe nicht abgeschlossen ist, aber jede ihre Analysen
+                                                      if mProbe.EvalAbschluss(true, // aAbschlussWennKeineAnalysenVorhanden
+                                                                              aLadisProgressForm)
+                                                      then begin
+                                                        if aLadisProgressForm.Abbruch
+                                                        then begin
+                                                          mAbbruch := true;
+                                                          break;
+                                                        end;//if
+
+                                                        i := aLadisProgressForm.Listbox.Items.Add(Format('PI %s sollte abgeschlossen werden.',[mProbe.GetPI]));
+                                                        aLadisProgressForm.Listbox.UnselectAll;
+                                                        aLadisProgressForm.Listbox.Selected[i] := true;
+                                                      end;//if
+                                                    finally
+                                                      mProbe.UnLockRecord;
+                                                    end;
                                                   end;//for
 
                                                   aLadisProgressForm.ProgressBar1.Position := 0;
