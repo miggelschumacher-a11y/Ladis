@@ -10334,7 +10334,8 @@ begin
                                                AnSatz,
                                                Drucker4,
                                                (Sender = PbDruckButton),
-                                               mAktuelleSprache, mSeite) // pdf
+                                               mAktuelleSprache,
+                                               mSeite) // pdf
                           else
                             DruckePruefBericht2(true,
                                                 false,
@@ -10343,8 +10344,10 @@ begin
                                                 PSatz,
                                                 AnSatz,
                                                 Drucker4,
-                                                mAuoXML, (Sender = PbDruckButton),
-                                                mAktuelleSprache, mSeite); // pdf + XML
+                                                mAuoXML,
+                                                (Sender = PbDruckButton),
+                                                mAktuelleSprache,
+                                                mSeite); // pdf + XML
 
                           // Prüfen, ob die Analyse das Flag „AdditionalInfo“ gesetzt ist.
                           if (AnSatz.AdditionalInfo = 1)
@@ -10376,7 +10379,6 @@ begin
                                                                          Calls.ZugriffKomplettName,
                                                                          TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
                                                                          DataDB.MainCon);
-
                           mMesswertPara.Clear;
                           mMesswertPara.Values['Status'] := IntToStr(integer(TMesswertInfoStatus.misErledigt));
                           TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),
@@ -10484,7 +10486,8 @@ begin
                                                 AnSatz,
                                                 Drucker4,
                                                 BestimmeAutoXML(mKundeInZeile),
-                                                (Sender = PbDruckButton), mAktuelleSprache,
+                                                (Sender = PbDruckButton),
+                                                mAktuelleSprache,
                                                 mSeite); // PB-pdf
                             Dr4;
 
