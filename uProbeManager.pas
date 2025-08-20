@@ -217,9 +217,20 @@ type
     Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
     }
     class procedure StaticAdd_ProbePruefauftrag_Exc_ProbeEx; static;
+    {{
+    Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+    Wenn, nicht wird der Ladis-Datensatz geladen.
+    Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+    }
+    class procedure StaticCheckPA_Gedruckt; static;
     procedure CheckProbeEx;
     class procedure StaticCheckProbeEx; static;
     procedure CheckProbe(aLadisProbe: ProbenType; aPruefauftragGedruckt: Boolean; aMsgWin: THandle);
+    {{
+    Prüft, ob der PA gedruckt wurde.
+    Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+    }
+    procedure CheckPA_Gedruckt;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -243,7 +254,7 @@ implementation
 uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp,
-  Funktion, uMessageReceiver, System.Types;
+  Funktion, uMessageReceiver, System.Types, uStringlistEx;
 
 
 {
@@ -424,7 +435,6 @@ begin
                            ,Strip(mLadisProbe.Siegelnummer)
                            ,mLadisProbe.ProbLagerZeit);
 
-//          SpeicherProbeDB(mProbe.LadisProbe);
           fICheckProtokoll.AddProtokollEintrag(Format('PI%s in DB-Tabelle "ProbeEx angelegt.',[mProbe.GetPI]));
         end
         else fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString]));
@@ -676,6 +686,134 @@ begin
     end;//for
   finally
     mProbe.Free;
+  end;
+end;
+
+{{
+Prüft, ob der PA gedruckt wurde.
+Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+}
+procedure TProbeManager.CheckPA_Gedruckt;
+var
+  // Zur Aufnahme aller PA
+  mVersandPA_Liste: TStringListEx;
+  // Zur Aufnamhme aller PI.
+  // Wird an mVersandPA_Liste gehängt.
+  mVersandPI_Liste: TStringList;
+  mVersandPI_Line: TStringList;
+  mRecipients: TStringList;
+  mEmailText: TStringList;
+  mPA_Liste: TStringList;
+  mVonPI: string;
+  mInifile: TIniFile;
+  I,j: Integer;
+  mProbe: TProbe;
+  mIndexPA: Integer;
+begin
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    mVonPI:= mInifile.ReadString('PruefauftragGedrucktAmIsNull','VonPI','2508010000');
+  finally
+    mInifile.Free;
+  end;
+
+  mProbe:= TProbe.Create;
+  mVersandPA_Liste := TStringListEx.Create();
+  mVersandPI_Liste := TStringList.Create();
+  // Speicherfreigabe erfolgt bei mVersandPA_Liste.Free
+  mVersandPI_Line := TStringList.Create();
+  mPA_Liste := TStringList.Create();
+  mRecipients:= TStringList.Create;
+  mEmailText:= TStringList.Create;
+  try
+    mVersandPI_Liste.Delimiter := ';';
+    mPA_Liste.Sorted := true;
+    mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+
+    if ProbeData.LadePA_NichtGedruckt(mVonPI)
+    then begin
+      // Alle PA in Liste merken
+      ProbeData.qrPAnichtGedruckt.First;
+      while not ProbeData.qrPAnichtGedruckt.Eof
+      do begin
+        mPA_Liste.Add(ProbeData.qrPAnichtGedruckt.FieldByName('PA').AsString);
+        ProbeData.qrPAnichtGedruckt.Next;
+      end;//while
+
+      for I := 0 to mPA_Liste.Count - 1
+      do begin
+        // Query-Daten auf aktuellen PA filtern
+        ProbeData.qrPAnichtGedruckt.Filtered := false;
+        ProbeData.qrPAnichtGedruckt.Filter := 'PA = ' + mPA_Liste[i];
+        ProbeData.qrPAnichtGedruckt.Filtered := true;
+
+        ProbeData.qrPAnichtGedruckt.First;
+        while not ProbeData.qrPAnichtGedruckt.Eof
+        do begin
+          try
+            // Probe laden und sperren
+            if not (mProbe.LoadProbe(ProbeData.qrPAnichtGedruckt.FieldByName('PI').AsString,
+                                     false) // Prüfdaten nicht laden
+            and mProbe.LockRecord())
+            // Probe konnte nicht geladen oder nicht gesperrt werden
+            // Wenn sie nicht gesperrt werden konnte, ist sie momentan in Bearbeitung.
+            then Continue;
+
+            // Gibt es den PA schon in der Liste?
+            mIndexPA := mVersandPA_Liste.IndexOf(mPA_Liste[i]);
+            if (mIndexPA < 0)
+            // Es gibt den PA noch nicht in der Liste
+            // Füge ihn und ein TStringlist-Object für die PI hinzu
+            then mIndexPA := mVersandPA_Liste.AddObject(mPA_Liste[i], TStringList.Create);
+
+            // Hole das TStringlist-Object für die PI
+            mVersandPI_Line := TStringList(mVersandPA_Liste.Objects[mIndexPA]);
+            // Füge die PI hinzu
+            if mVersandPI_Line.Count = 0
+            then mVersandPI_Line.Add(ProbeData.qrPAnichtGedruckt.FieldByName('PI').AsString)
+            else mVersandPI_Line[0] := mVersandPI_Line[0] + ';' + ProbeData.qrPAnichtGedruckt.FieldByName('PI').AsString;
+          finally
+            if mProbe.Locked
+            then mProbe.UnLockRecord;
+
+            ProbeData.qrPAnichtGedruckt.Next;
+          end;
+        end;//while
+      end;//for
+
+      // Gibt es Daten zum Versenden?
+      if (mVersandPA_Liste.Count > 0)
+      then begin
+        mEmailText.Add('Folgende Prüfaufträge sind noch nicht gedruckt!');
+
+        for I := 0 to mVersandPA_Liste.Count - 1
+        do begin
+          mEmailText.Add('<br>');
+          mEmailText.Add('PA: ' + mVersandPA_Liste[i]);
+
+          mVersandPI_Line := TStringList(mVersandPA_Liste.Objects[i]);
+          mVersandPI_Liste.DelimitedText := mVersandPI_Line[0];
+          // Alle PIs in den Mail-Text eintragen
+          for j := 0 to mVersandPI_Liste.Count - 1
+          do mEmailText.Add('   PI: ' + mVersandPI_Liste[j]);
+        end;//for
+
+//        TEmail.StaticSendeEmailMapi(mEmailText,
+//                                    'PA nicht gedruckt', //aSubject
+//                                    mRecipients);
+        TEmail.StaticSendeEmailSMTP(mEmailText.Text,//aMessage
+                                    'PA nicht gedruckt', //aSubject
+                                    TEmail.TEmailTyp.CheckPA_Gedruckt);
+      end;//if
+    end;//if
+  finally
+    mProbe.Free;
+    mPA_Liste.Free;
+    mVersandPA_Liste.Free;
+    mVersandPI_Liste.Free;
+    mEmailText.Free;
+    mRecipients.Free;
+    mEmailText.Free;
   end;
 end;
 
@@ -990,6 +1128,7 @@ begin
                                             '', // mPA_Bemerkung,
                                             ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('ULfd').AsInteger,
                                             ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger);
+
             fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d in "SafePAPIAnalyse" angelegt!',
                                                       [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
                                                        ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
@@ -4413,6 +4552,23 @@ begin
   mProbeManager := TProbeManager.Create();
   try
     mProbeManager.CheckLadisProben;
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+{{
+Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+Wenn, nicht wird der Ladis-Datensatz geladen.
+Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+}
+class procedure TProbeManager.StaticCheckPA_Gedruckt;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.CheckPA_Gedruckt();
   finally
     mProbeManager.Free;
   end;
