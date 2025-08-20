@@ -53,7 +53,8 @@ type
                 WIP, // Work in Progress
                 Kein,
                 RechnungErstellen,
-                ProbenCheck
+                ProbenCheck,
+                CheckPA_Gedruckt
               );
   public
     const
@@ -61,7 +62,8 @@ type
                                                     'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose',
                                                     'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import',
                                                     'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand',
-                                                    'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check' );
+                                                    'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check',
+                                                    'CheckPA_Gedruckt' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
