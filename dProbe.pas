@@ -79,6 +79,7 @@ type
     qrTagesStatistik: TADOQuery;
     prcD_Probe: TADOStoredProc;
     qrProbePruefauftrag_Exc_ProbeEx: TADOQuery;
+    qrPAnichtGedruckt: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -270,6 +271,7 @@ type
     Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
     }
     function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
+    function LadePA_NichtGedruckt(const aVonPI: string): Boolean;
   end;
 
 implementation
@@ -1112,6 +1114,21 @@ begin
                            0,  // aUlfd
                            0 // IsActive
                            );
+end;
+
+function TProbeData.LadePA_NichtGedruckt(const aVonPI: string): Boolean;
+begin
+  result := false;
+  try
+    qrPAnichtGedruckt.Close;
+    qrPAnichtGedruckt.Prepared := true;
+    qrPAnichtGedruckt.Parameters.ParamByName('VonPI').Value := aVonPI;
+    qrPAnichtGedruckt.Open;
+    result := not qrPAnichtGedruckt.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadePAnichtGedruckt'+#13#10+'%s',[E.Message]);
+  end;
 end;
 
 function TProbeData.LadePA_PaNr_isActive(aPaNr, aIsActive: integer): Boolean;
@@ -3123,6 +3140,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 
