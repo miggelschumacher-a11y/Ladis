@@ -3622,7 +3622,7 @@ begin
     TProbeManager.StaticCheckSafePA;
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
     TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
-    //TProbeManager.StaticCheckPA_Gedruckt;
+    TProbeManager.StaticCheckPA_Gedruckt;
     Close;
     Application.Terminate;
     exit;
