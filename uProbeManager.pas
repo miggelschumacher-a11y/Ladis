@@ -789,18 +789,15 @@ begin
         for I := 0 to mVersandPA_Liste.Count - 1
         do begin
           mEmailText.Add('<br>');
-          mEmailText.Add('PA: ' + mVersandPA_Liste[i]);
+          mEmailText.Add('PA: ' + mVersandPA_Liste[i]+ ' zu finden in ');
 
           mVersandPI_Line := TStringList(mVersandPA_Liste.Objects[i]);
           mVersandPI_Liste.DelimitedText := mVersandPI_Line[0];
           // Alle PIs in den Mail-Text eintragen
           for j := 0 to mVersandPI_Liste.Count - 1
-          do mEmailText.Add('   PI: ' + mVersandPI_Liste[j]);
+          do mEmailText.Add('PI: ' + mVersandPI_Liste[j]);
         end;//for
 
-//        TEmail.StaticSendeEmailMapi(mEmailText,
-//                                    'PA nicht gedruckt', //aSubject
-//                                    mRecipients);
         TEmail.StaticSendeEmailSMTP(mEmailText.Text,//aMessage
                                     'PA nicht gedruckt', //aSubject
                                     TEmail.TEmailTyp.CheckPA_Gedruckt);
@@ -813,7 +810,6 @@ begin
     mVersandPI_Liste.Free;
     mEmailText.Free;
     mRecipients.Free;
-    mEmailText.Free;
   end;
 end;
 
