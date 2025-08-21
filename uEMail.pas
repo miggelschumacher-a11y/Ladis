@@ -1,5 +1,6 @@
 unit uEMail;
-
+// 21.08.2025
+// SMTP-IP von 172.31.100.8 zu 10.135.26.8
 interface
 
 uses
@@ -112,7 +113,7 @@ implementation
 
 uses
  Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, variants, uException,
- outlook2000, dKonfig;
+ outlook2000, dKonfig, Inifiles;
 
 { TdEmail }
 
@@ -150,7 +151,16 @@ begin
 end;
 
 procedure TEmail.DataModuleCreate(Sender: TObject);
+var
+  mInifile: TIniFile;
 begin
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    IdSMTP1.Host := mInifile.ReadString('SMTP','Host','10.135.26.8');
+  finally
+    mInifile.Free;
+  end;
+
   qrEmail.AfterOpen := AfterOpen;
 end;
 
