@@ -1272,7 +1272,7 @@ begin
     begin
       mEinePrognose := TStringlistEx(aAnalysen.Objects[I]);
       mPrognose.ResultsToDB(mEinePrognose,
-                            true, // aDoProtokoll
+                            true // aDoProtokoll
                             );
     end;
 

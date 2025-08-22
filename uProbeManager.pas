@@ -795,7 +795,7 @@ begin
           mVersandPI_Liste.DelimitedText := mVersandPI_Line[0];
           // Alle PIs in den Mail-Text eintragen
           for j := 0 to mVersandPI_Liste.Count - 1
-          do mEmailText.Add(' --- PI: ' + mVersandPI_Liste[j]);
+          do mEmailText.Add(' --- PI' + mVersandPI_Liste[j]);
         end;//for
 
         TEmail.StaticSendeEmailSMTP(mEmailText.Text,//aMessage

@@ -157,6 +157,7 @@ begin
   mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
     IdSMTP1.Host := mInifile.ReadString('SMTP','Host','10.135.26.8');
+    IdSMTP1.Port := mInifile.ReadInteger('SMTP','Port',25);
   finally
     mInifile.Free;
   end;

@@ -115,7 +115,8 @@ uses
   uPbVersandManager, uProbenBrow,
   uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
   uPA_Threads,Vcl.Imaging.pngimage ,
-  uProbeDelThread, uTcpClientManager
+  uProbeDelThread
+  // uTcpClientManager
   ;
 
 type
@@ -3295,11 +3296,11 @@ begin
 
       if(Zugriff.Nummer > 0)
       then begin
-        gTcpClientManager:= TTcpClientManager.Create(Handle);
-        gTcpClientManager.Anmelden(Zugriff.Nummer,
-                                   Strip(Zugriff.Vorname),
-                                   Strip(Zugriff.Nachname),
-                                   pcnr);
+//        gTcpClientManager:= TTcpClientManager.Create(Handle);
+//        gTcpClientManager.Anmelden(Zugriff.Nummer,
+//                                   Strip(Zugriff.Vorname),
+//                                   Strip(Zugriff.Nachname),
+//                                   pcnr);
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
                                                            Strip(Zugriff.Email));
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer,
@@ -4147,16 +4148,16 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
            //WinExec(pc1,sw_showNormal); // zwar alte Funktion, funktioniert aber
           end;
 
-  if Assigned(gTcpClientManager)
-  then begin
-    gTcpClientManager.StopLifeSign;
-    if (Zugriff.Nummer > 0)
-    then gTcpClientManager.Abmelden(Zugriff.Nummer,
-                                    Strip(Zugriff.Vorname),
-                                    Strip(Zugriff.Nachname),
-                                    pcnr);
-    gTcpClientManager.Free;
-  end;//if
+//  if Assigned(gTcpClientManager)
+//  then begin
+//    gTcpClientManager.StopLifeSign;
+//    if (Zugriff.Nummer > 0)
+//    then gTcpClientManager.Abmelden(Zugriff.Nummer,
+//                                    Strip(Zugriff.Vorname),
+//                                    Strip(Zugriff.Nachname),
+//                                    pcnr);
+//    gTcpClientManager.Free;
+//  end;//if
 
   Dispose(SprachenArray);
   fInfoTextListe.Free;

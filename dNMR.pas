@@ -85,7 +85,8 @@ begin
     LadePI(mPI64);
   end;
 
-  if qrMessung.Locate('AnalyseNr',aAnalyseNr,[])
+  if Assigned(qrMessung.FindField('AnalyseNr'))
+  and qrMessung.Locate('AnalyseNr',aAnalyseNr,[])
   then result := qrMessung.FieldByName('ID').AsInteger
   else result := 0;
 end;

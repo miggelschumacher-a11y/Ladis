@@ -16,7 +16,6 @@ object Main: TMain
   Font.Style = []
   KeyPreview = True
   Menu = Menu
-  OldCreateOrder = True
   Position = poDefault
   Scaled = False
   ShowHint = True
@@ -29,7 +28,6 @@ object Main: TMain
   OnDestroy = FormDestroy
   OnKeyDown = MerkeKeyDown
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object Label1: TLabel
     Left = 4

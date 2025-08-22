@@ -3,7 +3,7 @@ unit uVersandData;
 interface
 
 uses
-  System.SysUtils, System.Classes,Typen,  uProbe, Data.DB, JvBDEMemTable, JvMemoryDataset,
+  System.SysUtils, System.Classes,Typen,  uProbe, Data.DB, JvMemoryDataset,
   uPbVersand, JvDataSource, Datasnap.DBClient, uException;
 
 type
