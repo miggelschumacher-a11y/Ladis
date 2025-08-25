@@ -1,1868 +1,1867 @@
-﻿	<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-		<PropertyGroup>
-			<ProjectGuid>{AFFCE908-AADC-48E2-A061-C7212DA52C83}</ProjectGuid>
-			<MainSource>Ladis.dpr</MainSource>
-			<Basis>True</Basis>
-			<Config Condition="'$(Config)'==''">Debug</Config>
-			<AppType>Application</AppType>
-			<FrameworkType>VCL</FrameworkType>
-			<DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
-			<ProjectVersion>20.3</ProjectVersion>
-			<Base>True</Base>
-			<Platform Condition="'$(Platform)'==''">Win32</Platform>
-			<TargetedPlatforms>1</TargetedPlatforms>
-			<ProjectName Condition="'$(ProjectName)'==''">Ladis</ProjectName>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
-			<Base>true</Base>
-		</PropertyGroup>
-		<PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Base)'=='true') or '$(Base_Win64)'!=''">
-			<Base_Win64>true</Base_Win64>
-			<CfgParent>Base</CfgParent>
-			<Base>true</Base>
-		</PropertyGroup>
-		<PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Base)'=='true') or '$(Base_Win32)'!=''">
-			<Base_Win32>true</Base_Win32>
-			<CfgParent>Base</CfgParent>
-			<Base>true</Base>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_1)'!=''">
-			<Cfg_1>true</Cfg_1>
-			<CfgParent>Base</CfgParent>
-			<Base>true</Base>
-		</PropertyGroup>
-		<PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_1)'=='true') or '$(Cfg_1_Win32)'!=''">
-			<Cfg_1_Win32>true</Cfg_1_Win32>
-			<CfgParent>Cfg_1</CfgParent>
-			<Cfg_1>true</Cfg_1>
-			<Base>true</Base>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_2)'!=''">
-			<Cfg_2>true</Cfg_2>
-			<CfgParent>Base</CfgParent>
-			<Base>true</Base>
-		</PropertyGroup>
-		<PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_2)'=='true') or '$(Cfg_2_Win32)'!=''">
-			<Cfg_2_Win32>true</Cfg_2_Win32>
-			<CfgParent>Cfg_2</CfgParent>
-			<Cfg_2>true</Cfg_2>
-			<Base>true</Base>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Base)'!=''">
-			<VerInfo_Locale>1031</VerInfo_Locale>
-			<VerInfo_Keys>FileVersion=1.0.0.0</VerInfo_Keys>
-			<DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;Winapi;System.Win;$(DCC_Namespace)</DCC_Namespace>
-			<DCC_IOChecking>false</DCC_IOChecking>
-			<DCC_ImageBase>00400000</DCC_ImageBase>
-			<DCC_WriteableConstants>true</DCC_WriteableConstants>
-			<DCC_UsePackage>VCL40;VCLX40;VCLSMP40;QRPT40;TEEUI40;TEEDB40;TEE40;VCL50;Capi20Pro50;$(DCC_UsePackage)</DCC_UsePackage>
-			<DCC_Alignment>0</DCC_Alignment>
-			<DCC_TypedAtParameter>true</DCC_TypedAtParameter>
-			<DCC_Description>ISEB-Labordateninformationssystem</DCC_Description>
-			<DCC_K>false</DCC_K>
-			<DCC_F>false</DCC_F>
-			<DCC_S>false</DCC_S>
-			<DCC_N>true</DCC_N>
-			<DCC_E>false</DCC_E>
-			<DCC_MaxStackSize>4194304</DCC_MaxStackSize>
-			<DCC_MinStackSize>61440</DCC_MinStackSize>
-			<DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime>
-			<DCC_StrictVarStrings>false</DCC_StrictVarStrings>
-			<SanitizedProjectName>Ladis</SanitizedProjectName>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Base_Win64)'!=''">
-			<Icon_MainIcon>Ladis_Icon.ico</Icon_MainIcon>
-			<UWP_DelphiLogo44>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_44.png</UWP_DelphiLogo44>
-			<UWP_DelphiLogo150>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_150.png</UWP_DelphiLogo150>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Base_Win32)'!=''">
-			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Packages\Analyse;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
-			<Icon_MainIcon>Ladis_Icon.ico</Icon_MainIcon>
-			<Debugger_RunParams>/ISEB</Debugger_RunParams>
-			<DCC_Namespace>Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
-			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Locale>1033</VerInfo_Locale>
-			<Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
-			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.0.0.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
-			<UWP_DelphiLogo44>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_44.png</UWP_DelphiLogo44>
-			<UWP_DelphiLogo150>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_150.png</UWP_DelphiLogo150>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Cfg_1)'!=''">
-			<DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>
-			<DCC_Define>RELEASE;$(DCC_Define)</DCC_Define>
-			<DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
-			<DCC_DebugInformation>0</DCC_DebugInformation>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Cfg_1_Win32)'!=''">
-			<VerInfo_Build>1</VerInfo_Build>
-			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
-			<VerInfo_MinorVer>1</VerInfo_MinorVer>
-			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
-			<VerInfo_Release>17</VerInfo_Release>
-			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.1.17.1;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
-			<VerInfo_Locale>1033</VerInfo_Locale>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Cfg_2)'!=''">
-			<DCC_IMPLICIT_STRING_CAST>false</DCC_IMPLICIT_STRING_CAST>
-			<DCC_IMPLICIT_STRING_CAST_LOSS>false</DCC_IMPLICIT_STRING_CAST_LOSS>
-			<DCC_LongStrings>false</DCC_LongStrings>
-			<DCC_Optimize>false</DCC_Optimize>
-			<DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
-			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
-		</PropertyGroup>
-		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
-			<Debugger_RunParams>/ISEB /EVAL_PA</Debugger_RunParams>
-			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\HtmlViewer\HtmlViewer-11.9\source;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
-			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
-			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
-			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
-			<DCC_UsePackage>AnalysePackage;$(DCC_UsePackage)</DCC_UsePackage>
-			<DCC_DebugInfoInTds>true</DCC_DebugInfoInTds>
-			<DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
-			<ILINK_FullDebugInfo>true</ILINK_FullDebugInfo>
-			<BCC_SourceDebuggingOn>true</BCC_SourceDebuggingOn>
-			<BCC_DebugLineNumbers>true</BCC_DebugLineNumbers>
-			<DCC_OutputDRCFile>true</DCC_OutputDRCFile>
-			<DCC_IOChecking>true</DCC_IOChecking>
-			<DCC_LongStrings>true</DCC_LongStrings>
-			<VerInfo_MinorVer>8</VerInfo_MinorVer>
-			<VerInfo_MajorVer>2025</VerInfo_MajorVer>
-			<VerInfo_Release>21</VerInfo_Release>
-			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
-			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
-			<DCC_MapFile>3</DCC_MapFile>
-			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.8.21.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
-			<VerInfo_Locale>1033</VerInfo_Locale>
-			<BT_BuildType>Debug</BT_BuildType>
-		</PropertyGroup>
-		<ItemGroup>
-			<DelphiCompile Include="$(MainSource)">
-				<MainSource>MainSource</MainSource>
-			</DelphiCompile>
-			<DCCReference Include="CSV-Reader\source\CSVReader.pas"/>
-			<DCCReference Include="dDB.pas">
-				<Form>DataDB</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="Json\uLkJSON.pas">
-				<Form>/  uAnsprechpartner in &apos;uAnsprechpartner.pas&apos;,</Form>
-			</DCCReference>
-			<DCCReference Include="uAnsprechpartner.pas"/>
-			<DCCReference Include="AcroPDFLib_TLB.pas"/>
-			<DCCReference Include="Adress1.pas">
-				<Form>AdressAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Adress2.pas">
-				<Form>AdressStamm</Form>
-			</DCCReference>
-			<DCCReference Include="AusFrage.pas">
-				<Form>AuswertFrage</Form>
-			</DCCReference>
-			<DCCReference Include="Auswert.pas"/>
-			<DCCReference Include="Barcode.pas"/>
-			<DCCReference Include="BaseXML.pas"/>
-			<DCCReference Include="bcchksum.pas"/>
-			<DCCReference Include="Bemerkung.pas"/>
-			<DCCReference Include="BemerkungText.pas">
-				<Form>BemerkungTextForm</Form>
-			</DCCReference>
-			<DCCReference Include="Calls.pas"/>
-			<DCCReference Include="ClientDatasetCsvClassHelper.pas"/>
-			<DCCReference Include="Combo.pas">
-				<Form>ComboAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="cscsv.pas"/>
-			<DCCReference Include="dAnalyseArt.pas">
-				<Form>AnalyseArtData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dAuftrag.pas">
-				<Form>AuftragData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dC13.pas">
-				<Form>C13data</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="DefAn1.pas">
-				<Form>DefAnalyseAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="DefAn2.pas">
-				<Form>AnalyseDef</Form>
-			</DCCReference>
-			<DCCReference Include="DefErg1.pas">
-				<Form>DefErgebnisAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="DefErg2.pas">
-				<Form>ErgebnisDef</Form>
-			</DCCReference>
-			<DCCReference Include="DefFp1.pas">
-				<Form>FixParameterAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="DefFP2.pas">
-				<Form>ParaFixEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="DefMet1.pas">
-				<Form>DefMethodenAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="DefMet2.pas">
-				<Form>DefMethodenEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="DefVp1.pas">
-				<Form>VarParameterAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="DefVP2.pas">
-				<Form>ParaVarEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="DefWp1.pas">
-				<Form>WertParameterAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="DefWP2.pas">
-				<Form>ParaWerEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="DefZu1.pas">
-				<Form>ZusatzTextAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="DefZu2.pas">
-				<Form>ZusatzTextEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="dErgebnisText.pas">
-				<Form>ErgebnisTextData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dFTP.pas">
-				<Form>FTP_Data</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dHeristo.pas">
-				<Form>HeristoData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dKalender.pas">
-				<Form>KalenderData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dNMR.pas">
-				<Form>NMR_Data</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dParameter.pas">
-				<Form>ParameterData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dPerformanceInfo.pas">
-				<Form>PerformanceInfoData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dProbenTyp.pas">
-				<Form>ProbenTypData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="Druck1.pas"/>
-			<DCCReference Include="DruckDia.pas">
-				<Form>DruckDialog</Form>
-			</DCCReference>
-			<DCCReference Include="DruFrage.pas">
-				<Form>DruckFrage</Form>
-			</DCCReference>
-			<DCCReference Include="DruPage.pas"/>
-			<DCCReference Include="dSyncDB.pas">
-				<Form>SyncData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="ErgTxt1.pas">
-				<Form>DefErgTextAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="ErgTxt2.pas">
-				<Form>ErgebnisText</Form>
-			</DCCReference>
-			<DCCReference Include="Film.pas">
-				<Form>Filmanzeige</Form>
-			</DCCReference>
-			<DCCReference Include="fUniLab01.pas">
-				<Form>UniLabForm</Form>
-			</DCCReference>
-			<DCCReference Include="fUniLabAuftrag.pas">
-				<Form>UniLabAuftragF</Form>
-			</DCCReference>
-			<DCCReference Include="Funktion.pas">
-				<Form>Main</Form>
-			</DCCReference>
-			<DCCReference Include="GridAusw.pas">
-				<Form>GridAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="GridEin.pas">
-				<Form>GridEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="GridEinS.pas">
-				<Form>GridSprache</Form>
-			</DCCReference>
-			<DCCReference Include="Handbuch.pas">
-				<Form>HandbuchEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="ImpExp.pas"/>
-			<DCCReference Include="ImpExpUnilab.pas"/>
-			<DCCReference Include="InFeld.pas">
-				<Form>InfoFeld</Form>
-			</DCCReference>
-			<DCCReference Include="Info1.pas">
-				<Form>InfoAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Info2.pas">
-				<Form>InfoEin</Form>
-			</DCCReference>
-			<DCCReference Include="InfoText.pas">
-				<Form>InfoTextanzeige</Form>
-			</DCCReference>
-			<DCCReference Include="InText.pas">
-				<Form>InputTextfeld</Form>
-			</DCCReference>
-			<DCCReference Include="Kunden1.pas">
-				<Form>KundenAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Kunden2.pas">
-				<Form>KundenStamm</Form>
-			</DCCReference>
-			<DCCReference Include="Kunden3.pas">
-				<Form>KundenInfo</Form>
-			</DCCReference>
-			<DCCReference Include="Leg1.pas">
-				<Form>LegAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Leg2.pas">
-				<Form>LegEin</Form>
-			</DCCReference>
-			<DCCReference Include="LegFrage.pas">
-				<Form>LegitimationFrage</Form>
-			</DCCReference>
-			<DCCReference Include="Liefer1.pas">
-				<Form>LieferAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Liefer2.pas">
-				<Form>LieferStamm</Form>
-			</DCCReference>
-			<DCCReference Include="Match.pas">
-				<Form>MatchAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="MemoText.pas">
-				<Form>MemoText</Form>
-			</DCCReference>
-			<DCCReference Include="Mvz.pas"/>
-			<DCCReference Include="MVzS.pas"/>
-			<DCCReference Include="Nachdruck.pas">
-				<Form>BelegNachdruck</Form>
-			</DCCReference>
-			<DCCReference Include="NetzIO.pas">
-				<Form>NetSub</Form>
-			</DCCReference>
-			<DCCReference Include="NeuFrage.pas">
-				<Form>NeuNrFragen</Form>
-			</DCCReference>
-			<DCCReference Include="Paket1.pas">
-				<Form>PaketAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Paket2.pas">
-				<Form>PaketStamm</Form>
-			</DCCReference>
-			<DCCReference Include="Password.pas">
-				<Form>Passwort</Form>
-			</DCCReference>
-			<DCCReference Include="Preview.pas">
-				<Form>Prev</Form>
-			</DCCReference>
-			<DCCReference Include="Probe1.pas">
-				<Form>ProbeAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Probe1a.pas">
-				<Form>AvProbeAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Probe2.pas">
-				<Form>ProbeEin</Form>
-			</DCCReference>
-			<DCCReference Include="Probe2a.pas">
-				<Form>AvProbeEin</Form>
-			</DCCReference>
-			<DCCReference Include="Probe4.pas">
-				<Form>PruefEinzel</Form>
-			</DCCReference>
-			<DCCReference Include="Probe6.pas">
-				<Form>PvProbeEin</Form>
-			</DCCReference>
-			<DCCReference Include="ProbeNU.pas">
-				<Form>ProbeNuEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="ProbVor1.pas">
-				<Form>ProbenVorabfrage</Form>
-			</DCCReference>
-			<DCCReference Include="PSystem.pas">
-				<Form>Systemeinstellung</Form>
-			</DCCReference>
-			<DCCReference Include="ReadMe.pas">
-				<Form>ReadMeText</Form>
-			</DCCReference>
-			<DCCReference Include="SelEin.pas">
-				<Form>SelEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="Sonstig.pas"/>
-			<DCCReference Include="StartTop.pas">
-				<Form>StartAnzeige</Form>
-			</DCCReference>
-			<DCCReference Include="Strukt1.pas">
-				<Form>StrukturAuswahl</Form>
-			</DCCReference>
-			<DCCReference Include="Strukt2.pas">
-				<Form>StrukturEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="Subs.pas"/>
-			<DCCReference Include="TextEin.pas">
-				<Form>TextEingabe</Form>
-			</DCCReference>
-			<DCCReference Include="Typen.pas"/>
-			<DCCReference Include="uAnalyse.pas"/>
-			<DCCReference Include="uAnalyseDB.pas"/>
-			<DCCReference Include="uAnalysenManager.pas"/>
-			<DCCReference Include="uAnalysenPreis.pas"/>
-			<DCCReference Include="uAnHeristo.pas"/>
-			<DCCReference Include="uAuftragKopf.pas"/>
-			<DCCReference Include="uAuftragOhnePI.pas">
-				<Form>fAuftragOhnePi</Form>
-			</DCCReference>
-			<DCCReference Include="uAuftragPos.pas"/>
-			<DCCReference Include="uAuftragPosten.pas">
-				<Form>Auftragposten</Form>
-			</DCCReference>
-			<DCCReference Include="uAutoActionManager.pas"/>
-			<DCCReference Include="uAutoPrint.pas"/>
-			<DCCReference Include="uBasisKunde.pas"/>
-			<DCCReference Include="uBasisList.pas"/>
-			<DCCReference Include="uBrukerPDF.pas"/>
-			<DCCReference Include="uBrukerProbenAnalyse.pas"/>
-			<DCCReference Include="uCheckDateiParameter.pas"/>
-			<DCCReference Include="uCheckParameter.pas"/>
-			<DCCReference Include="uCheckProbe.pas"/>
-			<DCCReference Include="uConvertDatum.pas"/>
-			<DCCReference Include="uDatei.pas"/>
-			<DCCReference Include="uDatenCheck.pas"/>
-			<DCCReference Include="uBasisThreads.pas"/>
-			<DCCReference Include="uDatumForm.pas">
-				<Form>DatumForm</Form>
-			</DCCReference>
-			<DCCReference Include="uDBGridExtras.pas"/>
-			<DCCReference Include="uDocumentTyp.pas"/>
-			<DCCReference Include="uDocuware.pas"/>
-			<DCCReference Include="uDocuwarePara.pas"/>
-			<DCCReference Include="uDocuwareProbenbegleitschein.pas"/>
-			<DCCReference Include="uDocuwarePruefauftrag.pas"/>
-			<DCCReference Include="uDocuwarePruefbericht.pas"/>
-			<DCCReference Include="uDocuwareTyp.pas"/>
-			<DCCReference Include="uDruckJob.pas"/>
-			<DCCReference Include="uDruckPageListe.pas"/>
-			<DCCReference Include="uDruckPruefauftrag.pas">
-				<Form>DruckPruefauftrag</Form>
-			</DCCReference>
-			<DCCReference Include="uEmailDB.pas"/>
-			<DCCReference Include="uEMailForm.pas">
-				<Form>EmailForm</Form>
-			</DCCReference>
-			<DCCReference Include="uErgebnisEx.pas"/>
-			<DCCReference Include="uEvalDB.pas"/>
-			<DCCReference Include="uException.pas"/>
-			<DCCReference Include="uExportToExcel.pas"/>
-			<DCCReference Include="uExportToExcelNevis.pas"/>
-			<DCCReference Include="uExportToSqlDB.pas">
-				<Form>ExportToSqlDB_Data</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uFehler.pas"/>
-			<DCCReference Include="uFehlerForm.pas">
-				<Form>FehlerForm</Form>
-			</DCCReference>
-			<DCCReference Include="uFehlerMemData.pas">
-				<Form>FehlerMemData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uFixPara.pas"/>
-			<DCCReference Include="uFixParaManager.pas"/>
-			<DCCReference Include="uFixParaPreis.pas"/>
-			<DCCReference Include="uGlims.pas"/>
-			<DCCReference Include="uGlimsAktion.pas"/>
-			<DCCReference Include="uGlimsAnsprechPartner.pas"/>
-			<DCCReference Include="uGLimsKunde.pas"/>
-			<DCCReference Include="uGlimsMesswert.pas"/>
-			<DCCReference Include="uGLimsProbe.pas"/>
-			<DCCReference Include="uGlimsProbeBasis.pas"/>
-			<DCCReference Include="uGlimsProbePruefauftrag.pas"/>
-			<DCCReference Include="uGlimsPruef.pas"/>
-			<DCCReference Include="uGutschrift.pas"/>
-			<DCCReference Include="uGutschriftPos.pas"/>
-			<DCCReference Include="uHeristo.pas"/>
-			<DCCReference Include="uHeristoKonfig.pas">
-				<Form>HeristoKonifg</Form>
-			</DCCReference>
-			<DCCReference Include="uImpExpCSV.pas"/>
-			<DCCReference Include="uImpExpXML.pas"/>
-			<DCCReference Include="uImportVonGlims.pas">
-				<Form>ImportVonGlims</Form>
-			</DCCReference>
-			<DCCReference Include="uInfoTextManager.pas"/>
-			<DCCReference Include="uKonfig.pas"/>
-			<DCCReference Include="uKorrektur.pas">
-				<Form>Korrektur</Form>
-			</DCCReference>
-			<DCCReference Include="uKunde.pas"/>
-			<DCCReference Include="uKundeBrow.pas">
-				<Form>KundenBrow</Form>
-			</DCCReference>
-			<DCCReference Include="uKundeDB.pas"/>
-			<DCCReference Include="uKundeEx.pas"/>
-			<DCCReference Include="uLaborDatum.pas"/>
-			<DCCReference Include="uLafaktu.pas"/>
-			<DCCReference Include="uLafaktuBelegForm.pas">
-				<Form>LafaktuBelegForm</Form>
-			</DCCReference>
-			<DCCReference Include="uLafaktuBelegKomplettForm.pas">
-				<Form>LafaktuBelegKomplettForm</Form>
-			</DCCReference>
-			<DCCReference Include="uLafaktuDB.pas"/>
-			<DCCReference Include="uLarborArbeitsListeData.pas">
-				<Form>LarborArbeitsListeData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uLarborArbeitsListeForm.pas">
-				<Form>LarborArbeitsListeForm</Form>
-			</DCCReference>
-			<DCCReference Include="uLfdNr.pas"/>
-			<DCCReference Include="uLogUser.pas">
-				<Form>LogUserData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uMessageReceiver.pas"/>
-			<DCCReference Include="uMesswerte.pas"/>
-			<DCCReference Include="uMesswertEx.pas"/>
-			<DCCReference Include="uMesswertExDB.pas"/>
-			<DCCReference Include="uMesswertInfoDB.pas"/>
-			<DCCReference Include="uMesswertInfoForm.pas">
-				<Form>MesswertInfoForm</Form>
-			</DCCReference>
-			<DCCReference Include="uMitarbeiterFormData.pas">
-				<Form>MitarbeiterFormData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uMitarbeiterOrdner.pas">
-				<Form>MitarbeiterOrdnerData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uMitarbeiterVerwaltung.pas"/>
-			<DCCReference Include="uModulPreis.pas"/>
-			<DCCReference Include="uMwst.pas"/>
-			<DCCReference Include="uNevis.pas"/>
-			<DCCReference Include="uNevisConst.pas"/>
-			<DCCReference Include="uNevisDB.pas"/>
-			<DCCReference Include="uNummernliste.pas">
-				<Form>/  uObjectList in &apos;uObjectList.pas&apos;,</Form>
-			</DCCReference>
-			<DCCReference Include="uObjectList.pas"/>
-			<DCCReference Include="uPaket.pas"/>
-			<DCCReference Include="uPaketManager.pas"/>
-			<DCCReference Include="uPaketPreis.pas"/>
-			<DCCReference Include="uParaBrow.pas">
-				<Form>ParameterBrow</Form>
-			</DCCReference>
-			<DCCReference Include="uParameter.pas">
-				<Form>Parameter</Form>
-			</DCCReference>
-			<DCCReference Include="uParameterDB.pas"/>
-			<DCCReference Include="uParaTeilBrow.pas">
-				<Form>ParaTeilBrow</Form>
-			</DCCReference>
-			<DCCReference Include="uPB_PrepVersand.pas">
-				<Form>PB_PrepVersandf</Form>
-			</DCCReference>
-			<DCCReference Include="uPB_VersandData.pas">
-				<Form>PB_VersandData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uPB_XML.pas"/>
-			<DCCReference Include="uPbAbschlussForm.pas">
-				<Form>PbAbschlussForm</Form>
-			</DCCReference>
-			<DCCReference Include="uPbEmailVersand.pas"/>
-			<DCCReference Include="uPbEmailVersandData.pas"/>
-			<DCCReference Include="uPbVersand.pas"/>
-			<DCCReference Include="uPbVersandDB.pas"/>
-			<DCCReference Include="uPbVersandFehler.pas"/>
-			<DCCReference Include="uPbVersandForm.pas">
-				<Form>PbVersandForm</Form>
-			</DCCReference>
-			<DCCReference Include="uPbVersandManager.pas"/>
-			<DCCReference Include="uPbVersandMitarbeiterForm.pas">
-				<Form>PbVersandMitarbeiterForm</Form>
-			</DCCReference>
-			<DCCReference Include="uPbVersandOrdner.pas"/>
-			<DCCReference Include="uPDF.pas">
-				<Form>PDFdm</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uPerformanceInfo.pas"/>
-			<DCCReference Include="uPoaPara.pas"/>
-			<DCCReference Include="uPollenanalyse.pas">
-				<Form>PollenanalyseData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uPollenanalyse01.pas">
-				<Form>Pollenanalyse01</Form>
-			</DCCReference>
-			<DCCReference Include="uPollenanalysePDF.pas"/>
-			<DCCReference Include="uPreis.pas"/>
-			<DCCReference Include="uPreisData.pas">
-				<Form>PreisData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uPreisForm.pas">
-				<Form>PreisForm</Form>
-			</DCCReference>
-			<DCCReference Include="uPreisListe.pas"/>
-			<DCCReference Include="uPreisManager.pas"/>
-			<DCCReference Include="uProbe.pas"/>
-			<DCCReference Include="uProbeConst.pas"/>
-			<DCCReference Include="uProbeDruckPBG.pas"/>
-			<DCCReference Include="uProbenAnalyse.pas"/>
-			<DCCReference Include="uProbenAnalysePDF.pas"/>
-			<DCCReference Include="uProbenTermin.pas"/>
-			<DCCReference Include="uPrognose.pas"/>
-			<DCCReference Include="uPrognoseDB.pas"/>
-			<DCCReference Include="uPruefPara.pas"/>
-			<DCCReference Include="uPruefParaConst.pas"/>
-			<DCCReference Include="uPruefsatz.pas"/>
-			<DCCReference Include="uPruefsatzListeEx.pas"/>
-			<DCCReference Include="uPruefsatzPara.pas"/>
-			<DCCReference Include="uQuellProbe.pas"/>
-			<DCCReference Include="uRechnung.pas"/>
-			<DCCReference Include="uRechnungPos.pas"/>
-			<DCCReference Include="uReorgLog.pas"/>
-			<DCCReference Include="uRepPruefbericht.pas">
-				<Form>RepPruefberichtForm</Form>
-			</DCCReference>
-			<DCCReference Include="uSaveProbe.pas"/>
-			<DCCReference Include="uScan.pas"/>
-			<DCCReference Include="uShowPDF.pas"/>
-			<DCCReference Include="uStapelAbschlussPB.pas"/>
-			<DCCReference Include="uStapelVerarbeitung.pas">
-				<Form>StapelVerarbeitungF</Form>
-			</DCCReference>
-			<DCCReference Include="uString.pas"/>
-			<DCCReference Include="uStringlistEx.pas"/>
-			<DCCReference Include="uTCP.pas"/>
-			<DCCReference Include="uTextbausteinData.pas">
-				<Form>TextbausteinData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uTextbausteinManager.pas"/>
-			<DCCReference Include="uUniLabCSV.pas"/>
-			<DCCReference Include="uUniLabFertigware.pas"/>
-			<DCCReference Include="uUniLabInfo.pas"/>
-			<DCCReference Include="uUniLabRohwareXML.pas"/>
-			<DCCReference Include="uUniLabSql.pas">
-				<Form>dUniLabSql</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uVersandData.pas">
-				<Form>VersandData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uVonHeristo.pas"/>
-			<DCCReference Include="uWirkstoff.pas"/>
-			<DCCReference Include="uWirkstoffAnalyse.pas"/>
-			<DCCReference Include="uWirkstoffDocManager.pas"/>
-			<DCCReference Include="uWirkstoffForm.pas">
-				<Form>WirkstoffForm</Form>
-			</DCCReference>
-			<DCCReference Include="uWirkstoffPDF.pas"/>
-			<DCCReference Include="uWirkstoffProbenAnalyse.pas"/>
-			<DCCReference Include="uZusatzInfo.pas"/>
-			<DCCReference Include="WrkStop.pas">
-				<Form>WrkStnStop</Form>
-			</DCCReference>
-			<DCCReference Include="uProbenBrow.pas">
-				<Form>ProbenBrow</Form>
-			</DCCReference>
-			<DCCReference Include="uLadisDB.pas">
-				<Form>LadisDB</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uPruefBrow.pas">
-				<Form>PruefBrow</Form>
-			</DCCReference>
-			<DCCReference Include="uCheckParaName.pas"/>
-			<DCCReference Include="uParameterEx.pas"/>
-			<DCCReference Include="dMethode.pas">
-				<Form>MethodeData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uMethode.pas"/>
-			<DCCReference Include="uMethodenManager.pas"/>
-			<DCCReference Include="uZusatzInfoPDF.pas">
-				<Form>/  uLafaktuFixDaten in &apos;uLafaktuFixDaten.pas&apos;</Form>
-			</DCCReference>
-			<DCCReference Include="uLafaktuManager.pas"/>
-			<DCCReference Include="uArtikel.pas"/>
-			<DCCReference Include="uEMail.pas">
-				<Form>Email</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uEmailEx.pas">
-				<Form>EmailExForm</Form>
-			</DCCReference>
-			<DCCReference Include="uMailManager.pas"/>
-			<DCCReference Include="dKonfig.pas">
-				<Form>KonfigData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uArtikelManager.pas">
-				<Form>/  uLadisProgressForm in &apos;uLadisProgressForm.pas&apos; {LadisProgressForm</Form>
-			</DCCReference>
-			<DCCReference Include="uLafaktuMemData.pas">
-				<Form>LafaktuMemData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uProtokoll.pas"/>
-			<DCCReference Include="uXmlImport.pas"/>
-			<DCCReference Include="uVorblattEditForm.pas">
-				<Form>VorblattEditForm</Form>
-			</DCCReference>
-			<DCCReference Include="uPA_Nachtragen.pas">
-				<Form>PA_NachtragenForm</Form>
-			</DCCReference>
-			<DCCReference Include="uPA_Info.pas">
-				<Form>PA_InfoForm</Form>
-			</DCCReference>
-			<DCCReference Include="uLafaktuTyp.pas"/>
-			<DCCReference Include="uFaktuTypeDB.pas">
-				<Form>FaktuTypeData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uProbeManager.pas"/>
-			<DCCReference Include="uHoneytraceManager.pas">
-				<Form>/  dVorblatt in &apos;dVorblatt.pas&apos; {VorblattDB</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uChangeLogManager.pas"/>
-			<DCCReference Include="dChangeLog.pas">
-				<Form>ChangeLogData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dMitarbeiter.pas">
-				<Form>MitarbeiterData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uPBneuErstellt.pas"/>
-			<DCCReference Include="dProbe.pas">
-				<Form>ProbeData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dCheck.pas">
-				<Form>CheckData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uPrognosePI_List.pas">
-				<Form>PrognosePI_ListForm</Form>
-			</DCCReference>
-			<DCCReference Include="dPDF.pas">
-				<Form>PDF_Data</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uRechnungErstellen.pas"/>
-			<DCCReference Include="uReturnCheck.pas"/>
-			<DCCReference Include="uInfoForm.pas">
-				<Form>InfoForm</Form>
-			</DCCReference>
-			<None Include="ModelSupport_Ladis\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\BemerkungText\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\Funktion\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\BaseXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\BaseXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uStapelAbschlussPB\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\WrkStop\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\fUniLab01\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabFertigware\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uUniLabRohware\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uUniLabRohware\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabFertigware\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\Nachdruck\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\dXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\dXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uStapelVerarbeitung\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabRohwareXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\ImpExp\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uImpExpXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uUniLabFertigwareXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\ImpExp\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uImpExpXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabFertigwareXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabRohwareXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\ImpExpUnilab\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\ImpExpUnilab\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabCSV\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uUniLabCSV\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uImpExpCSV\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uImpExpCSV\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLab\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uUniLab\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabInfo\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uUniLabInfo\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabSql\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\fUniLabAuftrag\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uLarborArbeitsListeData\default.txvpck"/>
-			<None Include="ModelSupport_Ladis\uUniLabInfo\Aktivitätsdiagramm1.txvact"/>
-			<None Include="ModelSupport_Ladis\uAuftragOhnePI\default.txvpck"/>
-			<None Include="XMLS\PB\2018\11\29\K1_PB1811290001.xml"/>
-			<None Include="Ladis.todo"/>
-			<None Include="ModelSupport_Ladis_test02\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\Ladis_test02\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\BemerkungText\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uHeristoKonfig\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uAnHeristo\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uHeristo\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uPB_XML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uPDF\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uAuftragPosten\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uLkJSON\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\ImpExp\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\Nachdruck\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabInfo\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeData\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\ImpExpUnilab\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uPoaPara\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uMesswerte\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\BaseXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dHeristo\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabCSV\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uAuftragOhnePI\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uConvertDatum\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uImpExpCSV\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dNMR\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dC13\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dParameter\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\bcchksum\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uPollenanalyse\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\Typen\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uPB_VersandData\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uPB_PrepVersand\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\fUniLabAuftrag\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uVonHeristo\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uPollenanalyse01\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabSql\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\Barcode\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uEMail\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dFTP\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeForm\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\WrkStop\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabRohwareXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uImpExpXML\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dAnalyseArt\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dProbenTyp\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uShowPDF\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uMitarbeiterOrdner\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uEMailForm\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uParameter\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\CSVReader\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uStapelVerarbeitung\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uLogUser\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dAuftrag\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\Funktion\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uStapelAbschlussPB\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dSyncDB\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabFertigware\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\dErgebnisText\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\uExportToSqlDB\default.txvpck"/>
-			<None Include="ModelSupport_Ladis_test02\BemerkungText\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uPB_PrepVersand\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\Funktion\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\Typen\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uLkJSON\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dSyncDB\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uAuftragOhnePI\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uPB_VersandData\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uPB_XML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\Barcode\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\bcchksum\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\Ladis_test02\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uPoaPara\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uMesswerte\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dAuftrag\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabSql\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uStapelAbschlussPB\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeForm\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\BaseXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uPollenanalyse\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dHeristo\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uHeristoKonfig\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uEMailForm\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uStapelVerarbeitung\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uMitarbeiterOrdner\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uExportToSqlDB\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dFTP\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabRohwareXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabInfo\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uImpExpXML\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\WrkStop\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\ImpExp\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uAuftragPosten\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uVonHeristo\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dAnalyseArt\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uLogUser\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uParameter\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dNMR\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabFertigware\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeData\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\CSVReader\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dC13\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dParameter\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\Nachdruck\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dErgebnisText\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uImpExpCSV\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uShowPDF\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uPDF\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uHeristo\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\fUniLabAuftrag\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uConvertDatum\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uUniLabCSV\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uAnHeristo\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\dProbenTyp\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uEMail\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\ImpExpUnilab\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis_test02\uPollenanalyse01\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\Ladis\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uGlimsAnsprechPartner\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uTextbausteinManager\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uPreisListe\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uGlims\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uGlimsPruef\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uFixPara\default.txaPackage"/>
-			<None Include="ModelSupport_Ladis\uGLimsKunde\default.txaPackage"/>
-			<None Include="Profiling\AQtimeModule2.aqt"/>
-			<BuildConfiguration Include="Debug">
-				<Key>Cfg_2</Key>
-				<CfgParent>Base</CfgParent>
-			</BuildConfiguration>
-			<BuildConfiguration Include="Base">
-				<Key>Base</Key>
-			</BuildConfiguration>
-			<BuildConfiguration Include="Release">
-				<Key>Cfg_1</Key>
-				<CfgParent>Base</CfgParent>
-			</BuildConfiguration>
-		</ItemGroup>
-		<Import Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')" Project="$(BDS)\Bin\CodeGear.Delphi.Targets"/>
-		<Import Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')" Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj"/>
-		<ProjectExtensions>
-			<Borland.Personality>Delphi.Personality.12</Borland.Personality>
-			<Borland.ProjectType>VCLApplication</Borland.ProjectType>
-			<BorlandProject>
-				<Delphi.Personality>
-					<Source>
-						<Source Name="MainSource">Ladis.dpr</Source>
-					</Source>
-					<Parameters>
-						<Parameters Name="RunParams">/ISEB</Parameters>
-					</Parameters>
-					<Language>
-						<Language Name="ProjectLang">$00000407</Language>
-					</Language>
-					<VersionInfo>
-						<VersionInfo Name="IncludeVerInfo">False</VersionInfo>
-						<VersionInfo Name="AutoIncBuild">False</VersionInfo>
-						<VersionInfo Name="MajorVer">1</VersionInfo>
-						<VersionInfo Name="MinorVer">0</VersionInfo>
-						<VersionInfo Name="Release">0</VersionInfo>
-						<VersionInfo Name="Build">0</VersionInfo>
-						<VersionInfo Name="Debug">False</VersionInfo>
-						<VersionInfo Name="PreRelease">False</VersionInfo>
-						<VersionInfo Name="Special">False</VersionInfo>
-						<VersionInfo Name="Private">False</VersionInfo>
-						<VersionInfo Name="DLL">False</VersionInfo>
-						<VersionInfo Name="Locale">1031</VersionInfo>
-						<VersionInfo Name="CodePage">1252</VersionInfo>
-					</VersionInfo>
-					<VersionInfoKeys>
-						<VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
-					</VersionInfoKeys>
-					<Excluded_Packages>
-						<Excluded_Packages Name="C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl">(Unbenannt)</Excluded_Packages>
-						<Excluded_Packages Name="$(BDSBIN)\dcloffice2k160.bpl">Microsoft Office 2000 Beispiele für gekapselte Komponenten für Automatisierungsserver</Excluded_Packages>
-						<Excluded_Packages Name="$(BDSBIN)\dclofficexp160.bpl">Microsoft Office XP Beispiele für gekapselte Komponenten für Automation Server</Excluded_Packages>
-					</Excluded_Packages>
-				</Delphi.Personality>
-				<Platforms>
-					<Platform value="Win64">False</Platform>
-					<Platform value="Win32">True</Platform>
-				</Platforms>
-				<ModelSupport>True</ModelSupport>
-				<Deployment Version="5">
-					<DeployFile Class="ProjectOutput" Configuration="Debug" LocalName="Ladis.exe"/>
-					<DeployFile Class="DebugSymbols" Configuration="Debug" LocalName="Ladis.rsm"/>
-					<DeployClass Name="Android_SplashImage470">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-normal</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-normal</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="DependencyModule">
-						<Platform Name="OSXARM64">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="OSX64">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="OSX32">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>0</Operation>
-							<Extensions>.dll;.bpl</Extensions>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_LaunchDark2x">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidSplashStylesV35">
-						<Platform Name="Android64">
-							<RemoteDir>res\values-v35</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\values-v35</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPad_SpotLight80">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidLibnativeMipsFile">
-						<Platform Name="Android64">
-							<RemoteDir>library\lib\mips</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>library\lib\mips</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_AppIcon120">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_AdaptiveIconV33">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-anydpi-v33</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-anydpi-v33</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectiOSResource">
-						<Platform Name="iOSSimARM64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice32">
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPad_AppIcon167">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPad_Setting58">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_SplashImage960">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-xlarge</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-xlarge</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_LauncherIcon96">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-xhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-xhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_LauncherIcon144">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-xxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-xxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_NotificationIcon48">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-xhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-xhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="UWP_DelphiLogo150">
-						<Platform Name="Win64">
-							<RemoteDir>Assets</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Win32">
-							<RemoteDir>Assets</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="UWP_DelphiLogo44">
-						<Platform Name="Win64">
-							<RemoteDir>Assets</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Win32">
-							<RemoteDir>Assets</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="DebugSymbols">
-						<Platform Name="OSX32">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSSimulator">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>0</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_AdaptiveIcon">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-anydpi-v26</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-anydpi-v26</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_VectorizedSplash">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_SplashImage426">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-small</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-small</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_VectorizedSplashDark">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-night-anydpi-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-night-anydpi-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="DependencyFramework">
-						<Platform Name="OSXARM64">
-							<Operation>1</Operation>
-							<Extensions>.framework</Extensions>
-						</Platform>
-						<Platform Name="OSX64">
-							<Operation>1</Operation>
-							<Extensions>.framework</Extensions>
-						</Platform>
-						<Platform Name="OSX32">
-							<Operation>1</Operation>
-							<Extensions>.framework</Extensions>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>0</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectiOSEntitlements"/>
-					<DeployClass Name="iPad_Notification40">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AdditionalDebugSymbols">
-						<Platform Name="OSX32">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>0</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidSplashStylesV31">
-						<Platform Name="Android64">
-							<RemoteDir>res\values-v31</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\values-v31</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_AdaptiveIconForeground">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectiOSInfoPList"/>
-					<DeployClass Name="iPhone_Launch2x">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_Strings">
-						<Platform Name="Android64">
-							<RemoteDir>res\values</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\values</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidServiceOutput">
-						<Platform Name="Android64">
-							<RemoteDir>library\lib\arm64-v8a</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>library\lib\armeabi-v7a</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_DefaultAppIcon">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_NotificationIcon96">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-xxxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-xxxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_VectorizedSplashV31">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-anydpi-v31</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-anydpi-v31</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_AppIcon180">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iOS_AppStore1024">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectOSXResource">
-						<Platform Name="OSXARM64">
-							<RemoteDir>Contents\Resources</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="OSX32">
-							<RemoteDir>Contents\Resources</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="OSX64">
-							<RemoteDir>Contents\Resources</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_Spotlight120">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectOSXDebug"/>
-					<DeployClass Name="File">
-						<Platform Name="Android">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="OSX64">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="iOSSimARM64">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="OSXARM64">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="Android64">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="OSX32">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="iOSDevice32">
-							<Operation>0</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_LauncherIcon36">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-ldpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-ldpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_LauncherIcon48">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-mdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-mdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_ColorsDark">
-						<Platform Name="Android64">
-							<RemoteDir>res\values-night-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\values-night-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectUWPManifest">
-						<Platform Name="Win64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Win64x">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_NotificationIcon36">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-hdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-hdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_NotificationIcon24">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-mdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-mdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="DependencyPackage" Required="true">
-						<Platform Name="OSX64">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="iOSSimARM64">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="OSXARM64">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>0</Operation>
-							<Extensions>.bpl</Extensions>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="OSX32">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-						<Platform Name="iOSDevice32">
-							<Operation>1</Operation>
-							<Extensions>.dylib</Extensions>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectOSXInfoPList"/>
-					<DeployClass Name="AndroidSplashImageDefV21">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-anydpi-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-anydpi-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_VectorizedNotificationIcon">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-anydpi-v24</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-anydpi-v24</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectiOSDeviceDebug">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).app.dSYM\Contents\Resources\DWARF</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).app.dSYM\Contents\Resources\DWARF</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice32">
-							<RemoteDir>..\$(PROJECTNAME).app.dSYM\Contents\Resources\DWARF</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectiOSLaunchScreen"/>
-					<DeployClass Name="iPhone_Setting87">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectOSXEntitlements"/>
-					<DeployClass Name="Android_Colors">
-						<Platform Name="Android64">
-							<RemoteDir>res\values</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\values</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_LaunchDark3x">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_Spotlight80">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidSplashImageDef">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_Launch3x">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_AdaptiveIconMonochrome">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectOutput_Android32">
-						<Platform Name="Android64">
-							<RemoteDir>library\lib\armeabi-v7a</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidSplashStylesV21">
-						<Platform Name="Android64">
-							<RemoteDir>res\values-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\values-v21</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidServiceOutput_Android32">
-						<Platform Name="Android64">
-							<RemoteDir>library\lib\armeabi-v7a</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPad_AppIcon152">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_Notification40">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_VectorizedSplashV31Dark">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-night-anydpi-v31</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-night-anydpi-v31</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidLibnativeArmeabiv7aFile">
-						<Platform Name="Android64">
-							<RemoteDir>library\lib\armeabi-v7a</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_Setting58">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_AdaptiveIconBackground">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidLibnativeArmeabiFile">
-						<Platform Name="Android64">
-							<RemoteDir>library\lib\armeabi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>library\lib\armeabi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectOutput" Required="true">
-						<Platform Name="Android">
-							<RemoteDir>library\lib\armeabi-v7a</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="OSX64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSSimARM64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="OSXARM64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Win32">
-							<Operation>0</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android64">
-							<RemoteDir>library\lib\arm64-v8a</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Linux64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="OSX32">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice32">
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPad_Launch2x">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_SplashImage640">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-large</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-large</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPad_LaunchDark2x">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidSplashStyles">
-						<Platform Name="Android64">
-							<RemoteDir>res\values</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\values</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="AndroidFileProvider">
-						<Platform Name="Android64">
-							<RemoteDir>res\xml</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\xml</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_LauncherIcon192">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-xxxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-xxxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="iPhone_Notification60">
-						<Platform Name="iOSSimARM64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="iOSDevice64">
-							<RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_LauncherIcon72">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-hdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-hdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="ProjectAndroidManifest">
-						<Platform Name="Android64">
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<DeployClass Name="Android_NotificationIcon72">
-						<Platform Name="Android64">
-							<RemoteDir>res\drawable-xxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-						<Platform Name="Android">
-							<RemoteDir>res\drawable-xxhdpi</RemoteDir>
-							<Operation>1</Operation>
-						</Platform>
-					</DeployClass>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
-					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSSimARM64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSXARM64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64x"/>
-					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Linux64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Android64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME).app" Platform="iOSDevice32"/>
-				</Deployment>
-				<UnitTesting>
-					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>
-				</UnitTesting>
-			</BorlandProject>
-			<ProjectFileVersion>12</ProjectFileVersion>
-		</ProjectExtensions>
-		<Import Condition="Exists('$(MSBuildProjectName).deployproj')" Project="$(MSBuildProjectName).deployproj"/>
-	</Project>
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{AFFCE908-AADC-48E2-A061-C7212DA52C83}</ProjectGuid>
+        <MainSource>Ladis.dpr</MainSource>
+        <Basis>True</Basis>
+        <Config Condition="'$(Config)'==''">Debug</Config>
+        <AppType>Application</AppType>
+        <FrameworkType>VCL</FrameworkType>
+        <DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
+        <ProjectVersion>20.3</ProjectVersion>
+        <Base>True</Base>
+        <Platform Condition="'$(Platform)'==''">Win32</Platform>
+        <TargetedPlatforms>1</TargetedPlatforms>
+        <ProjectName Condition="'$(ProjectName)'==''">Ladis</ProjectName>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Base)'=='true') or '$(Base_Win32)'!=''">
+        <Base_Win32>true</Base_Win32>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Base)'=='true') or '$(Base_Win64)'!=''">
+        <Base_Win64>true</Base_Win64>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_1)'!=''">
+        <Cfg_1>true</Cfg_1>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_1)'=='true') or '$(Cfg_1_Win32)'!=''">
+        <Cfg_1_Win32>true</Cfg_1_Win32>
+        <CfgParent>Cfg_1</CfgParent>
+        <Cfg_1>true</Cfg_1>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_2)'!=''">
+        <Cfg_2>true</Cfg_2>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_2)'=='true') or '$(Cfg_2_Win32)'!=''">
+        <Cfg_2_Win32>true</Cfg_2_Win32>
+        <CfgParent>Cfg_2</CfgParent>
+        <Cfg_2>true</Cfg_2>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base)'!=''">
+        <VerInfo_Locale>1031</VerInfo_Locale>
+        <VerInfo_Keys>FileVersion=1.0.0.0</VerInfo_Keys>
+        <DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;Winapi;System.Win;$(DCC_Namespace)</DCC_Namespace>
+        <DCC_IOChecking>false</DCC_IOChecking>
+        <DCC_ImageBase>00400000</DCC_ImageBase>
+        <DCC_WriteableConstants>true</DCC_WriteableConstants>
+        <DCC_UsePackage>VCL40;VCLX40;VCLSMP40;QRPT40;TEEUI40;TEEDB40;TEE40;VCL50;Capi20Pro50;$(DCC_UsePackage)</DCC_UsePackage>
+        <DCC_Alignment>0</DCC_Alignment>
+        <DCC_TypedAtParameter>true</DCC_TypedAtParameter>
+        <DCC_Description>ISEB-Labordateninformationssystem</DCC_Description>
+        <DCC_K>false</DCC_K>
+        <DCC_F>false</DCC_F>
+        <DCC_S>false</DCC_S>
+        <DCC_N>true</DCC_N>
+        <DCC_E>false</DCC_E>
+        <DCC_MaxStackSize>4194304</DCC_MaxStackSize>
+        <DCC_MinStackSize>61440</DCC_MinStackSize>
+        <DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime>
+        <DCC_StrictVarStrings>false</DCC_StrictVarStrings>
+        <SanitizedProjectName>Ladis</SanitizedProjectName>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win32)'!=''">
+        <DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Packages\Analyse;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <Icon_MainIcon>Ladis_Icon.ico</Icon_MainIcon>
+        <Debugger_RunParams>/ISEB</Debugger_RunParams>
+        <DCC_Namespace>Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <VerInfo_Locale>1033</VerInfo_Locale>
+        <Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.0.0.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <UWP_DelphiLogo44>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_44.png</UWP_DelphiLogo44>
+        <UWP_DelphiLogo150>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_150.png</UWP_DelphiLogo150>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win64)'!=''">
+        <Icon_MainIcon>Ladis_Icon.ico</Icon_MainIcon>
+        <UWP_DelphiLogo44>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_44.png</UWP_DelphiLogo44>
+        <UWP_DelphiLogo150>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_150.png</UWP_DelphiLogo150>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1)'!=''">
+        <DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>
+        <DCC_Define>RELEASE;$(DCC_Define)</DCC_Define>
+        <DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
+        <DCC_DebugInformation>0</DCC_DebugInformation>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1_Win32)'!=''">
+        <VerInfo_Build>1</VerInfo_Build>
+        <DCC_TypedAtParameter>false</DCC_TypedAtParameter>
+        <VerInfo_MinorVer>1</VerInfo_MinorVer>
+        <VerInfo_MajorVer>2025</VerInfo_MajorVer>
+        <VerInfo_Release>17</VerInfo_Release>
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.1.17.1;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Locale>1033</VerInfo_Locale>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2)'!=''">
+        <DCC_IMPLICIT_STRING_CAST>false</DCC_IMPLICIT_STRING_CAST>
+        <DCC_IMPLICIT_STRING_CAST_LOSS>false</DCC_IMPLICIT_STRING_CAST_LOSS>
+        <DCC_LongStrings>false</DCC_LongStrings>
+        <DCC_Optimize>false</DCC_Optimize>
+        <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
+        <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+        <DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\HtmlViewer\HtmlViewer-11.9\source;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_StrictVarStrings>true</DCC_StrictVarStrings>
+        <BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
+        <DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
+        <DCC_UsePackage>AnalysePackage;$(DCC_UsePackage)</DCC_UsePackage>
+        <DCC_DebugInfoInTds>true</DCC_DebugInfoInTds>
+        <DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
+        <ILINK_FullDebugInfo>true</ILINK_FullDebugInfo>
+        <BCC_SourceDebuggingOn>true</BCC_SourceDebuggingOn>
+        <BCC_DebugLineNumbers>true</BCC_DebugLineNumbers>
+        <DCC_OutputDRCFile>true</DCC_OutputDRCFile>
+        <DCC_IOChecking>true</DCC_IOChecking>
+        <DCC_LongStrings>true</DCC_LongStrings>
+        <VerInfo_MinorVer>8</VerInfo_MinorVer>
+        <VerInfo_MajorVer>2025</VerInfo_MajorVer>
+        <VerInfo_Release>22</VerInfo_Release>
+        <Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
+        <DCC_TypedAtParameter>false</DCC_TypedAtParameter>
+        <DCC_MapFile>3</DCC_MapFile>
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2025.8.22.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Locale>1033</VerInfo_Locale>
+        <BT_BuildType>Debug</BT_BuildType>
+        <AppDPIAwarenessMode>none</AppDPIAwarenessMode>
+    </PropertyGroup>
+    <ItemGroup>
+        <DelphiCompile Include="$(MainSource)">
+            <MainSource>MainSource</MainSource>
+        </DelphiCompile>
+        <DCCReference Include="CSV-Reader\source\CSVReader.pas"/>
+        <DCCReference Include="dDB.pas">
+            <Form>DataDB</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Json\uLkJSON.pas">
+            <Form>/  uAnsprechpartner in &apos;uAnsprechpartner.pas&apos;,</Form>
+        </DCCReference>
+        <DCCReference Include="uAnsprechpartner.pas"/>
+        <DCCReference Include="AcroPDFLib_TLB.pas"/>
+        <DCCReference Include="Adress1.pas">
+            <Form>AdressAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Adress2.pas">
+            <Form>AdressStamm</Form>
+        </DCCReference>
+        <DCCReference Include="AusFrage.pas">
+            <Form>AuswertFrage</Form>
+        </DCCReference>
+        <DCCReference Include="Auswert.pas"/>
+        <DCCReference Include="Barcode.pas"/>
+        <DCCReference Include="BaseXML.pas"/>
+        <DCCReference Include="bcchksum.pas"/>
+        <DCCReference Include="Bemerkung.pas"/>
+        <DCCReference Include="BemerkungText.pas">
+            <Form>BemerkungTextForm</Form>
+        </DCCReference>
+        <DCCReference Include="Calls.pas"/>
+        <DCCReference Include="ClientDatasetCsvClassHelper.pas"/>
+        <DCCReference Include="Combo.pas">
+            <Form>ComboAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="cscsv.pas"/>
+        <DCCReference Include="dAnalyseArt.pas">
+            <Form>AnalyseArtData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dAuftrag.pas">
+            <Form>AuftragData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dC13.pas">
+            <Form>C13data</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="DefAn1.pas">
+            <Form>DefAnalyseAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="DefAn2.pas">
+            <Form>AnalyseDef</Form>
+        </DCCReference>
+        <DCCReference Include="DefErg1.pas">
+            <Form>DefErgebnisAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="DefErg2.pas">
+            <Form>ErgebnisDef</Form>
+        </DCCReference>
+        <DCCReference Include="DefFp1.pas">
+            <Form>FixParameterAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="DefFP2.pas">
+            <Form>ParaFixEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="DefMet1.pas">
+            <Form>DefMethodenAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="DefMet2.pas">
+            <Form>DefMethodenEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="DefVp1.pas">
+            <Form>VarParameterAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="DefVP2.pas">
+            <Form>ParaVarEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="DefWp1.pas">
+            <Form>WertParameterAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="DefWP2.pas">
+            <Form>ParaWerEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="DefZu1.pas">
+            <Form>ZusatzTextAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="DefZu2.pas">
+            <Form>ZusatzTextEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="dErgebnisText.pas">
+            <Form>ErgebnisTextData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dFTP.pas">
+            <Form>FTP_Data</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dHeristo.pas">
+            <Form>HeristoData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dKalender.pas">
+            <Form>KalenderData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dNMR.pas">
+            <Form>NMR_Data</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dParameter.pas">
+            <Form>ParameterData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dPerformanceInfo.pas">
+            <Form>PerformanceInfoData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dProbenTyp.pas">
+            <Form>ProbenTypData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Druck1.pas"/>
+        <DCCReference Include="DruckDia.pas">
+            <Form>DruckDialog</Form>
+        </DCCReference>
+        <DCCReference Include="DruFrage.pas">
+            <Form>DruckFrage</Form>
+        </DCCReference>
+        <DCCReference Include="DruPage.pas"/>
+        <DCCReference Include="dSyncDB.pas">
+            <Form>SyncData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="ErgTxt1.pas">
+            <Form>DefErgTextAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="ErgTxt2.pas">
+            <Form>ErgebnisText</Form>
+        </DCCReference>
+        <DCCReference Include="Film.pas">
+            <Form>Filmanzeige</Form>
+        </DCCReference>
+        <DCCReference Include="fUniLab01.pas">
+            <Form>UniLabForm</Form>
+        </DCCReference>
+        <DCCReference Include="fUniLabAuftrag.pas">
+            <Form>UniLabAuftragF</Form>
+        </DCCReference>
+        <DCCReference Include="Funktion.pas">
+            <Form>Main</Form>
+        </DCCReference>
+        <DCCReference Include="GridAusw.pas">
+            <Form>GridAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="GridEin.pas">
+            <Form>GridEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="GridEinS.pas">
+            <Form>GridSprache</Form>
+        </DCCReference>
+        <DCCReference Include="Handbuch.pas">
+            <Form>HandbuchEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="ImpExp.pas"/>
+        <DCCReference Include="ImpExpUnilab.pas"/>
+        <DCCReference Include="InFeld.pas">
+            <Form>InfoFeld</Form>
+        </DCCReference>
+        <DCCReference Include="Info1.pas">
+            <Form>InfoAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Info2.pas">
+            <Form>InfoEin</Form>
+        </DCCReference>
+        <DCCReference Include="InfoText.pas">
+            <Form>InfoTextanzeige</Form>
+        </DCCReference>
+        <DCCReference Include="InText.pas">
+            <Form>InputTextfeld</Form>
+        </DCCReference>
+        <DCCReference Include="Kunden1.pas">
+            <Form>KundenAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Kunden2.pas">
+            <Form>KundenStamm</Form>
+        </DCCReference>
+        <DCCReference Include="Kunden3.pas">
+            <Form>KundenInfo</Form>
+        </DCCReference>
+        <DCCReference Include="Leg1.pas">
+            <Form>LegAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Leg2.pas">
+            <Form>LegEin</Form>
+        </DCCReference>
+        <DCCReference Include="LegFrage.pas">
+            <Form>LegitimationFrage</Form>
+        </DCCReference>
+        <DCCReference Include="Liefer1.pas">
+            <Form>LieferAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Liefer2.pas">
+            <Form>LieferStamm</Form>
+        </DCCReference>
+        <DCCReference Include="Match.pas">
+            <Form>MatchAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="MemoText.pas">
+            <Form>MemoText</Form>
+        </DCCReference>
+        <DCCReference Include="Mvz.pas"/>
+        <DCCReference Include="MVzS.pas"/>
+        <DCCReference Include="Nachdruck.pas">
+            <Form>BelegNachdruck</Form>
+        </DCCReference>
+        <DCCReference Include="NetzIO.pas">
+            <Form>NetSub</Form>
+        </DCCReference>
+        <DCCReference Include="NeuFrage.pas">
+            <Form>NeuNrFragen</Form>
+        </DCCReference>
+        <DCCReference Include="Paket1.pas">
+            <Form>PaketAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Paket2.pas">
+            <Form>PaketStamm</Form>
+        </DCCReference>
+        <DCCReference Include="Password.pas">
+            <Form>Passwort</Form>
+        </DCCReference>
+        <DCCReference Include="Preview.pas">
+            <Form>Prev</Form>
+        </DCCReference>
+        <DCCReference Include="Probe1.pas">
+            <Form>ProbeAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Probe1a.pas">
+            <Form>AvProbeAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Probe2.pas">
+            <Form>ProbeEin</Form>
+        </DCCReference>
+        <DCCReference Include="Probe2a.pas">
+            <Form>AvProbeEin</Form>
+        </DCCReference>
+        <DCCReference Include="Probe4.pas">
+            <Form>PruefEinzel</Form>
+        </DCCReference>
+        <DCCReference Include="Probe6.pas">
+            <Form>PvProbeEin</Form>
+        </DCCReference>
+        <DCCReference Include="ProbeNU.pas">
+            <Form>ProbeNuEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="ProbVor1.pas">
+            <Form>ProbenVorabfrage</Form>
+        </DCCReference>
+        <DCCReference Include="PSystem.pas">
+            <Form>Systemeinstellung</Form>
+        </DCCReference>
+        <DCCReference Include="ReadMe.pas">
+            <Form>ReadMeText</Form>
+        </DCCReference>
+        <DCCReference Include="SelEin.pas">
+            <Form>SelEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="Sonstig.pas"/>
+        <DCCReference Include="StartTop.pas">
+            <Form>StartAnzeige</Form>
+        </DCCReference>
+        <DCCReference Include="Strukt1.pas">
+            <Form>StrukturAuswahl</Form>
+        </DCCReference>
+        <DCCReference Include="Strukt2.pas">
+            <Form>StrukturEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="Subs.pas"/>
+        <DCCReference Include="TextEin.pas">
+            <Form>TextEingabe</Form>
+        </DCCReference>
+        <DCCReference Include="Typen.pas"/>
+        <DCCReference Include="uAnalyse.pas"/>
+        <DCCReference Include="uAnalyseDB.pas"/>
+        <DCCReference Include="uAnalysenManager.pas"/>
+        <DCCReference Include="uAnalysenPreis.pas"/>
+        <DCCReference Include="uAnHeristo.pas"/>
+        <DCCReference Include="uAuftragKopf.pas"/>
+        <DCCReference Include="uAuftragOhnePI.pas">
+            <Form>fAuftragOhnePi</Form>
+        </DCCReference>
+        <DCCReference Include="uAuftragPos.pas"/>
+        <DCCReference Include="uAuftragPosten.pas">
+            <Form>Auftragposten</Form>
+        </DCCReference>
+        <DCCReference Include="uAutoActionManager.pas"/>
+        <DCCReference Include="uAutoPrint.pas"/>
+        <DCCReference Include="uBasisKunde.pas"/>
+        <DCCReference Include="uBasisList.pas"/>
+        <DCCReference Include="uBrukerPDF.pas"/>
+        <DCCReference Include="uBrukerProbenAnalyse.pas"/>
+        <DCCReference Include="uCheckDateiParameter.pas"/>
+        <DCCReference Include="uCheckParameter.pas"/>
+        <DCCReference Include="uCheckProbe.pas"/>
+        <DCCReference Include="uConvertDatum.pas"/>
+        <DCCReference Include="uDatei.pas"/>
+        <DCCReference Include="uDatenCheck.pas"/>
+        <DCCReference Include="uBasisThreads.pas"/>
+        <DCCReference Include="uDatumForm.pas">
+            <Form>DatumForm</Form>
+        </DCCReference>
+        <DCCReference Include="uDBGridExtras.pas"/>
+        <DCCReference Include="uDocumentTyp.pas"/>
+        <DCCReference Include="uDocuware.pas"/>
+        <DCCReference Include="uDocuwarePara.pas"/>
+        <DCCReference Include="uDocuwareProbenbegleitschein.pas"/>
+        <DCCReference Include="uDocuwarePruefauftrag.pas"/>
+        <DCCReference Include="uDocuwarePruefbericht.pas"/>
+        <DCCReference Include="uDocuwareTyp.pas"/>
+        <DCCReference Include="uDruckJob.pas"/>
+        <DCCReference Include="uDruckPageListe.pas"/>
+        <DCCReference Include="uDruckPruefauftrag.pas">
+            <Form>DruckPruefauftrag</Form>
+        </DCCReference>
+        <DCCReference Include="uEmailDB.pas"/>
+        <DCCReference Include="uEMailForm.pas">
+            <Form>EmailForm</Form>
+        </DCCReference>
+        <DCCReference Include="uErgebnisEx.pas"/>
+        <DCCReference Include="uEvalDB.pas"/>
+        <DCCReference Include="uException.pas"/>
+        <DCCReference Include="uExportToExcel.pas"/>
+        <DCCReference Include="uExportToExcelNevis.pas"/>
+        <DCCReference Include="uExportToSqlDB.pas">
+            <Form>ExportToSqlDB_Data</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uFehler.pas"/>
+        <DCCReference Include="uFehlerForm.pas">
+            <Form>FehlerForm</Form>
+        </DCCReference>
+        <DCCReference Include="uFehlerMemData.pas">
+            <Form>FehlerMemData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uFixPara.pas"/>
+        <DCCReference Include="uFixParaManager.pas"/>
+        <DCCReference Include="uFixParaPreis.pas"/>
+        <DCCReference Include="uGlims.pas"/>
+        <DCCReference Include="uGlimsAktion.pas"/>
+        <DCCReference Include="uGlimsAnsprechPartner.pas"/>
+        <DCCReference Include="uGLimsKunde.pas"/>
+        <DCCReference Include="uGlimsMesswert.pas"/>
+        <DCCReference Include="uGLimsProbe.pas"/>
+        <DCCReference Include="uGlimsProbeBasis.pas"/>
+        <DCCReference Include="uGlimsProbePruefauftrag.pas"/>
+        <DCCReference Include="uGlimsPruef.pas"/>
+        <DCCReference Include="uGutschrift.pas"/>
+        <DCCReference Include="uGutschriftPos.pas"/>
+        <DCCReference Include="uHeristo.pas"/>
+        <DCCReference Include="uHeristoKonfig.pas">
+            <Form>HeristoKonifg</Form>
+        </DCCReference>
+        <DCCReference Include="uImpExpCSV.pas"/>
+        <DCCReference Include="uImpExpXML.pas"/>
+        <DCCReference Include="uImportVonGlims.pas">
+            <Form>ImportVonGlims</Form>
+        </DCCReference>
+        <DCCReference Include="uInfoTextManager.pas"/>
+        <DCCReference Include="uKonfig.pas"/>
+        <DCCReference Include="uKorrektur.pas">
+            <Form>Korrektur</Form>
+        </DCCReference>
+        <DCCReference Include="uKunde.pas"/>
+        <DCCReference Include="uKundeBrow.pas">
+            <Form>KundenBrow</Form>
+        </DCCReference>
+        <DCCReference Include="uKundeDB.pas"/>
+        <DCCReference Include="uKundeEx.pas"/>
+        <DCCReference Include="uLaborDatum.pas"/>
+        <DCCReference Include="uLafaktu.pas"/>
+        <DCCReference Include="uLafaktuBelegForm.pas">
+            <Form>LafaktuBelegForm</Form>
+        </DCCReference>
+        <DCCReference Include="uLafaktuBelegKomplettForm.pas">
+            <Form>LafaktuBelegKomplettForm</Form>
+        </DCCReference>
+        <DCCReference Include="uLafaktuDB.pas"/>
+        <DCCReference Include="uLarborArbeitsListeData.pas">
+            <Form>LarborArbeitsListeData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uLarborArbeitsListeForm.pas">
+            <Form>LarborArbeitsListeForm</Form>
+        </DCCReference>
+        <DCCReference Include="uLfdNr.pas"/>
+        <DCCReference Include="uLogUser.pas">
+            <Form>LogUserData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uMessageReceiver.pas"/>
+        <DCCReference Include="uMesswerte.pas"/>
+        <DCCReference Include="uMesswertEx.pas"/>
+        <DCCReference Include="uMesswertExDB.pas"/>
+        <DCCReference Include="uMesswertInfoDB.pas"/>
+        <DCCReference Include="uMesswertInfoForm.pas">
+            <Form>MesswertInfoForm</Form>
+        </DCCReference>
+        <DCCReference Include="uMitarbeiterFormData.pas">
+            <Form>MitarbeiterFormData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uMitarbeiterOrdner.pas">
+            <Form>MitarbeiterOrdnerData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uMitarbeiterVerwaltung.pas"/>
+        <DCCReference Include="uModulPreis.pas"/>
+        <DCCReference Include="uMwst.pas"/>
+        <DCCReference Include="uNevis.pas"/>
+        <DCCReference Include="uNevisConst.pas"/>
+        <DCCReference Include="uNevisDB.pas"/>
+        <DCCReference Include="uNummernliste.pas">
+            <Form>/  uObjectList in &apos;uObjectList.pas&apos;,</Form>
+        </DCCReference>
+        <DCCReference Include="uObjectList.pas"/>
+        <DCCReference Include="uPaket.pas"/>
+        <DCCReference Include="uPaketManager.pas"/>
+        <DCCReference Include="uPaketPreis.pas"/>
+        <DCCReference Include="uParaBrow.pas">
+            <Form>ParameterBrow</Form>
+        </DCCReference>
+        <DCCReference Include="uParameter.pas">
+            <Form>Parameter</Form>
+        </DCCReference>
+        <DCCReference Include="uParameterDB.pas"/>
+        <DCCReference Include="uParaTeilBrow.pas">
+            <Form>ParaTeilBrow</Form>
+        </DCCReference>
+        <DCCReference Include="uPB_PrepVersand.pas">
+            <Form>PB_PrepVersandf</Form>
+        </DCCReference>
+        <DCCReference Include="uPB_VersandData.pas">
+            <Form>PB_VersandData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uPB_XML.pas"/>
+        <DCCReference Include="uPbAbschlussForm.pas">
+            <Form>PbAbschlussForm</Form>
+        </DCCReference>
+        <DCCReference Include="uPbEmailVersand.pas"/>
+        <DCCReference Include="uPbEmailVersandData.pas"/>
+        <DCCReference Include="uPbVersand.pas"/>
+        <DCCReference Include="uPbVersandDB.pas"/>
+        <DCCReference Include="uPbVersandFehler.pas"/>
+        <DCCReference Include="uPbVersandForm.pas">
+            <Form>PbVersandForm</Form>
+        </DCCReference>
+        <DCCReference Include="uPbVersandManager.pas"/>
+        <DCCReference Include="uPbVersandMitarbeiterForm.pas">
+            <Form>PbVersandMitarbeiterForm</Form>
+        </DCCReference>
+        <DCCReference Include="uPbVersandOrdner.pas"/>
+        <DCCReference Include="uPDF.pas">
+            <Form>PDFdm</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uPerformanceInfo.pas"/>
+        <DCCReference Include="uPoaPara.pas"/>
+        <DCCReference Include="uPollenanalyse.pas">
+            <Form>PollenanalyseData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uPollenanalyse01.pas">
+            <Form>Pollenanalyse01</Form>
+        </DCCReference>
+        <DCCReference Include="uPollenanalysePDF.pas"/>
+        <DCCReference Include="uPreis.pas"/>
+        <DCCReference Include="uPreisData.pas">
+            <Form>PreisData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uPreisForm.pas">
+            <Form>PreisForm</Form>
+        </DCCReference>
+        <DCCReference Include="uPreisListe.pas"/>
+        <DCCReference Include="uPreisManager.pas"/>
+        <DCCReference Include="uProbe.pas"/>
+        <DCCReference Include="uProbeConst.pas"/>
+        <DCCReference Include="uProbeDruckPBG.pas"/>
+        <DCCReference Include="uProbenAnalyse.pas"/>
+        <DCCReference Include="uProbenAnalysePDF.pas"/>
+        <DCCReference Include="uProbenTermin.pas"/>
+        <DCCReference Include="uPrognose.pas"/>
+        <DCCReference Include="uPrognoseDB.pas"/>
+        <DCCReference Include="uPruefPara.pas"/>
+        <DCCReference Include="uPruefParaConst.pas"/>
+        <DCCReference Include="uPruefsatz.pas"/>
+        <DCCReference Include="uPruefsatzListeEx.pas"/>
+        <DCCReference Include="uPruefsatzPara.pas"/>
+        <DCCReference Include="uQuellProbe.pas"/>
+        <DCCReference Include="uRechnung.pas"/>
+        <DCCReference Include="uRechnungPos.pas"/>
+        <DCCReference Include="uReorgLog.pas"/>
+        <DCCReference Include="uRepPruefbericht.pas">
+            <Form>RepPruefberichtForm</Form>
+        </DCCReference>
+        <DCCReference Include="uSaveProbe.pas"/>
+        <DCCReference Include="uScan.pas"/>
+        <DCCReference Include="uShowPDF.pas"/>
+        <DCCReference Include="uStapelAbschlussPB.pas"/>
+        <DCCReference Include="uStapelVerarbeitung.pas">
+            <Form>StapelVerarbeitungF</Form>
+        </DCCReference>
+        <DCCReference Include="uString.pas"/>
+        <DCCReference Include="uStringlistEx.pas"/>
+        <DCCReference Include="uTCP.pas"/>
+        <DCCReference Include="uTextbausteinData.pas">
+            <Form>TextbausteinData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uTextbausteinManager.pas"/>
+        <DCCReference Include="uUniLabCSV.pas"/>
+        <DCCReference Include="uUniLabFertigware.pas"/>
+        <DCCReference Include="uUniLabInfo.pas"/>
+        <DCCReference Include="uUniLabRohwareXML.pas"/>
+        <DCCReference Include="uUniLabSql.pas">
+            <Form>dUniLabSql</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uVersandData.pas">
+            <Form>VersandData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uVonHeristo.pas"/>
+        <DCCReference Include="uWirkstoff.pas"/>
+        <DCCReference Include="uWirkstoffAnalyse.pas"/>
+        <DCCReference Include="uWirkstoffDocManager.pas"/>
+        <DCCReference Include="uWirkstoffForm.pas">
+            <Form>WirkstoffForm</Form>
+        </DCCReference>
+        <DCCReference Include="uWirkstoffPDF.pas"/>
+        <DCCReference Include="uWirkstoffProbenAnalyse.pas"/>
+        <DCCReference Include="uZusatzInfo.pas"/>
+        <DCCReference Include="WrkStop.pas">
+            <Form>WrkStnStop</Form>
+        </DCCReference>
+        <DCCReference Include="uProbenBrow.pas">
+            <Form>ProbenBrow</Form>
+        </DCCReference>
+        <DCCReference Include="uLadisDB.pas">
+            <Form>LadisDB</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uPruefBrow.pas">
+            <Form>PruefBrow</Form>
+        </DCCReference>
+        <DCCReference Include="uCheckParaName.pas"/>
+        <DCCReference Include="uParameterEx.pas"/>
+        <DCCReference Include="dMethode.pas">
+            <Form>MethodeData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uMethode.pas"/>
+        <DCCReference Include="uMethodenManager.pas"/>
+        <DCCReference Include="uZusatzInfoPDF.pas">
+            <Form>/  uLafaktuFixDaten in &apos;uLafaktuFixDaten.pas&apos;</Form>
+        </DCCReference>
+        <DCCReference Include="uLafaktuManager.pas"/>
+        <DCCReference Include="uArtikel.pas"/>
+        <DCCReference Include="uEMail.pas">
+            <Form>Email</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uEmailEx.pas">
+            <Form>EmailExForm</Form>
+        </DCCReference>
+        <DCCReference Include="uMailManager.pas"/>
+        <DCCReference Include="dKonfig.pas">
+            <Form>KonfigData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uArtikelManager.pas">
+            <Form>/  uLadisProgressForm in &apos;uLadisProgressForm.pas&apos; {LadisProgressForm</Form>
+        </DCCReference>
+        <DCCReference Include="uLafaktuMemData.pas">
+            <Form>LafaktuMemData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uProtokoll.pas"/>
+        <DCCReference Include="uXmlImport.pas"/>
+        <DCCReference Include="uVorblattEditForm.pas">
+            <Form>VorblattEditForm</Form>
+        </DCCReference>
+        <DCCReference Include="uPA_Nachtragen.pas">
+            <Form>PA_NachtragenForm</Form>
+        </DCCReference>
+        <DCCReference Include="uPA_Info.pas">
+            <Form>PA_InfoForm</Form>
+        </DCCReference>
+        <DCCReference Include="uLafaktuTyp.pas"/>
+        <DCCReference Include="uFaktuTypeDB.pas">
+            <Form>FaktuTypeData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uProbeManager.pas"/>
+        <DCCReference Include="uHoneytraceManager.pas">
+            <Form>/  dVorblatt in &apos;dVorblatt.pas&apos; {VorblattDB</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uChangeLogManager.pas"/>
+        <DCCReference Include="dChangeLog.pas">
+            <Form>ChangeLogData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dMitarbeiter.pas">
+            <Form>MitarbeiterData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uPBneuErstellt.pas"/>
+        <DCCReference Include="dProbe.pas">
+            <Form>ProbeData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="dCheck.pas">
+            <Form>CheckData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uPrognosePI_List.pas">
+            <Form>PrognosePI_ListForm</Form>
+        </DCCReference>
+        <DCCReference Include="dPDF.pas">
+            <Form>PDF_Data</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uRechnungErstellen.pas"/>
+        <DCCReference Include="uReturnCheck.pas"/>
+        <DCCReference Include="uInfoForm.pas">
+            <Form>InfoForm</Form>
+        </DCCReference>
+        <None Include="ModelSupport_Ladis\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\BemerkungText\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\Funktion\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\BaseXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\BaseXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uStapelAbschlussPB\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\WrkStop\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\fUniLab01\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabFertigware\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uUniLabRohware\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uUniLabRohware\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabFertigware\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\Nachdruck\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\dXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\dXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uStapelVerarbeitung\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabRohwareXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\ImpExp\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uImpExpXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uUniLabFertigwareXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\ImpExp\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uImpExpXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabFertigwareXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabRohwareXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\ImpExpUnilab\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\ImpExpUnilab\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabCSV\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uUniLabCSV\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uImpExpCSV\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uImpExpCSV\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLab\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uUniLab\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabInfo\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uUniLabInfo\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabSql\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\fUniLabAuftrag\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uLarborArbeitsListeData\default.txvpck"/>
+        <None Include="ModelSupport_Ladis\uUniLabInfo\Aktivitätsdiagramm1.txvact"/>
+        <None Include="ModelSupport_Ladis\uAuftragOhnePI\default.txvpck"/>
+        <None Include="XMLS\PB\2018\11\29\K1_PB1811290001.xml"/>
+        <None Include="Ladis.todo"/>
+        <None Include="ModelSupport_Ladis_test02\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\Ladis_test02\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\BemerkungText\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uHeristoKonfig\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uAnHeristo\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uHeristo\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uPB_XML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uPDF\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uAuftragPosten\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uLkJSON\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\ImpExp\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\Nachdruck\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabInfo\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeData\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\ImpExpUnilab\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uPoaPara\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uMesswerte\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\BaseXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dHeristo\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabCSV\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uAuftragOhnePI\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uConvertDatum\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uImpExpCSV\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dNMR\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dC13\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dParameter\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\bcchksum\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uPollenanalyse\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\Typen\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uPB_VersandData\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uPB_PrepVersand\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\fUniLabAuftrag\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uVonHeristo\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uPollenanalyse01\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabSql\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\Barcode\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uEMail\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dFTP\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeForm\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\WrkStop\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabRohwareXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uImpExpXML\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dAnalyseArt\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dProbenTyp\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uShowPDF\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uMitarbeiterOrdner\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uEMailForm\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uParameter\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\CSVReader\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uStapelVerarbeitung\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uLogUser\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dAuftrag\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\Funktion\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uStapelAbschlussPB\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dSyncDB\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabFertigware\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\dErgebnisText\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\uExportToSqlDB\default.txvpck"/>
+        <None Include="ModelSupport_Ladis_test02\BemerkungText\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uPB_PrepVersand\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\Funktion\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\Typen\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uLkJSON\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dSyncDB\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uAuftragOhnePI\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uPB_VersandData\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uPB_XML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\Barcode\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\bcchksum\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\Ladis_test02\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uPoaPara\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uMesswerte\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dAuftrag\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabSql\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uStapelAbschlussPB\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeForm\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\BaseXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uPollenanalyse\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dHeristo\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uHeristoKonfig\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uEMailForm\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uStapelVerarbeitung\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uMitarbeiterOrdner\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uExportToSqlDB\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dFTP\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabRohwareXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabInfo\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uImpExpXML\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\WrkStop\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\ImpExp\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uAuftragPosten\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uVonHeristo\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dAnalyseArt\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uLogUser\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uParameter\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dNMR\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabFertigware\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uLarborArbeitsListeData\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\CSVReader\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dC13\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dParameter\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\Nachdruck\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dErgebnisText\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uImpExpCSV\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uShowPDF\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uPDF\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uHeristo\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\fUniLabAuftrag\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uConvertDatum\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uUniLabCSV\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uAnHeristo\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\dProbenTyp\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uEMail\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\ImpExpUnilab\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis_test02\uPollenanalyse01\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\Ladis\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uGlimsAnsprechPartner\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uTextbausteinManager\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uPreisListe\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uGlims\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uGlimsPruef\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uFixPara\default.txaPackage"/>
+        <None Include="ModelSupport_Ladis\uGLimsKunde\default.txaPackage"/>
+        <None Include="Profiling\AQtimeModule2.aqt"/>
+        <BuildConfiguration Include="Base">
+            <Key>Base</Key>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Release">
+            <Key>Cfg_1</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Debug">
+            <Key>Cfg_2</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+    </ItemGroup>
+    <Import Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')" Project="$(BDS)\Bin\CodeGear.Delphi.Targets"/>
+    <Import Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')" Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj"/>
+    <ProjectExtensions>
+        <Borland.Personality>Delphi.Personality.12</Borland.Personality>
+        <Borland.ProjectType>VCLApplication</Borland.ProjectType>
+        <BorlandProject>
+            <Delphi.Personality>
+                <Source>
+                    <Source Name="MainSource">Ladis.dpr</Source>
+                </Source>
+                <Parameters>
+                    <Parameters Name="RunParams">/ISEB</Parameters>
+                </Parameters>
+                <Language>
+                    <Language Name="ProjectLang">$00000407</Language>
+                </Language>
+                <VersionInfo>
+                    <VersionInfo Name="IncludeVerInfo">False</VersionInfo>
+                    <VersionInfo Name="AutoIncBuild">False</VersionInfo>
+                    <VersionInfo Name="MajorVer">1</VersionInfo>
+                    <VersionInfo Name="MinorVer">0</VersionInfo>
+                    <VersionInfo Name="Release">0</VersionInfo>
+                    <VersionInfo Name="Build">0</VersionInfo>
+                    <VersionInfo Name="Debug">False</VersionInfo>
+                    <VersionInfo Name="PreRelease">False</VersionInfo>
+                    <VersionInfo Name="Special">False</VersionInfo>
+                    <VersionInfo Name="Private">False</VersionInfo>
+                    <VersionInfo Name="DLL">False</VersionInfo>
+                    <VersionInfo Name="Locale">1031</VersionInfo>
+                    <VersionInfo Name="CodePage">1252</VersionInfo>
+                </VersionInfo>
+                <VersionInfoKeys>
+                    <VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
+                </VersionInfoKeys>
+                <Excluded_Packages>
+                    <Excluded_Packages Name="$(BDSBIN)\dcloffice2k290.bpl">Microsoft Office 2000 Beispiele für gekapselte Komponenten für Automatisierungsserver</Excluded_Packages>
+                    <Excluded_Packages Name="$(BDSBIN)\dclofficexp290.bpl">Microsoft Office XP Beispiele für gekapselte Komponenten für Automation Server</Excluded_Packages>
+                </Excluded_Packages>
+            </Delphi.Personality>
+            <Platforms>
+                <Platform value="Win32">True</Platform>
+                <Platform value="Win64">False</Platform>
+            </Platforms>
+            <ModelSupport>True</ModelSupport>
+            <Deployment Version="5">
+                <DeployFile LocalName="Ladis.exe" Configuration="Debug" Class="ProjectOutput"/>
+                <DeployFile LocalName="Ladis.rsm" Configuration="Debug" Class="DebugSymbols"/>
+                <DeployClass Name="AdditionalDebugSymbols">
+                    <Platform Name="OSX32">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Win32">
+                        <Operation>0</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidFileProvider">
+                    <Platform Name="Android">
+                        <RemoteDir>res\xml</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\xml</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidLibnativeArmeabiFile">
+                    <Platform Name="Android">
+                        <RemoteDir>library\lib\armeabi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>library\lib\armeabi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidLibnativeArmeabiv7aFile">
+                    <Platform Name="Android64">
+                        <RemoteDir>library\lib\armeabi-v7a</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidLibnativeMipsFile">
+                    <Platform Name="Android">
+                        <RemoteDir>library\lib\mips</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>library\lib\mips</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidServiceOutput">
+                    <Platform Name="Android">
+                        <RemoteDir>library\lib\armeabi-v7a</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>library\lib\arm64-v8a</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidServiceOutput_Android32">
+                    <Platform Name="Android64">
+                        <RemoteDir>library\lib\armeabi-v7a</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidSplashImageDef">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidSplashImageDefV21">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-anydpi-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-anydpi-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidSplashStyles">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidSplashStylesV21">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidSplashStylesV31">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values-v31</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values-v31</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidSplashStylesV35">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values-v35</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values-v35</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_AdaptiveIcon">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-anydpi-v26</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-anydpi-v26</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_AdaptiveIconBackground">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_AdaptiveIconForeground">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_AdaptiveIconMonochrome">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_AdaptiveIconV33">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-anydpi-v33</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-anydpi-v33</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_Colors">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_ColorsDark">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values-night-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values-night-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_DefaultAppIcon">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_LauncherIcon144">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-xxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-xxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_LauncherIcon192">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-xxxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-xxxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_LauncherIcon36">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-ldpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-ldpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_LauncherIcon48">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-mdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-mdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_LauncherIcon72">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-hdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-hdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_LauncherIcon96">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-xhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-xhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_NotificationIcon24">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-mdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-mdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_NotificationIcon36">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-hdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-hdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_NotificationIcon48">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-xhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-xhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_NotificationIcon72">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-xxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-xxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_NotificationIcon96">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-xxxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-xxxhdpi</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_SplashImage426">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-small</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-small</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_SplashImage470">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-normal</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-normal</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_SplashImage640">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-large</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-large</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_SplashImage960">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-xlarge</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-xlarge</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_Strings">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_VectorizedNotificationIcon">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-anydpi-v24</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-anydpi-v24</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_VectorizedSplash">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_VectorizedSplashDark">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-night-anydpi-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-night-anydpi-v21</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_VectorizedSplashV31">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-anydpi-v31</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-anydpi-v31</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="Android_VectorizedSplashV31Dark">
+                    <Platform Name="Android">
+                        <RemoteDir>res\drawable-night-anydpi-v31</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\drawable-night-anydpi-v31</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="DebugSymbols">
+                    <Platform Name="iOSSimulator">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="OSX32">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Win32">
+                        <Operation>0</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="DependencyFramework">
+                    <Platform Name="OSX32">
+                        <Operation>1</Operation>
+                        <Extensions>.framework</Extensions>
+                    </Platform>
+                    <Platform Name="OSX64">
+                        <Operation>1</Operation>
+                        <Extensions>.framework</Extensions>
+                    </Platform>
+                    <Platform Name="OSXARM64">
+                        <Operation>1</Operation>
+                        <Extensions>.framework</Extensions>
+                    </Platform>
+                    <Platform Name="Win32">
+                        <Operation>0</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="DependencyModule">
+                    <Platform Name="OSX32">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="OSX64">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="OSXARM64">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="Win32">
+                        <Operation>0</Operation>
+                        <Extensions>.dll;.bpl</Extensions>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Required="true" Name="DependencyPackage">
+                    <Platform Name="iOSDevice32">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="iOSDevice64">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="OSX32">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="OSX64">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="OSXARM64">
+                        <Operation>1</Operation>
+                        <Extensions>.dylib</Extensions>
+                    </Platform>
+                    <Platform Name="Win32">
+                        <Operation>0</Operation>
+                        <Extensions>.bpl</Extensions>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="File">
+                    <Platform Name="Android">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="iOSDevice32">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="iOSDevice64">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="OSX32">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="OSX64">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="OSXARM64">
+                        <Operation>0</Operation>
+                    </Platform>
+                    <Platform Name="Win32">
+                        <Operation>0</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="ProjectAndroidManifest">
+                    <Platform Name="Android">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="ProjectOSXDebug"/>
+                <DeployClass Name="ProjectOSXEntitlements"/>
+                <DeployClass Name="ProjectOSXInfoPList"/>
+                <DeployClass Name="ProjectOSXResource">
+                    <Platform Name="OSX32">
+                        <RemoteDir>Contents\Resources</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="OSX64">
+                        <RemoteDir>Contents\Resources</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Required="true" Name="ProjectOutput">
+                    <Platform Name="Android">
+                        <RemoteDir>library\lib\armeabi-v7a</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>library\lib\arm64-v8a</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSDevice32">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSDevice64">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Linux64">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="OSX32">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="OSX64">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="OSXARM64">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Win32">
+                        <Operation>0</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="ProjectOutput_Android32">
+                    <Platform Name="Android64">
+                        <RemoteDir>library\lib\armeabi-v7a</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="ProjectUWPManifest">
+                    <Platform Name="Win32">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Win64">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Win64x">
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="ProjectiOSDeviceDebug">
+                    <Platform Name="iOSDevice32">
+                        <RemoteDir>..\$(PROJECTNAME).app.dSYM\Contents\Resources\DWARF</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).app.dSYM\Contents\Resources\DWARF</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).app.dSYM\Contents\Resources\DWARF</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="ProjectiOSEntitlements"/>
+                <DeployClass Name="ProjectiOSInfoPList"/>
+                <DeployClass Name="ProjectiOSLaunchScreen"/>
+                <DeployClass Name="ProjectiOSResource">
+                    <Platform Name="iOSDevice32">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSDevice64">
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="UWP_DelphiLogo150">
+                    <Platform Name="Win32">
+                        <RemoteDir>Assets</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Win64">
+                        <RemoteDir>Assets</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="UWP_DelphiLogo44">
+                    <Platform Name="Win32">
+                        <RemoteDir>Assets</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Win64">
+                        <RemoteDir>Assets</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iOS_AppStore1024">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPad_AppIcon152">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPad_AppIcon167">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPad_Launch2x">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPad_LaunchDark2x">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPad_Notification40">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPad_Setting58">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPad_SpotLight80">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_AppIcon120">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_AppIcon180">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Launch2x">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Launch3x">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_LaunchDark2x">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_LaunchDark3x">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Notification40">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Notification60">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Setting58">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Setting87">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Spotlight120">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="iPhone_Spotlight80">
+                    <Platform Name="iOSDevice64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="iOSSimARM64">
+                        <RemoteDir>..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <ProjectRoot Platform="Android" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="Android64" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="iOSDevice32" Name="$(PROJECTNAME).app"/>
+                <ProjectRoot Platform="iOSDevice64" Name="$(PROJECTNAME).app"/>
+                <ProjectRoot Platform="iOSSimARM64" Name="$(PROJECTNAME).app"/>
+                <ProjectRoot Platform="Linux64" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="OSX32" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="OSX64" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="OSXARM64" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="Win32" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="Win64" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="Win64x" Name="$(PROJECTNAME)"/>
+            </Deployment>
+            <UnitTesting>
+                <TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>
+            </UnitTesting>
+        </BorlandProject>
+        <ProjectFileVersion>12</ProjectFileVersion>
+    </ProjectExtensions>
+    <Import Condition="Exists('$(MSBuildProjectName).deployproj')" Project="$(MSBuildProjectName).deployproj"/>
+</Project>
