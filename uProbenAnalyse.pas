@@ -504,7 +504,7 @@ type
     function GetPbVersionAsInt: Integer;
     procedure SetPbVersionAsInt(Value: Integer);
   public
-    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
+    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string; aTerminDatum: TDateTime); reintroduce; overload;
     constructor Create; reintroduce; overload;
     destructor Destroy; override;
     function Copy: IProbenAnalyse;
@@ -712,7 +712,7 @@ type
 implementation
 
 uses
-  JclStrings, uAnalyse, uProbe, Calls, Sonstig, uException;
+  JclStrings, uAnalyse, uProbe, Calls, Sonstig, uException, uConvertDatum;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbenAnalyse ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -730,11 +730,12 @@ begin
          0, //aULfd,
          0, //aPA,
          false, //aGenehmigt,
-         '' //aPortalNotizen
+         '', //aPortalNotizen
+         0 // Termindatum
          );
 end;
 
-constructor TProbenAnalyse.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string);
+constructor TProbenAnalyse.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string; aTerminDatum: TDateTime);
 begin
   inherited Create;
   fPbVersionObject := TVersion.Create;
@@ -752,6 +753,7 @@ begin
   fULfd := aULfd;
   fGenehmigt := Integer(aGenehmigt);
   fPB_PDF := TStream.Create();
+  TerminDatum := aTerminDatum;
 end;
 
 destructor TProbenAnalyse.Destroy;
@@ -763,7 +765,19 @@ end;
 
 function TProbenAnalyse.Copy: IProbenAnalyse;
 begin
-  result := TProbenAnalyse.Create(PB, PbVersion, PI, Analyse, AnalyseName, KundeNr, KundeName, DataRowID, ULfd, PA, Boolean(Genehmigt), PortalNotizen);
+  result := TProbenAnalyse.Create(PB,
+                                  PbVersion,
+                                  PI,
+                                  Analyse,
+                                  AnalyseName,
+                                  KundeNr,
+                                  KundeName,
+                                  DataRowID,
+                                  ULfd,
+                                  PA,
+                                  Boolean(Genehmigt),
+                                  PortalNotizen,
+                                  Termindatum);
 end;
 
 function TProbenAnalyse.GetAbgesendet: Integer;
@@ -1633,7 +1647,8 @@ begin
                                            aULfd,
                                            aProbePruefauftrag.PaNr,
                                            boolean(aProbePruefauftrag.Genehmigt),
-                                           ''  // Portal-Notizen
+                                           '',  // Portal-Notizen
+                                           TConvertDatum.StaticIntDateToDateTime(aProbePruefAuftrag.TerminDat)
                                          );
 
   result := Add(mProbenAnalyse);
@@ -1758,7 +1773,8 @@ begin
                                    aUlfd, // aUlfd
                                    0, // aPA,
                                    false,// Genehmigt
-                                   '' // aPortalNotizen
+                                   '', // aPortalNotizen
+                                   0 // Termindatum
                                    ),
                                    mFindList,
                                    TSortPIundULfd.Create,
@@ -1786,7 +1802,8 @@ begin
                                  0, // aUlfd,
                                  0, //  aPA,
                                  false,// Genehmigt
-                                 '' // aPortalNotizen
+                                 '', // aPortalNotizen
+                                 0 // Termindatum
                                  );
   mSuch.AltPA := aAltPA;
   result := Find(mSuch,
@@ -1798,7 +1815,7 @@ end;
 
 function TProbenAnalysenListe.FindAnalyseInPI(aPI: LongWord; aAnalyse: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',aPI,IntToStr(aAnalyse),'', 0, '', 0, 0, 0, false,''), aFindList, TSortPiAnalyse.Create, false, aStartIndex);
+  result := Find(TProbenAnalyse.Create(0,'',aPI,IntToStr(aAnalyse),'', 0, '', 0, 0, 0, false,'', 0), aFindList, TSortPiAnalyse.Create, false, aStartIndex);
 end;
 
 function TProbenAnalysenListe.FindAnalysePI_Ulfd(aPI: LongWord; aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -1814,7 +1831,8 @@ begin
                                        aUlfd,
                                        0, //  aPA,
                                        false,// Genehmigt
-                                       '' // aPortalNotizen
+                                       '', // aPortalNotizen
+                                       0 // Termindatum
                                        ),
                                        aFindList,
                                        TSortPIundULfd.Create,
@@ -1824,12 +1842,12 @@ end;
 
 function TProbenAnalysenListe.FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',0,'','',aKundeNr,'', 0, 0, 0, false,''), aFindList, TSortKundeNr.Create, aSorted, aStartIndex);
+  result := Find(TProbenAnalyse.Create(0,'',0,'','',aKundeNr,'', 0, 0, 0, false,'',0), aFindList, TSortKundeNr.Create, aSorted, aStartIndex);
 end;
 
 function TProbenAnalysenListe.FindPA(aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',0,'','',0,'',0, 0, aPA, false,''), aFindList, TSortPA.Create, aSorted, aStartIndex);
+  result := Find(TProbenAnalyse.Create(0,'',0,'','',0,'',0, 0, aPA, false,'',0), aFindList, TSortPA.Create, aSorted, aStartIndex);
 end;
 
 function TProbenAnalysenListe.FindPA_Kunde(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -1845,7 +1863,8 @@ begin
                                        0, // aUlfd
                                        aPA,
                                        false,// Genehmigt
-                                       '' // aPortalNotizen
+                                       '', // aPortalNotizen
+                                       0 // Termindatum
                                        ),
                                        aFindList,
                                        TSort_PA_KundeNr.Create,
@@ -1857,13 +1876,13 @@ function TProbenAnalysenListe.FindPB(const aPB: string; aFindList: TProbenAnalys
 begin
   result := Find(TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
                                        TProbenAnalyse.StaticGetVersion(aPB),
-                                       0,'','',0,'',0,0, 0, false,''),
+                                       0,'','',0,'',0,0, 0, false,'',0),
                                        aFindList, TSortPB_MitVersion.Create, false, aStartIndex);
 end;
 
 function TProbenAnalysenListe.FindPI(aPI: int64; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0, 0, false,''), aFindList, TSortPI.Create, aSorted, aStartIndex);
+  result := Find(TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0, 0, false,'',0), aFindList, TSortPI.Create, aSorted, aStartIndex);
 end;
 
 function TProbenAnalysenListe.FindPI_PA(aPI: int64; aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -1879,7 +1898,8 @@ begin
                                        0, // aUlfd
                                        aPA, // aPA,
                                        false,// Genehmigt
-                                       '' // aPortalNotizen
+                                       '', // aPortalNotizen
+                                       0 // Termindatum
                                        ),
                                        aFindList,
                                        TSort_PI_PA.Create,
@@ -1904,7 +1924,8 @@ begin
                                          0, // aUlfd
                                          aPA, // aPA,
                                          false,// Genehmigt
-                                         '' // aPortalNotizen
+                                         '', // aPortalNotizen
+                                         0 // Termindatum
                                          ),
                                          aFindList,
                                          mSort_PI_PA_Kunde,
@@ -1928,7 +1949,8 @@ begin
                                        aUlfd, // aUlfd
                                        0, // aPA,
                                        false,// Genehmigt
-                                       '' // aPortalNotizen
+                                       '', // aPortalNotizen
+                                       0 // Termindatum
                                        ),
                                        aFindList,
                                        TSortPIundULfd.Create,
@@ -1949,7 +1971,8 @@ begin
                                        aUlfd,
                                        aPA,
                                        false,// Genehmigt
-                                       '' // aPortalNotizen
+                                       '', // aPortalNotizen
+                                       0 // Termindatum
                                        ),
                                        aFindList,
                                        TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Create,

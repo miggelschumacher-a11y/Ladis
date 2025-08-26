@@ -95,7 +95,7 @@ uses
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
   JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
-  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt;
+  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt, frCoreClasses;
 
 type
   TProbeEin = class(TForm)
@@ -4158,14 +4158,6 @@ end;
 
 procedure TProbeEin.CheckBruker(aEvalData: TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: boolean = false);
 var
-  // mPB: Int64;
-  // mPI: Int64;
-  // mBrukerDateiname : string;
-  // mEmailPara: TStringlist;
-  // mMailBody: TStringlist;
-  // mInfoFehler: TStringlist;
-  // mEmail : TEmail;
-  // I: Integer;
   mPbVersand: TPbVersand;
   mVersion: TVersion;
 begin
@@ -4200,18 +4192,20 @@ begin
                                           try
                                             mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
                                             mPbVersand := TPbVersand.create(mBrukerDateiname,
-                                              IntToStr(mPB) + mVersion.PbVersion, mPi, IntToStr(aAnSatz.Nummer),
-                                              Strip(aAnSatz.Oberbegriff), 0, // DatasetRowID
-                                              aKunde.Nummer, Strip(aKunde.Firma), false, // EigeneMail
-                                              TPbVersandStatus.pbvsNeu, true, // aOk,
-                                              aPruefsatz.ULfd, '', // mBemerkungPI.Text,
-                                              '', // BemerkungFileOpen(mLadisProbe, false)
-                                              0, // DbID
-                                              FormatDateTime(cStrTimestamp,
-                                              TFile.GetLastWriteTime(mBrukerDateiname)), TFormularTyp.ftBruker,
-                                              TProbe.StaticGenehmigt(Data, aPruefsatz.ULfd), aPruefsatz.PaNr, ''
-                                              // Portal-Notizen
-                                              );
+                                                                            IntToStr(mPB) + mVersion.PbVersion, mPi, IntToStr(aAnSatz.Nummer),
+                                                                            Strip(aAnSatz.Oberbegriff), 0, // DatasetRowID
+                                                                            aKunde.Nummer, Strip(aKunde.Firma), false, // EigeneMail
+                                                                            TPbVersandStatus.pbvsNeu, true, // aOk,
+                                                                            aPruefsatz.ULfd, '', // mBemerkungPI.Text,
+                                                                            '', // BemerkungFileOpen(mLadisProbe, false)
+                                                                            0, // DbID
+                                                                            FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
+                                                                            TFormularTyp.ftBruker,
+                                                                            TProbe.StaticGenehmigt(Data, aPruefsatz.ULfd),
+                                                                            aPruefsatz.PaNr,
+                                                                            '', // Portal-Notizen
+                                                                            TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[aPruefsatz.ULfd].TerminDat)
+                                                                            );
                                           finally
                                             mVersion.Free;
                                           end;

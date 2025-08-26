@@ -66,6 +66,7 @@ type
     mtVersandMstVereinbarungen: TMemoField;
     mtVersandMstFormularTyp: TSmallintField;
     mtVersandMstPI: TLargeintField;
+    mtVersandDtlTermin: TDateTimeField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -85,7 +86,7 @@ type
   private
     fPbVersandListe: TPbVersandListe;
   public
-    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp);
+    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp; aTermin: TDatetime);
     procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
     procedure SetAlleEigeneEmail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
@@ -102,7 +103,7 @@ implementation
 
 uses
   Sonstig,uPruefsatz, uAnalyse, uKunde, Variants, uProbenAnalyse, System.IOUtils,
-  Vcl.Graphics,Vcl.Imaging.pngimage, Bemerkung;
+  Vcl.Graphics,Vcl.Imaging.pngimage, Bemerkung, uConvertDatum;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TVersandData *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -160,8 +161,9 @@ begin
                                             aFormularTyp,
                                             false, // Dummy-Version
                                             mPruefSatz.LadisPruefsatz.PaNr,
-                                            '' //Portal-Notizen
-                                             ));
+                                            '', //Portal-Notizen
+                                            TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PruefAuftrag[aPruefsatzIndex].TerminDat)
+                                            ));
     finally
       mBemerkungPI.Free;
     end;
@@ -226,7 +228,7 @@ begin
   end;
 end;
 
-procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp);
+procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp; aTermin: TDatetime);
 var
   mPng : TPngImage;
   mImageStream : TMemoryStream;
@@ -267,6 +269,7 @@ begin
   mtVersandDtl['BemerkungPbWesen'] := aBemerkungPbWesen;
   mtVersandDtl['Ulfd'] := aUlfd;
   mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
+  mtVersandDtl['Termin'] := aTermin;
   mtVersandDtl.Post;
 
   if mMustCount
@@ -454,7 +457,8 @@ begin
                        mPbVersand.Bemerkung,
                        mPbVersand.ULfd,
                        Boolean(mPbVersand.Genehmigt),
-                       mPbVersand.FormularTyp
+                       mPbVersand.FormularTyp,
+                       mPbVersand.TerminDatum
                        );
         mPbVersand.DataRowID := mtVersandMstID.AsInteger;
       end; //for

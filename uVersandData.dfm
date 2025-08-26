@@ -110,6 +110,10 @@ object VersandData: TVersandData
       item
         Name = 'PortalBemerkung'
         DataType = ftMemo
+      end
+      item
+        Name = 'Termin'
+        DataType = ftDateTime
       end>
     IndexDefs = <
       item
@@ -215,6 +219,9 @@ object VersandData: TVersandData
     object mtVersandDtlPortalBemerkung: TMemoField
       FieldName = 'PortalBemerkung'
       BlobType = ftMemo
+    end
+    object mtVersandDtlTermin: TDateTimeField
+      FieldName = 'Termin'
     end
   end
   object scrVersandDatei: TJvDataSource

@@ -12,7 +12,6 @@
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
-  OldCreateOrder = True
   ShowHint = True
   OnActivate = Prov
   OnClose = FormClose
@@ -23,7 +22,6 @@
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object NameLabel0: TLabel
     Left = 8
@@ -692,10 +690,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -733,10 +727,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -772,10 +762,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -1291,6 +1277,7 @@
     Width = 143
     Height = 21
     TabOrder = 31
+    Text = ''
     OnExit = cmbBarCodeExit
   end
   object grpHoneytrace: TJvGroupBox
@@ -1359,6 +1346,7 @@
         Width = 121
         Height = 21
         TabOrder = 1
+        Text = ''
         OnEnter = JvEdit1Enter
         DataConnector.DataSource = srcProbeEx
         DataConnector.DataField = 'HoneytraceBatch'
@@ -1532,7 +1520,7 @@
     end
   end
   object frxReport1: TfrxReport
-    Version = '4.12.2'
+    Version = '2023.3.4'
     DataSet = frxDBDataset1
     DataSetName = 'frxDBDataset1'
     DotMatrixReport = False
@@ -1566,50 +1554,54 @@
       PaperWidth = 36.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
+      Frame.Typ = []
+      MirrorMode = []
       object BarCode4: TfrxBarCodeView
         Align = baCenter
+        AllowVectorExport = True
         Left = 12.831540000000000000
         Top = 6.000000000000000000
-        Width = 110.400000000000000000
+        Width = 94.000000000000000000
         Height = 18.897650000000000000
-        ShowHint = False
         BarType = bcCode_2_5_interleaved
         DataField = 'Barcode'
         DataSet = frxDBDataset1
         DataSetName = 'frxDBDataset1'
         Expression = '123456'
+        Frame.Typ = []
         Rotation = 0
         ShowText = False
+        TestLine = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
         Zoom = 1.200000000000000000
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clBlack
-        Font.Height = -12
-        Font.Name = 'Arial'
-        Font.Style = []
+        ColorBar = clBlack
+        BarcodeText.TextSettings.BarTextPos = btpBottom
+        BarcodeText.SupSettings.BarTextPos = btpTop
       end
       object frxDBDataset1Kunde: TfrxMemoView
+        AllowVectorExport = True
         Left = 8.314960630000000000
         Top = 47.472480000000000000
         Width = 158.740260000000000000
         Height = 18.897650000000000000
-        ShowHint = False
         DataField = 'Kunde'
         DataSet = frxDBDataset1
         DataSetName = 'frxDBDataset1'
+        Frame.Typ = []
         Memo.UTF8W = (
           '[frxDBDataset1."Kunde"]')
       end
       object frxDBDataset1BelegNrKurz: TfrxMemoView
+        AllowVectorExport = True
         Left = 8.314960629921261000
         Top = 28.456710000000000000
         Width = 238.110390000000000000
         Height = 18.897650000000000000
-        ShowHint = False
         DataField = 'BelegNrKurz'
         DataSet = frxDBDataset1
         DataSetName = 'frxDBDataset1'
+        Frame.Typ = []
         Memo.UTF8W = (
           '[frxDBDataset1."BelegNrKurz"]')
       end
@@ -1628,6 +1620,7 @@
     OpenDataSource = False
     DataSet = dsEtikett
     BCDToCurrency = False
+    DataSetOptions = []
     Left = 959
     Top = 288
   end

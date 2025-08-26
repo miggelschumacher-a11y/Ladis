@@ -3,7 +3,7 @@ object PDFdm: TPDFdm
   Width = 215
   object gtPDFDoc: TgtPDFDocument
     About = 'Gnostice PDFtoolkit (www.gnostice.com)'
-    Version = '5.0.0.916'
+    Version = '5.0.0.919'
     OpenAfterSave = False
     MergeOptions = []
     EMailAfterSave = False
