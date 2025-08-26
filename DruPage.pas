@@ -378,6 +378,7 @@ var i,k,mx,pp,co, j : integer;
     ms : TMemorystream;
     Bitmap : TBitmap;
     mPoaReferenz : Integer;
+    mUlfd : Integer;
     mSprachenPDF : TStringlist;
     mWirkstoffPDF: IProbenAnalysePDF;
   mLetztePoaSeite: integer;
@@ -437,15 +438,19 @@ begin
                 end;
           $05 : begin  // Schriftgröße und Schrifttyp einstellen
                   ReadBuffer(w,SizeOf(w));
-                  if w>0 then FSize:=w;
-            //      if w=-2
-            //        then Printer.Canvas.Font.PixelsPerInch:=
-            //             Printer.Canvas.Font.PixelsPerInch div 4;
+
+                  if w>0
+                  then FSize:=w;
                   ReadBuffer(w,SizeOf(w));
-                  if w>=0 then FColor:=w;
+
+                  if w>=0
+                  then FColor:=w;
                   ReadBuffer(w,SizeOf(w));
-                  if w>=0 then BColor:=w;
+
+                  if w>=0
+                  then BColor:=w;
                   ReadBuffer(i,SizeOf(i));
+
                   SetLength(st,i);
                   if i>0
                     then
@@ -540,34 +545,30 @@ begin
           $ff : begin  // Ende der Seite, Blattauswurf
                   Seek(mx,0);    // auf jeden Fall beenden
                 end;
+          $f1 : begin  // Pollen-Report
+                  ReadBuffer(mPoaReferenz,SizeOf(mPoaReferenz));
+                  if (mPoaReferenz > 0)
+                  then begin
+                    // Pollenanalyse ist vorhanden.
+                    // Daten an die Druckdaten des PBs anfügen.
+                    mSprachenPDF := TStringlist.Create;
+                    try
+                      ReadBuffer(mUlfd,SizeOf(mUlfd));
+                      POA_Liste.FindSprachen(mUlfd, Sprachen, mSprachenPDF);
+                      Seek(mx,0);    // auf jeden Fall beenden
+                      // Evt. muss die Skalierung geändert werden. (Z.B bei Drucker)
+                      TPollenanalysePDF.StaticExecute(mPoaReferenz,
+                                                      mSprachenPDF,
+                                                      Printer.Canvas.Handle,
+                                                      InitPageEx,
+                                                      ZielTyp,
+                                                      true);
+                    finally
+                      mSprachenPDF.Free;
+                    end;
+                  end;//if
+                end;// case $f1
         end;
-      end;
-
-      mSprachenPDF := TStringlist.Create;
-      try
-        mPoaReferenz := POA_Liste.FindPOA(Seite , Sprachen, mSprachenPDF);
-        if LetzteSeite
-        then begin
-          mLetztePoaSeite := POA_Liste.GetMaxSeitenNr;
-          // Die letzte Seite ist erstellt worden.
-          // Ist die maximale Seiten-Nr. in POA_Liste groesser als die aktuelle (letzte) Seite-Nr?
-          if(mLetztePoaSeite > Seite)
-          then
-            // Die maximale Seiten-Nr. in POA_Liste ist groesser als die aktuelle (letzte) Seiten-Nr.
-            // Das bedeutet, die zuletzt erstellte Seite ist eine Polle, aber das Pollen-PDF ist noch nicht eingebunden.
-            // Daher hier jetzt das Pollen-PDF einbinden.
-            mPoaReferenz := POA_Liste.FindPOA(mLetztePoaSeite, Sprachen, mSprachenPDF);
-        end; //if
-
-        if mPoaReferenz > 0 then
-        begin
-          // Pollenanalyse ist vorhanden.
-          // Daten an die Druckdaten des PBs anfügen.
-          // Evt. muss die Skalierung geändert werden. (Z.B bei Drucker)
-          TPollenanalysePDF.StaticExecute(mPoaReferenz,mSprachenPDF,Printer.Canvas.Handle,InitPageEx, ZielTyp, true);
-        end;
-      finally
-        mSprachenPDF.Free;
       end;
   end; //if
 

@@ -97,6 +97,7 @@ type
     procedure AddPoaListe(aPoaListe : TStringlist);
     function AktuelleSeitenAnzahl:Integer;
     function ErstelleTitel:string;
+    procedure SetPollenRef(aPollenRef, aUlfd: integer);
     property ArchivierungsDoppel : boolean read fArchivierungsDoppel write fArchivierungsDoppel;
     property AnalyseNr: integer read fAnalyseNr write fAnalyseNr;
     property PI: string read fPI write fPI;
@@ -420,6 +421,16 @@ begin
   fMemoryStream.WriteBuffer(b,1);
   fMemoryStream.WriteBuffer(Size,SizeOf(Size));
 end;
+
+procedure TDru.SetPollenRef(aPollenRef, aUlfd:integer);
+var b : byte;
+begin
+  b:=$f1;
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(aPollenRef,SizeOf(aPollenRef));
+  fMemoryStream.WriteBuffer(aUlfd,SizeOf(aUlfd));
+end;
+
 
 procedure TDru.PrintXYR(x,y : integer; st : astring);
 var b : byte;

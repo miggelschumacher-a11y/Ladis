@@ -5519,24 +5519,25 @@ begin
                       DruckeTextfeldMehrzeilig(64, 1.55, Warr[i].Meth);
                       // MD 17.10.2012
                       Hochzahl := Warr[i].Hochzahl;
-
-                      xmlResultsParameterParam :=
-                        EvalParaBezeichnung(Warr[i], mExportParameter);
+                      xmlResultsParameterParam := EvalParaBezeichnung(Warr[i], mExportParameter);
                       xmlResultsParameterDescription := Warr[i].Para2;
                       xmlResultsParameterMethod := Warr[i].Meth;
                       xmlResultsParameterValue := Trim(Warr[i].Wert2);
-                      xmlResultsParameterUnits :=
-                        EinheitUebersetzenXml(Warr[i].Einheit);
-
+                      xmlResultsParameterUnits := EinheitUebersetzenXml(Warr[i].Einheit);
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
                       xmlFixListItem := PSatz.Messwert[i].FixListItem;
-
                       CreateResultsParameters(xmlResultsParameterParam,
-                        xmlResultsParameterDescription,
-                        xmlResultsParameterMethod, xmlResultsParameterValue,
-                        xmlResultsParameterUnits, xmlFixListeNr, xmlWerListeNr,
-                        xmlFixListItem, i, mXmlParameterEx, mExportParameter);
+                                              xmlResultsParameterDescription,
+                                              xmlResultsParameterMethod,
+                                              xmlResultsParameterValue,
+                                              xmlResultsParameterUnits,
+                                              xmlFixListeNr,
+                                              xmlWerListeNr,
+                                              xmlFixListItem,
+                                              i,
+                                              mXmlParameterEx,
+                                              mExportParameter);
                       if MitHeristo then
                       begin
                         THeristoData.PruefeHeristoParameter(PSatz.ULfd,
@@ -5589,7 +5590,6 @@ begin
                 end;
             end;
           end; // else
-          PrintNewpage;
           // MS: 28.01.2019
           // An dieser Stelle befinden wir uns in einer For-Schleife für die Sprachen.
           // Der Wert mAktuelleSeite wird, nachdem diese Schleife beendet ist,
@@ -5599,14 +5599,13 @@ begin
           begin
             // Parameter für die Pollenanalyse setzen, damit diese auch, wenn mehrere PB
             // gedruckt werden, direkt nach dem relevanten PB gedruckt wird.
-            if (PSatz.ULfd = 1)
-            then Drucker.POA_Liste.AddPara( PSatz.POA,
-                                            Math.Max(1, mMerkSeite + mAktuelleSeite),
-                                            mSprachenListePB[mSprachIndex])
-            else Drucker.POA_Liste.AddPara( PSatz.POA,
-                                            Math.Max(2, mMerkSeite + mAktuelleSeite),
-                                            mSprachenListePB[mSprachIndex]);
+            SetPollenRef(PSatz.POA, PSatz.ULfd);
+            Drucker.POA_Liste.AddPara(PSatz.POA,
+                                      PSatz.Ulfd,
+                                      mSprachenListePB[mSprachIndex]);
           end;
+
+          PrintNewpage;
           //
         end; // with
 
