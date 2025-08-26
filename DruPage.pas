@@ -201,14 +201,16 @@ begin
       if Vorwaerts
         then
           begin
-            for Seite:=VonSeite to BisSeite do DruckSeite(Seite,Seite=BisSeite);
+            for Seite:=VonSeite to BisSeite
+            do DruckSeite(Seite,Seite=BisSeite);
           end
         else
           begin
-            for Seite:=BisSeite downto VonSeite do DruckSeite(Seite,Seite=VonSeite);
+            for Seite:=BisSeite downto VonSeite
+            do DruckSeite(Seite,Seite=VonSeite);
           end;
 
-       if Printer.Printing then
+      if Printer.Printing then
       begin
         // Auf jeden Fall Printer beenden.
         Printer.EndDoc;  // wurde per Newpage bereits gedruckt
@@ -734,30 +736,34 @@ begin
   MaxCols:=80;
   FName:='Courier New';
   try
-  if Printer.Handle=0
-    then ; // Handle nochmals geprüft
-  case (Seitenformat and 32) of
-    0: begin
-        if Printer.Orientation<>poPortrait
-          then
-            begin
-              if Printer.Printing then Printer.EndDoc; // Seite bereits mit Begindoc angefangen
-              Printer.Orientation:=poPortrait;
-            end
-          else if Printer.Printing then
-            Printer.NewPage;
-       end;
-   32: begin
-        if Printer.Orientation<>poLandscape
-          then
-            begin
-              if Printer.Printing then Printer.EndDoc; // Seite bereits mit Begindoc angefangen
-              Printer.Orientation:=poLandscape;
-            end
-          else if Printer.Printing then
-            Printer.NewPage;
-       end;
-  end;
+    if Printer.Handle=0
+      then ; // Handle nochmals geprüft
+    case (Seitenformat and 32) of
+      0: begin
+          if Printer.Orientation<>poPortrait
+            then
+              begin
+                if Printer.Printing
+                then Printer.EndDoc; // Seite bereits mit Begindoc angefangen
+
+                Printer.Orientation:=poPortrait;
+              end
+            else if Printer.Printing then
+              Printer.NewPage;
+         end;
+     32: begin
+          if Printer.Orientation<>poLandscape
+            then
+              begin
+                if Printer.Printing
+                then Printer.EndDoc; // Seite bereits mit Begindoc angefangen
+
+                Printer.Orientation:=poLandscape;
+              end
+            else if Printer.Printing then
+              Printer.NewPage;
+         end;
+    end;
   except
     // trace('Druckerproblem: Umschaltung auf hoch/quer');
   end;

@@ -3963,13 +3963,13 @@ begin
       begin
         // Falls für einen anderen Kunden gedruckt werden soll,
         // wird die Sprache aus dessen Einstellung im Kundenstamm verwendet.
-        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Deutsch) then
-          mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache),
-            ord(TSprache.Deutsch)));
+        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Deutsch)
+        then mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache),
+                                  ord(TSprache.Deutsch)));
 
-        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Englisch) then
-          mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache),
-            ord(TSprache.Englisch)));
+        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Englisch)
+        then mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache),
+                                  ord(TSprache.Englisch)));
       end;
     end;
 
@@ -4072,8 +4072,7 @@ begin
           // Die folgende Routine prueft, ob es derartige Zahlen gibt und schreibt sie in die Liste mZusatzInfoC13.
           TryStrToInt64(GetPiKey(Data.PIDat, Data.PiLfd), mPI64);
           TC13data.StaticFindZusatzInfo(mPI64, AnSatz.Nummer, mZusatzInfoC13);
-          TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, PSatz.ULfd,
-            mZusatzInfoStd);
+          TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, PSatz.ULfd,mZusatzInfoStd);
           // Testdaten
           // mZusatzInfoC13.Add(3004);
           // mZusatzInfoC13.Add(3005);
@@ -4101,14 +4100,10 @@ begin
         for i := 1 to AnSatz.AnzahlWerte do
         begin
           Warr[i].BezeichnungD := Strip(AnSatz.Teil[i].BezeichnungD);
-          Warr[i].MaxWertGruenV := FormatFloat(cMaxWertFloatFormat,
-            AnSatz.Teil[i].MaxWertGruenV);
-          Warr[i].MaxWertGelbV := FormatFloat(cMaxWertFloatFormat,
-            AnSatz.Teil[i].MaxWertGelbV);
-          Warr[i].MaxWertNnV := FormatFloat(cMaxWertFloatFormat,
-            AnSatz.Teil[i].MaxWertNnV);
-          Warr[i].MaxWertNbV := FormatFloat(cMaxWertFloatFormat,
-            AnSatz.Teil[i].MaxWertNbV);
+          Warr[i].MaxWertGruenV := FormatFloat(cMaxWertFloatFormat,AnSatz.Teil[i].MaxWertGruenV);
+          Warr[i].MaxWertGelbV := FormatFloat(cMaxWertFloatFormat,AnSatz.Teil[i].MaxWertGelbV);
+          Warr[i].MaxWertNnV := FormatFloat(cMaxWertFloatFormat,AnSatz.Teil[i].MaxWertNnV);
+          Warr[i].MaxWertNbV := FormatFloat(cMaxWertFloatFormat,AnSatz.Teil[i].MaxWertNbV);
         end;
 
         if AnSatz.WerteDarstellung in [4] then
@@ -4239,8 +4234,7 @@ begin
                           b := false
                         else // nix tun
                         else if (PSatz.Messwert[i].Wert <= 0) or
-                          (PSatz.Messwert[i].Wert >= PSatz.BestGrenzen[i]
-                          .MaxWertNb) then
+                          (PSatz.Messwert[i].Wert >= PSatz.BestGrenzen[i].MaxWertNb) then
                           b := false
                         else; // nix tun
                     end;
@@ -4272,14 +4266,10 @@ begin
                     if ParaFix.Methode > 0 then
                     // 10.05.11 oder anderes Kennzeichen für "Gültigkeit dieser Zeile"
                     begin
-                      AnSatz.Teil[i].MinWertGruenV :=
-                        ParaFix.Vorgaben.MinWertGruen;
-                      AnSatz.Teil[i].MaxWertGruenV :=
-                        ParaFix.Vorgaben.MaxWertGruen;
-                      AnSatz.Teil[i].MinWertGelbV :=
-                        ParaFix.Vorgaben.MinWertGelb;
-                      AnSatz.Teil[i].MaxWertGelbV :=
-                        ParaFix.Vorgaben.MaxWertGelb;
+                      AnSatz.Teil[i].MinWertGruenV := ParaFix.Vorgaben.MinWertGruen;
+                      AnSatz.Teil[i].MaxWertGruenV := ParaFix.Vorgaben.MaxWertGruen;
+                      AnSatz.Teil[i].MinWertGelbV :=  ParaFix.Vorgaben.MinWertGelb;
+                      AnSatz.Teil[i].MaxWertGelbV :=  ParaFix.Vorgaben.MaxWertGelb;
                       AnSatz.Teil[i].MaxWertNnV := ParaFix.Vorgaben.MaxWertNn;
                       AnSatz.Teil[i].MaxWertNbV := ParaFix.Vorgaben.MaxWertNb;
                       AnSatz.Teil[i].EinheitV := ParaFix.Vorgaben.Einheit;
@@ -4289,14 +4279,10 @@ begin
                       AnSatz.Teil[i].MethodeNr := ParaFix.Methode;
                       // MS 01.07.2020
                       Warr[i].BezeichnungD := Strip(ParaFix.TextD);
-                      Warr[i].MaxWertGruenV := FormatFloat(cMaxWertFloatFormat,
-                        ParaFix.Vorgaben.MaxWertGruen);
-                      Warr[i].MaxWertGelbV := FormatFloat(cMaxWertFloatFormat,
-                        ParaFix.Vorgaben.MaxWertGelb);
-                      Warr[i].MaxWertNnV := FormatFloat(cMaxWertFloatFormat,
-                        ParaFix.Vorgaben.MaxWertNn);
-                      Warr[i].MaxWertNbV := FormatFloat(cMaxWertFloatFormat,
-                        ParaFix.Vorgaben.MaxWertNb);
+                      Warr[i].MaxWertGruenV := FormatFloat(cMaxWertFloatFormat,ParaFix.Vorgaben.MaxWertGruen);
+                      Warr[i].MaxWertGelbV := FormatFloat(cMaxWertFloatFormat, ParaFix.Vorgaben.MaxWertGelb);
+                      Warr[i].MaxWertNnV := FormatFloat(cMaxWertFloatFormat, ParaFix.Vorgaben.MaxWertNn);
+                      Warr[i].MaxWertNbV := FormatFloat(cMaxWertFloatFormat, ParaFix.Vorgaben.MaxWertNb);
                     end;
                   end
                   else
@@ -4742,29 +4728,29 @@ begin
                         end;
                       end
                       else
-                        PrintXYreal(50, ry,
-                          EinheitUebersetzen(Warr[i].Einheit)); // ‰ --
+                        PrintXYreal(50, ry, EinheitUebersetzen(Warr[i].Einheit)); // ‰ --
 
                       DruckeTextfeldMehrzeilig(62, 1.55, Warr[i].Meth);
                       Hochzahl := Warr[i].Hochzahl;
-
-                      xmlResultsParameterParam :=
-                        EvalParaBezeichnung(Warr[i], mExportParameter);
+                      xmlResultsParameterParam := EvalParaBezeichnung(Warr[i], mExportParameter);
                       xmlResultsParameterDescription := Warr[i].Para2;
                       xmlResultsParameterMethod := Warr[i].Meth;
                       xmlResultsParameterValue := Trim(Warr[i].Wert2);
-                      xmlResultsParameterUnits :=
-                        EinheitUebersetzenXml(Warr[i].Einheit);
-
+                      xmlResultsParameterUnits := EinheitUebersetzenXml(Warr[i].Einheit);
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
                       xmlFixListItem := PSatz.Messwert[i].FixListItem;
-
                       CreateResultsParameters(xmlResultsParameterParam,
-                        xmlResultsParameterDescription,
-                        xmlResultsParameterMethod, xmlResultsParameterValue,
-                        xmlResultsParameterUnits, xmlFixListeNr, xmlWerListeNr,
-                        xmlFixListItem, i, mXmlParameterEx, mExportParameter);
+                                              xmlResultsParameterDescription,
+                                              xmlResultsParameterMethod,
+                                              xmlResultsParameterValue,
+                                              xmlResultsParameterUnits,
+                                              xmlFixListeNr,
+                                              xmlWerListeNr,
+                                              xmlFixListItem,
+                                              i,
+                                              mXmlParameterEx,
+                                              mExportParameter);
                       if MitHeristo then
                       begin
                         THeristoData.PruefeHeristoParameter(PSatz.ULfd,
@@ -5097,23 +5083,25 @@ begin
                       DruckeTextfeldMehrzeilig(62, 1.55, Warr[i].Meth);
 
                       Hochzahl := Warr[i].Hochzahl;
-                      xmlResultsParameterParam :=
-                        EvalParaBezeichnung(Warr[i], mExportParameter);
+                      xmlResultsParameterParam := EvalParaBezeichnung(Warr[i], mExportParameter);
                       xmlResultsParameterDescription := Warr[i].Para2;
                       xmlResultsParameterMethod := Warr[i].Meth;
                       xmlResultsParameterValue := Trim(Warr[i].Wert2);
-                      xmlResultsParameterUnits :=
-                        EinheitUebersetzenXml(Warr[i].Einheit);
-
+                      xmlResultsParameterUnits := EinheitUebersetzenXml(Warr[i].Einheit);
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
                       xmlFixListItem := PSatz.Messwert[i].FixListItem;
-
                       CreateResultsParameters(xmlResultsParameterParam,
-                        xmlResultsParameterDescription,
-                        xmlResultsParameterMethod, xmlResultsParameterValue,
-                        xmlResultsParameterUnits, xmlFixListeNr, xmlWerListeNr,
-                        xmlFixListItem, i, mXmlParameterEx, mExportParameter);
+                                              xmlResultsParameterDescription,
+                                              xmlResultsParameterMethod,
+                                              xmlResultsParameterValue,
+                                              xmlResultsParameterUnits,
+                                              xmlFixListeNr,
+                                              xmlWerListeNr,
+                                              xmlFixListItem,
+                                              i,
+                                              mXmlParameterEx,
+                                              mExportParameter);
                       if MitHeristo then
                       begin
                         THeristoData.PruefeHeristoParameter(PSatz.ULfd,
@@ -5611,14 +5599,13 @@ begin
           begin
             // Parameter für die Pollenanalyse setzen, damit diese auch, wenn mehrere PB
             // gedruckt werden, direkt nach dem relevanten PB gedruckt wird.
-            if (PSatz.ULfd = 1) then
-              Drucker.POA_Liste.AddPara(PSatz.POA,
-                Math.Max(1, mMerkSeite + mAktuelleSeite),
-                mSprachenListePB[mSprachIndex])
-            else
-              Drucker.POA_Liste.AddPara(PSatz.POA,
-                Math.Max(2, mMerkSeite + mAktuelleSeite),
-                mSprachenListePB[mSprachIndex]);
+            if (PSatz.ULfd = 1)
+            then Drucker.POA_Liste.AddPara( PSatz.POA,
+                                            Math.Max(1, mMerkSeite + mAktuelleSeite),
+                                            mSprachenListePB[mSprachIndex])
+            else Drucker.POA_Liste.AddPara( PSatz.POA,
+                                            Math.Max(2, mMerkSeite + mAktuelleSeite),
+                                            mSprachenListePB[mSprachIndex]);
           end;
           //
         end; // with

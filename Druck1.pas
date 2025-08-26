@@ -57,7 +57,7 @@ type
     { Private-Deklarationen }
       fBrukerListPDF : TDatenProbenAnalysePDF_List;
       fWirkstoffListPDF : TDatenProbenAnalysePDF_List;
-      Stream : TMemoryStream;
+      fMemoryStream : TMemoryStream;
       fStream : TFileStream;
       AktPageBegin : integer;
       AktSeitenFormat : integer;
@@ -126,7 +126,7 @@ uses Sonstig, Calls, DruckDia, DruPage, Math, uBrukerPDF, TypInfo;
 
 procedure TDru.Reset(WFixDruckerNr:integer);  {##}
 var i : integer;
-    fn : string;
+    mFileName : string;
 begin
   fArchivierungsDoppel:=($10 and WFixDruckerNr)>0;  // ab 18.02.06
   WFixDruckerNr:=WFixDruckerNr and $0f;            // Archivierungsbit ausblenden
@@ -139,16 +139,16 @@ begin
   if FileVz='' then FileVz:=ExtractFileDir(ParamStr(0))+'\';
   FilePcnr:=Sonstig.PcNr;
   Sonstig.SetPrinterNr(WFixDruckerNr);      // steht in Sonstig.pas zur Drucker-Auswahl
-  Stream:=TMemoryStream.Create;
+  fMemoryStream:=TMemoryStream.Create;
   repeat
     FileLfdNr:=FileLfdNr+1;
-    fn:=FileVz+'PRINT'+Stri(FilePcNr)+'.'+Stri(FileLfdNr);
-  until FileExists(fn)=false;
-  FileName:=ExpandFilename(fn);
-  fStream:=TFileStream.Create(fn,fmCreate or fmShareExclusive);
+    mFileName:=FileVz+'PRINT'+Stri(FilePcNr)+'.'+Stri(FileLfdNr);
+  until FileExists(mFileName)=false;
+  FileName:=ExpandFilename(mFileName);
+  fStream:=TFileStream.Create(mFileName,fmCreate or fmShareExclusive);
   fStream.Size:=0;
   fStream.Free;
-  fStream:=TFileStream.Create(fn,fmOpenReadWrite or fmShareDenyNone);
+  fStream:=TFileStream.Create(mFileName,fmOpenReadWrite or fmShareDenyNone);
   fStream.Size:=0;
   Titel:='';
   i:=0;
@@ -164,21 +164,21 @@ procedure TDru.StartPage(Seitenformat:byte; OffsetX,OffsetY:integer);
 var i,x,y : integer;
 begin
   i:=0;
-  Stream.Size:=0;  // neu bei Umstellung auf fStream eingebaut
-  if Stream.Size=0
+  fMemoryStream.Size:=0;  // neu bei Umstellung auf fStream eingebaut
+  if fMemoryStream.Size=0
     then
       begin
-        Stream.SetSize($FFFF);
+        fMemoryStream.SetSize($FFFF);
         //Stream.WriteBuffer(i,SizeOf(i));  // neu initialisiert, neuer Beginn
       end;
   x:=OffsetX+1;
   y:=OffsetY+1;  // damit 0 nicht verwendet wird, z.B. bei HP-LJ1200 nicht ok.
   AktPageBegin:=1; //Stream.Position;
-  if Stream.Size-Stream.Position<$1000 then Stream.SetSize(Stream.Size+$4000);
-  Stream.WriteBuffer(i,SizeOf(i));
-  Stream.WriteBuffer(Seitenformat,SizeOf(Seitenformat));
-  Stream.WriteBuffer(x,SizeOf(x));
-  Stream.WriteBuffer(y,SizeOf(y));
+  if fMemoryStream.Size-fMemoryStream.Position<$1000 then fMemoryStream.SetSize(fMemoryStream.Size+$4000);
+  fMemoryStream.WriteBuffer(i,SizeOf(i));
+  fMemoryStream.WriteBuffer(Seitenformat,SizeOf(Seitenformat));
+  fMemoryStream.WriteBuffer(x,SizeOf(x));
+  fMemoryStream.WriteBuffer(y,SizeOf(y));
   if PrintPageNr=0 then PrintPageNr:=1;
   PrintNr:=1;
   AktSeitenFormat:=Seitenformat;
@@ -193,9 +193,9 @@ begin
   //if AktPageBegin=0
   //  then Trace('Drucken eines Strings vor Öffnen einer Seite: '+st);
   b:=$01;
-  Stream.WriteBuffer(b,1);
-  Stream.WriteBuffer(l,SizeOf(l));
-  Stream.WriteBuffer(st[1],l);
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(l,SizeOf(l));
+  fMemoryStream.WriteBuffer(st[1],l);
 end;
 
 procedure TDru.PrintXY(x,y : integer; st : astring);
@@ -208,9 +208,9 @@ begin
         if y=-1 then y:=PrintNr;      // aktuelle Zeile eintragen
         if y=-2 then y:=-1;           // aktuelle Position bestehen lassen
         b:=$02;
-        Stream.WriteBuffer(b,1);
-        Stream.WriteBuffer(x,SizeOf(x));
-        Stream.WriteBuffer(y,SizeOf(y));
+        fMemoryStream.WriteBuffer(b,1);
+        fMemoryStream.WriteBuffer(x,SizeOf(x));
+        fMemoryStream.WriteBuffer(y,SizeOf(y));
       end;
   WriteStr(st);
 end;
@@ -255,10 +255,10 @@ begin
   pt.x:=Trunc((Xr-1)*1000);
   pt.y:=Trunc((Yr-1)*1000);
   b:=$0b;
-  Stream.WriteBuffer(b,1);
-  Stream.WriteBuffer(pt,SizeOf(pt));
-  Stream.WriteBuffer(StretchFaktor,SizeOf(StretchFaktor));
-  Bitmap.SaveToStream(Stream);
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(pt,SizeOf(pt));
+  fMemoryStream.WriteBuffer(StretchFaktor,SizeOf(StretchFaktor));
+  Bitmap.SaveToStream(fMemoryStream);
 end;
 
 procedure TDru.BildXYalternativ(Xr,Yr : real; var Bitmap : Graphics.TBitmap; StretchFaktor:real);
@@ -272,16 +272,16 @@ begin
   pt.x:=Trunc((Xr-1)*1000);
   pt.y:=Trunc((Yr-1)*1000);
   b:=$0c; // neues Kommando ab 1.6.05 LaDIS-PDF-Versuche
-  Stream.WriteBuffer(b,1);
-  Stream.WriteBuffer(pt,SizeOf(pt));
-  Stream.WriteBuffer(StretchFaktor,SizeOf(StretchFaktor));
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(pt,SizeOf(pt));
+  fMemoryStream.WriteBuffer(StretchFaktor,SizeOf(StretchFaktor));
   //Bitmap.SaveToStream(Stream);
   ms:=TMemorystream.Create;
   Bitmap.SaveToStream(ms);
   l:=ms.Size;
-  Stream.WriteBuffer(l,4);
+  fMemoryStream.WriteBuffer(l,4);
   ms.Position:=0;
-  Stream.CopyFrom(ms,l);
+  fMemoryStream.CopyFrom(ms,l);
   //ms.SaveToStream(Stream);
   //ms.Position:=0;
   //ms.SaveToFile(NormDirVz+'BILD'+Stri(l));  ausgebaut 18.11.07
@@ -311,18 +311,18 @@ var b : byte;
     Rect : TRect;
 begin
   b:=$03;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
   Rect.Left:=x1;
   Rect.Top:=y1;
   Rect.Right:=x2;
   Rect.Bottom:=y2;
-  Stream.WriteBuffer(Rect,SizeOf(Rect));
+  fMemoryStream.WriteBuffer(Rect,SizeOf(Rect));
   w:=Dick;
-  Stream.WriteBuffer(w,SizeOf(w));
+  fMemoryStream.WriteBuffer(w,SizeOf(w));
   w:=Farbe;
-  Stream.WriteBuffer(w,SizeOf(w));
+  fMemoryStream.WriteBuffer(w,SizeOf(w));
   b:=Art;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
 end;
 
 procedure TDru.RahmenXY(x1,y1,x2,y2,Dick,Farbe,Art : integer);
@@ -331,18 +331,18 @@ var b : byte;
     Rect : TRect;
 begin
   b:=$04;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
   Rect.Left:=x1;
   Rect.Top:=y1;
   Rect.Right:=x2;
   Rect.Bottom:=y2;
-  Stream.WriteBuffer(Rect,SizeOf(Rect));
+  fMemoryStream.WriteBuffer(Rect,SizeOf(Rect));
   w:=Dick;
-  Stream.WriteBuffer(w,SizeOf(w));
+  fMemoryStream.WriteBuffer(w,SizeOf(w));
   w:=Farbe;
-  Stream.WriteBuffer(w,SizeOf(w));
+  fMemoryStream.WriteBuffer(w,SizeOf(w));
   b:=Art;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
 end;
 
 procedure TDru.RechteckXY(x1,y1,x2,y2,Farbe : integer);
@@ -350,13 +350,13 @@ var b : byte;
     Rect : TRect;
 begin
   b:=$06;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
   Rect.Left:=x1;
   Rect.Top:=y1;
   Rect.Right:=x2;
   Rect.Bottom:=y2;
-  Stream.WriteBuffer(Rect,SizeOf(Rect));
-  Stream.WriteBuffer(Farbe,SizeOf(Farbe));
+  fMemoryStream.WriteBuffer(Rect,SizeOf(Rect));
+  fMemoryStream.WriteBuffer(Farbe,SizeOf(Farbe));
 end;
 
 procedure TDru.Underline(VonX,BisX,y,Dick,Farbe,Art : integer);
@@ -365,18 +365,18 @@ var b : byte;
     Rect : TRect;
 begin
   b:=$0a;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
   Rect.Left:=vonx;
   Rect.Top:=y;
   Rect.Right:=bisx;
   Rect.Bottom:=y;
-  Stream.WriteBuffer(Rect,SizeOf(Rect));
+  fMemoryStream.WriteBuffer(Rect,SizeOf(Rect));
   w:=Dick;
-  Stream.WriteBuffer(w,SizeOf(w));
+  fMemoryStream.WriteBuffer(w,SizeOf(w));
   w:=Farbe;
-  Stream.WriteBuffer(w,SizeOf(w));
+  fMemoryStream.WriteBuffer(w,SizeOf(w));
   b:=Art;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
 end;
 
 procedure TDru.SetSchrift(Groesse,Farbe,Background:integer; st:astring);
@@ -385,40 +385,40 @@ var b : byte;
     l : integer;
 begin
   b:=$05;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
   gr:=Groesse;
   co:=Farbe;
   ba:=Background;
-  Stream.WriteBuffer(gr,SizeOf(gr));
-  Stream.WriteBuffer(co,SizeOf(co));
-  Stream.WriteBuffer(ba,SizeOf(ba));
+  fMemoryStream.WriteBuffer(gr,SizeOf(gr));
+  fMemoryStream.WriteBuffer(co,SizeOf(co));
+  fMemoryStream.WriteBuffer(ba,SizeOf(ba));
   l:=Length(st);
-  Stream.WriteBuffer(l,SizeOf(l));
-  Stream.WriteBuffer(st[1],l);
+  fMemoryStream.WriteBuffer(l,SizeOf(l));
+  fMemoryStream.WriteBuffer(st[1],l);
 end;
 
 procedure TDru.SetFarbe(Farbe:integer);
 var b : byte;
 begin
   b:=$0d;
-  Stream.WriteBuffer(b,1);
-  Stream.WriteBuffer(Farbe,SizeOf(Farbe));
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(Farbe,SizeOf(Farbe));
 end;
 
 procedure TDru.SetHintergrundfarbe(Farbe:integer);
 var b : byte;
 begin
   b:=$0e;
-  Stream.WriteBuffer(b,1);
-  Stream.WriteBuffer(Farbe,SizeOf(Farbe));
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(Farbe,SizeOf(Farbe));
 end;
 
 procedure TDru.SetGroesse(Size:integer);
 var b : byte;
 begin
   b:=$0f;
-  Stream.WriteBuffer(b,1);
-  Stream.WriteBuffer(Size,SizeOf(Size));
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(Size,SizeOf(Size));
 end;
 
 procedure TDru.PrintXYR(x,y : integer; st : astring);
@@ -430,12 +430,12 @@ begin
   if y=-3 then y:=PrintNr + 1;  // eine Zeile weiter                            //MD 13.09.2012
 
   b:=$08;
-  Stream.WriteBuffer(b,1);
-  Stream.WriteBuffer(x,SizeOf(x));
-  Stream.WriteBuffer(y,SizeOf(y));
+  fMemoryStream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(x,SizeOf(x));
+  fMemoryStream.WriteBuffer(y,SizeOf(y));
   l:=Length(st);
-  Stream.WriteBuffer(l,SizeOf(l));
-  Stream.WriteBuffer(st[1],l);
+  fMemoryStream.WriteBuffer(l,SizeOf(l));
+  fMemoryStream.WriteBuffer(st[1],l);
 end;
 
 procedure TDru.GotoPixXY(x,y : integer);
@@ -446,9 +446,9 @@ begin
     else
       begin
         b:=$07;
-        Stream.WriteBuffer(b,1);
-        Stream.WriteBuffer(x,SizeOf(x));
-        Stream.WriteBuffer(y,SizeOf(y));
+        fMemoryStream.WriteBuffer(b,1);
+        fMemoryStream.WriteBuffer(x,SizeOf(x));
+        fMemoryStream.WriteBuffer(y,SizeOf(y));
       end;
 end;
 
@@ -456,7 +456,7 @@ procedure TDru.SetStyle(Bold,Underline,Italic : integer);
 var b,Plus,Minus : byte;
 begin
   b:=$09;
-  Stream.WriteBuffer(b,1);
+  fMemoryStream.WriteBuffer(b,1);
   Plus:=0; Minus:=0;
   if Bold>0      then Plus:=Plus+1;
   if Underline>0 then Plus:=Plus+2;
@@ -464,27 +464,26 @@ begin
   if Bold<0      then Minus:=Minus+1;
   if Underline<0 then Minus:=Minus+2;
   if Italic<0    then Minus:=Minus+4;
-  Stream.WriteBuffer(Plus,1);
-  Stream.WriteBuffer(Minus,1);
+  fMemoryStream.WriteBuffer(Plus,1);
+  fMemoryStream.WriteBuffer(Minus,1);
 end;
 
 procedure TDru.PrintNewPage;
 var b : byte;
     mx,pp : integer;
-  mPoaIndex: Integer;
 begin
   if AktPageBegin=0
-    then begin Stream.Free; Reset(0); exit; end;  // Programmierfehler: ohne Start
+    then begin fMemoryStream.Free; Reset(0); exit; end;  // Programmierfehler: ohne Start
   b:=$ff;                          // Seitenabschluss
-  Stream.WriteBuffer(b,1);
-  pp:=Stream.Position;   // pp ist die Speichergröße für diese Seite
-  Stream.Size:=pp;       // Größe beschränken
+  fMemoryStream.WriteBuffer(b,1);
+  pp:=fMemoryStream.Position;   // pp ist die Speichergröße für diese Seite
+  fMemoryStream.Size:=pp;       // Größe beschränken
 
   mx:=pp; //-AktPageBegin;
-  Stream.Position:=0;
-  Stream.WriteBuffer(mx,SizeOf(mx));
-  Stream.Position:=0;
-  fStream.CopyFrom(Stream,mx);
+  fMemoryStream.Position:=0;
+  fMemoryStream.WriteBuffer(mx,SizeOf(mx));
+  fMemoryStream.Position:=0;
+  fStream.CopyFrom(fMemoryStream,mx);
 
   pp:=fStream.Position;
   fStream.Seek(0,0);
@@ -493,7 +492,7 @@ begin
   fStream.Seek(0,0);
   fStream.WriteBuffer(mx,SizeOf(mx));
   fStream.Seek(pp,0);     // File steht wieder ganz hinten
-  Stream.Size:=0;         // Speicher wieder freigeben
+  fMemoryStream.Size:=0;         // Speicher wieder freigeben
   AktPageBegin:=0;
   PrintPageNr:=PrintPageNr+1;
   PrintNr:=0;
@@ -620,7 +619,7 @@ begin
         DruckDialog.Show;
       end;
   fStream.Free;
-  Stream.Free;
+  fMemoryStream.Free;
 end;
 
 //XF 16.06.2014 Beginn
@@ -644,7 +643,7 @@ begin
         DruckDialog.ShowModal;
       end;
   fStream.Free;
-  Stream.Free;
+  fMemoryStream.Free;
 end;
 //XF 16.06.2014 Ende
 
@@ -657,7 +656,7 @@ var i,j,mx : integer;
 begin
   if AktPageBegin>0 then PrintNewPage;
   //fStream.SetSize(Stream.Position);
-  i := Stream.Size;
+  i := fMemoryStream.Size;
   FlushFileBuffers(fStream.Handle);  // neu ab 14.06.05, Fehler/kein Druck bei schnellen XP-PCs
   fStream.Position:=0;
   fStream.ReadBuffer(mx,SizeOf(mx));
@@ -722,7 +721,7 @@ begin
   fStream.Size:=0;
   fStream.Free;
   DeleteFile(FileName);
-  Stream.Free;
+  fMemoryStream.Free;
 end;
 
 procedure TDru.PrintZusatzData(const aFilename: string);
@@ -753,7 +752,7 @@ begin
           DruckDialog.ShowModal;
       end;
   fStream.Free;
-  Stream.Free;
+  fMemoryStream.Free;
 end;
 
 
@@ -762,7 +761,7 @@ begin
   fStream.Size:=0;
   fStream.Free;
   DeleteFile(FileName);
-  Stream.Free;
+  fMemoryStream.Free;
 end;
 
 end.
