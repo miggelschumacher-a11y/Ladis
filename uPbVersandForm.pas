@@ -92,6 +92,7 @@ type
       Label13: TLabel;
     Label14: TLabel;
     DBText1: TDBText;
+    DBText8: TDBText;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;

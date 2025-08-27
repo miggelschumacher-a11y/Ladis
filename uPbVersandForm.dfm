@@ -605,7 +605,8 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitHeight = 454
+          ExplicitLeft = -2
+          ExplicitTop = 119
           object Panel1: TPanel
             Left = 0
             Top = 0
@@ -614,7 +615,6 @@ object PbVersandForm: TPbVersandForm
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 0
-            ExplicitHeight = 130
             object DBText2: TDBText
               Left = 97
               Top = 29
@@ -632,12 +632,18 @@ object PbVersandForm: TPbVersandForm
               DataSource = srcVersandDtl
             end
             object DBText4: TDBText
-              Left = 97
+              Left = 165
               Top = 108
-              Width = 160
+              Width = 105
               Height = 17
-              DataField = 'Termin'
+              DataField = 'MinTermin'
               DataSource = srcVersandDtl
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clDarkgray
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = []
+              ParentFont = False
             end
             object DBText5: TDBText
               Left = 97
@@ -718,6 +724,14 @@ object PbVersandForm: TPbVersandForm
               Width = 67
               Height = 17
               DataField = 'AnalyseNr'
+              DataSource = srcVersandDtl
+            end
+            object DBText8: TDBText
+              Left = 97
+              Top = 108
+              Width = 63
+              Height = 17
+              DataField = 'Termin'
               DataSource = srcVersandDtl
             end
             object imgGenehmigt: TJvDBImage
@@ -850,8 +864,6 @@ object PbVersandForm: TPbVersandForm
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 1
-            ExplicitTop = 122
-            ExplicitHeight = 110
             object DBText6: TDBText
               AlignWithMargins = True
               Left = 3
@@ -876,7 +888,6 @@ object PbVersandForm: TPbVersandForm
               DataSource = srcVersandDtl
               ReadOnly = True
               TabOrder = 0
-              ExplicitHeight = 67
             end
           end
           object JvPanel6: TJvPanel
@@ -887,7 +898,6 @@ object PbVersandForm: TPbVersandForm
             Align = alBottom
             BevelOuter = bvNone
             TabOrder = 2
-            ExplicitTop = 232
             object Label12: TLabel
               Left = 0
               Top = 0
@@ -909,8 +919,6 @@ object PbVersandForm: TPbVersandForm
               ReadOnly = True
               ScrollBars = ssBoth
               TabOrder = 0
-              ExplicitTop = 32
-              ExplicitHeight = 83
             end
           end
         end
@@ -922,7 +930,6 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 3
-          ExplicitTop = 349
           object Label13: TLabel
             AlignWithMargins = True
             Left = 3

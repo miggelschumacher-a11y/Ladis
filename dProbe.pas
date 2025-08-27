@@ -80,6 +80,7 @@ type
     prcD_Probe: TADOStoredProc;
     qrProbePruefauftrag_Exc_ProbeEx: TADOQuery;
     qrPAnichtGedruckt: TADOQuery;
+    qrProbenAnalyseMinTermin: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -89,14 +90,14 @@ type
     procedure mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure mtProbenAnalyseFaktuPiDatumGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   private
-    fPruefWhere: TStringList;
-    fSafePA_Detail_Where: TStringList;
-    fSafePA_Master_Where: TStringList;
-    fSafePA_MD_Where: TStringList;
-    fProbenAnalyseWhere: TStringList;
-    fProbeExWhere: TStringList;
-    fProbePruefauftragWhere: TStringList;
-    fProbeWhere: TStringList;
+    fPruefWhere: TStringlist;
+    fSafePA_Detail_Where: TStringlist;
+    fSafePA_Master_Where: TStringlist;
+    fSafePA_MD_Where: TStringlist;
+    fProbenAnalyseWhere: TStringlist;
+    fProbeExWhere: TStringlist;
+    fProbePruefauftragWhere: TStringlist;
+    fProbeWhere: TStringlist;
     function LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
@@ -272,6 +273,7 @@ type
     }
     function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
     function LadePA_NichtGedruckt(const aVonPI: string): Boolean;
+    function HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
   end;
 
 implementation
@@ -333,6 +335,19 @@ begin
   qrMaxVersion.Open;
   Result := qrMaxVersion.FieldByName('MaxVersion').AsInteger;
   qrMaxVersion.Close;
+end;
+
+function TProbeData.HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
+begin
+  try
+    qrProbenAnalyseMinTermin.Close;
+    qrProbenAnalyseMinTermin.Parameters.ParamByName('PI').Value := aPI;
+    qrProbenAnalyseMinTermin.Open;
+    result := qrProbenAnalyseMinTermin.FieldByName('MinTermin').AsDateTime;
+    qrProbenAnalyseMinTermin.Close;
+  except on E: Exception
+    do raise ELadisException.Create('TProbeData.GetProbenAnalyseMinTermin'+#13#10+E.Message);
+  end;
 end;
 
 procedure TProbeData.IncVersionsNr(aSafePA_ID: integer; aIncBy: integer = 1);

@@ -114,6 +114,10 @@ object VersandData: TVersandData
       item
         Name = 'Termin'
         DataType = ftDateTime
+      end
+      item
+        Name = 'MinTermin'
+        DataType = ftDateTime
       end>
     IndexDefs = <
       item
@@ -222,6 +226,9 @@ object VersandData: TVersandData
     end
     object mtVersandDtlTermin: TDateTimeField
       FieldName = 'Termin'
+    end
+    object mtVersandDtlMinTermin: TDateTimeField
+      FieldName = 'MinTermin'
     end
   end
   object scrVersandDatei: TJvDataSource

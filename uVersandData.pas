@@ -67,6 +67,7 @@ type
     mtVersandMstFormularTyp: TSmallintField;
     mtVersandMstPI: TLargeintField;
     mtVersandDtlTermin: TDateTimeField;
+    mtVersandDtlMinTermin: TDateTimeField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -86,7 +87,7 @@ type
   private
     fPbVersandListe: TPbVersandListe;
   public
-    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp; aTermin: TDatetime);
+    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp; aTermin, aMinTermin: TDatetime);
     procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
     procedure SetAlleEigeneEmail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
@@ -103,7 +104,7 @@ implementation
 
 uses
   Sonstig,uPruefsatz, uAnalyse, uKunde, Variants, uProbenAnalyse, System.IOUtils,
-  Vcl.Graphics,Vcl.Imaging.pngimage, Bemerkung, uConvertDatum;
+  Vcl.Graphics,Vcl.Imaging.pngimage, Bemerkung, uConvertDatum, dProbe;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TVersandData *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -129,14 +130,14 @@ begin
   try
     mPruefKey := TPruefSatz.StaticGetPruefKey(aProbe.LadisProbe.PIDat, aProbe.LadisProbe.PILfd, aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.ULfd);
     if not mPruefSatz.LoadPruefsatz(mPruefKey)
-    then raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Prüfsatz mit Key "%s" nicht laden!',[aProbe.GetPI, mPruefKey] );
+    then raise EVersandData.CreateFmt('TVersandData.AddInVersandliste' +#13#10+ 'PI "%s" --- Konnte Prüfsatz mit Key "%s" nicht laden!',[aProbe.GetPI, mPruefKey] );
 
     if not mAnalyse.LoadAnalyse(aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.Analyseart, false)
-    then raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Analyse-Nr. "%d" nicht laden!',[aProbe.GetPI, aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.Analyseart] );
+    then raise EVersandData.CreateFmt('TVersandData.AddInVersandliste' +#13#10+ 'PI "%s" --- Konnte Analyse-Nr. "%d" nicht laden!',[aProbe.GetPI, aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.Analyseart] );
 
     mKundeNr := aProbe.HolePruefauftragKundeNr(aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.ULfd);
     if not mKunde.LoadKunde(mKundeNr)
-    then raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Kunde-Nr. "%d" nicht laden!',[aProbe.GetPI, mKundeNr]);
+    then raise EVersandData.CreateFmt('TVersandData.AddInVersandliste' +#13#10+ 'PI "%s" --- Konnte Kunde-Nr. "%d" nicht laden!',[aProbe.GetPI, mKundeNr]);
 
     mBemerkungPI := TStringlist.Create;
     try
@@ -228,7 +229,7 @@ begin
   end;
 end;
 
-procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp; aTermin: TDatetime);
+procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp; aTermin, aMinTermin: TDatetime);
 var
   mPng : TPngImage;
   mImageStream : TMemoryStream;
@@ -270,6 +271,7 @@ begin
   mtVersandDtl['Ulfd'] := aUlfd;
   mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
   mtVersandDtl['Termin'] := aTermin;
+  mtVersandDtl['MinTermin'] := aMinTermin;
   mtVersandDtl.Post;
 
   if mMustCount
@@ -410,11 +412,14 @@ var
   mPiListe: TStringList;
   mFindList: TPbVersandListe;
   mPi64: int64;
+  mProbeData: TProbeData;
+  mMinTermin: TDateTime;
 begin
 //  mtVersandMst.EmptyDataSet;
 //  mtVersandDtl.EmptyDataSet;
   mFindList:= TPbVersandListe.Create;
   mPiListe:= TStringList.Create;
+  mProbeData:= TProbeData.Create(nil);
   try
     fPbVersandListe.SortPI;
     for i := 0 to fPbVersandListe.Count-1
@@ -434,6 +439,8 @@ begin
       if(   not (TryStrToInt64(mPiListe[i],mPi64))
          or not fPbVersandListe.FindPI(mPi64, mFindList))
       then Continue;
+
+      mMinTermin := mProbeData.HoleProbenAnalyseMinTermin(mPI64);
 
       for j := 0 to mFindList.Count-1
       do begin
@@ -458,12 +465,14 @@ begin
                        mPbVersand.ULfd,
                        Boolean(mPbVersand.Genehmigt),
                        mPbVersand.FormularTyp,
-                       mPbVersand.TerminDatum
+                       mPbVersand.TerminDatum,
+                       mMinTermin
                        );
         mPbVersand.DataRowID := mtVersandMstID.AsInteger;
       end; //for
     end; //for
   finally
+    mProbeData.Free;
     mPiListe.Free;
     mFindList.Free;
   end;
