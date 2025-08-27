@@ -312,3 +312,6 @@ __recovery/__recovery.ini
 __recovery/Funktion.pas
 __recovery/Funktion.dfm
 __recovery/Auswert.pas
+__recovery/uProbenAnalyse.pas
+__recovery/dProbe.pas
+__recovery/dProbe.dfm
