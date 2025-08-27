@@ -1862,7 +1862,8 @@ begin
   try
     if FindPI(aPI,mFindlist,aSorted,aStartIndex)
     then begin
-
+      mFindlist.SortPI_Termin();
+      result := mFindlist.First.TerminDatum;
     end
     else
 

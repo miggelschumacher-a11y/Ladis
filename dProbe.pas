@@ -343,7 +343,7 @@ begin
     qrProbenAnalyseMinTermin.Close;
     qrProbenAnalyseMinTermin.Parameters.ParamByName('PI').Value := aPI;
     qrProbenAnalyseMinTermin.Open;
-    result := qrProbenAnalyseMinTermin.FieldByName('MinTermin').AsDateTime;
+    result :=  TConvertDatum.StaticIntDateToDateTime(TConvertDatum.Static_DbDateStrToInt(qrProbenAnalyseMinTermin.FieldByName('MinTermin').AsString));
     qrProbenAnalyseMinTermin.Close;
   except on E: Exception
     do raise ELadisException.Create('TProbeData.GetProbenAnalyseMinTermin'+#13#10+E.Message);
