@@ -338,15 +338,27 @@ begin
 end;
 
 function TProbeData.HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
+var
+  mDatum: TDatetime;
 begin
   try
+    try
+      qrProbenAnalyseMinTermin.Close;
+      qrProbenAnalyseMinTermin.Parameters.ParamByName('PI').Value := aPI;
+      qrProbenAnalyseMinTermin.Open;
+
+      if qrProbenAnalyseMinTermin.IsEmpty
+      then begin
+        result := TConvertDatum.Static_GetLadisMinDateTime;
+        exit;
+      end;//if
+
+      result :=  TConvertDatum.StaticIntDateToDateTime(TConvertDatum.Static_DbDateStrToInt(qrProbenAnalyseMinTermin.FieldByName('MinTermin').AsString));
+    except on E: Exception
+      do raise ELadisException.Create('TProbeData.GetProbenAnalyseMinTermin'+#13#10+E.Message);
+    end;
+  finally
     qrProbenAnalyseMinTermin.Close;
-    qrProbenAnalyseMinTermin.Parameters.ParamByName('PI').Value := aPI;
-    qrProbenAnalyseMinTermin.Open;
-    result :=  TConvertDatum.StaticIntDateToDateTime(TConvertDatum.Static_DbDateStrToInt(qrProbenAnalyseMinTermin.FieldByName('MinTermin').AsString));
-    qrProbenAnalyseMinTermin.Close;
-  except on E: Exception
-    do raise ELadisException.Create('TProbeData.GetProbenAnalyseMinTermin'+#13#10+E.Message);
   end;
 end;
 
