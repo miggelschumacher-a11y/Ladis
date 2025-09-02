@@ -12,8 +12,7 @@ object DatumForm: TDatumForm
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
-  OldCreateOrder = False
-  PixelsPerInch = 96
+  OnCreate = FormCreate
   TextHeight = 13
   object JvPanel1: TJvPanel
     Left = 0
@@ -65,7 +64,6 @@ object DatumForm: TDatumForm
       DateFirst = 44231.000000000000000000
       Today = 44231.695217418980000000
       OnSelect = CalendarSelect
-      ExplicitTop = 8
     end
   end
 end
