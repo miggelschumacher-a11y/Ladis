@@ -598,51 +598,48 @@ type
     property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
   end;
 
-  IProbenAnalysenComparer = interface(IInterface)
-  end;
-
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
   private
     procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean);
   public
     type
-      TSortPB_MitVersion = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortPB_MitVersion = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortPB_OhneVersion = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortPB_OhneVersion = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortKundeNr = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortKundeNr = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortPI = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortPI = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortPA = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortPA = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortAltPA = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortAltPA = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSort_PA_KundeNr = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSort_PA_KundeNr = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSort_PA_PI_KundeNr_AnalyseNr_Ulfd = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSort_PA_PI_KundeNr_AnalyseNr_Ulfd = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSort_PI_PA = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSort_PI_PA = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSort_PI_PA_Kunde = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSort_PI_PA_Kunde = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
@@ -650,11 +647,11 @@ type
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortPIundULfd = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortPIundULfd = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortPI_Termin = class(TComparer<IProbenAnalyse>, IProbenAnalysenComparer)
+      TSortPI_Termin = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
@@ -1768,90 +1765,141 @@ end;
 function TProbenAnalysenListe.ExistPI_Ulfd(aPI: int64; aUlfd: Integer; aSorted: Boolean = false): TProbenAnalyse;
 var
   mFindList: TProbenAnalysenListe;
+  mSortPIundULfd: TSortPIundULfd;
+  mProbenAnalyse: TProbenAnalyse;
 begin
+  mSortPIundULfd:= TSortPIundULfd.Create;
   mFindList:= TProbenAnalysenListe.Create();
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse := TProbenAnalyse.Create( 0, // aPB
+                                           '', // aPbVersion
+                                           aPI, // aPI,
+                                           '',// aAnalyseArt,
+                                           '', // aAnalyseName
+                                           0, // aKundeNr,
+                                           '', // aKundeName
+                                           0, //ADataRowID
+                                           aUlfd, // aUlfd
+                                           0, // aPA,
+                                           false,// Genehmigt
+                                           '', // aPortalNotizen
+                                           0 // Termindatum
+                                           );
   try
-    if Find(TProbenAnalyse.Create( 0, // aPB
-                                   '', // aPbVersion
-                                   aPI, // aPI,
-                                   '',// aAnalyseArt,
-                                   '', // aAnalyseName
-                                   0, // aKundeNr,
-                                   '', // aKundeName
-                                   0, //ADataRowID
-                                   aUlfd, // aUlfd
-                                   0, // aPA,
-                                   false,// Genehmigt
-                                   '', // aPortalNotizen
-                                   0 // Termindatum
-                                   ),
-                                   mFindList,
-                                   TSortPIundULfd.Create,
-                                   aSorted,
-                                   0)
+    if Find(mProbenAnalyse,
+            mFindList,
+            mSortPIundULfd,
+            aSorted,
+            0)
     then result := TProbenAnalyse(Items[IndexOf(mFindList.First)])
     else result := nil;
   finally
+    mSortPIundULfd.Free;
     mFindList.Free;
   end;
 end;
 
 function TProbenAnalysenListe.FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
-  mSuch : TProbenAnalyse;
+  mProbenAnalyse: TProbenAnalyse;
+  mSortAltPA: TSortAltPA;
 begin
-  mSuch := TProbenAnalyse.Create(0, // aPB
-                                 '', // aPbVersion
-                                 0, // aPI,
-                                 '',// aAnalyseArt,
-                                 '', // aAnalyseName
-                                 0, // aKundeNr,
-                                 '', // aKundeName
-                                 0, //ADataRowID
-                                 0, // aUlfd,
-                                 0, //  aPA,
-                                 false,// Genehmigt
-                                 '', // aPortalNotizen
-                                 0 // Termindatum
-                                 );
-  mSuch.AltPA := aAltPA;
-  result := Find(mSuch,
-                 aFindList,
-                 TSortAltPA.Create,
-                 aSorted,
-                 aStartIndex);
+  mSortAltPA:= TSortAltPA.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse := TProbenAnalyse.Create( 0, // aPB
+                                           '', // aPbVersion
+                                           0, // aPI,
+                                           '',// aAnalyseArt,
+                                           '', // aAnalyseName
+                                           0, // aKundeNr,
+                                           '', // aKundeName
+                                           0, //ADataRowID
+                                           0, // aUlfd,
+                                           0, //  aPA,
+                                           false,// Genehmigt
+                                           '', // aPortalNotizen
+                                           0 // Termindatum
+                                           );
+  try
+    mProbenAnalyse.AltPA := aAltPA;
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortAltPA,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSortAltPA.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindAnalyseInPI(aPI: LongWord; aAnalyse: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPiAnalyse: TSortPiAnalyse;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',aPI,IntToStr(aAnalyse),'', 0, '', 0, 0, 0, false,'', 0), aFindList, TSortPiAnalyse.Create, false, aStartIndex);
+  mSortPiAnalyse:= TSortPiAnalyse.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse := TProbenAnalyse.Create(0,'',aPI,IntToStr(aAnalyse),'', 0, '', 0, 0, 0, false,'', 0);
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortPiAnalyse,
+                   false,
+                   aStartIndex);
+  finally
+    mSortPiAnalyse.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindAnalysePI_Ulfd(aPI: LongWord; aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPIundULfd: TSortPIundULfd;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0, // aPB
-                                       '', // aPbVersion
-                                       aPI, // aPI,
-                                       '',// aAnalyseArt,
-                                       '', // aAnalyseName
-                                       0, // aKundeNr,
-                                       '', // aKundeName
-                                       0, //ADataRowID
-                                       aUlfd,
-                                       0, //  aPA,
-                                       false,// Genehmigt
-                                       '', // aPortalNotizen
-                                       0 // Termindatum
-                                       ),
-                                       aFindList,
-                                       TSortPIundULfd.Create,
-                                       aSorted,
-                                       aStartIndex);
+  mSortPIundULfd:= TSortPIundULfd.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse := TProbenAnalyse.Create( 0, // aPB
+                                           '', // aPbVersion
+                                           aPI, // aPI,
+                                           '',// aAnalyseArt,
+                                           '', // aAnalyseName
+                                           0, // aKundeNr,
+                                           '', // aKundeName
+                                           0, //ADataRowID
+                                           aUlfd,
+                                           0, //  aPA,
+                                           false,// Genehmigt
+                                           '', // aPortalNotizen
+                                           0 // Termindatum
+                                         );
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortPIundULfd,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSortPIundULfd.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortKundeNr: TSortKundeNr;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',0,'','',aKundeNr,'', 0, 0, 0, false,'',0), aFindList, TSortKundeNr.Create, aSorted, aStartIndex);
+  mSortKundeNr:= TSortKundeNr.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse := TProbenAnalyse.Create(0,'',0,'','',aKundeNr,'', 0, 0, 0, false,'',0);
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortKundeNr,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSortKundeNr.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindMinTerminPI(aPI: int64; aSorted: Boolean = false; aStartIndex: Integer = 0): TDatetime;
@@ -1873,74 +1921,136 @@ begin
 end;
 
 function TProbenAnalysenListe.FindPA(aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPA: TSortPA;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',0,'','',0,'',0, 0, aPA, false,'',0), aFindList, TSortPA.Create, aSorted, aStartIndex);
+  mSortPA:= TSortPA.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(0,'',0,'','',0,'',0, 0, aPA, false,'',0);
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortPA,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSortPA.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindPA_Kunde(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mProbenAnalyse: TProbenAnalyse;
+  mSort_PA_KundeNr: TSort_PA_KundeNr;
 begin
-  result := Find(TProbenAnalyse.Create(0, // aPB
-                                       '', // aPbVersion
-                                       0, // aPI,
-                                       '',// aAnalyseArt,
-                                       '', // aAnalyseName
-                                       aKundeNr,
-                                       '', // aKundeName
-                                       0, //ADataRowID
-                                       0, // aUlfd
-                                       aPA,
-                                       false,// Genehmigt
-                                       '', // aPortalNotizen
-                                       0 // Termindatum
-                                       ),
-                                       aFindList,
-                                       TSort_PA_KundeNr.Create,
-                                       aSorted,
-                                       aStartIndex);
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
+                                         '', // aPbVersion
+                                         0, // aPI,
+                                         '',// aAnalyseArt,
+                                         '', // aAnalyseName
+                                         aKundeNr,
+                                         '', // aKundeName
+                                         0, //ADataRowID
+                                         0, // aUlfd
+                                         aPA,
+                                         false,// Genehmigt
+                                         '', // aPortalNotizen
+                                         0 // Termindatum
+                                         );
+  mSort_PA_KundeNr:= TSort_PA_KundeNr.Create;
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSort_PA_KundeNr,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSort_PA_KundeNr.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPB_MitVersion: TSortPB_MitVersion;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
-                                       TProbenAnalyse.StaticGetVersion(aPB),
-                                       0,'','',0,'',0,0, 0, false,'',0),
-                                       aFindList, TSortPB_MitVersion.Create, false, aStartIndex);
+  mSortPB_MitVersion:= TSortPB_MitVersion.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
+                                         TProbenAnalyse.StaticGetVersion(aPB),
+                                         0,'','',0,'',0,0, 0, false,'',0);
+ try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortPB_MitVersion,
+                   false,
+                   aStartIndex);
+  finally
+    mSortPB_MitVersion.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindPI(aPI: int64; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPI: TSortPI;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0, 0, false,'',0), aFindList, TSortPI.Create, aSorted, aStartIndex);
+  mSortPI := TSortPI.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0, 0, false,'',0);
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortPI,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSortPI.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindPI_PA(aPI: int64; aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSort_PI_PA: TSort_PI_PA;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0, // aPB
-                                       '', // aPbVersion
-                                       aPI, // aPI,
-                                       '',// aAnalyseArt,
-                                       '', // aAnalyseName
-                                       0, // aKundeNr,
-                                       '', // aKundeName
-                                       0, //ADataRowID
-                                       0, // aUlfd
-                                       aPA, // aPA,
-                                       false,// Genehmigt
-                                       '', // aPortalNotizen
-                                       0 // Termindatum
-                                       ),
-                                       aFindList,
-                                       TSort_PI_PA.Create,
-                                       aSorted,
-                                       aStartIndex);
+  mSort_PI_PA:= TSort_PI_PA.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
+                                         '', // aPbVersion
+                                         aPI, // aPI,
+                                         '',// aAnalyseArt,
+                                         '', // aAnalyseName
+                                         0, // aKundeNr,
+                                         '', // aKundeName
+                                         0, //ADataRowID
+                                         0, // aUlfd
+                                         aPA, // aPA,
+                                         false,// Genehmigt
+                                         '', // aPortalNotizen
+                                         0 // Termindatum
+                                         );
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSort_PI_PA,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSort_PI_PA.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindPI_PA_Kunde(aPI: int64; aPA: LongWord; aKundeNr: integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mSort_PI_PA_Kunde: TSort_PI_PA_Kunde;
+  mProbenAnalyse: TProbenAnalyse;
 begin
   mSort_PI_PA_Kunde := TSort_PI_PA_Kunde.Create();
-  try
-    result := Find(TProbenAnalyse.Create(0, // aPB
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
                                          '', // aPbVersion
                                          aPI, // aPI,
                                          '',// aAnalyseArt,
@@ -1953,58 +2063,80 @@ begin
                                          false,// Genehmigt
                                          '', // aPortalNotizen
                                          0 // Termindatum
-                                         ),
-                                         aFindList,
-                                         mSort_PI_PA_Kunde,
-                                         aSorted,
-                                         aStartIndex);
+                                         );
+    try
+      result := Find(mProbenAnalyse,
+                     aFindList,
+                     mSort_PI_PA_Kunde,
+                     aSorted,
+                     aStartIndex);
   finally
     mSort_PI_PA_Kunde.Free;
   end;
 end;
 
 function TProbenAnalysenListe.FindPI_Ulfd(aPI: int64; aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPIundULfd: TSortPIundULfd;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0, // aPB
-                                       '', // aPbVersion
-                                       aPI, // aPI,
-                                       '',// aAnalyseArt,
-                                       '', // aAnalyseName
-                                       0, // aKundeNr,
-                                       '', // aKundeName
-                                       0, //ADataRowID
-                                       aUlfd, // aUlfd
-                                       0, // aPA,
-                                       false,// Genehmigt
-                                       '', // aPortalNotizen
-                                       0 // Termindatum
-                                       ),
-                                       aFindList,
-                                       TSortPIundULfd.Create,
-                                       aSorted,
-                                       aStartIndex);
+  mSortPIundULfd := TSortPIundULfd.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
+                                         '', // aPbVersion
+                                         aPI, // aPI,
+                                         '',// aAnalyseArt,
+                                         '', // aAnalyseName
+                                         0, // aKundeNr,
+                                         '', // aKundeName
+                                         0, //ADataRowID
+                                         aUlfd, // aUlfd
+                                         0, // aPA,
+                                         false,// Genehmigt
+                                         '', // aPortalNotizen
+                                         0 // Termindatum
+                                         );
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSortPIundULfd,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSortPIundULfd.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.Find_PPKAU(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSort_PA_PI_KundeNr_AnalyseNr_Ulfd: TSort_PA_PI_KundeNr_AnalyseNr_Ulfd;
+  mProbenAnalyse: TProbenAnalyse;
 begin
-  result := Find(TProbenAnalyse.Create(0, // aPB
-                                       '', // aPbVersion
-                                       aPI,
-                                       IntToStr(aAnalyseArt),
-                                       '', // aAnalyseName
-                                       aKundeNr,
-                                       '', // aKundeName
-                                       0, //ADataRowID
-                                       aUlfd,
-                                       aPA,
-                                       false,// Genehmigt
-                                       '', // aPortalNotizen
-                                       0 // Termindatum
-                                       ),
-                                       aFindList,
-                                       TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Create,
-                                       aSorted,
-                                       aStartIndex);
+  mSort_PA_PI_KundeNr_AnalyseNr_Ulfd:= TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Create;
+  // Speicher wir automatisch freigegeben
+  mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
+                                         '', // aPbVersion
+                                         aPI,
+                                         IntToStr(aAnalyseArt),
+                                         '', // aAnalyseName
+                                         aKundeNr,
+                                         '', // aKundeName
+                                         0, //ADataRowID
+                                         aUlfd,
+                                         aPA,
+                                         false,// Genehmigt
+                                         '', // aPortalNotizen
+                                         0 // Termindatum
+                                         );
+  try
+    result := Find(mProbenAnalyse,
+                   aFindList,
+                   mSort_PA_PI_KundeNr_AnalyseNr_Ulfd,
+                   aSorted,
+                   aStartIndex);
+  finally
+    mSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.Loesche(aPI: int64; aUlfd: Integer);
@@ -2181,53 +2313,124 @@ begin
 end;
 
 procedure TProbenAnalysenListe.SortPB_MitVersion;
+var
+  mSortPB_MitVersion: TSortPB_MitVersion;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPB_MitVersion.Create)));
+  mSortPB_MitVersion:= TSortPB_MitVersion.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortPB_MitVersion)));
+  finally
+    mSortPB_MitVersion.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.SortPB_OhneVersion;
+var
+  mSortPB_OhneVersion: TSortPB_OhneVersion;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPB_OhneVersion.Create)));
+  mSortPB_OhneVersion:= TSortPB_OhneVersion.Create;
+  try
+  Sort((TComparer<IProbenAnalyse>(mSortPB_OhneVersion)));
+  finally
+    mSortPB_OhneVersion.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.SortPI;
+var
+  mSortPI: TSortPI;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPI.Create)));
+  mSortPI:= TSortPI.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortPI)));
+  finally
+    mSortPI.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.SortPI_Termin;
+var
+  mSortPI_Termin: TSortPI_Termin;
 begin
-  Sort((TComparer<IProbenAnalyse>(TSortPI_Termin.Create)));
+  mSortPI_Termin:= TSortPI_Termin.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortPI_Termin)));
+  finally
+    mSortPI_Termin.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.SortPI_Ulfd;
+var
+  mTSortPIundULfd: TSortPIundULfd;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPIundULfd.Create)));
+  mTSortPIundULfd := TSortPIundULfd.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mTSortPIundULfd)));
+  finally
+    mTSortPIundULfd.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.Sort_AltPA;
+var
+  mSortAltPA: TSortAltPA;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortAltPA.Create)));
+  mSortAltPA:= TSortAltPA.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortAltPA)));
+  finally
+    mSortAltPA.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.Sort_PA;
+var
+  mSortPA: TSortPA;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPA.Create)));
+  mSortPA:= TSortPA.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortPA)));
+  finally
+    mSortPA.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.Sort_PA_KundeNr;
+var
+  mSort_PA_KundeNr: TSort_PA_KundeNr;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSort_PA_KundeNr.Create)));
+  mSort_PA_KundeNr:= TSort_PA_KundeNr.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSort_PA_KundeNr)));
+  finally
+    mSort_PA_KundeNr.Free;
+
+  end;
 end;
 
 procedure TProbenAnalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
+var
+  mSort_PA_PI_KundeNr_AnalyseNr_Ulfd: TSort_PA_PI_KundeNr_AnalyseNr_Ulfd;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Create)));
+  mSort_PA_PI_KundeNr_AnalyseNr_Ulfd:= TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSort_PA_PI_KundeNr_AnalyseNr_Ulfd)));
+  finally
+    mSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.Sort_PI_PA;
+var
+  mSort_PI_PA: TSort_PI_PA;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSort_PI_PA.Create)));
+  mSort_PI_PA:= TSort_PI_PA.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSort_PI_PA)));
+  finally
+    mSort_PI_PA.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.Sort_PI_PA_Kunde;
