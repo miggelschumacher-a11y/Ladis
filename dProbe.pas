@@ -1494,7 +1494,7 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftLargeint;
+      mPara.DataType := TFieldType.ftString;
       mPara.Value := aPI;
     end;
 
