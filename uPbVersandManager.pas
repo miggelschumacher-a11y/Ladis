@@ -1558,7 +1558,7 @@ begin
       begin
         // Bevor das Master-Dataset des Formulars geleert wird, werden dessen Daten in die "fBackupVersandList" gespeichert.
         // Hier werden jetzt die Datensätze aus der Datenbank geladen und in das Master-Dataset des Formulars zurückgeschrieben.
-        // Wenn der Anwender vorher Änderungen im Formular gemacht hat, sind diese in "fBackupVersandList" enthalten und werden entsprechend zurï¿½ckgesetzt.
+        // Wenn der Anwender vorher Änderungen im Formular gemacht hat, sind diese in "fBackupVersandList" enthalten und werden entsprechend zurueckgesetzt.
         mSuchListe.Clear;
         if fBackupVersandList.FindDatei(VersandDatasetDB.FieldByName('KomplettDatei').AsString, mSuchListe)
         then begin
