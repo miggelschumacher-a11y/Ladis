@@ -1,5 +1,4 @@
 object VersandData: TVersandData
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 264
@@ -111,6 +110,14 @@ object VersandData: TVersandData
       item
         Name = 'PortalBemerkung'
         DataType = ftMemo
+      end
+      item
+        Name = 'Termin'
+        DataType = ftDateTime
+      end
+      item
+        Name = 'MinTermin'
+        DataType = ftDateTime
       end>
     IndexDefs = <
       item
@@ -216,6 +223,12 @@ object VersandData: TVersandData
     object mtVersandDtlPortalBemerkung: TMemoField
       FieldName = 'PortalBemerkung'
       BlobType = ftMemo
+    end
+    object mtVersandDtlTermin: TDateTimeField
+      FieldName = 'Termin'
+    end
+    object mtVersandDtlMinTermin: TDateTimeField
+      FieldName = 'MinTermin'
     end
   end
   object scrVersandDatei: TJvDataSource
@@ -379,6 +392,15 @@ object VersandData: TVersandData
     Top = 96
   end
   object mtAbschluss: TClientDataSet
+    PersistDataPacket.Data = {
+      E50000009619E0BD010000001800000009000000000003000000E50002504201
+      00490000000100055749445448020002000F000250490800010000000000074B
+      756E64654E720400010000000000094B756E64654E616D650100490000000100
+      0557494454480200020064000D4D697461726265697465724E72040001000000
+      000007566F726E616D650100490000000100055749445448020002003200084E
+      6163686E616D6501004900000001000557494454480200020032000653746174
+      75730200010000000000084E7572446174656901004900000001000557494454
+      480200020096000000}
     Active = True
     Aggregates = <>
     FieldDefs = <
@@ -429,15 +451,6 @@ object VersandData: TVersandData
     StoreDefs = True
     Left = 48
     Top = 152
-    Data = {
-      E50000009619E0BD010000001800000009000000000003000000E50002504201
-      00490000000100055749445448020002000F000250490800010000000000074B
-      756E64654E720400010000000000094B756E64654E616D650100490000000100
-      0557494454480200020064000D4D697461726265697465724E72040001000000
-      000007566F726E616D650100490000000100055749445448020002003200084E
-      6163686E616D6501004900000001000557494454480200020032000653746174
-      75730200010000000000084E7572446174656901004900000001000557494454
-      480200020096000000}
     object mtAbschlussPI: TLargeintField
       FieldName = 'PI'
     end

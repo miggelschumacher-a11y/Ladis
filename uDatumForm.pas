@@ -14,6 +14,7 @@ type
     BitBtn1: TBitBtn;
     BitBtn2: TBitBtn;
     procedure CalendarSelect(Sender: TObject; StartDate, EndDate: TDateTime);
+    procedure FormCreate(Sender: TObject);
   private
     fSelectedDate: TDateTime;
   public
@@ -30,6 +31,11 @@ implementation
 procedure TDatumForm.CalendarSelect(Sender: TObject; StartDate, EndDate: TDateTime);
 begin
   fSelectedDate := StartDate;
+end;
+
+procedure TDatumForm.FormCreate(Sender: TObject);
+begin
+  Calendar.Today := now;
 end;
 
 class function TDatumForm.StaticSelectDatum(var aDatum: TDateTime; aLeft, aTop: Integer; const aCaption: string = ''): Boolean;

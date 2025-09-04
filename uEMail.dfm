@@ -4,7 +4,7 @@ object Email: TEmail
   Height = 259
   Width = 479
   object IdSMTP1: TIdSMTP
-    Host = '172.31.100.8'
+    Host = '10.135.26.8'
     SASLMechanisms = <>
     Left = 104
     Top = 56

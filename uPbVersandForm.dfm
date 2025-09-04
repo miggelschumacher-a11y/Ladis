@@ -11,12 +11,10 @@ object PbVersandForm: TPbVersandForm
   Font.Name = 'Tahoma'
   Font.Style = []
   KeyPreview = True
-  OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
   OnResize = FormResize
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
     AlignWithMargins = True
@@ -136,6 +134,7 @@ object PbVersandForm: TPbVersandForm
         MaxLength = 14
         ParentFont = False
         TabOrder = 3
+        Text = ''
         Visible = False
         OnEnter = edScanPIEnter
         OnExit = edScanPIExit
@@ -167,6 +166,7 @@ object PbVersandForm: TPbVersandForm
         Height = 21
         EmptyValue = 'Kein Email-Template Deutsch gesetzt'
         TabOrder = 5
+        Text = ''
         OnExit = edTemplateDEExit
       end
       object btnOutOrdner: TJvBitBtn
@@ -185,6 +185,7 @@ object PbVersandForm: TPbVersandForm
         Height = 21
         EmptyValue = 'Kein OUT-Ordner gesetzt'
         TabOrder = 7
+        Text = ''
         OnExit = edOutOrdnerExit
       end
       object btnArchiv: TJvBitBtn
@@ -203,6 +204,7 @@ object PbVersandForm: TPbVersandForm
         Height = 21
         EmptyValue = 'Kein Archiv-Ordner gesetzt'
         TabOrder = 9
+        Text = ''
         OnExit = edArchivExit
       end
       object edTemplateEN: TJvEdit
@@ -212,6 +214,7 @@ object PbVersandForm: TPbVersandForm
         Height = 21
         EmptyValue = 'Kein Email-Template Englisch gesetzt'
         TabOrder = 10
+        Text = ''
         OnExit = edTemplateENExit
       end
       object btnTemplateEN: TJvBitBtn
@@ -285,7 +288,6 @@ object PbVersandForm: TPbVersandForm
           DataSource = srcVersandMst
           VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbPost]
           Align = alBottom
-          Kind = dbnHorizontal
           TabOrder = 0
         end
         object JvGroupBox3: TJvGroupBox
@@ -336,6 +338,7 @@ object PbVersandForm: TPbVersandForm
             DropDownCount = 32
             Sorted = True
             TabOrder = 0
+            Text = ''
             OnChange = cmbKundeChange
             OnEnter = cmbKundeEnter
           end
@@ -349,6 +352,7 @@ object PbVersandForm: TPbVersandForm
             DropDownCount = 32
             Sorted = True
             TabOrder = 1
+            Text = ''
             OnChange = edDateiChange
           end
         end
@@ -567,7 +571,7 @@ object PbVersandForm: TPbVersandForm
           AlignWithMargins = True
           Left = 0
           Top = 103
-          Width = 4
+          Width = 477
           Height = 16
           Margins.Left = 0
           Margins.Top = 0
@@ -579,19 +583,20 @@ object PbVersandForm: TPbVersandForm
           Font.Name = 'Tahoma'
           Font.Style = [fsBold]
           ParentFont = False
+          ExplicitWidth = 4
         end
         object grdAnalyse: TDBCtrlGrid
           Left = 0
           Top = 122
           Width = 477
-          Height = 226
+          Height = 258
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
           AllowInsert = False
           ColCount = 2
           DataSource = srcVersandDtl
-          PanelHeight = 113
+          PanelHeight = 129
           PanelWidth = 230
           ParentShowHint = False
           PopupMenu = PopupMenu1
@@ -600,13 +605,14 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitHeight = 227
+          ExplicitLeft = -2
+          ExplicitTop = 119
           object Panel1: TPanel
             Left = 0
             Top = 0
             Width = 230
-            Height = 110
-            Align = alTop
+            Height = 129
+            Align = alClient
             BevelOuter = bvNone
             TabOrder = 0
             object DBText2: TDBText
@@ -626,12 +632,18 @@ object PbVersandForm: TPbVersandForm
               DataSource = srcVersandDtl
             end
             object DBText4: TDBText
-              Left = 97
-              Top = 70
-              Width = 160
+              Left = 165
+              Top = 108
+              Width = 105
               Height = 17
-              DataField = 'AnalyseNr'
+              DataField = 'MinTermin'
               DataSource = srcVersandDtl
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clDarkgray
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = []
+              ParentFont = False
             end
             object DBText5: TDBText
               Left = 97
@@ -692,6 +704,35 @@ object PbVersandForm: TPbVersandForm
               Font.Name = 'Tahoma'
               Font.Style = [fsBold]
               ParentFont = False
+            end
+            object Label14: TLabel
+              Left = 6
+              Top = 108
+              Width = 40
+              Height = 13
+              Caption = 'Termin'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object DBText1: TDBText
+              Left = 97
+              Top = 69
+              Width = 67
+              Height = 17
+              DataField = 'AnalyseNr'
+              DataSource = srcVersandDtl
+            end
+            object DBText8: TDBText
+              Left = 97
+              Top = 108
+              Width = 63
+              Height = 17
+              DataField = 'Termin'
+              DataSource = srcVersandDtl
             end
             object imgGenehmigt: TJvDBImage
               Left = 3
@@ -763,6 +804,7 @@ object PbVersandForm: TPbVersandForm
             DropDownCount = 32
             Sorted = True
             TabOrder = 0
+            Text = ''
             OnChange = edPIxExit
             OnEnter = edPIxExit
           end
@@ -776,15 +818,16 @@ object PbVersandForm: TPbVersandForm
             DropDownCount = 32
             Sorted = True
             TabOrder = 1
+            Text = ''
             OnChange = edPBExit
             OnEnter = edPBExit
           end
         end
         object JvPanel3: TJvPanel
           Left = 0
-          Top = 474
+          Top = 480
           Width = 477
-          Height = 347
+          Height = 341
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 2
@@ -792,19 +835,20 @@ object PbVersandForm: TPbVersandForm
             AlignWithMargins = True
             Left = 3
             Top = 3
-            Width = 41
+            Width = 471
             Height = 13
             Align = alTop
             AutoSize = True
             DataField = 'BemerkungTitel'
             DataSource = srcVersandDtl
+            ExplicitWidth = 41
           end
           object DBMemo1: TDBMemo
             AlignWithMargins = True
             Left = 3
             Top = 22
             Width = 471
-            Height = 97
+            Height = 83
             Align = alTop
             BorderStyle = bsNone
             DataField = 'Bemerkung'
@@ -814,9 +858,9 @@ object PbVersandForm: TPbVersandForm
           end
           object JvPanel4: TJvPanel
             Left = 0
-            Top = 122
+            Top = 108
             Width = 477
-            Height = 110
+            Height = 118
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 1
@@ -824,19 +868,20 @@ object PbVersandForm: TPbVersandForm
               AlignWithMargins = True
               Left = 3
               Top = 3
-              Width = 41
+              Width = 471
               Height = 13
               Align = alTop
               AutoSize = True
               DataField = 'BemerkungPbWesenTitel'
               DataSource = srcVersandDtl
+              ExplicitWidth = 41
             end
             object DBMemo2: TDBMemo
               AlignWithMargins = True
               Left = 3
               Top = 22
               Width = 471
-              Height = 85
+              Height = 93
               Align = alClient
               BorderStyle = bsNone
               DataField = 'BemerkungPbWesen'
@@ -847,7 +892,7 @@ object PbVersandForm: TPbVersandForm
           end
           object JvPanel6: TJvPanel
             Left = 0
-            Top = 232
+            Top = 226
             Width = 477
             Height = 115
             Align = alBottom
@@ -856,10 +901,11 @@ object PbVersandForm: TPbVersandForm
             object Label12: TLabel
               Left = 0
               Top = 0
-              Width = 87
+              Width = 477
               Height = 13
               Align = alTop
               Caption = 'Notizen aus Portal'
+              ExplicitWidth = 87
             end
             object DBMemo3: TDBMemo
               Left = 0
@@ -878,9 +924,9 @@ object PbVersandForm: TPbVersandForm
         end
         object JvPanel7: TJvPanel
           Left = 0
-          Top = 349
+          Top = 380
           Width = 477
-          Height = 125
+          Height = 100
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 3
@@ -888,10 +934,11 @@ object PbVersandForm: TPbVersandForm
             AlignWithMargins = True
             Left = 3
             Top = 3
-            Width = 76
+            Width = 471
             Height = 13
             Align = alTop
             Caption = 'Vereinbarungen'
+            ExplicitWidth = 76
           end
           object DBMemo4: TDBMemo
             AlignWithMargins = True

@@ -87,7 +87,8 @@ begin
                     aULfd,
                     aPaNr,
                     false, //Genehmigt,
-                    '' // Portal-Notizen
+                    '', // Portal-Notizen
+                    0 // Termindatum
                     );
 end;
 

@@ -69,7 +69,18 @@ implementation
 }
 constructor TProbenAnalysePDF.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
 begin
-  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd, aPA, false, '');
+  inherited Create(aPB,
+                   aPbVersion,aPI,IntToStr(aAnalyseNr),
+                   '',
+                   aKundenr,
+                   '',
+                   0,
+                   aUlfd,
+                   aPA,
+                   false,
+                   '',
+                   0 // Termindatum
+                  );
   fInPBeinbinden := aInPBeinbinden;
   fName := aName;
   ID := aID;

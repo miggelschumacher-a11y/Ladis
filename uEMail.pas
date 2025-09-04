@@ -1,5 +1,6 @@
 unit uEMail;
-
+// 21.08.2025
+// SMTP-IP von 172.31.100.8 zu 10.135.26.8
 interface
 
 uses
@@ -53,7 +54,8 @@ type
                 WIP, // Work in Progress
                 Kein,
                 RechnungErstellen,
-                ProbenCheck
+                ProbenCheck,
+                CheckPA_Gedruckt
               );
   public
     const
@@ -61,7 +63,8 @@ type
                                                     'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose',
                                                     'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import',
                                                     'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand',
-                                                    'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check' );
+                                                    'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check',
+                                                    'CheckPA_Gedruckt' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
@@ -110,7 +113,7 @@ implementation
 
 uses
  Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, variants, uException,
- outlook2000, dKonfig;
+ outlook2000, dKonfig, Inifiles;
 
 { TdEmail }
 
@@ -148,7 +151,17 @@ begin
 end;
 
 procedure TEmail.DataModuleCreate(Sender: TObject);
+var
+  mInifile: TIniFile;
 begin
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    IdSMTP1.Host := mInifile.ReadString('SMTP','Host','10.135.26.8');
+    IdSMTP1.Port := mInifile.ReadInteger('SMTP','Port',25);
+  finally
+    mInifile.Free;
+  end;
+
   qrEmail.AfterOpen := AfterOpen;
 end;
 

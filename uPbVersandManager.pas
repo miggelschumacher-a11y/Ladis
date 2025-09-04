@@ -637,7 +637,8 @@ begin
                    TFormularTyp.ftUnbestimmt,
                    false, // Genehmigt
                    0, // PaNr
-                   '' // Portal-Notizen
+                   '', // Portal-Notizen
+                   0 // Termindatum
                    );
 
   fVersandCheckListe := TBasisList<TFehlerType>.Create();
@@ -1531,6 +1532,7 @@ var
   mVersion: TVersion;
   mBemerkungPI,
   mBemerkungPB: string;
+  mTerminDatum: TDatetime;
 begin
   aDateiListe.Clear;
   VersandDatasetDB.Filtered := false;
@@ -1556,7 +1558,7 @@ begin
       begin
         // Bevor das Master-Dataset des Formulars geleert wird, werden dessen Daten in die "fBackupVersandList" gespeichert.
         // Hier werden jetzt die Datensätze aus der Datenbank geladen und in das Master-Dataset des Formulars zurückgeschrieben.
-        // Wenn der Anwender vorher Änderungen im Formular gemacht hat, sind diese in "fBackupVersandList" enthalten und werden entsprechend zurï¿½ckgesetzt.
+        // Wenn der Anwender vorher Änderungen im Formular gemacht hat, sind diese in "fBackupVersandList" enthalten und werden entsprechend zurueckgesetzt.
         mSuchListe.Clear;
         if fBackupVersandList.FindDatei(VersandDatasetDB.FieldByName('KomplettDatei').AsString, mSuchListe)
         then begin
@@ -1574,8 +1576,8 @@ begin
         mSuchListe.Clear;
         // PI und Ulfd suchen
         if mMerkListe.FindPI_Ulfd(VersandDatasetDB.FieldByName('PI').AsLargeInt,
-                                 VersandDatasetDB.FieldByName('Ulfd').AsInteger,
-                                 mSuchListe)
+                                  VersandDatasetDB.FieldByName('Ulfd').AsInteger,
+                                  mSuchListe)
         then begin
           // TPbVersand-Element mit PI und Ulfd gefunden
           // Bemerkungen aus TPbVersand-Element der "mMerkListe" holen
@@ -1587,6 +1589,11 @@ begin
           mBemerkungPI:= '';
           mBemerkungPB:= '';
         end;//if
+
+        if Probedata.LadeProbenPruefauftragPI_Ulfd(VersandDatasetDB.FieldByName('PI').AsString,
+                                                   VersandDatasetDB.FieldByName('Ulfd').AsInteger)
+        then mTerminDatum := TConvertDatum.StaticIntDateToDateTime(TConvertDatum.Static_DbDateStrToInt(Probedata.qrProbePruefauftrag.FieldByName('TerminDat').AsString))
+        else mTerminDatum := 0;
 
         fVersandData.PbVersandListe.Add(TPbVersand.Create(
                                             VersandDatasetDB.FieldByName('KomplettDatei').AsString,
@@ -1609,8 +1616,8 @@ begin
                                             TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger),
                                             false, // Dummy-Version
                                             0, // PaNr,
-                                            '' //Portal-Notizen
-                                             ));
+                                            '', //Portal-Notizen
+                                            mTerminDatum));
       end; // if
       VersandDatasetDB.Next;
     end; // while
@@ -2699,6 +2706,7 @@ var
   mVersion : TVersion;
   mAnalyseNrStr: string;
   mUlfd: integer;
+  mTerminDatum: TDatetime;
 begin
   mVersion := TVersion.Create;
   mPiListe := TStringListEx.Create();
@@ -2775,6 +2783,11 @@ begin
 
       KopiereInOutOrdner(aDatei);
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
+
+      if Probedata.LadeProbenPruefauftragPI_Ulfd(mPbListe[j],mUlfd)
+      then mTerminDatum := TConvertDatum.StaticIntDateToDateTime(TConvertDatum.Static_DbDateStrToInt(Probedata.qrProbePruefauftrag.FieldByName('TerminDat').AsString))
+      else mTerminDatum := 0;
+
       try
         fVersandData.PbVersandListe.Add(
           TPbVersand.Create(
@@ -2798,7 +2811,8 @@ begin
             fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt),
             { TODO -cPa-Nr : Pa-Nr }
             0, // PaNr
-            '' // Portal-Notizen
+            '', // Portal-Notizen
+            mTerminDatum
             )// Create
           ); //Add
       except
@@ -3492,6 +3506,7 @@ var
   mOk: Boolean;
   mEigeneMail: Boolean;
   mVersion: TVersion;
+  mTerminDatum: TDatetime;
 begin
   aVersandListe.Clear;
   // Laden der Versand-Daten aus der DB
@@ -3518,6 +3533,11 @@ begin
 
       mVersion := TVersion.Create;
       try
+        if Probedata.LadeProbenPruefauftragPI_Ulfd(fPbVersandDB.SelectQuery.FieldByName('PI').AsString,
+                                                   fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger)
+        then mTerminDatum := TConvertDatum.StaticIntDateToDateTime(TConvertDatum.Static_DbDateStrToInt(Probedata.qrProbePruefauftrag.FieldByName('TerminDat').AsString))
+        else mTerminDatum := 0;
+
         mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
         // In "aVersandListe" eintragen
         aVersandListe.Add(
@@ -3543,7 +3563,8 @@ begin
                                                             mVersion.PbVersionInt),
               0, // PaNr
               { TODO -cVersand : Portal-Notizen }
-              '' // Portal-Notizen
+              '', // Portal-Notizen
+              mTerminDatum
               ));
       finally
         mVersion.Free;
@@ -4735,7 +4756,8 @@ begin
                           TFormularTyp.ftUnbestimmt,
                           false,
                           0, // PaNr
-                          '' // Portal-Notizen
+                          '', // Portal-Notizen
+                          0 // Termindatum
                           ));
     finally
       mFindListe.Free;

@@ -1,5 +1,4 @@
 object ProbeData: TProbeData
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 546
@@ -531,5 +530,40 @@ object ProbeData: TProbeData
       '')
     Left = 719
     Top = 374
+  end
+  object qrPAnichtGedruckt: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'VonPI'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select x.PI, pan.PA'
+      'from ProbeEx x'
+      'join ProbenAnalyse pan on pan.pi = x.pi'
+      'where x.PI >= :VonPI'
+      'and x.PruefauftragGedrucktAm is null'
+      'and pan.PA > 0'
+      'and pan.KundeNr > 10'
+      'group by pan.PA, x.PI')
+    Left = 888
+    Top = 216
+  end
+  object qrProbenAnalyseMinTermin: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'PI'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      
+        'select Min(Termindat) MinTermin from probe_pruefauftrag where PI' +
+        'Nr = :PI;')
+    Left = 888
+    Top = 272
   end
 end

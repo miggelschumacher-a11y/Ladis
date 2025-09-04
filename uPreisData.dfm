@@ -1,5 +1,4 @@
 object PreisData: TPreisData
-  OldCreateOrder = False
   Height = 372
   Width = 447
   object mtAnalysePreis: TJvMemoryData

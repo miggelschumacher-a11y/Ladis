@@ -1,4 +1,4 @@
-unit uPoaPara;
+﻿unit uPoaPara;
 
 interface
 
@@ -6,28 +6,30 @@ uses Classes, Typen;
 
 type
   // MS: 30.01.2019
-  // Hilfsstruktur um das PDF der Pollenanalyse hinter dem dazugeh�rigem PB auszudrucken.
+  // Hilfsstruktur um das PDF der Pollenanalyse hinter dem dazugehörigem PB auszudrucken.
   // Die Struktur ist abgeleitet von TStringlist;
   // Der Key der einzelnen Elemente ist die Seite nach der das PDF der Pollenanalyse
   // gedruckt werden soll.
   TPoaList = class(TStringlist)
   private
     type
-      TPara = class
-        POA_ID : integer;
-        Sprache : string;
+      TPara = class(TObject)
+        POA_ID: Integer;
+        Sprache: string;
       end;
-    function FindDuplicate(aPoaReferenz : integer; const aSprache : String):integer;
+
   private
-    fSeitenListe : TIntegerList;
+    fLfdNrListe: TIntegerList;
+    function FindDuplicate(aPoaReferenz : integer; const aSprache : String): Integer;
   public
-    function FindPOA(aSeite : integer; aSuchSprachen, aResultSprachen: TStringList):integer;
-    procedure AddPara(aPoaReferenz,aSeite : integer; const aSprache : String);
-    procedure Assign(aSource : TPersistent);override;
+    constructor Create; reintroduce;
+    destructor Destroy; override;
+    function FindPOA(aUlfd: integer; aSuchSprachen, aResultSprachen: TStringList): Integer;
+    procedure FindSprachen(aUlfd: integer; aSuchSprachen, aResultSprachen: TStringList);
+    procedure AddPara(aPoaReferenz, aUlfdNr: integer; const aSprache: String);
+    procedure Assign(aSource : TPersistent); override;
     procedure Clear; override;
-    function GetMaxSeitenNr:integer;
-    constructor Create;reintroduce;
-    destructor Destroy;override;
+    function GetMaxUlfdNr: Integer;
   end;
 
 implementation
@@ -37,7 +39,22 @@ uses
 
 { TPDFdm.TPoaList }
 
-procedure TPoaList.AddPara(aPoaReferenz, aSeite : integer; const aSprache : String);
+{
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPoaList ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+constructor TPoaList.Create;
+begin
+  fLfdNrListe := TIntegerList.Create;
+end;
+
+destructor TPoaList.Destroy;
+begin
+  fLfdNrListe.Free;
+  Clear;
+  inherited;
+end;
+
+procedure TPoaList.AddPara(aPoaReferenz, aUlfdNr: integer; const aSprache: String);
 var
   mPara : TPara;
 begin
@@ -46,11 +63,11 @@ begin
   mPara := TPara.Create;
   mPara.POA_ID := aPoaReferenz;
   mPara.Sprache := aSprache;
-  fSeitenListe.Add(aSeite);
-  AddObject(IntToStr(aSeite), mPara);
+  fLfdNrListe.Add(aUlfdNr);
+  AddObject(IntToStr(aUlfdNr), mPara);
 end;
 
-procedure TPoaList.Assign(aSource: TPersistent);
+procedure TPoaList.Assign(aSource : TPersistent);
 var
   mQuelle : TPoaList;
   mPara : TPara;
@@ -78,20 +95,7 @@ begin
   inherited;
 end;
 
-constructor TPoaList.Create;
-begin
-  fSeitenListe := TIntegerList.Create;
-end;
-
-destructor TPoaList.Destroy;
-begin
-  fSeitenListe.Free;
-  Clear;
-  inherited;
-end;
-
-function TPoaList.FindDuplicate(aPoaReferenz: integer;
-  const aSprache: String): integer;
+function TPoaList.FindDuplicate(aPoaReferenz : integer; const aSprache : String): Integer;
 var
   I: Integer;
   mEvalItem : TPara;
@@ -108,7 +112,7 @@ begin
   end;
 end;
 
-function TPoaList.FindPOA(aSeite: integer; aSuchSprachen, aResultSprachen: TStringList): integer;
+function TPoaList.FindPOA(aUlfd: integer; aSuchSprachen, aResultSprachen: TStringList): Integer;
 var
   I, j: Integer;
   mEvalItem : TPara;
@@ -118,15 +122,14 @@ begin
   result := 0;
   sprache0Added := false;
   aResultSprachen.Clear;
-  mSeitenIndex := IndexOf(IntToStr(aSeite));
+  mSeitenIndex := IndexOf(IntToStr(aUlfd));
   if mSeitenIndex > -1 then
   begin
     mEvalItem := TPara(Objects[mSeitenIndex]);
     for I := 0 to aSuchSprachen.Count-1 do
     begin
-      // XF XF XF XF XF XF // Try... except ist ganz neu
       try
-        if ValI(self[i]) = aSeite then
+        if ValI(self[i]) = aUlfd then
         begin
           if (mEvalItem.Sprache = aSuchSprachen[i]) then
           begin
@@ -142,20 +145,52 @@ begin
           aResultSprachen.Add(aSuchSprachen[0]);
         end;
       end;
-      // XF XF XF XF XF XF XF XF XF XF //
     end;
   end;
 end;
 
-function TPoaList.GetMaxSeitenNr: integer;
+procedure TPoaList.FindSprachen(aUlfd: integer; aSuchSprachen, aResultSprachen: TStringList);
+var
+  I, j: Integer;
+  mEvalItem : TPara;
+  mUlfdIndex : Integer;
+  sprache0Added : boolean;
+begin
+  sprache0Added := false;
+  aResultSprachen.Clear;
+  mUlfdIndex := IndexOf(IntToStr(aUlfd));
+  if mUlfdIndex > -1 then
+  begin
+    mEvalItem := TPara(Objects[mUlfdIndex]);
+    for I := 0 to aSuchSprachen.Count-1 do
+    begin
+      try
+        if ValI(self[i]) = aUlfd then
+        begin
+          if (mEvalItem.Sprache = aSuchSprachen[i]) then
+          begin
+            aResultSprachen.Add(aSuchSprachen[i]);
+            if I=0
+            then sprache0Added := true;
+          end;
+        end
+      except
+        if (sprache0Added = false)
+        then aResultSprachen.Add(aSuchSprachen[0]);
+      end;
+    end;
+  end;
+end;
+
+function TPoaList.GetMaxUlfdNr: Integer;
 begin
   result := 0;
-  if(fSeitenListe.Count > 0)
+  if(fLfdNrListe.Count > 0)
   then begin
     // Integer-Liste sortieren
-    fSeitenListe.Sort;
+    fLfdNrListe.Sort;
     // Hoechste Zahl muss jetzt die letzte sein.
-    result := fSeitenListe.Last;
+    result := fLfdNrListe.Last;
   end;
 end;
 

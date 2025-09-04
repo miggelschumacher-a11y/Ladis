@@ -2050,13 +2050,14 @@ begin
   try
     fqMesswerte.Parameters.ParamByName('PRMPINr').Value := aPiNr;
     fqMesswerte.Parameters.ParamByName('PRMULfd').Value := aULfdNr;
+//    LadisSaveToFile(fqMesswerte.Sql);
     fqMesswerte.Open;
     result := not fqMesswerte.IsEmpty;
   except
     on E : Exception do
     begin
       result := false;
-      fInfo.Add(E.Message);
+      fInfo.Add('TEvalDB.LadeMesswerte' +#13#10+ E.Message);
     end;
   end;
 end;

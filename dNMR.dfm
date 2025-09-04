@@ -1,5 +1,4 @@
 object NMR_Data: TNMR_Data
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 280

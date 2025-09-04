@@ -115,7 +115,8 @@ uses
   uPbVersandManager, uProbenBrow,
   uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
   uPA_Threads,Vcl.Imaging.pngimage ,
-  uProbeDelThread, uTcpClientManager
+  uProbeDelThread
+  // uTcpClientManager
   ;
 
 type
@@ -557,6 +558,7 @@ type
     CLEAN_RESULTS      : boolean;
     fLafaktuExport     : boolean;                                               //MS 08.03.2023
     fEvalPA            : boolean;                                               //MS 24.04.2023
+    fCheck_PA_Gedruckt : boolean;                                               //MS 01.09.2025
     fRepair            : boolean;                                               //MS 01.06.2023
     fVisioImport       : boolean;                                               //MS 05.07.2023
     fOhneBefund        : boolean;                                               //MS 03.01.2024
@@ -2027,7 +2029,7 @@ var i,j : integer;
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
                     or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
                     or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport or fOhneBefund
-                    or fPrognose or fWIP)) //XF 30.09.2016
+                    or fPrognose or fWIP or fCheck_PA_Gedruckt)) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -2250,6 +2252,7 @@ begin
         LAFAKTU_BUCHUNG := false;
         fLafaktuExport := false;
         fEvalPA := false;
+        fCheck_PA_Gedruckt := false;
         fRepair := false;
         fVisioImport := false;
         fPrognose := false;
@@ -2289,6 +2292,7 @@ begin
             if st='/OHNE_BEFUND' then fOhneBefund := True;                      //MS 03.01.2024
             if st='/PROGNOSE' then fPrognose := True;                           //MS 01.02.2024
             if st='/WIP' then fWIP:= True;                                      //MS 01.04.2025
+            if st='/CHECK_PA_GEDRUCKT' then fCheck_PA_Gedruckt := true;         //MS 01.09.2025
 
 //XF 17.12.2014 Beginn
             if st='/UPLOAD-IO-LAB' then INAUS_Dateien := True;
@@ -2339,6 +2343,7 @@ begin
                   and not LAFAKTU_BUCHUNG
                   and not fLafaktuExport
                   and not fEvalPA
+                  and not fCheck_PA_Gedruckt
                   and not fRepair
                   and not fVisioImport
                   and not fOhneBefund
@@ -2438,6 +2443,7 @@ begin
      (not LAFAKTU_BUCHUNG)and
      (not fLafaktuExport) and
      (not fEvalPA) and
+     not fCheck_PA_Gedruckt and
      not fRepair and
      not fVisioImport and
      not fOhneBefund and
@@ -3235,6 +3241,7 @@ begin
      or LAFAKTU_BUCHUNG // MS 26.09.2022
      or fLafaktuExport // MS 08.03.2023
      or fEvalPA // MS 24.04.2023
+     or fCheck_PA_Gedruckt // 01.09.2025
      or fRepair // MS 01.06.2023
      or fVisioImport // MS 05.07.2023
      or fOhneBefund // MS 03.01.2024
@@ -3295,11 +3302,11 @@ begin
 
       if(Zugriff.Nummer > 0)
       then begin
-        gTcpClientManager:= TTcpClientManager.Create(Handle);
-        gTcpClientManager.Anmelden(Zugriff.Nummer,
-                                   Strip(Zugriff.Vorname),
-                                   Strip(Zugriff.Nachname),
-                                   pcnr);
+//        gTcpClientManager:= TTcpClientManager.Create(Handle);
+//        gTcpClientManager.Anmelden(Zugriff.Nummer,
+//                                   Strip(Zugriff.Vorname),
+//                                   Strip(Zugriff.Nachname),
+//                                   pcnr);
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
                                                            Strip(Zugriff.Email));
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer,
@@ -3365,7 +3372,8 @@ begin
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
      and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
-     and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund and not fPrognose or not fWIP then
+     and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund and not fPrognose
+     or not fWIP or not fCheck_PA_Gedruckt then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3626,6 +3634,14 @@ begin
     Application.Terminate;
     exit;
   end;  //if
+
+  if fCheck_PA_Gedruckt
+  then begin
+    TProbeManager.StaticCheckPA_Gedruckt;
+    Close;
+    Application.Terminate;
+    exit;
+  end;
 
   if IMPORT_GLIMS then
   begin
@@ -4146,16 +4162,16 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
            //WinExec(pc1,sw_showNormal); // zwar alte Funktion, funktioniert aber
           end;
 
-  if Assigned(gTcpClientManager)
-  then begin
-    gTcpClientManager.StopLifeSign;
-    if (Zugriff.Nummer > 0)
-    then gTcpClientManager.Abmelden(Zugriff.Nummer,
-                                    Strip(Zugriff.Vorname),
-                                    Strip(Zugriff.Nachname),
-                                    pcnr);
-    gTcpClientManager.Free;
-  end;//if
+//  if Assigned(gTcpClientManager)
+//  then begin
+//    gTcpClientManager.StopLifeSign;
+//    if (Zugriff.Nummer > 0)
+//    then gTcpClientManager.Abmelden(Zugriff.Nummer,
+//                                    Strip(Zugriff.Vorname),
+//                                    Strip(Zugriff.Nachname),
+//                                    pcnr);
+//    gTcpClientManager.Free;
+//  end;//if
 
   Dispose(SprachenArray);
   fInfoTextListe.Free;

@@ -10,11 +10,9 @@ object RepPruefberichtForm: TRepPruefberichtForm
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
-  OldCreateOrder = False
-  PixelsPerInch = 96
   TextHeight = 13
   object frxReport1: TfrxReport
-    Version = '4.12.2'
+    Version = '2023.3.4'
     DotMatrixReport = False
     IniFile = '\Software\Fast Reports'
     PreviewOptions.Buttons = [pbPrint, pbLoad, pbSave, pbExport, pbZoom, pbFind, pbOutline, pbPageSetup, pbTools, pbEdit, pbNavigator, pbExportQuick]
@@ -53,45 +51,56 @@ object RepPruefberichtForm: TRepPruefberichtForm
       MirrorMargins = True
       DataSet = dsPageHeader
       DataSetName = 'dsPageHeader'
+      Frame.Typ = []
+      MirrorMode = []
       object PageHeader1: TfrxPageHeader
+        FillType = ftBrush
+        FillGap.Top = 0
+        FillGap.Left = 0
+        FillGap.Bottom = 0
+        FillGap.Right = 0
+        Frame.Typ = []
         Height = 71.811070000000000000
         Top = 18.897650000000000000
         Width = 718.110700000000000000
         object Picture1: TfrxPictureView
+          AllowVectorExport = True
           Left = 11.338590000000000000
           Top = 7.559059999999999000
           Width = 120.944960000000000000
           Height = 37.795300000000000000
-          ShowHint = False
           Center = True
           DataField = 'Logo'
           DataSet = dsPageHeader
           DataSetName = 'dsPageHeader'
+          Frame.Typ = []
           HightQuality = False
           Transparent = False
           TransparentColor = clWhite
         end
         object dsHeaderName: TfrxMemoView
+          AllowVectorExport = True
           Left = 11.338590000000000000
           Top = 49.133890000000010000
           Width = 400.630180000000000000
           Height = 18.897650000000000000
-          ShowHint = False
           DataField = 'Name'
           DataSet = dsPageHeader
           DataSetName = 'dsPageHeader'
+          Frame.Typ = []
           Memo.UTF8W = (
             '[dsPageHeader."Name"]')
         end
         object dsHeaderDatum: TfrxMemoView
+          AllowVectorExport = True
           Left = 467.527830000000000000
           Top = 49.133890000000010000
           Width = 117.165430000000000000
           Height = 18.897650000000000000
-          ShowHint = False
           DataField = 'Datum'
           DataSet = dsPageHeader
           DataSetName = 'dsPageHeader'
+          Frame.Typ = []
           Memo.UTF8W = (
             '[dsPageHeader."Datum"]')
         end
@@ -107,6 +116,7 @@ object RepPruefberichtForm: TRepPruefberichtForm
       'Datum=Datum')
     DataSet = qrPageHeader
     BCDToCurrency = False
+    DataSetOptions = []
     Left = 152
     Top = 24
   end

@@ -79,6 +79,8 @@ type
     qrTagesStatistik: TADOQuery;
     prcD_Probe: TADOStoredProc;
     qrProbePruefauftrag_Exc_ProbeEx: TADOQuery;
+    qrPAnichtGedruckt: TADOQuery;
+    qrProbenAnalyseMinTermin: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -88,14 +90,14 @@ type
     procedure mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure mtProbenAnalyseFaktuPiDatumGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   private
-    fPruefWhere: TStringList;
-    fSafePA_Detail_Where: TStringList;
-    fSafePA_Master_Where: TStringList;
-    fSafePA_MD_Where: TStringList;
-    fProbenAnalyseWhere: TStringList;
-    fProbeExWhere: TStringList;
-    fProbePruefauftragWhere: TStringList;
-    fProbeWhere: TStringList;
+    fPruefWhere: TStringlist;
+    fSafePA_Detail_Where: TStringlist;
+    fSafePA_Master_Where: TStringlist;
+    fSafePA_MD_Where: TStringlist;
+    fProbenAnalyseWhere: TStringlist;
+    fProbeExWhere: TStringlist;
+    fProbePruefauftragWhere: TStringlist;
+    fProbeWhere: TStringlist;
     function LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
@@ -270,6 +272,8 @@ type
     Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
     }
     function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
+    function LadePA_NichtGedruckt(const aVonPI: string): Boolean;
+    function HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
   end;
 
 implementation
@@ -331,6 +335,31 @@ begin
   qrMaxVersion.Open;
   Result := qrMaxVersion.FieldByName('MaxVersion').AsInteger;
   qrMaxVersion.Close;
+end;
+
+function TProbeData.HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
+var
+  mDatum: TDatetime;
+begin
+  try
+    try
+      qrProbenAnalyseMinTermin.Close;
+      qrProbenAnalyseMinTermin.Parameters.ParamByName('PI').Value := aPI;
+      qrProbenAnalyseMinTermin.Open;
+
+      if qrProbenAnalyseMinTermin.IsEmpty
+      then begin
+        result := TConvertDatum.Static_GetLadisMinDateTime;
+        exit;
+      end;//if
+
+      result :=  TConvertDatum.StaticIntDateToDateTime(TConvertDatum.Static_DbDateStrToInt(qrProbenAnalyseMinTermin.FieldByName('MinTermin').AsString));
+    except on E: Exception
+      do raise ELadisException.Create('TProbeData.GetProbenAnalyseMinTermin'+#13#10+E.Message);
+    end;
+  finally
+    qrProbenAnalyseMinTermin.Close;
+  end;
 end;
 
 procedure TProbeData.IncVersionsNr(aSafePA_ID: integer; aIncBy: integer = 1);
@@ -1114,6 +1143,21 @@ begin
                            );
 end;
 
+function TProbeData.LadePA_NichtGedruckt(const aVonPI: string): Boolean;
+begin
+  result := false;
+  try
+    qrPAnichtGedruckt.Close;
+    qrPAnichtGedruckt.Prepared := true;
+    qrPAnichtGedruckt.Parameters.ParamByName('VonPI').Value := aVonPI;
+    qrPAnichtGedruckt.Open;
+    result := not qrPAnichtGedruckt.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeData.LadePAnichtGedruckt'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
 function TProbeData.LadePA_PaNr_isActive(aPaNr, aIsActive: integer): Boolean;
 begin
   fSafePA_Master_Where.Clear;
@@ -1450,7 +1494,7 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftLargeint;
+      mPara.DataType := TFieldType.ftString;
       mPara.Value := aPI;
     end;
 
@@ -3123,6 +3167,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 

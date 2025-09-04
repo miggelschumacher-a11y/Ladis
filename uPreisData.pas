@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, JvMemoryDataset, uPreisManager, uStringListEx,
-  uModulPreis, uPaket, JvBDEMemTable, uFixParaPreis, Typen, uInfoTextManager;
+  uModulPreis, uPaket, uFixParaPreis, Typen, uInfoTextManager;
 
 type
   TPreisData = class(TDataModule)

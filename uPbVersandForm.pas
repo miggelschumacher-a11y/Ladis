@@ -90,6 +90,9 @@ type
       JvPanel7: TJvPanel;
       DBMemo4: TDBMemo;
       Label13: TLabel;
+    Label14: TLabel;
+    DBText1: TDBText;
+    DBText8: TDBText;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -183,7 +186,7 @@ uses
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse, uException;
 
 const
-  cKachelHoehe = 115;
+  cKachelHoehe = 125;
   cKachelBreite = 230;
 
 {
@@ -938,8 +941,8 @@ end;
 
 procedure TPbVersandForm.KalkGridPanel(aGrid: TDbCtrlGrid; aBreite, aHoehe: Integer);
 begin
-  if not aGrid.Visible then
-    exit;
+  if not aGrid.Visible
+  then exit;
 
   aGrid.RowCount := (aGrid.Height div aHoehe);
   aGrid.ColCount := (aGrid.Width div aBreite);

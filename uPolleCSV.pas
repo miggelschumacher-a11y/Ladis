@@ -29,7 +29,7 @@ uses TypInfo,JclStrings, dDB, dSyncDB, Typen, IOUtils, uPruefsatz;
 constructor TPolleCSV.Create;
 begin
   inherited Create;
-  fPollenanalyseData := TPollenanalyseData.Create(nil, //Owner
+  fPollenanalyseData := TPollenanalyseData.Create(nil //Owner
                                                   );
 //  fPollenanalyseData := TPollenanalyseData.Create(nil, //Owner
 //                                                  DataDB.MainCon);
