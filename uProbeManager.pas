@@ -4861,13 +4861,13 @@ begin
                                                     // PI von heute weglassen.
                                                     then continue;
 
+                                                    mProbe.LadisProbe := mProbenSatz;
                                                     // Die abzuschließende Probe sperren
                                                     if not mProbe.LockRecord()
                                                     // Probe konnte nicht gesperrt werden
                                                     then Continue;
 
                                                     try
-                                                      mProbe.LadisProbe := mProbensatz;
                                                       aLadisProgressForm.ProgressBar1.StepBy(1);
                                                       Application.ProcessMessages;
                                                       // Prüfe, ob die aktuelle Probe nicht abgeschlossen ist, aber jede ihre Analysen

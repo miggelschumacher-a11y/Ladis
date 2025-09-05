@@ -3365,6 +3365,13 @@ begin   // suche aus Textbaustein (ohne cxPI) die Satznr und den Archivmonat, tr
     then Delete(key,1,cxPIl);
   key:=Copy(key,1,10); // 10 relevante Stellen hinter PI
   mj:=0;
+  { TODO -cPI suchen  : SuchPiEintrag }
+//  if ValI(key) <= 0
+//  then begin
+//    result := false;
+//    exit;
+//  end;
+
   snr:=ProbPiVz.ReadStr(key);
   if snr>0 then exit; // gefunden, fertig
   mj:=GetMJ(ValNr(Copy(key,3,2)),ValNr(Copy(key,1,2))+2000);
