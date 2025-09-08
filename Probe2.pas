@@ -4750,7 +4750,7 @@ begin
   then mPIPA_Bemerkung := mtPA.FieldByName('Text').AsString
   else begin
     if (not fProbeManager.ProbeData.qrPA_MD.Active)
-    or (not fProbeManager.ProbeData.qrPA_MD.Locate('PI', mPI64, []))
+    or (not fProbeManager.ProbeData.qrPA_MD.Locate('PINr', mPI64, []))
     then fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(mPI64), 1 (* Nur aktive *) );
 
     if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr', aPA, [])
