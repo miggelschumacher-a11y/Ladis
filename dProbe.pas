@@ -277,8 +277,8 @@ type
     function HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
     procedure ResetProbeExPruefauftragGedrucktAm(aID: Integer); overload;
     procedure ResetProbeExPruefauftragGedrucktAm(const aPI: string); overload;
-    procedure SetProbeExPruefauftragGedrucktAm(aID: Integer; aDatum: TDatetime); overload;
-    procedure SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime); overload;
+    procedure SetProbeExPruefauftragGedrucktAm(aID: Integer; aDatum: TDatetime; const aAnwender: string); overload;
+    procedure SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime; const aAnwender: string); overload;
   end;
 
 implementation
@@ -2894,12 +2894,13 @@ begin
   end;
 end;
 
-procedure TProbeData.SetProbeExPruefauftragGedrucktAm(aID: Integer; aDatum: TDatetime);
+procedure TProbeData.SetProbeExPruefauftragGedrucktAm(aID: Integer; aDatum: TDatetime; const aAnwender: string);
 begin
   try
     prcSetProbeExPruefauftragGedrucktAm.Parameters.Refresh;
     prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@ID').Value := aID;
     prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := aDatum;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@Anwender').Value := aAnwender;
     prcSetProbeExPruefauftragGedrucktAm.ExecProc;
   except
     on E: Exception
@@ -2909,17 +2910,18 @@ begin
   end;
 end;
 
-procedure TProbeData.SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime);
+procedure TProbeData.SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime; const aAnwender: string);
 begin
   try
     prcSetProbeExPruefauftragGedrucktAm.Parameters.Refresh;
     prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@PI').Value := aPI;
     prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := aDatum;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@Anwender').Value := aAnwender;
     prcSetProbeExPruefauftragGedrucktAm.ExecProc;
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.SetProbeExPruefauftragGedrucktAm'+#13#10
-                                    +'PI: '+ aPI)+#13#10
+                                    +'PI: '+ aPI+#13#10
                                     +E.Message);
   end;
 end;
