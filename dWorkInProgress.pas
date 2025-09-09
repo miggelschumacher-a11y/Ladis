@@ -29,7 +29,7 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
-    fWhereSQL: TStringList;
+    fWhereSQL: TStringlist;
     function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function MakeSQL(const aTable: string): string;
     procedure SetWhereSQL_AngelegtAm;
@@ -43,6 +43,7 @@ type
     procedure U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure D_WorkInProgess(aID: Integer); overload;
+    procedure D_WorkInProgess(const aPI: string); overload;
     procedure D_WorkInProgess(const aPI: string; aUlfd: Integer); overload;
     procedure EmptyWIP;
     function LadeWIP_AngelegtAm(aAngelegtAm: TDateTime): Boolean;
@@ -87,6 +88,18 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TWorkInProgressData.D_WorkInProgress -> ID'+#13#10+E.Message);
+  end;
+end;
+
+procedure TWorkInProgressData.D_WorkInProgess(const aPI: string);
+begin
+  try
+    prcD_WIP.Parameters.Refresh;
+    prcD_WIP.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_WIP.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.D_WorkInProgress -> PI'+#13#10+E.Message);
   end;
 end;
 
