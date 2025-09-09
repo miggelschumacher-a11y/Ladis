@@ -231,7 +231,8 @@ implementation
 uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
      Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst,uReturnCheck,
-     JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager, dProbe;
+     JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager, dProbe,
+     dWorkInProgress, uLafaktu, System.Generics.Collections,uLadisProgressForm;
 
 {$R *.DFM}
 
@@ -4126,14 +4127,13 @@ begin
 end;
 
 procedure TProbeAuswahl.PIanderemKundenzuordnen1Click(Sender: TObject);
-var i,j,k,snr,sn,control : integer;
+var i,j,k,mSatzNr,sn,control : integer;
     mj : TMonatJahr;
     //PiSt : string;
     KuSatz : KundenType;
     PrSatz : PruefType;
-    FaSatz : FaktuType;
     Stl : TStringlist;
-    AenderListPI : TStringlist;
+    mAenderListPI : TStringlist;
     VonPI, BisPI,
     TextAktuellePI : String;
     AlteKundenNr, ErsteKundeNr,NeueKundenNr, aktuellePI, cVonPI, cBisPI : Cardinal;
@@ -4145,10 +4145,25 @@ var i,j,k,snr,sn,control : integer;
     // Es wird nur beim ersten gefragt
     Fragen : Boolean;
     Info : TInfoTextanzeige;
+    mProbeData: TProbeData;
+    mWorkInProgressData: TWorkInProgressData;
+    mEffectedPI_List: TStringlist;
+    // <PaNr,SatzNr>
+    mLafaktuSatzListe: TDictionary<integer,integer>;
+    mLafaktu: TLafaktu;
+    mPaNr: integer;
+    mFaSatz : FaktuType;
+  mFaktuDatenGeladen: Boolean;
 begin
-  AenderListPI := TStringlist.Create();
+  mFaktuDatenGeladen := false;
+  mEffectedPI_List:= TStringlist.Create;
+  mAenderListPI := TStringlist.Create();
+  mLafaktuSatzListe:= TDictionary<integer,integer>.Create;
+  mWorkInProgressData:= TWorkInProgressData.Create(nil);
   Application.CreateForm(TInfoTextanzeige,Info);
   try
+    mEffectedPI_List.Sorted := true;
+    mEffectedPI_List.Duplicates := TDuplicates.dupIgnore;
     try
       //Info.BorderIcons := Info.BorderIcons - [biSystemMenu];
       Fragen := true;
@@ -4189,8 +4204,8 @@ begin
         for aktuellePI := cVonPI to cBisPI do
         begin
           TextAktuellePI := cxPI + IntToStr(aktuellePI);
-          calls.SuchPiEintrag(TextAktuellePI,snr,mj);
-          LoadProbe(snr,Data);
+          calls.SuchPiEintrag(TextAktuellePI,mSatzNr,mj);
+          LoadProbe(mSatzNr,Data);
           GetKunde(Data.KundenNummer0,KuSatz);
 
           // Die Kundennummer des ersten Daten-Satzes merken
@@ -4200,11 +4215,11 @@ begin
           end;
                        //1709180408
           // Ist der PI-Satz vorhanden und ist die akuelle Kundennummer gleich der ersten?
-          if (snr > 0)and(ErsteKundeNr = Data.KundenNummer0) then
+          if (mSatzNr > 0)and(ErsteKundeNr = Data.KundenNummer0) then
           begin
              // Ja -- Der PI-Satz ist vorhanden und die akuelle Kundennummer ist gleich der ersten.
              // Nummer des Satzes in Liste speichern
-             AenderListPI.Add(TextAktuellePI);
+             mAenderListPI.Add(TextAktuellePI);
           end;
           // Falls Info.Owner nil ist, hat der Anwender den Close-Button im Info-Fenster geklickt.
           if(Info.Owner = nil)then
@@ -4215,44 +4230,27 @@ begin
       else
       begin
         // Es soll nur ein PI-Satz einem anderen Kunden zugeorbnet werden.
-        AenderListPI.Add(MerkNode.Text);
+        mAenderListPI.Add(MerkNode.Text);
       end;
-      // MS: 07.11.2017 Beginn
-      // Eigentlich reicht hier Info.Hide;
-      // Funktioniert aber nicht!?
-      // Darum schliessen...
       Info.Close();
       Application.ProcessMessages;
-      // ...und neu erzeugen
       Application.CreateForm(TInfoTextanzeige,Info);
-      // MS: 07.11.2017 Ende
 
-  //    calls.SuchPiEintrag(MerkNode.Text,snr,mj);
-  //    if snr=0 then exit;
-  //    if mj>0 then exit; // im Archiv nichts ändern
-
-      {PiSt:=Copy(MerkNode.Text,3,10);
-      Data.PiDat:=DatumVali(Pist[5]+Pist[6]+'.'+Pist[3]+Pist[4]+'.'+Pist[1]+Pist[2]);
-      Data.PiLfd:=ValNr(Copy(Pist,7,4));
-      PiSt:=GetPiKey(Data.PiDat,Data.PiLfd);
-      snr:=ProbPiVz.ReadStr(PiSt);
-      if snr=0 then exit;}
-
-      for k := 0 to AenderListPI.Count-1 do
+      for k := 0 to mAenderListPI.Count-1 do
       begin
         { TODO : Progressbar? }
-        calls.SuchPiEintrag(AenderListPI[k],snr,mj);
-        if(snr=0)or(mj>0) then
+        calls.SuchPiEintrag(mAenderListPI[k],mSatzNr,mj);
+        if(mSatzNr=0)or(mj>0) then
         begin
           // Bei nur einem Datensatz in der Liste, wird kein Bereich geändert,
           // sonder alles läuft so wie bisher.
-          if AenderListPI.Count = 1 then
+          if mAenderListPI.Count = 1 then
             exit
           else
             continue;
         end;
 
-        LoadProbe(snr,Data);
+        LoadProbe(mSatzNr,Data);
         GetKunde(Data.KundenNummer0,KuSatz);
         // Die Kundennummer des ersten Daten-Satzes merken
         if(k = 0)then
@@ -4261,8 +4259,7 @@ begin
           Application.ProcessMessages();
         end;
 
-
-        if AenderListPI.Count = 1 then
+        if mAenderListPI.Count = 1 then
         begin
           WinClr(gx('2636:PI anderem Kunden zuordnen'));
           WinSet(gx('2637:Bislang ist diese Probe dem Kunden ')+Stri(KuSatz.Nummer)+' '+Strip(KuSatz.KKuerzel)+gx('2638: zugeordnet.'));
@@ -4289,65 +4286,108 @@ begin
           NeueKundenNr := sn;
         end;
 
-        if(AenderListPI.Count > 0)then
+        if(mAenderListPI.Count > 0)then
         begin
-          Info.ObenText.Caption:= Format('PI-Satz "%s" wird neu zugeordnet.',[AenderListPI[k]]);
+          Info.ObenText.Caption:= Format('PI-Satz "%s" wird neu zugeordnet.',[mAenderListPI[k]]);
           // Nur bei ersten PI-Satz der Liste
           if(k = 0)then
           begin
-            Info.SetMax(AenderListPI.Count ,Format('Von Kunde "%d" zu Kunde "%d"',[Data.KundenNummer0,NeueKundenNr]));
+            Info.SetMax(mAenderListPI.Count ,Format('Von Kunde "%d" zu Kunde "%d"',[Data.KundenNummer0,NeueKundenNr]));
             Info.Show();
           end;
         end;
 
         sn := NeueKundenNr;
         { TODO : Exit nur bei einer PI }
-        if sn=Data.KundenNummer0 then exit;
-        if sn=0 then exit;
-        ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PIDat,Data.PILfd),Snr);
+        if sn=Data.KundenNummer0
+        then exit;
+
+        if sn=0
+        then exit;
+
+        if not mFaktuDatenGeladen
+        then begin
+          mFaktuDatenGeladen := true;
+          TLadisProgressForm.StaticShowProgressSingleNoList('Hole Faktu-Datensätze',
+                                                            fFilesize(fFaktu)-1,
+                                                            '',
+                                                            '', // aCaptionBottom1
+                                                            false, // aShowButton
+                                                            true, // aAutoClose
+                                                            false, // aResizeable
+                                                            true, // aFreeOnClose
+                                                            '', // aButtonCaption
+                                                            nil,// TLadisProgressOnCloseClick
+                                                            // TLadisProgressAction
+                                                            procedure(aLadisProgressForm: TLadisProgressForm)
+                                                            var
+                                                              i: integer;
+                                                            begin
+                                                              for i:=1 to fFilesize(fFaktu)-1
+                                                              do begin
+                                                                aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                                fSeek(fFaktu,i);
+                                                                fRead(fFaktu,mFaSatz);
+
+                                                                if (mFaSatz.PaNr <= 0)
+                                                                then continue;
+
+                                                                try
+                                                                  // PA- und Satz-Nr merken
+                                                                  mLafaktuSatzListe.Add(mFaSatz.PaNr,i);
+                                                                except
+                                                                  on E: Exception
+                                                                  do raise Exception.CreateFmt('Der PA %d ist offenbar mehrfach in der Faktu-Datei enthalten!'+#13#10+E.Message,[mFaSatz.PaNr]);
+                                                                end;
+                                                              end;//for
+                                                            end // <<< // TLadisProgressAction
+                                                           );
+        end;//if
+
+        ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PIDat,Data.PILfd),mSatzNr);
         AlteKundenNr := Data.KundenNummer0;
         Data.KundenNummer0:=sn;
-        SaveProbe(snr,Data);
-        trace(Format('PI-Satz mit Nummer: "%s" wurde von Kunde: "%d" zu Kunde: "%d" verschoben',[AenderListPI[k],AlteKundenNr,sn]));
-        ProbenVz.InsertStr(GetProbenKey(Data.KundenNummer0,Data.PIDat,Data.PILfd),Snr);
+        SaveProbe(mSatzNr,Data);
+        trace(Format('PI-Satz mit Nummer: "%s" wurde von Kunde: "%d" zu Kunde: "%d" verschoben',[mAenderListPI[k],AlteKundenNr,sn]));
+        ProbenVz.InsertStr(GetProbenKey(Data.KundenNummer0,Data.PIDat,Data.PILfd),mSatzNr);
         Stl:=TStringlist.Create;
         for j:=1 to MaxPruefAuftrag do
         begin
           if Data.PruefAuftrag[j].Art>0
-            then
-              begin
-                sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
-                fSeek(fPruef,sn);
-                fRead(fPruef,PrSatz);
-                if PrSatz.PaNr>0
-                 then
-                  if Stl.IndexOf(Stri(PrSatz.PaNr))>=0
-                   then  // bereits umgestellt auf neue KuNr
-                   else
-                    begin
-                      Stl.Add(Stri(PrSatz.PaNr));
-                      for i:=1 to fFilesize(fFaktu)-1 do
-                        begin
-                          fSeek(fFaktu,i);
-                          fRead(fFaktu,FaSatz);
-                          if FaSatz.PaNr=PrSatz.PaNr
-                            then
-                              begin
-                                FaSatz.KuNr:=Data.KundenNummer0;
-                                fSeek(fFaktu,i);
-                                fWrite(fFaktu,FaSatz);
-                                trace(Format('Faktur-Satz Nummer: "%d" wurde von Kunde: "%d" zu Kunde: "%d" geändert',[FaSatz.PaNr, AlteKundenNr,FaSatz.KuNr]));
-                              end;
+          then begin
+            sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
+            fSeek(fPruef,sn);
+            fRead(fPruef,PrSatz);
+            if (PrSatz.PaNr>0)
+            and (Stl.IndexOf(Stri(PrSatz.PaNr)) < 0)
+            then begin
+              Stl.Add(Stri(PrSatz.PaNr));
 
-                        end;
-                    end;
-              end;
+              // Datensatz-Nr in der Faktu-Datei aus dem Dictionary mit der PA-Nr als Key holen.
+              if mLafaktuSatzListe.TryGetValue(PrSatz.PaNr,mSatzNr)
+              then begin
+                // Faktu-Satz laden
+                fSeek(fFaktu,mSatzNr);
+                fRead(fFaktu,mFaSatz);
+                // Kunden-Nr im Faktu-Satz aendern
+                mFaSatz.KuNr:=Data.KundenNummer0;
+                // Position des Faktu-Satzes neu suchen
+                fSeek(fFaktu,mSatzNr);
+                // Geaenderten Faktu-Satz schreiben
+                fWrite(fFaktu,mFaSatz);
+                mEffectedPI_List.Add(TProbe.Static_GetPI(Data));
+                trace(Format('Faktur-Satz Nummer: "%d" wurde von Kunde: "%d" zu Kunde: "%d" geändert',[mFaSatz.PaNr, AlteKundenNr,mFaSatz.KuNr]));
+              end;//if
+            end;//if
+          end;//if
         end;//for
         // Falls Info.Owner nil ist, hat der Anwender den Close-Button im Info-Fenster geklickt.
-        if(Info.Owner = nil)then
-          exit;
+        if(Info.Owner = nil)
+        then exit;
+
         Info.Up();
       end;//for
+
       Info.Hide();
       AnzeigeRefresh(nil);
       WinClr(gx('2642:Kunde getauscht'));
@@ -4367,100 +4407,28 @@ begin
         trace(ex.StackTrace);
     end
   finally
-    AenderListPI.Free;
-    // MS 07.11.2017 Speicher wird beim Schliessen freigegeben!
-    // Falls Info.Owner nil ist, hat der Anwender den Close-Button im Info-Fenster geklickt.
-    if(Info.Owner <> nil)then
-      Info.Close();
+    mProbeData:= TProbeData.Create(nil);
+    try
+      for I := 0 to mEffectedPI_List.Count - 1
+      do begin
+        // WIP-Eintraege loeschen
+        mWorkInProgressData.D_WorkInProgess(mEffectedPI_List[i]);
+        // Pruefauftrag-Druckdatum in Tabelle ProbeEx auf Null setzen
+        mProbeData.ResetProbeExPruefauftragGedrucktAm(mEffectedPI_List[i]);
+      end;//for
+    finally
+      mProbeData.Free;
+      mWorkInProgressData.Free;
+      mEffectedPI_List.Free;
+      mLafaktuSatzListe.Free;
+      mAenderListPI.Free;
+      // MS 07.11.2017 Speicher wird beim Schliessen freigegeben!
+      // Falls Info.Owner nil ist, hat der Anwender den Close-Button im Info-Fenster geklickt.
+      if(Info.Owner <> nil)then
+        Info.Close();
+    end;
   end;
 end;
-
-// MS: 06.11.2017 Save-Original
-//procedure TProbeAuswahl.PIanderemKundenzuordnen1Click(Sender: TObject);
-//var i,j,snr,sn,control : integer;
-//    mj : TMonatJahr;
-//    //PiSt : string;
-//    KuSatz : KundenType;
-//    PrSatz : PruefType;
-//    FaSatz : FaktuType;
-//    Stl : TStringlist;
-//begin
-//  if Lefts(MerkNode.Text,cxPBl)=cxPB then MerkNode:=MerkNode.Parent;
-//  if Lefts(MerkNode.Text,cxPIl)<>cxPI then exit;
-//  calls.SuchPiEintrag(MerkNode.Text,snr,mj);
-//  if snr=0 then exit;
-//  if mj>0 then exit; // im Archiv nichts ändern
-//
-//  {PiSt:=Copy(MerkNode.Text,3,10);
-//  Data.PiDat:=DatumVali(Pist[5]+Pist[6]+'.'+Pist[3]+Pist[4]+'.'+Pist[1]+Pist[2]);
-//  Data.PiLfd:=ValNr(Copy(Pist,7,4));
-//  PiSt:=GetPiKey(Data.PiDat,Data.PiLfd);
-//  snr:=ProbPiVz.ReadStr(PiSt);
-//  if snr=0 then exit;}
-//
-//  LoadProbe(snr,Data);
-//  GetKunde(Data.KundenNummer0,KuSatz);
-//
-//
-//  WinClr(gx('2636:PI anderem Kunden zuordnen'));
-//  WinSet(gx('2637:Bislang ist diese Probe dem Kunden ')+Stri(KuSatz.Nummer)+' '+Strip(KuSatz.KKuerzel)+gx('2638: zugeordnet.'));
-//  WinSet(gx('2639:Möchten Sie diese Probe einem anderen Kunden zuordnen ?'));
-//  WinShowIcon(3,3,control);
-//  if control<>0 then exit;
-//
-//  sn:=Data.KundenNummer0;
-//  sn:=ValNr(InputBox(gx('2640:Kundennummer ändern'),gx('2641:Die neue Kundennummer lautet :'),Stri(sn)));
-//  if sn=Data.KundenNummer0 then exit;
-//  if sn=0 then exit;
-//  ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PIDat,Data.PILfd),Snr);
-//  Data.KundenNummer0:=sn;
-//  SaveProbe(snr,Data);
-//  ProbenVz.InsertStr(GetProbenKey(Data.KundenNummer0,Data.PIDat,Data.PILfd),Snr);
-//  Stl:=TStringlist.Create;
-//  for j:=1 to MaxPruefAuftrag do
-//    if Data.PruefAuftrag[j].Art>0
-//      then
-//        begin
-//          sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
-//          fSeek(fPruef,sn);
-//          fRead(fPruef,PrSatz);
-//          if PrSatz.PaNr>0
-//           then
-//            if Stl.IndexOf(Stri(PrSatz.PaNr))>=0
-//             then  // bereits umgestellt auf neue KuNr
-//             else
-//              begin
-//                Stl.Add(Stri(PrSatz.PaNr));
-//                for i:=1 to fFilesize(fFaktu)-1 do
-//                  begin
-//                    fSeek(fFaktu,i);
-//                    fRead(fFaktu,FaSatz);
-//                    if FaSatz.PaNr=PrSatz.PaNr
-//                      then
-//                        begin
-//                          FaSatz.KuNr:=Data.KundenNummer0;
-//                          fSeek(fFaktu,i);
-//                          fWrite(fFaktu,FaSatz);
-//                        end;
-//
-//                  end;
-//              end;
-//        end;
-//  AnzeigeRefresh(nil);
-//  WinClr(gx('2642:Kunde getauscht'));
-//  WinSet(sx1(gx('2643:Diese Probe wurde auf den Kunden %1 gesetzt.'),Stri(Data.Kundennummer0)));
-//  if Stl.Count>0
-//    then
-//      begin
-//        WinSet(gx('2644:Folgende PA-Nummern sind davon betroffen :'));
-//        for i:=0 to Stl.Count-1 do
-//          WinSet(Stl[i]);
-//        WinSet(gx('2645:Falls diese PA-Nummern auch in anderen Proben stecken,'));
-//        WinSet(gx('2646:müssen sie manuell geändert werden.'));
-//      end;
-//  WinShowIcon(0,1,control);
-//end;
-
 
 procedure TProbeAuswahl.ProbenAbschluss1Click(Sender: TObject);
 var i,k,snr,control : integer;
