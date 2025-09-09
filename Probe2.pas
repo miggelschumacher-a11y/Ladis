@@ -629,7 +629,8 @@ uses
   uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,uReturnCheck,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum, uHoneytraceManager, uProbeDelThread;
+  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum,
+  dWorkInProgress, uHoneytraceManager, uProbeDelThread;
 
 {$R *.DFM}
 
@@ -7225,6 +7226,7 @@ var
   st: string;
   mTmpProbe: ProbenType;
   mKunde: KundenType;
+  mWorkInProgressData: TWorkInProgressData;
 begin
   if Calls.CheckZugriffT(62) = false then
     exit;
@@ -7247,8 +7249,9 @@ begin
   end;
 
   st := Strip(InputBox(gx('2907:Prüfauftrag einem Kunden zuordnen'),
-    gx('2908:Welchen Kunden (1-') + Stri(Kubis + 1) +
-    gx('2909:) zuordnen ?'), ''));
+                       gx('2908:Welchen Kunden (1-') + Stri(Kubis + 1) +
+                       gx('2909:) zuordnen ?'), ''));
+
   if Length(st) = 0 then
     exit;
   Kubis := ValNr(st) - 1;
@@ -7279,7 +7282,7 @@ begin
   then GetKunde(Data.KundenNummer2, mKunde);
 
   // MS: 25.06.2019
-  // Benötigt der aktuelle Kunde die Date nim Heristo-Format?
+  // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
   if mKunde.Heristo then
   begin
     // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
@@ -7305,19 +7308,28 @@ begin
     end;
   end;
 
-  for i := von to bis do
-  begin
-    if Data.PruefAuftrag[i].Art > 0 then
+  mWorkInProgressData := TWorkInProgressData.Create(nil);
+  try
+    for i := von to bis do
     begin
-      ProbenAnalysenListe.SetzeKundeNr(fPI64,
-                                       i, //ULfd
-                                       mKunde.Nummer);
-      ProbenAnalysenListe.SetzeKunde0(fPI64,
-                                      i, //ULfd
-                                      Kubis);
-      Data.PruefAuftrag[i].FuerKunde := Kubis;
-      ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
+      if Data.PruefAuftrag[i].Art > 0 then
+      begin
+        ProbenAnalysenListe.SetzeKundeNr(fPI64,
+                                         i, //ULfd
+                                         mKunde.Nummer);
+        ProbenAnalysenListe.SetzeKunde0(fPI64,
+                                        i, //ULfd
+                                        Kubis);
+
+        { DONE -cWIP : D_WorkInProgess? }
+        mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64),i);
+        ResetPruefauftragGedruckt;
+        Data.PruefAuftrag[i].FuerKunde := Kubis;
+        ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
+      end;
     end;
+  finally
+    mWorkInProgressData.Free;
   end;
 end;
 
