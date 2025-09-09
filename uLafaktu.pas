@@ -103,6 +103,7 @@ type
 
   TLafaktu = class(TInterfacedObject)
   private
+      fLadisFaktuSatz: FaktuType;
     //1 Aufrufer muss Instanz von TFileStream freigeben
     function GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
     //1 Aufrufer muss Instanz von TFileStream freigeben
@@ -124,6 +125,7 @@ type
     class function StaticGetRgPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
     class function StaticGetFakturDatum(aPaNr: Integer): TDateTime; static;
     class function StaticProtokollOrdner: string; static;
+    property LadisFaktuSatz: FaktuType read fLadisFaktuSatz write fLadisFaktuSatz;
   end;
 
   TLafaktuKopfDataListe = class(TBasislist<TLadisKopfData>)
