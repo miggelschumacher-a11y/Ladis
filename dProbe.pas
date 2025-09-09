@@ -81,6 +81,7 @@ type
     qrProbePruefauftrag_Exc_ProbeEx: TADOQuery;
     qrPAnichtGedruckt: TADOQuery;
     qrProbenAnalyseMinTermin: TADOQuery;
+    prcSetProbeExPruefauftragGedrucktAm: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -274,6 +275,10 @@ type
     function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
     function LadePA_NichtGedruckt(const aVonPI: string): Boolean;
     function HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
+    procedure ResetProbeExPruefauftragGedrucktAm(aID: Integer); overload;
+    procedure ResetProbeExPruefauftragGedrucktAm(const aPI: string); overload;
+    procedure SetProbeExPruefauftragGedrucktAm(aID: Integer; aDatum: TDatetime); overload;
+    procedure SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime); overload;
   end;
 
 implementation
@@ -2703,6 +2708,34 @@ begin
   fSafePA_Detail_Where.Add('and D.SafePAPIAnalyse_ID = :SafePAPIAnalyse_ID');
 end;
 
+procedure TProbeData.ResetProbeExPruefauftragGedrucktAm(aID: Integer);
+begin
+  try
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.Refresh;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@ID').Value := aID;
+    prcSetProbeExPruefauftragGedrucktAm.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.ResetProbeExPruefauftragGedrucktAm'+#13#10
+                                    +'ID: '+IntToStr(aID)+#13#10
+                                    +E.Message);
+  end;
+end;
+
+procedure TProbeData.ResetProbeExPruefauftragGedrucktAm(const aPI: string);
+begin
+  try
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.Refresh;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@PI').Value := aPI;
+    prcSetProbeExPruefauftragGedrucktAm.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.ResetProbeExPruefauftragGedrucktAm'+#13#10
+                                    +'PI: '+aPI+#13#10
+                                    +E.Message);
+  end;
+end;
+
 function TProbeData.SetPA_Active(aIsActive, aSafePA_ID: Integer): Integer;
 begin
   try
@@ -2857,6 +2890,36 @@ begin
     on E: Exception
     do raise ELadisException.Create('TProbeData.SetPA_Ulfd'+#13#10
                                     +'aSafePAPIAnalyse_ID: '+IntToStr(aSafePAPIAnalyse_ID)+#13#10
+                                    +E.Message);
+  end;
+end;
+
+procedure TProbeData.SetProbeExPruefauftragGedrucktAm(aID: Integer; aDatum: TDatetime);
+begin
+  try
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.Refresh;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@ID').Value := aID;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := aDatum;
+    prcSetProbeExPruefauftragGedrucktAm.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetProbeExPruefauftragGedrucktAm'+#13#10
+                                    +'ID: '+IntToStr(aID)+#13#10
+                                    +E.Message);
+  end;
+end;
+
+procedure TProbeData.SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime);
+begin
+  try
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.Refresh;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@PI').Value := aPI;
+    prcSetProbeExPruefauftragGedrucktAm.Parameters.ParamByName('@PruefauftragGedrucktAm').Value := aDatum;
+    prcSetProbeExPruefauftragGedrucktAm.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetProbeExPruefauftragGedrucktAm'+#13#10
+                                    +'PI: '+ aPI)+#13#10
                                     +E.Message);
   end;
 end;
