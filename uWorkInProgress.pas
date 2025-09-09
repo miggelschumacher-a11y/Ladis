@@ -73,7 +73,7 @@ Abgrenzung offener Pr¸fberichte
 procedure TWIP_Manager.DoWorkInProgress;
 var i,sn,
     mJahr,mMonat,
-    mVonJahr,mBisJahr,
+    mVonJahr,mBisJahr,mStartJahr,
     mVonMonat, mBisMonat,
     mMonatOffset,
     mAktuellesJahr,
@@ -329,6 +329,7 @@ var i,sn,
         Clear(PreisArr,Sizeof(PreisArr));
         Clear(FaktuArr,Sizeof(FaktuArr));
         //GetKunde(FaktuSatz.KuNr,KuSatz);
+
         GetKunde(ProbenSatz.KundenNummer0,KuSatz);
         for k:=1 to MaxPruefAuftrag do
           if (ProbenSatz.PruefAuftrag[k].Art>0) and
@@ -550,42 +551,6 @@ var i,sn,
                             then mPaket := IntToStr(PaketArr[k].PaketNr)
                             else mPaket := '';
 
-//                            try
-//                              WorkInProgressData.IU_WorkInProgress( 0
-//                                                                   ,mPI_Str
-//                                                                   ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
-//                                                                   ,FaktuSatz.PaNr
-//                                                                   ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat)
-//                                                                   ,FaktuSatz.KuNr
-//                                                                   ,Strip(KuSatz.KKuerzel)
-//                                                                   ,AnSatz.Nummer
-//                                                                   ,Strip(AnSatz.Oberbegriff)
-//                                                                   ,PreisFix / 100  // VK_Preis
-//                                                                   ,mRabatt
-//                                                                   ,PreisFix / 100 - mRabatt // Endpreis
-//                                                                   ,IntToStr(Konto)
-//                                                                   ,mPB_Status
-//                                                                   ,mPA_Status
-//                                                                   ,KostArr[1].Kostenstelle
-//                                                                   ,KostArr[2].Kostenstelle
-//                                                                   ,KostArr[3].Kostenstelle
-//                                                                   ,KostArr[4].Kostenstelle
-//                                                                   ,KostArr[5].Kostenstelle
-//                                                                   ,KostArr[1].Betrag / 100
-//                                                                   ,KostArr[2].Betrag / 100
-//                                                                   ,KostArr[3].Betrag / 100
-//                                                                   ,KostArr[4].Betrag / 100
-//                                                                   ,KostArr[5].Betrag / 100
-//                                                                   ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.FaktuDat) //aFaktuDatum
-//                                                                   ,mPaket
-//                                                                   ,k // aUlfd
-//                                                                   );
-//                            except
-//                              on E: Exception
-//                              do raise Exception.CreateFmt('TWIP_Manager.ExtractWorkInProgress'+#13#10+
-//                                                           'IU_WorkInProgress -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,k]);
-//                            end;
-
                             if (WorkInProgressData.LadeWIP_PI_Ulfd(mPI_Str, k))
                             then mID := WorkInProgressData.qrWIP.FieldByName('ID').AsInteger
                             else mID := 0;
@@ -733,9 +698,13 @@ begin
           then begin
             // Der Startzeitpunkt liegt im Vorjahr
             mVonJahr := mAktuellesJahr - 1;
+            mStartJahr := mVonJahr;
             mVonMonat := 12 - Abs(mVonMonat);
           end
-          else mVonJahr := mAktuellesJahr;
+          else begin
+            mVonJahr := mAktuellesJahr;
+            mStartJahr := mAktuellesJahr;
+          end;
         finally
           mInifile.Free;
         end;
@@ -746,7 +715,9 @@ begin
         if(mJahr = mAktuellesJahr)
         // Das aktuelle Jahr bis einschlieﬂlich des aktuellen Monats untersuchen
         then begin
-          mVonMonat := 1;
+          if mStartJahr <> mAktuellesJahr
+          then mVonMonat := 1;
+
           mBisMonat:= mAktuellerMonat;
         end
         // Vorjahre bis einschlieﬂlich Dezember untersuchen
@@ -797,7 +768,7 @@ begin
   finally
     PaketStl.Free;
   end;
-  Protokoll.ProtokollEnde;
+   Protokoll.ProtokollEnde;
 end;
 
 function TWIP_Manager.GetPreisFixBCD: TBCD;
