@@ -3289,6 +3289,7 @@ var i,j,k,mSatzNr,sn,control, mUlfd : integer;
     mProbeData: TProbeData;
     mWorkInProgressData: TWorkInProgressData;
     mEffectedPruef_List: TStringlist;
+    mEffectedPI_List: TStringlist;
     // <PaNr,SatzNr>
     mLafaktuSatzListe: TDictionary<integer,integer>;
     mLafaktu: TLafaktu;
@@ -3318,6 +3319,7 @@ begin
   mMessageReveiver:= TMessageReceiver.Create(DoKundeAendernMessageReceiverPrc);
   mFaktuDatenGeladen := false;
   mEffectedPruef_List:= TStringlist.Create;
+  mEffectedPI_List:= TStringlist.Create;
   mAenderListPI := TStringlist.Create();
   mLafaktuSatzListe:= TDictionary<integer,integer>.Create;
   mProbenListe:= TProbenListe.Create;
@@ -3326,6 +3328,8 @@ begin
   try
     mEffectedPruef_List.Sorted := true;
     mEffectedPruef_List.Duplicates := TDuplicates.dupIgnore;
+    mEffectedPI_List.Sorted := true;
+    mEffectedPI_List.Duplicates := TDuplicates.dupIgnore;
     try
       //Info.BorderIcons := Info.BorderIcons - [biSystemMenu];
       Fragen := true;
@@ -3542,6 +3546,7 @@ begin
           end;//if
         end;//for
 
+        mEffectedPI_List.Add(TProbe.Static_GetPI(Data));
         mAlteKundenNr := Data.KundenNummer0;
         // Neue Kunden-Nr in Probe setzen
         Data.KundenNummer0:=sn;
@@ -3617,15 +3622,22 @@ begin
         then mProbenListe[i].UnLockRecord;
       end;//for
 
-      for I := 0 to mEffectedPruef_List.Count - 1
+      for I := 0 to mEffectedPI_List.Count - 1
       do begin
         // WIP-Eintraege loeschen
-        ExtractPIundUlfd(mEffectedPruef_List[i], mTextAktuellePI, mUlfd);
-        mWorkInProgressData.D_WorkInProgess(mTextAktuellePI);
-//        mWorkInProgressData.D_WorkInProgess(mTextAktuellePI, mUlfd);
+        mWorkInProgressData.D_WorkInProgess(mEffectedPI_List[i]);
         // Pruefauftrag-Druckdatum in Tabelle ProbeEx auf Null setzen
-        mProbeData.ResetProbeExPruefauftragGedrucktAm(mTextAktuellePI);
+        mProbeData.ResetProbeExPruefauftragGedrucktAm(mEffectedPI_List[i]);
       end;//for
+
+//      for I := 0 to mEffectedPruef_List.Count - 1
+//      do begin
+//        // WIP-Eintraege loeschen
+//        ExtractPIundUlfd(mEffectedPruef_List[i], mTextAktuellePI, mUlfd);
+//        mWorkInProgressData.D_WorkInProgess(mTextAktuellePI, mUlfd);
+//        // Pruefauftrag-Druckdatum in Tabelle ProbeEx auf Null setzen
+//        mProbeData.ResetProbeExPruefauftragGedrucktAm(mTextAktuellePI);
+//      end;//for
     finally
       mProbenListe.Free;
       mProbeData.Free;
