@@ -751,14 +751,18 @@ begin
       while found
       do begin
         LoadProbe(sn,ProbenSatz);
+        try
+//          if TProbe.Static_GetPI(ProbenSatz) <> '2509080001'
+//          then continue;
 
-        if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
-        then begin
-          Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
-          Durchsuche(0,ProbenSatz);
-        end;// if
-
-        ProbPiVz.NextStr(ky,sn,found);
+          if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
+          then begin
+            Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
+            Durchsuche(0,ProbenSatz);
+          end;// if
+        finally
+          ProbPiVz.NextStr(ky,sn,found);
+        end;
       end; //while
       Protokoll.AddProtokollEintrag('Prüfung laufende Proben abgeschlossen.');
     except
