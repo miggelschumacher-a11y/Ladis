@@ -1223,7 +1223,6 @@ begin
                                                                    TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
         TProbenTermin.StaticEvalLetztenTermin(Data);
         Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
-        { TODO : ResetPruefauftragGedruckt? }
         ResetPruefauftragGedruckt;
         try
           if AnSatz.Unterauftrag = 1
@@ -7228,22 +7227,21 @@ var
   mKunde: KundenType;
   mWorkInProgressData: TWorkInProgressData;
 begin
-  if Calls.CheckZugriffT(62) = false then
-    exit;
-  Kubis := 0;
-  if Data.KundenNummer1 > 0 then
-  begin
-    Kubis := 1;
-  end;
+  if Calls.CheckZugriffT(62) = false
+  then exit;
 
-  if Data.KundenNummer2 > 0 then
-  begin
+  Kubis := 0;
+  if Data.KundenNummer1 > 0
+  then Kubis := 1;
+
+  if Data.KundenNummer2 > 0
+  then begin
     GetKunde(Data.KundenNummer2, mKunde);
     Kubis := 2;
   end;
 
-  if Kubis = 0 then
-  begin
+  if Kubis = 0
+  then begin
     ZurInfo(gx('2906:Zunächst einen weiteren Kunden zuordnen.'));
     exit;
   end;
@@ -7252,8 +7250,9 @@ begin
                        gx('2908:Welchen Kunden (1-') + Stri(Kubis + 1) +
                        gx('2909:) zuordnen ?'), ''));
 
-  if Length(st) = 0 then
-    exit;
+  if Length(st) = 0
+  then exit;
+
   Kubis := ValNr(st) - 1;
 
   if (Kubis < 0) or (Kubis > 2)
@@ -7308,10 +7307,12 @@ begin
     end;
   end;
 
+  ResetPruefauftragGedruckt;
   mWorkInProgressData := TWorkInProgressData.Create(nil);
   try
-    for i := von to bis do
-    begin
+    mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64));
+    for i := von to bis
+    do begin
       if Data.PruefAuftrag[i].Art > 0 then
       begin
         ProbenAnalysenListe.SetzeKundeNr(fPI64,
@@ -7321,9 +7322,6 @@ begin
                                         i, //ULfd
                                         Kubis);
 
-        { DONE -cWIP : D_WorkInProgess? }
-        mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64),i);
-        ResetPruefauftragGedruckt;
         Data.PruefAuftrag[i].FuerKunde := Kubis;
         ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
       end;
@@ -7531,11 +7529,9 @@ begin
     begin
       GetAnalyseart(Data.WennDannTab[i].Art, AnSatz);
       WdGrid.Cells[1, i] := Stri(Data.WennDannTab[i].WdGrp);
-      WdGrid.Cells[2, i] := Stri(Data.WennDannTab[i].Art) + ' ' +
-        Strip(AnSatz.Oberbegriff);
+      WdGrid.Cells[2, i] := Stri(Data.WennDannTab[i].Art) + ' ' + Strip(AnSatz.Oberbegriff);
       WdGrid.Cells[3, i] := Datumstri(Data.WennDannTab[i].WdDat);
-      WdGrid.Cells[4, i] := Stri(Data.WennDannTab[i].WdWer) + ' ' +
-        GetMitarbeiterKuerzel(Data.WennDannTab[i].WdWer);
+      WdGrid.Cells[4, i] := Stri(Data.WennDannTab[i].WdWer) + ' ' + GetMitarbeiterKuerzel(Data.WennDannTab[i].WdWer);
       if Data.WennDannTab[i].TerminDat > 0 then
         WdGrid.Cells[5, i] := Datumstri(Data.WennDannTab[i].TerminDat);
       if Data.WennDannTab[i].TerminZeit > 0 then
