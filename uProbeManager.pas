@@ -940,6 +940,7 @@ begin
         then begin
           mOk:= false;
           GetAnalyseart(aLadisProbe.PruefAuftrag[i].Art, mAnsatz);
+          s := s + '<br>';
           s := s + StrongRedHTML(Format('PA-Fehler in Zeile %d: %s --- PA: %d -> Kunde-Nr. in Faktusatz ist: %d in Analyse: %d!',
                                      [i,//Zeile
                                       Strip(mAnsatz.Oberbegriff),
@@ -951,7 +952,7 @@ begin
     end;//for
 
     if mOk
-    then s := s +  GreenHTML('Keine Fehler gefunden beim Vergleich von Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten.');
+    then s := s + '<br>' + GreenHTML('Keine Fehler gefunden beim Vergleich von Kunden-Nummern in PA-Daten und Proben-Prüftrags-Daten.');
 
     s := s + '<br>';
     mOk := aPruefauftragGedruckt;
@@ -969,6 +970,7 @@ begin
       end;//for
     end;//if
 
+    s := s + '<br>';
     if mOk
     then s := s + GreenHTML('Prüfauftrag ist gedruckt.')
     else s := s + StrongRedHTML('Prüfauftrag ist noch nicht gedruckt!');
@@ -987,13 +989,14 @@ begin
         if not mPruef.LoadPruefsatz(mPruefKey)
         then begin
           mOk := false;
+          s := s + '<br>';
           s := s + StrongRedHTML(Format('Prüf-Satz-Fehler in Zeile %d -> Konnte Prüf-Satz nicht finden!',[i]));
         end;//if
       end;//if
     end;//for
 
     if mOk
-    then s := s + GreenHTML('Alle Prüf-Datensätze sind in Ladis vorhanden.');
+    then s := s + '<br>' + GreenHTML('Alle Prüf-Datensätze sind in Ladis vorhanden.');
 
     s := '<HTML <head> <style> body { font-family: Arial, sans-serif; font-size:14px } </style> </head><BODY>'+s+'</BODY></HTML>';
     PostMessage(aMsgWin,
