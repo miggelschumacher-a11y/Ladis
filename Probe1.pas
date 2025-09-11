@@ -3272,7 +3272,7 @@ var i,j,k,mSatzNr,sn,control, mUlfd : integer;
     mj : TMonatJahr;
     //PiSt : string;
     KuSatz : KundenType;
-    PrSatz : PruefType;
+    mPruefSatz : PruefType;
     Stl : TStringlist;
     mAenderListPI : TStringlist;
     VonPI, BisPI,
@@ -3561,18 +3561,18 @@ begin
           then begin
             sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
             fSeek(fPruef,sn);
-            fRead(fPruef,PrSatz);
+            fRead(fPruef,mPruefSatz);
 
            if GetKuNrFuerAuftrag(j,Data) = mAlteKundenNr
            then mEffectedPruef_List.Add(TProbe.Static_GetPI(Data)+';'+IntToStr(j));
 
-            if (PrSatz.PaNr>0)
-            and (Stl.IndexOf(Stri(PrSatz.PaNr)) < 0)
+            if (mPruefSatz.PaNr>0)
+            and (Stl.IndexOf(Stri(mPruefSatz.PaNr)) < 0)
             then begin
-              Stl.Add(Stri(PrSatz.PaNr));
+              Stl.Add(Stri(mPruefSatz.PaNr));
 
               // Datensatz-Nr in der Faktu-Datei aus dem Dictionary mit der PA-Nr als Key holen.
-              if mLafaktuSatzListe.TryGetValue(PrSatz.PaNr,mSatzNr)
+              if mLafaktuSatzListe.TryGetValue(mPruefSatz.PaNr,mSatzNr)
               then begin
                 // Faktu-Satz laden
                 fSeek(fFaktu,mSatzNr);
@@ -3624,9 +3624,9 @@ begin
 
       for I := 0 to mEffectedPI_List.Count - 1
       do begin
-        // WIP-Eintraege loeschen
+        // Alle WIP-Eintraege für die PI loeschen
         mWorkInProgressData.D_WorkInProgess(mEffectedPI_List[i]);
-        // Pruefauftrag-Druckdatum in Tabelle ProbeEx auf Null setzen
+        // Jedes Pruefauftrag-Druckdatum für die PI in Tabelle ProbeEx auf Null setzen
         mProbeData.ResetProbeExPruefauftragGedrucktAm(mEffectedPI_List[i]);
       end;//for
 
