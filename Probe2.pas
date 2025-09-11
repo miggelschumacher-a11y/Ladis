@@ -7226,6 +7226,8 @@ var
   mTmpProbe: ProbenType;
   mKunde: KundenType;
   mWorkInProgressData: TWorkInProgressData;
+  mFindlist: TProbenAnalysenListe;
+  j: Integer;
 begin
   if Calls.CheckZugriffT(62) = false
   then exit;
@@ -7308,13 +7310,29 @@ begin
   end;
 
   ResetPruefauftragGedruckt;
+  mFindlist:= TProbenAnalysenListe.Create;
   mWorkInProgressData := TWorkInProgressData.Create(nil);
   try
-    mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64));
+//    mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64));
+    ProbenAnalysenListe.SortPI_Ulfd;
     for i := von to bis
     do begin
       if Data.PruefAuftrag[i].Art > 0 then
       begin
+        // Proben-Analyse aus Liste mit PI und ulfd suchen
+        mFindlist.Clear;
+        if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64,i,mFindlist,true (* sorted*) )
+        then begin
+          // Sollte nur ein Daten-Satz vorhanden sein
+          for j := 0 to mFindlist.Count - 1
+          do begin
+            if(mFindlist[j].FuerKunde <> Kubis)
+            // Der Listen-Eintrag hat einen anderen Kunden
+            // WIP-Eintrag mit der PI und Ulfd löschen
+            then mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64),i);
+          end;//for
+        end;//if
+
         ProbenAnalysenListe.SetzeKundeNr(fPI64,
                                          i, //ULfd
                                          mKunde.Nummer);
@@ -7328,6 +7346,7 @@ begin
     end;
   finally
     mWorkInProgressData.Free;
+    mFindlist.Free;
   end;
 end;
 
@@ -7624,11 +7643,9 @@ begin
 
   ErgebnisGrid.RowCount := MaxPruefAuftrag + 1;
   TeilAbschluss := false;
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Start',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Start', gTraceNummern);
   AnalyseVz.SetQuickFlag(true);
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Ende',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Ende', gTraceNummern);
 
   for i := 1 to MaxPruefAuftrag do
   begin
@@ -7650,11 +7667,9 @@ begin
     end;
   end;
 
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Start',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Start', gTraceNummern);
   AnalyseVz.SetQuickFlag(false);
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Ende',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Ende', gTraceNummern);
   Produkt.ReadOnly := TeilAbschluss;
   Charge1.ReadOnly := TeilAbschluss;
   Charge2.ReadOnly := TeilAbschluss;
