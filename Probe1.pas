@@ -3563,28 +3563,26 @@ begin
             fSeek(fPruef,sn);
             fRead(fPruef,mPruefSatz);
 
-           if GetKuNrFuerAuftrag(j,Data) = mAlteKundenNr
-           then mEffectedPruef_List.Add(TProbe.Static_GetPI(Data)+';'+IntToStr(j));
-
-            if (mPruefSatz.PaNr>0)
-            and (Stl.IndexOf(Stri(mPruefSatz.PaNr)) < 0)
-            then begin
-              Stl.Add(Stri(mPruefSatz.PaNr));
-
-              // Datensatz-Nr in der Faktu-Datei aus dem Dictionary mit der PA-Nr als Key holen.
-              if mLafaktuSatzListe.TryGetValue(mPruefSatz.PaNr,mSatzNr)
+            if GetKuNrFuerAuftrag(j,Data) = mAlteKundenNr
+            then mEffectedPruef_List.Add(TProbe.Static_GetPI(Data)+';'+IntToStr(j));
+              if (mPruefSatz.PaNr>0)
+              and (Stl.IndexOf(Stri(mPruefSatz.PaNr)) < 0)
               then begin
-                // Faktu-Satz laden
-                fSeek(fFaktu,mSatzNr);
-                fRead(fFaktu,mFaSatz);
-                // Kunden-Nr im Faktu-Satz aendern
-                mFaSatz.KuNr:=Data.KundenNummer0;
-                // Position des Faktu-Satzes neu suchen
-                fSeek(fFaktu,mSatzNr);
-                // Geaenderten Faktu-Satz schreiben
-                fWrite(fFaktu,mFaSatz);
-                trace(Format('Faktur-Satz Nummer: "%d" wurde von Kunde: "%d" zu Kunde: "%d" geändert',[mFaSatz.PaNr, mAlteKundenNr,mFaSatz.KuNr]));
-              end;//if
+                Stl.Add(Stri(mPruefSatz.PaNr));
+                // Datensatz-Nr in der Faktu-Datei aus dem Dictionary mit der PA-Nr als Key holen.
+                if mLafaktuSatzListe.TryGetValue(mPruefSatz.PaNr,mSatzNr)
+                then begin
+                  // Faktu-Satz laden
+                  fSeek(fFaktu,mSatzNr);
+                  fRead(fFaktu,mFaSatz);
+                  // Kunden-Nr im Faktu-Satz aendern
+                  mFaSatz.KuNr:=Data.KundenNummer0;
+                  // Position des Faktu-Satzes neu suchen
+                  fSeek(fFaktu,mSatzNr);
+                  // Geaenderten Faktu-Satz schreiben
+                  fWrite(fFaktu,mFaSatz);
+                  trace(Format('Faktur-Satz Nummer: "%d" wurde von Kunde: "%d" zu Kunde: "%d" geändert',[mFaSatz.PaNr, mAlteKundenNr,mFaSatz.KuNr]));
+                end;//if
             end;//if
           end;//if
         end;//for
