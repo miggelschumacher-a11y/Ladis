@@ -1028,7 +1028,7 @@
           BevelOuter = bvNone
           BorderStyle = bsNone
           Columns = 2
-          ItemHeight = 13
+          ItemHeight = 17
           Items.Strings = (
             'Deutsch'
             'Englisch')
@@ -1353,14 +1353,14 @@
       end
     end
   end
-  object Button1: TButton
+  object btnProbenCheck: TButton
     Left = 492
     Top = 3
     Width = 85
     Height = 25
     Caption = 'Proben-Check'
     TabOrder = 33
-    OnClick = Button1Click
+    OnClick = btnProbenCheckClick
   end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
@@ -1712,9 +1712,10 @@
     Left = 784
     Top = 232
   end
-  object Timer1: TTimer
+  object tmProbenCheck: TTimer
+    Enabled = False
     Interval = 2000
-    OnTimer = Timer1Timer
+    OnTimer = tmProbenCheckTimer
     Left = 536
     Top = 256
   end

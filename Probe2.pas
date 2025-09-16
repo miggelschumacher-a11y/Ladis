@@ -93,7 +93,7 @@ uses
   uProbenAnalyse, uProbenAnalysePDF, dC13, uExportCSV, uExportParameter,
   uStringlistEx, JvExStdCtrls, JvCombobox,
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
-  JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource,
+  JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource, JclStrings,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
   JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt, frCoreClasses;
 
@@ -293,8 +293,8 @@ type
       btnKeinerHoneytrace: TJvSpeedButton;
       btnAllHoneytrace: TJvSpeedButton;
       grpHoneytrace: TJvGroupBox;
-    Button1: TButton;
-    Timer1: TTimer;
+    btnProbenCheck: TButton;
+    tmProbenCheck: TTimer;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -420,8 +420,8 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure Button1Click(Sender: TObject);
-    procedure Timer1Timer(Sender: TObject);
+    procedure btnProbenCheckClick(Sender: TObject);
+    procedure tmProbenCheckTimer(Sender: TObject);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -929,8 +929,8 @@ begin
     end;
 
     st := Ups(Strip(InputBox(sx1(gx('2659:Suche nach einer %1-Nummer'), cxPA),
-      sx1(gx('2660:Geben Sie die gesuchte %1-Nummer ein:'), cxPA),
-      mPaNrVorgabe)));
+              sx1(gx('2660:Geben Sie die gesuchte %1-Nummer ein:'), cxPA), mPaNrVorgabe)));
+
     if Lefts(st, cxPAl) = cxPA then
       Delete(st, 1, cxPAl);
     PaNr := Vali(st);
@@ -3986,8 +3986,9 @@ begin
   // MS 15.03.2018 Ende
 end;
 
-procedure TProbeEin.Button1Click(Sender: TObject);
+procedure TProbeEin.btnProbenCheckClick(Sender: TObject);
 begin
+  tmProbenCheck.Enabled := true;
   fNoInfoForm := false;
   fInfoForm.Visible := true;
   fInfoForm.BringToFront;
@@ -4024,14 +4025,19 @@ end;
 procedure TProbeEin.CheckProbe(var Msg: TMessage);
 var
   s: string;
+  i : integer;
 begin
   fInfoForm.Memo1.Lines.Clear;
   fInfoForm.Caption := 'Checks für PI' + getPI_Nr;
   s := PChar(Msg.wParam);
+  i := StrStrCount(s, '<br>');
+  i := i  * 25;
+  fInfoForm.Height := Min(Max(i,28),Screen.Height div 2);
 
   if(Trim(s) <> '')
   then fInfoForm.HtmlViewer1.Text := s;
 
+  tmProbenCheck.Enabled := true;
 //  fInfoForm.Visible := Trim(s) <> '';
 end;
 
@@ -8269,6 +8275,7 @@ end;
 
 procedure TProbeEin.NoInfoForm(var Msg: TMessage);
 begin
+  tmProbenCheck.Enabled := false;
   fNoInfoForm := true;
 end;
 
@@ -9376,13 +9383,16 @@ begin
     if Data.PruefAuftrag[i].Art > 0 then
     begin
       k := GetKuNrFuerAuftrag(i, Data);
-      if KuNr = 0 then
-        KuNr := k; // 1. Kundeneintrag suchen
-      if KuNr <> k then
-        b := true; // anderer Kunde im Eintrag? ->fehlerhaft
+      if KuNr = 0
+      then KuNr := k; // 1. Kundeneintrag suchen
+
+      if KuNr <> k
+      then b := true; // anderer Kunde im Eintrag? ->fehlerhaft
     end;
-  if KuNr = 0 then
-    exit; // nur Blödsinn
+
+  if KuNr = 0
+  then exit; // nur Blödsinn
+
   if b then
   begin
     WinClr(gx('2851:Fehler bei mehrfachen Kunden'));
@@ -9394,14 +9404,17 @@ begin
   end;
 
   st := Strip(InputBox(gx('2855:PA-Nummer ändern'),
-    gx('2856:Welche PA-Nummer soll eingetragen werden ?'), ''));
-  if Length(st) = 0 then
-    exit;
+              gx('2856:Welche PA-Nummer soll eingetragen werden ?'), ''));
+
+  if Length(st) = 0
+  then exit;
+
   nr := ValNr(st);
   if nr = 0 then
     sn := 0
   else
     sn := FaktuVz.ReadInt(nr);
+
   if sn > 0 then
   begin
     fSeek(fFaktu, sn);
@@ -9416,8 +9429,8 @@ begin
     if FaSatz.PiDat <> Data.PiDat then
     begin
       ZurInfo(gx('2858:Achtung! Das Datum zur PA-Nr. ') + Stri(nr) +
-        gx('2859: ist ') + Datumstri(FaSatz.PiDat) + gx('2860:, nicht ') +
-        Datumstri(Data.PiDat) + ' !');
+                 gx('2859: ist ') + Datumstri(FaSatz.PiDat) + gx('2860:, nicht ') +
+                 Datumstri(Data.PiDat) + ' !');
     end;
   end
   else if nr > 0
@@ -10957,6 +10970,18 @@ begin
   then begin
     Load;
     Merk := Data;
+    exit;
+  end;
+
+  if not fProbeManager.CheckProbe(Data,
+                                  not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
+                                  Handle,
+                                  [chkPAgegenKundeNr],
+                                  // Info-Fenster nur bei Fehler zeigen
+                                  true // aInfoNurbeiFehler
+                                  )
+  then begin
+    btnProbenCheck.Click;
     exit;
   end;
 
@@ -13265,15 +13290,23 @@ begin
   Load;
 end;
 
-procedure TProbeEin.Timer1Timer(Sender: TObject);
+procedure TProbeEin.tmProbenCheckTimer(Sender: TObject);
 begin
   if (fPI64 > 0)
   and(fInfoForm.Visible)
   and(not fNoInfoForm)
   then begin
+    tmProbenCheck.Enabled := false;
     fProbeManager.CheckProbe(Data,
                              not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
-                             Handle);
+                             Handle,
+                             [chkPruefVorhanden,
+                              chkPruefauftragGedruckt,
+                              chkPAgegenKundeNr,
+                              chkPruefgegenProbePruefauftrag],
+                              // Info-Fenster immer zeigen
+                              false // aInfoNurbeiFehler
+                              );
   end;
 end;
 
