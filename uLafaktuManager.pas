@@ -119,6 +119,8 @@ type
     procedure LadeAlleLafaktusaetze(aFaktsatzListe: TFaktusatzList = nil);
     function LadeEinenLafaktusatz(aPA: Integer; var aFaktuSatz: TFaktuTyp): Boolean;
     class procedure StaticDoFaktuSaetze; static;
+    function NeuLafaktu(aPA, aKundeNr: Integer; aPaDat, aPiDat: TDatetime): Integer;
+    class function StaticNeuLafaktu(aPA, aKundeNr: Integer; aPaDat, aPiDat: TDatetime): Integer; static;
     property EqualCheck: Boolean read fEqualCheck write fEqualCheck;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -4798,6 +4800,21 @@ begin
   end;//for
 end;
 
+function TLafaktuManager.NeuLafaktu(aPA, aKundeNr: Integer; aPaDat, aPiDat: TDatetime): Integer;
+begin
+  result := fLafaktuDB.IU_Lafaktu(aPA,
+                                  aKundeNr,
+                                  aPiDat,
+                                  TConvertDatum.Static_GetLadisMinDateTime,//  aFaktuDat
+                                  0, // aAnzahlPBs
+                                  0, // aEndpreis
+                                  0, // aRechNr
+                                  aPaDat,
+                                  0, // aRechArt,
+                                  0 // aErweiterbar: Byte
+                                  );
+end;
+
 function TLafaktuManager.PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
 begin
 //  if aAutoRun
@@ -5043,6 +5060,23 @@ begin
   mLafaktuManager := TLafaktuManager.Create(false, 0);
   try
    mLafaktuManager.DoRechnungPA;
+  finally
+    mLafaktuManager.Free;
+  end;
+end;
+
+class function TLafaktuManager.StaticNeuLafaktu(aPA, aKundeNr: Integer; aPaDat, aPiDat: TDatetime): Integer;
+var
+  mLafaktuManager: TLafaktuManager;
+begin
+  mLafaktuManager := TLafaktuManager.Create(false, // aMitInfo,
+                                            0 // aMsgWin
+                                            );
+  try
+    result := mLafaktuManager.NeuLafaktu(aPA,
+                                         aKundeNr,
+                                         aPaDat,
+                                         aPiDat);
   finally
     mLafaktuManager.Free;
   end;
