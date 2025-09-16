@@ -12,7 +12,6 @@ object KundenStamm: TKundenStamm
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
-  OldCreateOrder = True
   ShowHint = True
   OnActivate = FormActivate
   OnClose = JobAustragen
@@ -23,7 +22,6 @@ object KundenStamm: TKundenStamm
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object TabPage: TPageControl
     AlignWithMargins = True
@@ -35,7 +33,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabFaktu
+    ActivePage = TabSheet1
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
@@ -1158,7 +1156,7 @@ object KundenStamm: TKundenStamm
         Hint = 'Pr'#252'fberichte werden in den ausgew'#228'hlten Sprachen erzeugt'
         BevelInner = bvNone
         BevelOuter = bvNone
-        ItemHeight = 13
+        ItemHeight = 17
         Items.Strings = (
           'Deutsch'
           'Englisch')
@@ -2209,7 +2207,6 @@ object KundenStamm: TKundenStamm
               DataSource = srcAnalysenAI
               VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
               Align = alBottom
-              Kind = dbnHorizontal
               TabOrder = 0
             end
             object pnProbe: TJvPanel
@@ -2229,8 +2226,8 @@ object KundenStamm: TKundenStamm
                 AlignWithMargins = True
                 Left = 3
                 Top = 3
-                Width = 322
-                Height = 20
+                Width = 107
+                Height = 16
                 Align = alClient
                 Alignment = taCenter
                 Caption = 'Analysen mit AI'
@@ -2240,8 +2237,6 @@ object KundenStamm: TKundenStamm
                 Font.Name = 'MS Sans Serif'
                 Font.Style = [fsBold]
                 ParentFont = False
-                ExplicitWidth = 107
-                ExplicitHeight = 16
               end
             end
             object grdAnalyseAI: TJvDBUltimGrid
@@ -2400,7 +2395,6 @@ object KundenStamm: TKundenStamm
                 DataSource = srcAnalysenWeglassen
                 VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
                 Align = alBottom
-                Kind = dbnHorizontal
                 TabOrder = 0
               end
               object JvPanel7: TJvPanel
@@ -2420,8 +2414,8 @@ object KundenStamm: TKundenStamm
                   AlignWithMargins = True
                   Left = 3
                   Top = 3
-                  Width = 722
-                  Height = 20
+                  Width = 239
+                  Height = 16
                   Align = alClient
                   Alignment = taCenter
                   Caption = 'Bei diesen Analysen AI weglassen'
@@ -2431,8 +2425,6 @@ object KundenStamm: TKundenStamm
                   Font.Name = 'MS Sans Serif'
                   Font.Style = [fsBold]
                   ParentFont = False
-                  ExplicitWidth = 239
-                  ExplicitHeight = 16
                 end
               end
               object grdAnalyseWeglassen: TJvDBUltimGrid
@@ -2744,15 +2736,15 @@ object KundenStamm: TKundenStamm
     AfterOpen = cdsAnalysenWeglassenAfterOpen
     AfterPost = cdsAnalysenWeglassenAfterOpen
     AfterDelete = cdsAnalysenWeglassenAfterOpen
-    Left = 792
-    Top = 184
+    Left = 776
+    Top = 192
   end
   object provAnalyseAI: TDataSetProvider
     Left = 928
     Top = 208
   end
   object provAnalysenWeglassen: TDataSetProvider
-    Left = 864
-    Top = 216
+    Left = 784
+    Top = 256
   end
 end
