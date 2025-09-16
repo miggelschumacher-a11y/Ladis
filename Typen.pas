@@ -992,7 +992,6 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                   Reserve : array [824..929] of byte;                           //MD 01.12.2011 //MD 10.09.2012 //MD 15.04.2013
                 end;                                  // 3500 Byte
 //MD 15.07.2013 Ende
-
   FaktuType   = record
                     PaNr : integer;
                     KuNr : integer;       // nur dieser Kunde
@@ -1001,9 +1000,9 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                     AnzahlPBs : word;     // beim durchrechnen mitz�hlen f�r Statistik/Liste
                     Endpreis : real;      // Summe der Einzelpreise
                     RechNr  : integer;    // ab 18.04.2004: ReNr aus Fakturierung
-                    PaDat : TTag;         // ab 28.11.2005: Datum f�r PA-Ausdruck = Tagesdatum
+                    PaDat : TTag;         // ab 28.11.2005: Datum fuer PA-Ausdruck = Tagesdatum
                     RechArt : Byte;        // MD 13.10.2011: 0= normale Rechnung 1=Proformarechnung
-                    Erweiterbar : byte;   // 0=normal, 1=nicht erweiterbar (keine zus�tzlichen Posten mehr m�glich) //ES 22.11.2011
+                    Erweiterbar : byte;   // 0=normal, 1=nicht erweiterbar (keine zusaetzlichen Posten mehr moeglich) //ES 22.11.2011
                     Reserve : array [31..50] of byte; // MD 13.10.2011   //ES 22.11.2011
                 end;
 

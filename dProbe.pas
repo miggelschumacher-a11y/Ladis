@@ -82,6 +82,7 @@ type
     qrPAnichtGedruckt: TADOQuery;
     qrProbenAnalyseMinTermin: TADOQuery;
     prcSetProbeExPruefauftragGedrucktAm: TADOStoredProc;
+    prcU_ProbenAnalyseKundeNr: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -279,6 +280,8 @@ type
     procedure ResetProbeExPruefauftragGedrucktAm(const aPI: string); overload;
     procedure SetProbeExPruefauftragGedrucktAm(aID: Integer; aDatum: TDatetime; const aAnwender: string); overload;
     procedure SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime; const aAnwender: string); overload;
+    procedure SetProbenAnalyseKundeNr(aID, aKundeNr: Integer); overload;
+    procedure SetProbenAnalyseKundeNr(const aPI: string; aUlfd, aKundeNr: Integer); overload;
   end;
 
 implementation
@@ -2936,6 +2939,33 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.SetProbenAnalyseHoneytrace'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.SetProbenAnalyseKundeNr(aID, aKundeNr: Integer);
+begin
+  try
+    prcU_ProbenAnalyseKundeNr.Parameters.Refresh;
+    prcU_ProbenAnalyseKundeNr.Parameters.ParamByName('@ID').Value := aID;
+    prcU_ProbenAnalyseKundeNr.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    prcU_ProbenAnalyseKundeNr.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetProbenAnalyseKundeNr(aID, aKundeNr: Integer)'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.SetProbenAnalyseKundeNr(const aPI: string; aUlfd, aKundeNr: Integer);
+begin
+  try
+    prcU_ProbenAnalyseKundeNr.Parameters.Refresh;
+    prcU_ProbenAnalyseKundeNr.Parameters.ParamByName('@PI').Value := aPI;
+    prcU_ProbenAnalyseKundeNr.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcU_ProbenAnalyseKundeNr.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    prcU_ProbenAnalyseKundeNr.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetProbenAnalyseKundeNr(const aPI: string; aUlfd, aKundeNr: Integer)'+#13#10+E.Message);
   end;
 end;
 

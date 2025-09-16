@@ -3277,7 +3277,7 @@ var i,j,k,mSatzNr,sn,control, mUlfd : integer;
     mAenderListPI : TStringlist;
     VonPI, BisPI,
     mTextAktuellePI : String;
-    mAlteKundenNr, ErsteKundeNr,NeueKundenNr, aktuellePI, cVonPI, cBisPI : Cardinal;
+    mAlteKundenNr, ErsteKundeNr,mNeueKundenNr, aktuellePI, cVonPI, cBisPI : Cardinal;
     code : integer;
     ProbenData : ProbenType;
     // MS 07.11.2017
@@ -3316,6 +3316,7 @@ var i,j,k,mSatzNr,sn,control, mUlfd : integer;
   end;
   //--------------
 begin
+  mProbeData:= TProbeData.Create(nil);
   mMessageReveiver:= TMessageReceiver.Create(DoKundeAendernMessageReceiverPrc);
   mFaktuDatenGeladen := false;
   mEffectedPruef_List:= TStringlist.Create;
@@ -3473,7 +3474,7 @@ begin
           Fragen := false;
           sn:=Data.KundenNummer0;
           sn:=ValNr(InputBox(gx('2640:Kundennummer ändern'),gx('2641:Die neue Kundennummer lautet :'),Stri(sn)));
-          NeueKundenNr := sn;
+          mNeueKundenNr := sn;
         end;
 
         if(mAenderListPI.Count > 0)then
@@ -3482,12 +3483,12 @@ begin
           // Nur bei ersten PI-Satz der Liste
           if(k = 0)then
           begin
-            Info.SetMax(mAenderListPI.Count ,Format('Von Kunde "%d" zu Kunde "%d"',[Data.KundenNummer0,NeueKundenNr]));
+            Info.SetMax(mAenderListPI.Count ,Format('Von Kunde "%d" zu Kunde "%d"',[Data.KundenNummer0,mNeueKundenNr]));
             Info.Show();
           end;
         end;
 
-        sn := NeueKundenNr;
+        sn := mNeueKundenNr;
         if sn=Data.KundenNummer0
         then continue;
 
@@ -3562,29 +3563,26 @@ begin
             sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
             fSeek(fPruef,sn);
             fRead(fPruef,mPruefSatz);
-
-           if GetKuNrFuerAuftrag(j,Data) = mAlteKundenNr
-           then mEffectedPruef_List.Add(TProbe.Static_GetPI(Data)+';'+IntToStr(j));
-
-            if (mPruefSatz.PaNr>0)
-            and (Stl.IndexOf(Stri(mPruefSatz.PaNr)) < 0)
-            then begin
-              Stl.Add(Stri(mPruefSatz.PaNr));
-
-              // Datensatz-Nr in der Faktu-Datei aus dem Dictionary mit der PA-Nr als Key holen.
-              if mLafaktuSatzListe.TryGetValue(mPruefSatz.PaNr,mSatzNr)
+            if GetKuNrFuerAuftrag(j,Data) = mAlteKundenNr
+            then mEffectedPruef_List.Add(TProbe.Static_GetPI(Data)+';'+IntToStr(j));
+              if (mPruefSatz.PaNr>0)
+              and (Stl.IndexOf(Stri(mPruefSatz.PaNr)) < 0)
               then begin
-                // Faktu-Satz laden
-                fSeek(fFaktu,mSatzNr);
-                fRead(fFaktu,mFaSatz);
-                // Kunden-Nr im Faktu-Satz aendern
-                mFaSatz.KuNr:=Data.KundenNummer0;
-                // Position des Faktu-Satzes neu suchen
-                fSeek(fFaktu,mSatzNr);
-                // Geaenderten Faktu-Satz schreiben
-                fWrite(fFaktu,mFaSatz);
-                trace(Format('Faktur-Satz Nummer: "%d" wurde von Kunde: "%d" zu Kunde: "%d" geändert',[mFaSatz.PaNr, mAlteKundenNr,mFaSatz.KuNr]));
-              end;//if
+                Stl.Add(Stri(mPruefSatz.PaNr));
+                // Datensatz-Nr in der Faktu-Datei aus dem Dictionary mit der PA-Nr als Key holen.
+                if mLafaktuSatzListe.TryGetValue(mPruefSatz.PaNr,mSatzNr)
+                then begin
+                  // Faktu-Satz laden
+                  fSeek(fFaktu,mSatzNr);
+                  fRead(fFaktu,mFaSatz);
+                  // Kunden-Nr im Faktu-Satz aendern
+                  mFaSatz.KuNr:=Data.KundenNummer0;
+                  // Position des Faktu-Satzes neu suchen
+                  fSeek(fFaktu,mSatzNr);
+                  // Geaenderten Faktu-Satz schreiben
+                  fWrite(fFaktu,mFaSatz);
+                  trace(Format('Faktur-Satz Nummer: "%d" wurde von Kunde: "%d" zu Kunde: "%d" geändert',[mFaSatz.PaNr, mAlteKundenNr,mFaSatz.KuNr]));
+                end;//if
             end;//if
           end;//if
         end;//for
@@ -3598,7 +3596,7 @@ begin
       Info.Hide();
       AnzeigeRefresh(nil);
       WinClr(gx('2642:Kunde getauscht'));
-      WinSet(sx1(gx('2643:Diese Probe wurde auf den Kunden %1 gesetzt.'),Stri(NeueKundenNr)));
+      WinSet(sx1(gx('2643:Diese Probe wurde auf den Kunden %1 gesetzt.'),Stri(mNeueKundenNr)));
       if Stl.Count>0
         then
           begin
@@ -3614,7 +3612,6 @@ begin
         trace(ex.StackTrace);
     end
   finally
-    mProbeData:= TProbeData.Create(nil);
     try
       for I := 0 to mProbenListe.Count - 1
       do begin
@@ -3630,14 +3627,15 @@ begin
         mProbeData.ResetProbeExPruefauftragGedrucktAm(mEffectedPI_List[i]);
       end;//for
 
-//      for I := 0 to mEffectedPruef_List.Count - 1
-//      do begin
-//        // WIP-Eintraege loeschen
-//        ExtractPIundUlfd(mEffectedPruef_List[i], mTextAktuellePI, mUlfd);
-//        mWorkInProgressData.D_WorkInProgess(mTextAktuellePI, mUlfd);
-//        // Pruefauftrag-Druckdatum in Tabelle ProbeEx auf Null setzen
-//        mProbeData.ResetProbeExPruefauftragGedrucktAm(mTextAktuellePI);
-//      end;//for
+      for I := 0 to mEffectedPruef_List.Count - 1
+      do begin
+        // WIP-Eintraege loeschen
+        ExtractPIundUlfd(mEffectedPruef_List[i], mTextAktuellePI, mUlfd);
+        { TODO -cKunden geschoben : update Faktu-DB-Satz }
+        mProbeData.SetProbenAnalyseKundeNr(mTextAktuellePI,
+                                           mUlfd,
+                                           mNeueKundenNr);
+      end;//for
     finally
       mProbenListe.Free;
       mProbeData.Free;
