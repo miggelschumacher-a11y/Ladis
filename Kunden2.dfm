@@ -12,7 +12,6 @@ object KundenStamm: TKundenStamm
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
-  OldCreateOrder = True
   ShowHint = True
   OnActivate = FormActivate
   OnClose = JobAustragen
@@ -23,7 +22,6 @@ object KundenStamm: TKundenStamm
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object TabPage: TPageControl
     AlignWithMargins = True
@@ -1158,7 +1156,7 @@ object KundenStamm: TKundenStamm
         Hint = 'Pr'#252'fberichte werden in den ausgew'#228'hlten Sprachen erzeugt'
         BevelInner = bvNone
         BevelOuter = bvNone
-        ItemHeight = 13
+        ItemHeight = 17
         Items.Strings = (
           'Deutsch'
           'Englisch')
@@ -2209,7 +2207,6 @@ object KundenStamm: TKundenStamm
               DataSource = srcAnalysenAI
               VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
               Align = alBottom
-              Kind = dbnHorizontal
               TabOrder = 0
             end
             object pnProbe: TJvPanel
@@ -2400,7 +2397,6 @@ object KundenStamm: TKundenStamm
                 DataSource = srcAnalysenWeglassen
                 VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
                 Align = alBottom
-                Kind = dbnHorizontal
                 TabOrder = 0
               end
               object JvPanel7: TJvPanel

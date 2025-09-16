@@ -1818,6 +1818,9 @@ begin
   srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
 
+  if cdsAnalysenWeglassen.FindField('ID') = nil)
+  then exit;
+
   // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Speichern in die Datenbank nicht mit ApplyUpdates zulässt.
   // Deswegen muss dieser Vorgang hier extra programmiert werden.
   cdsAnalysenWeglassen.DisableControls;
