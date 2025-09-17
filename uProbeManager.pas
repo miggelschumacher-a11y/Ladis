@@ -1164,50 +1164,48 @@ begin
 
           if (ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger > 0)
           then begin
-            try
-              if not mProbe.LoadProbe(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString)
+            if not mProbe.LoadProbe(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString)
+            then begin
+              fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht Ladis gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
+              Continue;
+            end;//if
+
+            if not mProbe.LockRecord(mDummyReceiver.MsgReceiver)
+            then begin
+              fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht gesperrt werden! Wird später nochmal versucht!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
+              Continue;
+            end;//if
+
+            if(mCmpPA <> ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger)
+            then begin
+              // Master-SafePA-Daten laden
+              if not (ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cAktiv) or
+                      ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cNichtAktiv))
               then begin
-                fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht Ladis gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
+                fICheckProtokoll.AddFehlerEintrag(Format('PA %d nicht in SafePA_V gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger]));
                 Continue;
-              end;//if
+              end
+              else mCmpPA := ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger;
+            end;//if
 
-              if not mProbe.LockRecord(mDummyReceiver.MsgReceiver)
-              then begin
-                fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht gesperrt werden! Wird später nochmal versucht!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
-                Continue;
-              end;//if
+            ProbeData.SpeicherPA_PI_Analyse(// Master-SafePA-ID
+                                            ProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
+                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
+                                            '', // mPA_Bemerkung,
+                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('ULfd').AsInteger,
+                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger);
 
-              if(mCmpPA <> ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger)
-              then begin
-                // Master-SafePA-Daten laden
-                if not (ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cAktiv) or
-                        ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cNichtAktiv))
-                then begin
-                  fICheckProtokoll.AddFehlerEintrag(Format('PA %d nicht in SafePA_V gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger]));
-                  Continue;
-                end
-                else mCmpPA := ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger;
-              end;//if
-
-              ProbeData.SpeicherPA_PI_Analyse(// Master-SafePA-ID
-                                              ProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
-                                              ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
-                                              '', // mPA_Bemerkung,
-                                              ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('ULfd').AsInteger,
-                                              ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger);
-
-              fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d in "SafePAPIAnalyse" angelegt!',
-                                                        [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
-                                                         ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
-                                                         ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
-                                                         ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
-                                                         ]));
-            finally
-              if mProbe.Locked
-              then mProbe.UnLockRecord;
-            end;
+            fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d in "SafePAPIAnalyse" angelegt!',
+                                                      [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
+                                                       ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
+                                                       ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
+                                                       ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
+                                                       ]));
           end;//if
         finally
+          if mProbe.Locked
+          then mProbe.UnLockRecord;
+
           ProbeData.qrFehlendeInSafePAPIAnalyse.Next;
         end;//try
       end;//while
