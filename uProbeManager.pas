@@ -1154,64 +1154,66 @@ begin
       fICheckProtokoll.ProtokollStart;
       while not ProbeData.qrFehlendeInSafePAPIAnalyse.Eof
       do begin
-        fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d fehlt in "SafePAPIAnalyse"',
-                                                  [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
-                                                   ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
-                                                   ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
-                                                   ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
-                                                   ]));
+        try
+          fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d fehlt in "SafePAPIAnalyse"',
+                                                    [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
+                                                     ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
+                                                     ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
+                                                     ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
+                                                     ]));
 
-        if (ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger > 0)
-        then begin
-          try
-            if not mProbe.LoadProbe(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString)
-            then begin
-              fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht Ladis gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
-              Continue;
-            end;//if
-
-            if not mProbe.LockRecord(mDummyReceiver.MsgReceiver)
-            then begin
-              fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht gesperrt werden! Wird später nochmal versucht!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
-              Continue;
-            end;//if
-
-            if(mCmpPA <> ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger)
-            then begin
-              // Master-SafePA-Daten laden
-              if not (ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cAktiv) or
-                      ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cNichtAktiv))
+          if (ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger > 0)
+          then begin
+            try
+              if not mProbe.LoadProbe(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString)
               then begin
-                fICheckProtokoll.AddFehlerEintrag(Format('PA %d nicht in SafePA_V gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger]));
+                fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht Ladis gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
                 Continue;
-              end
-              else mCmpPA := ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger;
-            end;//if
+              end;//if
 
-            ProbeData.SpeicherPA_PI_Analyse(// Master-SafePA-ID
-                                            ProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
-                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
-                                            '', // mPA_Bemerkung,
-                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('ULfd').AsInteger,
-                                            ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger);
+              if not mProbe.LockRecord(mDummyReceiver.MsgReceiver)
+              then begin
+                fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht gesperrt werden! Wird später nochmal versucht!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
+                Continue;
+              end;//if
 
-            fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d in "SafePAPIAnalyse" angelegt!',
-                                                      [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
-                                                       ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
-                                                       ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
-                                                       ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
-                                                       ]));
-          finally
-            if mProbe.Locked
-            then mProbe.UnLockRecord;
-          end;
-        end;//if
+              if(mCmpPA <> ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger)
+              then begin
+                // Master-SafePA-Daten laden
+                if not (ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cAktiv) or
+                        ProbeData.LadePA_PaNr_isActive(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger, cNichtAktiv))
+                then begin
+                  fICheckProtokoll.AddFehlerEintrag(Format('PA %d nicht in SafePA_V gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger]));
+                  Continue;
+                end
+                else mCmpPA := ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger;
+              end;//if
 
-        ProbeData.qrFehlendeInSafePAPIAnalyse.Next;
+              ProbeData.SpeicherPA_PI_Analyse(// Master-SafePA-ID
+                                              ProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
+                                              ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
+                                              '', // mPA_Bemerkung,
+                                              ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('ULfd').AsInteger,
+                                              ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger);
+
+              fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d in "SafePAPIAnalyse" angelegt!',
+                                                        [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
+                                                         ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
+                                                         ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
+                                                         ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
+                                                         ]));
+            finally
+              if mProbe.Locked
+              then mProbe.UnLockRecord;
+            end;
+          end;//if
+        finally
+          ProbeData.qrFehlendeInSafePAPIAnalyse.Next;
+        end;//try
       end;//while
-      fICheckProtokoll.ProtokollEnde;
     end;//if
   finally
+    fICheckProtokoll.ProtokollEnde;
     mDummyReceiver.Free;
     mProbe.Free;
   end;
@@ -1353,8 +1355,8 @@ begin
         end;//while
       end;//if
     end;//for
-    fICheckProtokoll.ProtokollEnde;
   finally
+    fICheckProtokoll.ProtokollEnde;
     mProbe.Free;
     mFehlendePA.Free;
   end;
@@ -2025,7 +2027,7 @@ begin
 end;
 
 {{
-Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit der PA-Nr. 0,
 lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
 und setzt diesen in die Tabelle „ProbenAnalyse”.
 }

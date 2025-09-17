@@ -3627,9 +3627,18 @@ begin
 
   if fEvalPA then
   begin
+//    trace('Start -> TProbeManager.StaticCheckSafePA');
     TProbeManager.StaticCheckSafePA;
+//    trace('Ende -> TProbeManager.StaticCheckSafePA');
+
+//    trace('Start -> TPerformanceInfoData.StaticDoEvalPA');
     TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
+//    trace('Ende -> TPerformanceInfoData.StaticDoEvalPA');
+
+//    trace('Start -> TProbeManager.StaticDoProbenAnalysePA_Nachtragen');
     TProbeManager.StaticDoProbenAnalysePA_Nachtragen;
+//    trace('Ende -> TProbeManager.StaticDoProbenAnalysePA_Nachtragen');
+
     Close;
     Application.Terminate;
     exit;
@@ -7632,27 +7641,30 @@ begin
               ArProbPiVz.FirstStr(sh,sn,found);
               while found
               do begin
-                LoadArProbe(sn,PiSatz);
-                for I := 1 to MaxPruefauftrag
-                do begin
-                  if PiSatz.Pruefauftrag[I].art > 0
-                  then begin
-                    //GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
-                    //if PrSatz.PbDat = datumvali(datum)
-                    if PiSatz.Pruefauftrag[i].PBDat = datumvali(datum)
+                try
+                  LoadArProbe(sn,PiSatz);
+                  for I := 1 to MaxPruefauftrag
+                  do begin
+                    if PiSatz.Pruefauftrag[I].art > 0
                     then begin
-                      if (PiSatz.KundenNummer0 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 0) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                      then PBsHeute := PBsHeute + 1;
+                      //GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
+                      //if PrSatz.PbDat = datumvali(datum)
+                      if PiSatz.Pruefauftrag[i].PBDat = datumvali(datum)
+                      then begin
+                        if (PiSatz.KundenNummer0 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 0) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                        then PBsHeute := PBsHeute + 1;
 
-                      if (PiSatz.KundenNummer1 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 1) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                      then PBsHeute := PBsHeute + 1;
+                        if (PiSatz.KundenNummer1 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 1) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                        then PBsHeute := PBsHeute + 1;
 
-                      if (PiSatz.KundenNummer2 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 2) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
-                      then PBsHeute := PBsHeute + 1;
+                        if (PiSatz.KundenNummer2 > 10000) and (Pisatz.PruefAuftrag[I].FuerKunde = 2) and (PiSatz.PruefAuftrag[i].Status in [0,1,2])
+                        then PBsHeute := PBsHeute + 1;
+                      end;//if
                     end;//if
-                  end;//if
-                end;//for
-                ArProbPiVz.NextStr(sh,sn,found);
+                  end;//for
+                finally
+                  ArProbPiVz.NextStr(sh,sn,found);
+                end;
               end;//while
             end;//if
             closeArchiv();
