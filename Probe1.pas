@@ -3268,62 +3268,46 @@ begin
 end;
 
 procedure TProbeAuswahl.PIanderemKundenzuordnen1Click(Sender: TObject);
-var i,j,k,mSatzNr,sn,control, mUlfd : integer;
-    mj : TMonatJahr;
-    //PiSt : string;
-    KuSatz : KundenType;
-    mPruefSatz : PruefType;
-    Stl : TStringlist;
-    mAenderListPI : TStringlist;
-    VonPI, BisPI,
-    mTextAktuellePI : String;
-    mAlteKundenNr, ErsteKundeNr,mNeueKundenNr, aktuellePI, cVonPI, cBisPI : Cardinal;
-    code : integer;
-    ProbenData : ProbenType;
-    // MS 07.11.2017
-    // Flag wird gebraucht, wenn mehrere PI-Sätze mit einem
-    // neuen Kunden versehen.
-    // Es wird nur beim ersten gefragt
-    Fragen : Boolean;
-    Info : TInfoTextanzeige;
-    mProbeData: TProbeData;
-    mWorkInProgressData: TWorkInProgressData;
-    mEffectedPruef_List: TStringlist;
-    mEffectedPI_List: TStringlist;
-    // <PaNr,SatzNr>
-    mLafaktuSatzListe: TDictionary<integer,integer>;
-    mLafaktu: TLafaktu;
-    mPaNr: integer;
-    mFaSatz : FaktuType;
+var
+  i,j,k,mSatzNr,sn,control, mUlfd : integer;
+  mj : TMonatJahr;
+  //PiSt : string;
+  KuSatz : KundenType;
+  mPruefSatz : PruefType;
+  Stl : TStringlist;
+  mAenderListPI : TStringlist;
+  VonPI, BisPI,
+  mTextAktuellePI : String;
+  mAlteKundenNr, ErsteKundeNr,mNeueKundenNr, aktuellePI, cVonPI, cBisPI : Cardinal;
+  code : integer;
+  ProbenData : ProbenType;
+  // MS 07.11.2017
+  // Flag wird gebraucht, wenn mehrere PI-Sätze mit einem
+  // neuen Kunden versehen.
+  // Es wird nur beim ersten gefragt
+  Fragen : Boolean;
+  Info : TInfoTextanzeige;
+  mProbeData: TProbeData;
+  mWorkInProgressData: TWorkInProgressData;
+  mEffectedPruef_List: TStringlist;
+  mEffectedPI_List: TStringlist;
+  mPaNr: integer;
+  mFaSatz : FaktuType;
   mFaktuDatenGeladen: Boolean;
   mProbe: TProbe;
   mProbenListe: TProbenListe;
   mMessageReveiver: TMessageReceiver;
-  //--------------
-  procedure ExtractPIundUlfd(const aText: string;  var aPI: string; var aUlfd: integer);
-  var
-    mSplit: TStringlist;
-  begin
-    mSplit:= TStringlist.Create;
-    try
-      mSplit.Delimiter := ';';
-      mSplit.DelimitedText := aText;
-      aPI := mSplit[0];
-      aUlfd := StrToInt(mSplit[1]);
-    finally
-      mSplit.Free;
-    end;
-  end;
-  //--------------
+  // <PA, SatzNr
+  mLafaktuSatzListe: TDictionary<integer,integer>;
 begin
-  mProbeData:= TProbeData.Create(nil);
+  mProbeData := TProbeData.Create(nil);
   mMessageReveiver:= TMessageReceiver.Create(DoKundeAendernMessageReceiverPrc);
   mFaktuDatenGeladen := false;
   mEffectedPruef_List:= TStringlist.Create;
   mEffectedPI_List:= TStringlist.Create;
   mAenderListPI := TStringlist.Create();
-  mLafaktuSatzListe:= TDictionary<integer,integer>.Create;
-  mProbenListe:= TProbenListe.Create;
+  mLafaktuSatzListe := TDictionary<integer,integer>.Create;
+  mProbenListe := TProbenListe.Create;
   mWorkInProgressData:= TWorkInProgressData.Create(nil);
   Application.CreateForm(TInfoTextanzeige,Info);
   try
@@ -3630,7 +3614,12 @@ begin
       for I := 0 to mEffectedPruef_List.Count - 1
       do begin
         // WIP-Eintraege loeschen
-        ExtractPIundUlfd(mEffectedPruef_List[i], mTextAktuellePI, mUlfd);
+        try
+          TProbe.StaticExtractPIundUlfd(mEffectedPruef_List[i], mTextAktuellePI, mUlfd);
+        except
+          on E:Exception
+          do LadisMessage(['Es ist ein Fehler aufgetreten',E.Message]);
+        end;
         { TODO -cKunden geschoben : update Faktu-DB-Satz }
         mProbeData.SetProbenAnalyseKundeNr(mTextAktuellePI,
                                            mUlfd,
