@@ -1005,7 +1005,6 @@ begin
                                    aLadisProbe.PILfd,
                                    i);
 
-          mPruef.SatzNr := 0;
           if not mPruef.LoadPruefsatz(mPruefKey)
           then begin
             mOk := false;
@@ -1155,16 +1154,16 @@ begin
       fICheckProtokoll.ProtokollStart;
       while not ProbeData.qrFehlendeInSafePAPIAnalyse.Eof
       do begin
-        fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d fehlt in "SafePAPIAnalyse"',
-                                                  [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
-                                                   ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
-                                                   ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
-                                                   ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
-                                                   ]));
+        try
+          fICheckProtokoll.AddProtokollEintrag(Format('PA %d mit PI%s Ulfd %d Analyse-Nr %d fehlt in "SafePAPIAnalyse"',
+                                                    [ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger,
+                                                     ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString,
+                                                     ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
+                                                     ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
+                                                     ]));
 
-        if (ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger > 0)
-        then begin
-          try
+          if (ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PA').AsInteger > 0)
+          then begin
             if not mProbe.LoadProbe(ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString)
             then begin
               fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s kann nicht Ladis gefunden!',[ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('PI').AsString]));
@@ -1202,17 +1201,17 @@ begin
                                                        ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Ulfd').AsInteger,
                                                        ProbeData.qrFehlendeInSafePAPIAnalyse.FieldByName('Art').AsInteger
                                                        ]));
-          finally
-            if mProbe.Locked
-            then mProbe.UnLockRecord;
-          end;
-        end;//if
+          end;//if
+        finally
+          if mProbe.Locked
+          then mProbe.UnLockRecord;
 
-        ProbeData.qrFehlendeInSafePAPIAnalyse.Next;
+          ProbeData.qrFehlendeInSafePAPIAnalyse.Next;
+        end;//try
       end;//while
-      fICheckProtokoll.ProtokollEnde;
     end;//if
   finally
+    fICheckProtokoll.ProtokollEnde;
     mDummyReceiver.Free;
     mProbe.Free;
   end;
@@ -1354,8 +1353,8 @@ begin
         end;//while
       end;//if
     end;//for
-    fICheckProtokoll.ProtokollEnde;
   finally
+    fICheckProtokoll.ProtokollEnde;
     mProbe.Free;
     mFehlendePA.Free;
   end;
@@ -2026,7 +2025,7 @@ begin
 end;
 
 {{
-Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit der PA-Nr. 0,
 lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
 und setzt diesen in die Tabelle „ProbenAnalyse”.
 }
