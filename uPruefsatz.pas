@@ -452,8 +452,7 @@ function TPruefsatz.LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle
 begin
   result := false;
 
-  if (fSatzNr > 0)
-  or PruefSatzExists(aPruefKey, aMsgReceiver) then
+  if PruefSatzExists(aPruefKey, aMsgReceiver) then
   begin
     if Laufend then
     begin

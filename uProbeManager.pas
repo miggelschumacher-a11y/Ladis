@@ -1005,7 +1005,6 @@ begin
                                    aLadisProbe.PILfd,
                                    i);
 
-          mPruef.SatzNr := 0;
           if not mPruef.LoadPruefsatz(mPruefKey)
           then begin
             mOk := false;
