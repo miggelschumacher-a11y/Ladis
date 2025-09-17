@@ -4564,10 +4564,10 @@ begin
     if FaSatz.PaDat=0
     then FaSatz.PaDat:=DatumVali(Datum);  // neu ab 28.11.2005, Tagesdatum bei älteren PI-Nachuntersuch.
 
-    TLafaktuManager.StaticNeuLafaktu(FaSatz.PaNr,
-                                     FaSatz.KuNr,
-                                     TConvertDatum.StaticIntDateToDateTime(FaSatz.PaDat),
-                                     TConvertDatum.StaticIntDateToDateTime(FaSatz.PiDat));
+//    TLafaktuManager.StaticNeuLafaktu(FaSatz.PaNr,
+//                                     FaSatz.KuNr,
+//                                     TConvertDatum.StaticIntDateToDateTime(FaSatz.PaDat),
+//                                     TConvertDatum.StaticIntDateToDateTime(FaSatz.PiDat));
 
     fSeek(fFaktu,sn);
     fWrite(fFaktu,FaSatz);
