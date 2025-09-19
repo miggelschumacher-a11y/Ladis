@@ -1809,55 +1809,60 @@ var
   mRowID: integer;
 begin
   Cursor := crHourGlass;
-  srcKunde.DataSetEdit;
-  srcKunde.Dataset['PB_XML'] := integer(Data.EinXML);
-  srcKunde.Dataset['PB_AUTO_XML'] := integer(Data.AutoXML);
-  srcKunde.Dataset['Probenbezeichnung1_In_PB_PDF'] := integer(Data.Probenbezeichnung1_In_PB_PDF);
-  srcKunde.Dataset['ExportToExcel'] := Integer(Data.ExportToExcel);
-  srcKunde.Dataset['PB_PerFTP'] := Integer(Data.PB_PerFTP);
-  srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
-  TAdoDataset(srcKunde.Dataset).UpdateBatch();
+  try
+    srcKunde.DataSetEdit;
+    srcKunde.Dataset['PB_XML'] := integer(Data.EinXML);
+    srcKunde.Dataset['PB_AUTO_XML'] := integer(Data.AutoXML);
+    srcKunde.Dataset['Probenbezeichnung1_In_PB_PDF'] := integer(Data.Probenbezeichnung1_In_PB_PDF);
+    srcKunde.Dataset['ExportToExcel'] := Integer(Data.ExportToExcel);
+    srcKunde.Dataset['PB_PerFTP'] := Integer(Data.PB_PerFTP);
+    srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
+    TAdoDataset(srcKunde.Dataset).UpdateBatch();
 
-  // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Speichern in die Datenbank nicht mit ApplyUpdates zulässt.
-  // Deswegen muss dieser Vorgang hier extra programmiert werden.
-  cdsAnalysenWeglassen.DisableControls;
-  mRowID := cdsAnalysenWeglassen.FieldByName('ID').AsInteger;
-  cdsAnalysenWeglassen.First;
-  while not cdsAnalysenWeglassen.Eof
-  do begin
-    // Nur neue Datensätze berücksichtigen.
-    if (cdsAnalysenWeglassen.FieldByName('ID').AsInteger <= 0)
-    then fKundeEx.SpeicherKunde_AnalyseAI(cdsAnalysenWeglassen.FieldByName('ID').AsInteger,
-                                          cdsAnalysenWeglassen.FieldByName('KundeNr').AsInteger,
-                                          cdsAnalysenWeglassen.FieldByName('AnalyseNr').AsInteger,
-                                          Calls.ZugriffKomplettName,
-                                          now);
-    cdsAnalysenWeglassen.Next;
-  end;//while
-  cdsAnalysenWeglassen.Locate('ID',mRowID,[]);
+    if not (Assigned(cdsAnalysenWeglassen.FindField('ID')))
+    then exit;
 
-  // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Löschen in die Datenbank nicht mit ApplyUpdates zulässt.
-  // Deswegen muss dieser Vorgang hier extra programmiert werden.
-  // Der ClientDatset cdsAnalysenWeglassen wird anfangs aus Kunde_AnalyseAI_Query gefüllt.
-  // Während sich die Daten in cdsAnalysenWeglassen während der Bearbeitung ändern können, bleiben Sie in Kunde_AnalyseAI_Query unverändert.
-  // Daher jetzt prüfen, ob die Datensätze aus Kunde_AnalyseAI_Query noch in cdsAnalysenWeglassen vorhanden sind.
-  // Wenn nicht, werden sie aus der Datenbank gelöscht.
-  fKundeEx.Kunde_AnalyseAI_Query.First;
-  while not fKundeEx.Kunde_AnalyseAI_Query.Eof
-  do begin
-    if not cdsAnalysenWeglassen.Locate('Oberbegriff;AnalyseNr',
-                                       VarArrayOf([fKundeEx.Kunde_AnalyseAI_Query.FieldByName('Oberbegriff').AsString,
-                                                   fKundeEx.Kunde_AnalyseAI_Query.FieldByName('AnalyseNr').AsInteger]),[])
-    // Datensatz ist nicht in cdsAnalysenWeglassen vorhanden.
-    // Deshalb aus Datenbank löschen.
-    then fKundeEx.Loesche_Kunde_AnalyseAI(fKundeEx.Kunde_AnalyseAI_Query.FieldByName('ID').AsInteger);
+    // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Speichern in die Datenbank nicht mit ApplyUpdates zulässt.
+    // Deswegen muss dieser Vorgang hier extra programmiert werden.
+    cdsAnalysenWeglassen.DisableControls;
+    mRowID := cdsAnalysenWeglassen.FieldByName('ID').AsInteger;
+    cdsAnalysenWeglassen.First;
+    while not cdsAnalysenWeglassen.Eof
+    do begin
+      // Nur neue Datensätze berücksichtigen.
+      if (cdsAnalysenWeglassen.FieldByName('ID').AsInteger <= 0)
+      then fKundeEx.SpeicherKunde_AnalyseAI(cdsAnalysenWeglassen.FieldByName('ID').AsInteger,
+                                            cdsAnalysenWeglassen.FieldByName('KundeNr').AsInteger,
+                                            cdsAnalysenWeglassen.FieldByName('AnalyseNr').AsInteger,
+                                            Calls.ZugriffKomplettName,
+                                            now);
+      cdsAnalysenWeglassen.Next;
+    end;//while
+    cdsAnalysenWeglassen.Locate('ID',mRowID,[]);
 
-    fKundeEx.Kunde_AnalyseAI_Query.Next;
-  end;//while
-  cdsAnalysenWeglassen.EnableControls;
+    // Die Daten aus cdsAnalysenWeglassen kommen aus einer View, die das Löschen in die Datenbank nicht mit ApplyUpdates zulässt.
+    // Deswegen muss dieser Vorgang hier extra programmiert werden.
+    // Der ClientDatset cdsAnalysenWeglassen wird anfangs aus Kunde_AnalyseAI_Query gefüllt.
+    // Während sich die Daten in cdsAnalysenWeglassen während der Bearbeitung ändern können, bleiben Sie in Kunde_AnalyseAI_Query unverändert.
+    // Daher jetzt prüfen, ob die Datensätze aus Kunde_AnalyseAI_Query noch in cdsAnalysenWeglassen vorhanden sind.
+    // Wenn nicht, werden sie aus der Datenbank gelöscht.
+    fKundeEx.Kunde_AnalyseAI_Query.First;
+    while not fKundeEx.Kunde_AnalyseAI_Query.Eof
+    do begin
+      if not cdsAnalysenWeglassen.Locate('Oberbegriff;AnalyseNr',
+                                         VarArrayOf([fKundeEx.Kunde_AnalyseAI_Query.FieldByName('Oberbegriff').AsString,
+                                                     fKundeEx.Kunde_AnalyseAI_Query.FieldByName('AnalyseNr').AsInteger]),[])
+      // Datensatz ist nicht in cdsAnalysenWeglassen vorhanden.
+      // Deshalb aus Datenbank löschen.
+      then fKundeEx.Loesche_Kunde_AnalyseAI(fKundeEx.Kunde_AnalyseAI_Query.FieldByName('ID').AsInteger);
 
-  FuelleWegAnalysenCmp(fWegAnalysenList);
-  Cursor := crDefault;
+      fKundeEx.Kunde_AnalyseAI_Query.Next;
+    end;//while
+    FuelleWegAnalysenCmp(fWegAnalysenList);
+  finally
+    cdsAnalysenWeglassen.EnableControls;
+    Cursor := crDefault;
+  end;//finally
 end;
 
 procedure TKundenStamm.DoRadioGroupPbDateiname(aInit:Boolean = true);

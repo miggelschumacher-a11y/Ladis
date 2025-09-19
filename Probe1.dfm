@@ -12,7 +12,6 @@ object ProbeAuswahl: TProbeAuswahl
   Font.Name = 'MS Sans Serif'
   Font.Style = []
   KeyPreview = True
-  OldCreateOrder = True
   ShowHint = True
   OnActivate = FormActivate
   OnClose = JobAustragen
@@ -20,7 +19,6 @@ object ProbeAuswahl: TProbeAuswahl
   OnKeyDown = MerkeKeyDown
   OnResize = FormResize
   OnShortCut = FormShortCut
-  PixelsPerInch = 96
   TextHeight = 13
   object TreeView: TTreeView
     Left = 0

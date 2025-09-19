@@ -93,7 +93,7 @@ uses
   uProbenAnalyse, uProbenAnalysePDF, dC13, uExportCSV, uExportParameter,
   uStringlistEx, JvExStdCtrls, JvCombobox,
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
-  JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource,
+  JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource, JclStrings,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
   JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt, frCoreClasses;
 
@@ -293,8 +293,8 @@ type
       btnKeinerHoneytrace: TJvSpeedButton;
       btnAllHoneytrace: TJvSpeedButton;
       grpHoneytrace: TJvGroupBox;
-    Button1: TButton;
-    Timer1: TTimer;
+    btnProbenCheck: TButton;
+    tmProbenCheck: TTimer;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -420,8 +420,8 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure Button1Click(Sender: TObject);
-    procedure Timer1Timer(Sender: TObject);
+    procedure btnProbenCheckClick(Sender: TObject);
+    procedure tmProbenCheckTimer(Sender: TObject);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -629,7 +629,8 @@ uses
   uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,uReturnCheck,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum, uHoneytraceManager, uProbeDelThread;
+  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum,
+  dWorkInProgress, uHoneytraceManager, uProbeDelThread;
 
 {$R *.DFM}
 
@@ -928,8 +929,8 @@ begin
     end;
 
     st := Ups(Strip(InputBox(sx1(gx('2659:Suche nach einer %1-Nummer'), cxPA),
-      sx1(gx('2660:Geben Sie die gesuchte %1-Nummer ein:'), cxPA),
-      mPaNrVorgabe)));
+              sx1(gx('2660:Geben Sie die gesuchte %1-Nummer ein:'), cxPA), mPaNrVorgabe)));
+
     if Lefts(st, cxPAl) = cxPA then
       Delete(st, 1, cxPAl);
     PaNr := Vali(st);
@@ -1222,7 +1223,6 @@ begin
                                                                    TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
         TProbenTermin.StaticEvalLetztenTermin(Data);
         Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
-        { TODO : ResetPruefauftragGedruckt? }
         ResetPruefauftragGedruckt;
         try
           if AnSatz.Unterauftrag = 1
@@ -3986,8 +3986,9 @@ begin
   // MS 15.03.2018 Ende
 end;
 
-procedure TProbeEin.Button1Click(Sender: TObject);
+procedure TProbeEin.btnProbenCheckClick(Sender: TObject);
 begin
+  tmProbenCheck.Enabled := true;
   fNoInfoForm := false;
   fInfoForm.Visible := true;
   fInfoForm.BringToFront;
@@ -4024,14 +4025,19 @@ end;
 procedure TProbeEin.CheckProbe(var Msg: TMessage);
 var
   s: string;
+  i : integer;
 begin
   fInfoForm.Memo1.Lines.Clear;
   fInfoForm.Caption := 'Checks für PI' + getPI_Nr;
   s := PChar(Msg.wParam);
+  i := StrStrCount(s, '<br>');
+  i := i  * 25;
+  fInfoForm.Height := Min(Max(i,28),Screen.Height div 2);
 
   if(Trim(s) <> '')
   then fInfoForm.HtmlViewer1.Text := s;
 
+  tmProbenCheck.Enabled := true;
 //  fInfoForm.Visible := Trim(s) <> '';
 end;
 
@@ -4750,7 +4756,7 @@ begin
   then mPIPA_Bemerkung := mtPA.FieldByName('Text').AsString
   else begin
     if (not fProbeManager.ProbeData.qrPA_MD.Active)
-    or (not fProbeManager.ProbeData.qrPA_MD.Locate('PI', mPI64, []))
+    or (not fProbeManager.ProbeData.qrPA_MD.Locate('PINr', mPI64, []))
     then fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(mPI64), 1 (* Nur aktive *) );
 
     if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr', aPA, [])
@@ -7225,32 +7231,36 @@ var
   st: string;
   mTmpProbe: ProbenType;
   mKunde: KundenType;
+  mWorkInProgressData: TWorkInProgressData;
+  mFindlist: TProbenAnalysenListe;
+  j: Integer;
 begin
-  if Calls.CheckZugriffT(62) = false then
-    exit;
-  Kubis := 0;
-  if Data.KundenNummer1 > 0 then
-  begin
-    Kubis := 1;
-  end;
+  if Calls.CheckZugriffT(62) = false
+  then exit;
 
-  if Data.KundenNummer2 > 0 then
-  begin
+  Kubis := 0;
+  if Data.KundenNummer1 > 0
+  then Kubis := 1;
+
+  if Data.KundenNummer2 > 0
+  then begin
     GetKunde(Data.KundenNummer2, mKunde);
     Kubis := 2;
   end;
 
-  if Kubis = 0 then
-  begin
+  if Kubis = 0
+  then begin
     ZurInfo(gx('2906:Zunächst einen weiteren Kunden zuordnen.'));
     exit;
   end;
 
   st := Strip(InputBox(gx('2907:Prüfauftrag einem Kunden zuordnen'),
-    gx('2908:Welchen Kunden (1-') + Stri(Kubis + 1) +
-    gx('2909:) zuordnen ?'), ''));
-  if Length(st) = 0 then
-    exit;
+                       gx('2908:Welchen Kunden (1-') + Stri(Kubis + 1) +
+                       gx('2909:) zuordnen ?'), ''));
+
+  if Length(st) = 0
+  then exit;
+
   Kubis := ValNr(st) - 1;
 
   if (Kubis < 0) or (Kubis > 2)
@@ -7279,7 +7289,7 @@ begin
   then GetKunde(Data.KundenNummer2, mKunde);
 
   // MS: 25.06.2019
-  // Benötigt der aktuelle Kunde die Date nim Heristo-Format?
+  // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
   if mKunde.Heristo then
   begin
     // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
@@ -7305,19 +7315,44 @@ begin
     end;
   end;
 
-  for i := von to bis do
-  begin
-    if Data.PruefAuftrag[i].Art > 0 then
-    begin
-      ProbenAnalysenListe.SetzeKundeNr(fPI64,
-                                       i, //ULfd
-                                       mKunde.Nummer);
-      ProbenAnalysenListe.SetzeKunde0(fPI64,
-                                      i, //ULfd
-                                      Kubis);
-      Data.PruefAuftrag[i].FuerKunde := Kubis;
-      ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
+  ResetPruefauftragGedruckt;
+  mFindlist:= TProbenAnalysenListe.Create;
+  mWorkInProgressData := TWorkInProgressData.Create(nil);
+  try
+//    mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64));
+    ProbenAnalysenListe.SortPI_Ulfd;
+    for i := von to bis
+    do begin
+      if Data.PruefAuftrag[i].Art > 0 then
+      begin
+        // Proben-Analyse aus Liste mit PI und ulfd suchen
+        mFindlist.Clear;
+        if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64,i,mFindlist,true (* sorted*) )
+        then begin
+          // Sollte nur ein Daten-Satz vorhanden sein
+          for j := 0 to mFindlist.Count - 1
+          do begin
+            if(mFindlist[j].FuerKunde <> Kubis)
+            // Der Listen-Eintrag hat einen anderen Kunden
+            // WIP-Eintrag mit der PI und Ulfd löschen
+            then mWorkInProgressData.D_WorkInProgess(IntToStr(fPI64),i);
+          end;//for
+        end;//if
+
+        ProbenAnalysenListe.SetzeKundeNr(fPI64,
+                                         i, //ULfd
+                                         mKunde.Nummer);
+        ProbenAnalysenListe.SetzeKunde0(fPI64,
+                                        i, //ULfd
+                                        Kubis);
+
+        Data.PruefAuftrag[i].FuerKunde := Kubis;
+        ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
+      end;
     end;
+  finally
+    mWorkInProgressData.Free;
+    mFindlist.Free;
   end;
 end;
 
@@ -7519,11 +7554,9 @@ begin
     begin
       GetAnalyseart(Data.WennDannTab[i].Art, AnSatz);
       WdGrid.Cells[1, i] := Stri(Data.WennDannTab[i].WdGrp);
-      WdGrid.Cells[2, i] := Stri(Data.WennDannTab[i].Art) + ' ' +
-        Strip(AnSatz.Oberbegriff);
+      WdGrid.Cells[2, i] := Stri(Data.WennDannTab[i].Art) + ' ' + Strip(AnSatz.Oberbegriff);
       WdGrid.Cells[3, i] := Datumstri(Data.WennDannTab[i].WdDat);
-      WdGrid.Cells[4, i] := Stri(Data.WennDannTab[i].WdWer) + ' ' +
-        GetMitarbeiterKuerzel(Data.WennDannTab[i].WdWer);
+      WdGrid.Cells[4, i] := Stri(Data.WennDannTab[i].WdWer) + ' ' + GetMitarbeiterKuerzel(Data.WennDannTab[i].WdWer);
       if Data.WennDannTab[i].TerminDat > 0 then
         WdGrid.Cells[5, i] := Datumstri(Data.WennDannTab[i].TerminDat);
       if Data.WennDannTab[i].TerminZeit > 0 then
@@ -7616,11 +7649,9 @@ begin
 
   ErgebnisGrid.RowCount := MaxPruefAuftrag + 1;
   TeilAbschluss := false;
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Start',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Start', gTraceNummern);
   AnalyseVz.SetQuickFlag(true);
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Ende',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Ende', gTraceNummern);
 
   for i := 1 to MaxPruefAuftrag do
   begin
@@ -7642,11 +7673,9 @@ begin
     end;
   end;
 
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Start',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Start', gTraceNummern);
   AnalyseVz.SetQuickFlag(false);
-  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Ende',
-    gTraceNummern);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Ende', gTraceNummern);
   Produkt.ReadOnly := TeilAbschluss;
   Charge1.ReadOnly := TeilAbschluss;
   Charge2.ReadOnly := TeilAbschluss;
@@ -8246,6 +8275,7 @@ end;
 
 procedure TProbeEin.NoInfoForm(var Msg: TMessage);
 begin
+  tmProbenCheck.Enabled := false;
   fNoInfoForm := true;
 end;
 
@@ -9353,13 +9383,16 @@ begin
     if Data.PruefAuftrag[i].Art > 0 then
     begin
       k := GetKuNrFuerAuftrag(i, Data);
-      if KuNr = 0 then
-        KuNr := k; // 1. Kundeneintrag suchen
-      if KuNr <> k then
-        b := true; // anderer Kunde im Eintrag? ->fehlerhaft
+      if KuNr = 0
+      then KuNr := k; // 1. Kundeneintrag suchen
+
+      if KuNr <> k
+      then b := true; // anderer Kunde im Eintrag? ->fehlerhaft
     end;
-  if KuNr = 0 then
-    exit; // nur Blödsinn
+
+  if KuNr = 0
+  then exit; // nur Blödsinn
+
   if b then
   begin
     WinClr(gx('2851:Fehler bei mehrfachen Kunden'));
@@ -9371,14 +9404,17 @@ begin
   end;
 
   st := Strip(InputBox(gx('2855:PA-Nummer ändern'),
-    gx('2856:Welche PA-Nummer soll eingetragen werden ?'), ''));
-  if Length(st) = 0 then
-    exit;
+              gx('2856:Welche PA-Nummer soll eingetragen werden ?'), ''));
+
+  if Length(st) = 0
+  then exit;
+
   nr := ValNr(st);
   if nr = 0 then
     sn := 0
   else
     sn := FaktuVz.ReadInt(nr);
+
   if sn > 0 then
   begin
     fSeek(fFaktu, sn);
@@ -9393,8 +9429,8 @@ begin
     if FaSatz.PiDat <> Data.PiDat then
     begin
       ZurInfo(gx('2858:Achtung! Das Datum zur PA-Nr. ') + Stri(nr) +
-        gx('2859: ist ') + Datumstri(FaSatz.PiDat) + gx('2860:, nicht ') +
-        Datumstri(Data.PiDat) + ' !');
+                 gx('2859: ist ') + Datumstri(FaSatz.PiDat) + gx('2860:, nicht ') +
+                 Datumstri(Data.PiDat) + ' !');
     end;
   end
   else if nr > 0
@@ -10934,6 +10970,18 @@ begin
   then begin
     Load;
     Merk := Data;
+    exit;
+  end;
+
+  if not fProbeManager.CheckProbe(Data,
+                                  not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
+                                  Handle,
+                                  [chkPAgegenKundeNr],
+                                  // Info-Fenster nur bei Fehler zeigen
+                                  true // aInfoNurbeiFehler
+                                  )
+  then begin
+    btnProbenCheck.Click;
     exit;
   end;
 
@@ -13242,15 +13290,23 @@ begin
   Load;
 end;
 
-procedure TProbeEin.Timer1Timer(Sender: TObject);
+procedure TProbeEin.tmProbenCheckTimer(Sender: TObject);
 begin
   if (fPI64 > 0)
   and(fInfoForm.Visible)
   and(not fNoInfoForm)
   then begin
+    tmProbenCheck.Enabled := false;
     fProbeManager.CheckProbe(Data,
                              not srcProbeEx.DataSet.FieldByName('PruefauftragGedrucktAm').IsNull,
-                             Handle);
+                             Handle,
+                             [chkPruefVorhanden,
+                              chkPruefauftragGedruckt,
+                              chkPAgegenKundeNr,
+                              chkPruefgegenProbePruefauftrag],
+                              // Info-Fenster immer zeigen
+                              false // aInfoNurbeiFehler
+                              );
   end;
 end;
 

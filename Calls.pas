@@ -442,7 +442,7 @@ uses LZExpand, dPerformanceInfo,Variants,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose, uVorblattManager,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei, dVorblatt,
   uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum,
-  uGLimsKunde, uProbeManager;
+  uGLimsKunde, uProbeManager, uLafaktuManager;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -4546,18 +4546,16 @@ begin
     DeleteDatenSatz(fFaktu,310788);
     DeleteDatenSatz(fFaktu,311867);
 
-    if sn=0
-      then        // neuen Faktusatz anlegen
-        begin
-          InsertIntegerSatz(fFaktu,PaNr,sn);
-          FaktuVz.InsertInt(PaNr,sn);
-          Clear(FaSatz,Sizeof(FaSatz));
-        end
-      else
-        begin
-          fSeek(fFaktu,sn);
-          fRead(fFaktu,FaSatz);
-        end;
+    if sn=0 then        // neuen Faktusatz anlegen
+    begin
+      InsertIntegerSatz(fFaktu,PaNr,sn);
+      FaktuVz.InsertInt(PaNr,sn);
+      Clear(FaSatz,Sizeof(FaSatz));
+    end else
+    begin
+      fSeek(fFaktu,sn);
+      fRead(fFaktu,FaSatz);
+    end;
 
     FaSatz.PaNr:=PaNr;
     FaSatz.KuNr:=KuNr;
@@ -4565,6 +4563,11 @@ begin
 
     if FaSatz.PaDat=0
     then FaSatz.PaDat:=DatumVali(Datum);  // neu ab 28.11.2005, Tagesdatum bei älteren PI-Nachuntersuch.
+
+//    TLafaktuManager.StaticNeuLafaktu(FaSatz.PaNr,
+//                                     FaSatz.KuNr,
+//                                     TConvertDatum.StaticIntDateToDateTime(FaSatz.PaDat),
+//                                     TConvertDatum.StaticIntDateToDateTime(FaSatz.PiDat));
 
     fSeek(fFaktu,sn);
     fWrite(fFaktu,FaSatz);

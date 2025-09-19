@@ -566,4 +566,18 @@ object ProbeData: TProbeData
     Left = 888
     Top = 272
   end
+  object prcSetProbeExPruefauftragGedrucktAm: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'Set_ProbeEx_PruefauftragGedrucktAm'
+    Parameters = <>
+    Left = 921
+    Top = 338
+  end
+  object prcU_ProbenAnalyseKundeNr: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_ProbenAnalyseKundeNr'
+    Parameters = <>
+    Left = 928
+    Top = 408
+  end
 end

@@ -173,6 +173,7 @@ type
     function GetHistorie: string;
     function GetInfo: string;
     function GetPA_Bemerkung: string;
+    class procedure StaticExtractPIundUlfd(const aText: string; var aPI: string; var aUlfd: Integer); static;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr write fMonatJahr;
@@ -1406,6 +1407,28 @@ begin
   s := System.Copy(aPi,5,2);
   TryStrToInt(s,mJahr);
   result := mJahr;
+end;
+
+class procedure TProbe.StaticExtractPIundUlfd(const aText: string; var aPI: string; var aUlfd: Integer);
+var
+  mSplit: TStringlist;
+begin
+  if(Trim(aText) = '')
+  then ELadisException.Create('TProbe.StaticExtractPIundUlfd'+#13#10+'Text ist leer!');
+
+  mSplit:= TStringlist.Create;
+  try
+    mSplit.Delimiter := ';';
+    mSplit.DelimitedText := aText;
+
+    if(mSplit.Count < 2)
+    then ELadisException.CreateFmt('TProbe.StaticExtractPIundUlfd'+#13#10+'Keine PI und Ulfd in "%s" gefunden ',[aText]);
+
+    aPI := mSplit[0];
+    aUlfd := StrToInt(mSplit[1]);
+  finally
+    mSplit.Free;
+  end;
 end;
 
 class function TProbe.StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean;
