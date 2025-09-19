@@ -126,7 +126,6 @@ begin
   fIU_Faktu.ProcedureName := 'IU_Faktu';
   fIU_Faktu.Connection := DataDB.MainCon;
   fIU_Faktu.Prepared := true;
-  fIU_Faktu.Parameters.Refresh;
 
   fQR_AuftragKopf := TADOQuery.Create(nil);
   fQR_AuftragKopf.Connection := DataDB.MainCon;
