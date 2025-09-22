@@ -27,7 +27,7 @@ type
     fAnwender: string;
     fProbe: TProbe;
     fPruefsatz: TPruefsatzListe;
-    fPruefListe: TStringList;
+    fPruefListe: TStringlist;
     fMessageType: LongWord;
     fMessageWin: THandle;
     fPbVersandListe: TPbVersandListe;
@@ -44,7 +44,7 @@ type
     property Anwender: string read fAnwender write fAnwender;
     property Probe: TProbe read fProbe write fProbe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatz write fPruefsatz;
-    property PruefListe: TStringList read fPruefListe write fPruefListe;
+    property PruefListe: TStringlist read fPruefListe write fPruefListe;
     property MessageType: LongWord read fMessageType write fMessageType;
     property MessageWin: THandle read fMessageWin write fMessageWin;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
@@ -113,8 +113,8 @@ type
       fprcProbe: TADOStoredProc;
       fprcProbePruefauftrag: TADOStoredProc;
       fprcPruef: TADOStoredProc;
-      fProbenPruefauftragsListeDB: TStringList;
-      fPruefsatzliste: TStringList;
+      fProbenPruefauftragsListeDB: TStringlist;
+      fPruefsatzliste: TStringlist;
       fqLoescheProbenPruefauftrag: TADOQuery;
       fqLoeschePruefsatz: TADOQuery;
       fqMesswerte: TADOQuery;
@@ -184,7 +184,7 @@ type
     function DoProbePruefauftrag(aProbe: ProbenType): Boolean;
     function DoPruefsatz(aPruefsatz: PruefType): Boolean;
     {{
-    Prueft, ob WD angelegt werden müssen.
+    Prueft, ob WD angelegt oder geändert werden müssen.
     WICHTIG!
     Die Routine darf erst aufgerufen werden nachdem die
     Proben-Pruefauftraege abgehandelt sind!
@@ -205,8 +205,6 @@ type
     function LadeWD(const aPiNr: string): Boolean;
     function MakeMesswertIndex(const aPiNr: string; aPruefsatz: PruefType): string;
     function MakeProbenPruefauftragIndex(aProbe: ProbenType; aIndex: Integer): string;
-    procedure NeueNU(const aPI: string; aNuNr: Integer; aNachAm, aTermin, aTerminZeit: TDateTime; aNachWer, aNachPer: Integer);
-    procedure NeueWD(const aPI: string; aWdGrp: Integer; aAnalyseNr: Integer; aWdDatum, aTermin, aTerminZeit: TDateTime; aWdWer: Integer);
     function ProbeGeaendert(aProbe, aProbeDB: ProbenType): Boolean;
     function ProbenPruefauftraegeGeandert(aProbe, aProbeDB: ProbenType): Boolean;
     procedure ProbenPruefauftraegeInListe(aProbe: ProbenType);
@@ -216,15 +214,17 @@ type
     }
     procedure PruefeLoeschenNU(const aPI : string);
     {{
-    Legt, wenn erforderlich, für Tabelle "proben_nachuntersuch" Datensaetze an.
+    Erzeugt Einträge oder ändert diese für Tabelle "proben_nachuntersuch".
     fqNU muss geoeffnet sein.
     }
-    procedure PruefeNeueNU(aProbe: ProbenType);
+    procedure DoNachuntersuchungDB(aProbe: ProbenType);
     {{
-    Legt, wenn erforderlich, für Tabelle "proben_nachuntersuch" Datensaetze an.
-    fqNU muss geoeffnet sein.
+    Prueft, ob WD angelegt oder geändert werden müssen.
+    WICHTIG!
+    Die Routine darf erst aufgerufen werden nachdem die
+    Proben-Pruefauftraege abgehandelt sind!
     }
-    procedure PruefeNeueWD(aProbe: ProbenType);
+    procedure DoWennDannDB(aProbe: ProbenType);
     function WertGeaendert(const aWert1, aWert2: variant): Boolean;
     procedure FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
     procedure DoBarcode;
@@ -1162,9 +1162,8 @@ begin
   try
     // Lade alle Datensätze aus "proben_nachuntersuch" mit der aktuellen PI (mPI)
     LadeNU(mPI);
-    // Pruefen, ob es noch Pruefauftraege mit der entsprechenden WD-Nr gibt.
     // Jetzt umgekehrt pruefen, ob NU-Datensaetze in "proben_nachuntersuch" angelegt werden muessen.
-    PruefeNeueNU(aProbe);
+    DoNachuntersuchungDB(aProbe);
   except
    on E: Exception do
    begin
@@ -1172,6 +1171,64 @@ begin
      fInfo.Add(E.Message);
      raise EEvalDB.Create(fInfo.Text);  ;
    end;
+  end;
+end;
+
+{{
+Erzeugt Einträge oder ändert diese für Tabelle "proben_nachuntersuch".
+fqNU muss geoeffnet sein.
+}
+procedure TEvalDB.DoNachuntersuchungDB(aProbe: ProbenType);
+var
+  I: Integer;
+  mNachAm : TDateTime;
+  mTermin: TDateTime;
+  mTerminZeit: TDateTime;
+begin
+  if not fqNU.Active then
+  begin
+    fInfo.Add('Fehler in "TEvalDB.PruefeNeueNU"');
+    fInfo.Add('"fqNU" is nicht geoeffnet!');
+    raise EEvalDB.Create(fInfo.Text);
+  end;
+
+  try
+    fqProbePruefauftrag.First;
+    while not fqProbePruefauftrag.Eof do
+    begin
+      if (fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger > 0)then
+      begin
+        // Gibt es einen Datensatz in "proben_nachuntersuch" mit der PI und der NU-Nr?
+        if not (fqNU.Locate('PiNr;NachUntNr',
+                            VarArrayOf([fqProbePruefauftrag.FieldByName('PINr').AsString,
+                                        fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger]), []))
+        then begin
+          fqNU.Insert();
+          fqNU['NachWer'] := aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachWer;
+        end
+        else fqNU.Edit();
+
+        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].TerminDat), mTermin);
+        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].TerminZeit), mTerminZeit);
+        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachAm), mNachAm);
+
+        fqNU['PINr'] := fqProbePruefauftrag.FieldByName('PINr').AsString;
+        fqNU['NachUntNr'] := fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger;
+        fqNU['TerminDat'] := TConvertDatum.Static_DbDateToStr(mTermin);
+        fqNU['TerminZeit'] := TConvertDatum.Static_DbTimeToStr(mTerminZeit);
+        fqNU['NachPer'] := aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachPer;
+        fqNU['NachAm'] := TConvertDatum.Static_DbDateToStr(mNachAm);
+        fqNU.Post;
+      end;
+      fqProbePruefauftrag.Next;
+    end;// while
+  except
+    on E: Exception do
+    begin
+      fInfo.Add('Fehler in "TEvalDB.NeueNU"');
+      fInfo.Add(E.Message);
+      raise EEvalDB.Create(fInfo.Text);
+    end;
   end;
 end;
 
@@ -1611,7 +1668,7 @@ begin
 end;
 
 {{
-Prueft, ob WD angelegt werden müssen.
+Prueft, ob WD angelegt oder geändert werden müssen.
 WICHTIG!
 Die Routine darf erst aufgerufen werden nachdem die
 Proben-Pruefauftraege abgehandelt sind!
@@ -1625,8 +1682,8 @@ begin
   try
     // Lade alle Datensätze aus "proben_wenndann" mit der aktuellen PI (mPI)
     LadeWD(mPI);
-    // Jetzt umgekehrt pruefen, ob NU-Datensaetze in "proben_wenndann" angelegt werden muessen.
-    PruefeNeueWD(aProbe);
+    // Jetzt pruefen, ob WD-Datensaetze in "proben_wenndann" angelegt werden muessen.
+    DoWennDannDB(aProbe);
   except
    on E: Exception do
    begin
@@ -1634,6 +1691,63 @@ begin
      fInfo.Add(E.Message);
      raise EEvalDB.Create(fInfo.Text);  ;
    end;
+  end;
+end;
+
+{{
+Prueft, ob WD angelegt oder geändert werden müssen.
+WICHTIG!
+Die Routine darf erst aufgerufen werden nachdem die
+Proben-Pruefauftraege abgehandelt sind!
+}
+procedure TEvalDB.DoWennDannDB(aProbe: ProbenType);
+var
+  I: Integer;
+  mWDAm : TDateTime;
+  mTermin: TDateTime;
+  mTerminZeit: TDateTime;
+begin
+  if not fqWD.Active then
+  begin
+    fInfo.Add('Fehler in "TEvalDB.PruefeNeueWD"');
+    fInfo.Add('"fqWD" is nicht geoeffnet!');
+    raise EEvalDB.Create(fInfo.Text);
+  end;
+  try
+    fqProbePruefauftrag.First;
+    while not fqProbePruefauftrag.Eof do
+    begin
+      if (fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger > 0)then
+      begin
+        // Gibt es einen Datensatz in "proben_wenndann" mit der PI, WD-Tab-Nr und Analyse-Nr?
+        if not (fqWD.Locate('PiNr;WdGrp;Art',
+                            VarArrayOf([fqProbePruefauftrag.FieldByName('PINr').AsString,
+                                        fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger,
+                                        fqProbePruefauftrag.FieldByName('Art').AsInteger]), []))
+        then fqWD.Insert
+        else fqWD.Edit;
+
+        TryStrToDateTime(DatumStri(aProbe.WennDannTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].WdDat), mWdAm);
+        TryStrToDateTime(DatumStri(aProbe.WennDannTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].TerminDat), mTermin);
+
+        fqWD['PINr'] := fqProbePruefauftrag.FieldByName('PINr').AsString;
+        fqWD['Art'] := fqProbePruefauftrag.FieldByName('Art').AsInteger;
+        fqWD['WdGrp'] := fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger;
+        fqWD['TerminDat'] := TConvertDatum.Static_DbDateToStr(mTermin);
+        fqWD['TerminZeit'] := TConvertDatum.Static_DbTimeToStr(mTerminZeit);
+        fqWD['WdWer'] := aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].NachWer;
+        fqWD['WdDat'] := TConvertDatum.Static_DbDateToStr(mWdAm);
+        fqWD.Post;
+      end;
+      fqProbePruefauftrag.Next;
+    end;// while
+  except
+    on E: Exception do
+    begin
+      fInfo.Add('Fehler in TEvalDB.DoWennDannDB');
+      fInfo.Add(E.Message);
+      raise EEvalDB.Create(fInfo.Text);
+    end;
   end;
 end;
 
@@ -2163,50 +2277,6 @@ begin
   result := GetPI(aPruefsatz) + '-' + IntToStr(aPruefSatz.Analyseart) + '-' + IntToStr(aPruefSatz.Ulfd);
 end;
 
-procedure TEvalDB.NeueNU(const aPI: string; aNuNr: Integer; aNachAm, aTermin, aTerminZeit: TDateTime; aNachWer, aNachPer: Integer);
-begin
-  try
-    fqNU.Insert();
-    fqNU['PINr'] := aPI;
-    fqNU['NachUntNr'] := aNuNr;
-    fqNU['NachAm'] := TConvertDatum.Static_DbDateToStr(aNachAm);
-    fqNU['TerminDat'] := TConvertDatum.Static_DbDateToStr(aTermin);
-    fqNU['TerminZeit'] := TConvertDatum.Static_DbTimeToStr(aTerminZeit);
-    fqNU['NachWer'] := aNachWer;
-    fqNU['NachPer'] := aNachPer;
-    fqNU.Post;
-  except
-    on E: Exception do
-    begin
-      fInfo.Add('Fehler in "TEvalDB.NeueNU"');
-      fInfo.Add(E.Message);
-      raise EEvalDB.Create(fInfo.Text);
-    end;
-  end;
-end;
-
-procedure TEvalDB.NeueWD(const aPI: string; aWdGrp: Integer; aAnalyseNr: Integer; aWdDatum, aTermin, aTerminZeit: TDateTime; aWdWer: Integer);
-begin
-  try
-    fqWD.Insert();
-    fqWD['PINr'] := aPI;
-    fqWD['Art'] := aAnalyseNr;
-    fqWD['WdWer'] := aWdWer;
-    fqWD['WdGrp'] := aWdGrp;
-    fqWD['WdDat'] := TConvertDatum.Static_DbDateToStr(aWdDatum);
-    fqWD['TerminDat'] := TConvertDatum.Static_DbDateToStr(aTermin);
-    fqWD['TerminZeit'] := TConvertDatum.Static_DbTimeToStr(aTerminZeit);
-    fqWD.Post;
-  except
-    on E: Exception do
-    begin
-      fInfo.Add('Fehler in "TEvalDB.NeueWD"');
-      fInfo.Add(E.Message);
-      raise EEvalDB.Create(fInfo.Text);
-    end;
-  end;
-end;
-
 function TEvalDB.ProbeGeaendert(aProbe, aProbeDB: ProbenType): Boolean;
 begin
   result :=
@@ -2333,105 +2403,6 @@ begin
     end
     else
       fqNU.Next;
-  end;// while
-end;
-
-{{
-Legt, wenn erforderlich, für Tabelle "proben_nachuntersuch" Datensaetze an.
-fqNU muss geoeffnet sein.
-}
-procedure TEvalDB.PruefeNeueNU(aProbe: ProbenType);
-var
-  I: Integer;
-  mNachAm : TDateTime;
-  mTermin: TDateTime;
-  mTerminZeit: TDateTime;
-begin
-  if not fqNU.Active then
-  begin
-    fInfo.Add('Fehler in "TEvalDB.PruefeNeueNU"');
-    fInfo.Add('"fqNU" is nicht geoeffnet!');
-    raise EEvalDB.Create(fInfo.Text);
-  end;
-
-  fqProbePruefauftrag.First;
-  while not fqProbePruefauftrag.Eof do
-  begin
-    if (fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger > 0)then
-    begin
-      // Gibt es einen Datensatz in "proben_nachuntersuch" mit der PI und der NU-Nr?
-      if not (fqNU.Locate('PiNr;NachUntNr',
-                          VarArrayOf([fqProbePruefauftrag.FieldByName('PINr').AsString,
-                                      fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger]), [])) then
-      begin
-        // Es gibt keinen Datensatz in "proben_nachuntersuch" mit der PI und der NU-Nr.
-        // Dann wird der Datensatz in "proben_nachuntersuch" jetzt angelegt.
-        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachAm), mNachAm);
-        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].TerminDat), mTermin);
-        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].TerminZeit), mTerminZeit);
-
-        NeueNU(
-          fqProbePruefauftrag.FieldByName('PINr').AsString,
-          fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger,
-          mNachAm,
-          mTermin,
-          mTerminZeit,
-          aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachWer,
-          aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachPer
-        );
-      end;
-    end;
-    fqProbePruefauftrag.Next;
-  end;// while
-end;
-
-{{
-Legt, wenn erforderlich, für Tabelle "proben_nachuntersuch" Datensaetze an.
-fqNU muss geoeffnet sein.
-}
-procedure TEvalDB.PruefeNeueWD(aProbe: ProbenType);
-var
-  I: Integer;
-  mWDAm : TDateTime;
-  mTermin: TDateTime;
-  mTerminZeit: TDateTime;
-begin
-  if not fqWD.Active then
-  begin
-    fInfo.Add('Fehler in "TEvalDB.PruefeNeueWD"');
-    fInfo.Add('"fqWD" is nicht geoeffnet!');
-    raise EEvalDB.Create(fInfo.Text);
-  end;
-
-  fqProbePruefauftrag.First;
-  while not fqProbePruefauftrag.Eof do
-  begin
-    if (fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger > 0)then
-    begin
-      // Gibt es einen Datensatz in "proben_wenndann" mit der PI, WD-Tab-Nr und Analyse-Nr?
-      if not (fqWD.Locate('PiNr;WdGrp;Art',
-                          VarArrayOf([fqProbePruefauftrag.FieldByName('PINr').AsString,
-                                      fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger,
-                                      fqProbePruefauftrag.FieldByName('Art').AsInteger]), [])) then
-      begin
-        // Es gibt keinen Datensatz in "proben_wenndann" mit der PI und der WD-Tab-Nr und Analyse-Nr.
-        // Dann wird der Datensatz in "proben_wenndann" jetzt angelegt.
-        TryStrToDateTime(DatumStri(aProbe.WennDannTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].WdDat), mWdAm);
-        TryStrToDateTime(DatumStri(aProbe.WennDannTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].TerminDat), mTermin);
-        TryStrToDateTime(DatumStri(aProbe.WennDannTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].TerminZeit), mTerminZeit);
-
-        NeueWD(
-          fqProbePruefauftrag.FieldByName('PINr').AsString,
-          fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger,
-          fqProbePruefauftrag.FieldByName('Art').AsInteger,
-          mWdAm,
-          mTermin,
-          mTerminZeit,
-          aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].NachWer
-        );
-      end;
-    end;
-    fqProbePruefauftrag.Next;
   end;// while
 end;
 
