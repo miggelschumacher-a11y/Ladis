@@ -1837,6 +1837,11 @@ begin
 
       for I := 0 to mProbenListe.Count-1 do
       begin
+        TPrognose.StaticDoPrognose(mProbenListe[i],
+                                   Zugriff.Nummer,
+                                   false // false ->  // Ohne Prognose-Protokoll
+                                   );
+
         mEvalData.Probe.LadisProbe := mProbenListe[i].LadisProbe;
         // Hier werden jetzt nur noch die Proben versendet.
         SendMessage(Application.MainFormHandle,
@@ -1844,10 +1849,6 @@ begin
                     Integer(mEvalData),
                     // Speicher von mEvalData wird nicht in Message-Ziel-Routine freigegeben
                     Integer(not cEvalDataFreeMem));
-        TPrognose.StaticDoPrognose(mProbenListe[i],
-                                   Zugriff.Nummer,
-                                   false // false ->  // Ohne Prognose-Protokoll
-                                   );
         // Prüfsätze nicht nochmal versenden
         mEvalData.PruefListe.Clear;
       end;//for

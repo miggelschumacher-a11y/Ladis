@@ -1220,10 +1220,8 @@ begin
       mqPerf.SQL.Add(',MitarbeiterNr');
       mqPerf.SQL.Add(',GLIMS_MitarbeiterNr');
       mqPerf.SQL.Add(',ErstellZeitpunktPB_Wer');
-//      mqPerf.SQL.Add('from PerformanceInfo_V');
       mqPerf.SQL.Add('from PerformanceInfo_V WITH (ROWLOCK, HOLDLOCK )'); // Selected Rows will be locked.
-      mqPerf.SQL.Add('where 1=1');
-      mqPerf.SQL.Add('and PI = :PI');
+      mqPerf.SQL.Add('where PI = :PI');
       mqPerf.SQL.Add('and Geloescht = :Geloescht');
 
       TryStrToInt64(GetPiKey(aProbe.PIDat,aProbe.PILfd), mPI64);
