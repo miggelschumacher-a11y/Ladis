@@ -138,7 +138,6 @@ var
   mGLIMS_MitarbeiterNr: Integer;
   mProbenListe: TProbenListe;
   mKuSatz: KundenType;
-  mPrognoseDB : TPrognoseDB;
   mLadisAnalyse: AnalyseType;
   mAnalyse: TAnalyse;
   mZeitpunkt: TDateTime;
@@ -152,7 +151,6 @@ begin
   if not OpenImportProbenPruefauftraege
   then exit;
 
-  mPrognoseDB := TPrognoseDB.Create(fConnectionPtr);
   mProbenListe:= TProbenListe.Create;
   try
     fqGlimsPruefauftrag.First;
@@ -433,31 +431,7 @@ begin
         TPrognose.StaticDoPrognose(mPtrProbe,
                                    mLadisMitarbeiter,
                                    // Kein Prognose-Protokoll
-                                   false,
-                                   // Im normalen Gebrauch von Ladis werden nach der Berechnung der Prognose
-                                   // die Daten per Message an einem Thread vom Typ TPrognoseDB übergeben, der diese dann in die Datenbank einträgt.
-                                   // Hier wird eine anonyme Methode verwendet, um die Datenbankeinträge auszuführen.
-                                   // Diese Methode ist ein optionaler Parameter.
-                                   // Das heißt, wenn sie gesetzt ist, werden keine Daten an dem Thread übergeben.
-                                   procedure(aPerformanceInfo: TPerformanceInfo)
-                                   begin
-                                     mPrognoseDB.SavePrognose( aPerformanceInfo.PI,
-                                                               aPerformanceInfo.AnalyseNr,
-                                                               aPerformanceInfo.Bezeichnung,
-                                                               aPerformanceInfo.Einzelpreis,
-                                                               aPerformanceInfo.GesamtBrutto,
-                                                               aPerformanceInfo.GesamtNetto,
-                                                               aPerformanceInfo.Menge,
-                                                               aPerformanceInfo.MwstKz,
-                                                               aPerformanceInfo.RabattPreis,
-                                                               aPerformanceInfo.RabattPrz,
-                                                               aPerformanceInfo.ULfdnr,
-                                                               aPerformanceInfo.PaketNr,
-                                                               aPerformanceInfo.PaketSubNr,
-                                                               aPerformanceInfo.KundeNr,
-                                                               aPerformanceInfo.MitarbeiterNr);
-                                   end
-                                   );
+                                   false);
       except
         on E : Exception
         do ManageError(E.Message);
@@ -465,10 +439,6 @@ begin
     end;//for
   finally
     mProbenListe.Clear;
-    // Der Thread hat hier zwar keine Aufgabe,
-    // aber er läuft und muss deshalb beendet werden.
-    if Assigned(mPrognoseDB)
-    then Main.ThreadBeenden(mPrognoseDB);
   end;
 end;
 

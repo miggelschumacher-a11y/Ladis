@@ -478,7 +478,6 @@ type
     // Thread
     fPbVersandOrdner : TPbVersandOrdner;
     fAutoActionThread: TAutoActionThread;
-    fPrognoseDB : TPrognoseDB;
     fInfoTextListe : TInfoTextManager;
     fPbVersandManager: TPbVersandManager;
     fLogUserData: TLogUserData;
@@ -489,7 +488,6 @@ type
       fStaticGreenFlag: TPngImage;
     class var fStaticLaborLib: integer;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
-    procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
     procedure setConnectionString(aInit: Boolean = true);
     procedure AppException(sender:TObject; E : Exception);
     procedure SpeicherException();
@@ -576,7 +574,6 @@ type
     property AutoActionThread: TAutoActionThread read fAutoActionThread write fAutoActionThread;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property IP_Adress: string read GetIP_Adress;
-    property PrognoseDB : TPrognoseDB read fPrognoseDB;
     property EvalDB: TEvalDB read fEvalDB write fEvalDB;
     class property StaticGreenFlag: TPngImage read fStaticGreenFlag write fStaticGreenFlag;
     class property StaticLaborLib: integer read fStaticLaborLib write fStaticLaborLib;
@@ -1531,12 +1528,6 @@ begin
         mStartEvalDB:= true;
       end;//if
 
-      if Assigned(fPrognoseDB)
-      then begin
-        ThreadBeenden(fPrognoseDB);
-        mStartPrognose:= true;
-      end;
-
       if Assigned(fPbVersandOrdner)
       then begin
         ThreadBeenden(fPbVersandOrdner);
@@ -1701,9 +1692,6 @@ begin
                                          Zugriff.Nummer,
                                          PbVersandManager.OutOrdner
                                          );
-
-    if (mStartPrognose = true)
-    then fPrognoseDB := TPrognoseDB.Create(DataDB.MainCon);
 
     if (mStartVersandOrdner = true)
     then fPbVersandOrdner := TPbVersandOrdner.Create(PbVersandManager.OutOrdner,
@@ -2593,10 +2581,6 @@ var i : integer;
         end;
 
     begin
-      if not Assigned(fPrognoseDB)
-      // fPrognoseDB ist ein Thread, der seine eigene Connection verwendet
-      then fPrognoseDB := TPrognoseDB.Create();
-
       for sn:=1 to 99 do
         if FileExists(NormDirVz+'DEFFP'+Stri(sn)+'.DES')     //##
           then
@@ -3897,9 +3881,6 @@ begin
 
     if Assigned(fEvalDB)
     then ThreadBeenden(fEvalDB);
-
-    if Assigned(fPrognoseDB)
-    then ThreadBeenden(fPrognoseDB);
 
     if Assigned(fPbVersandManager)
     then FreeAndNil(fPbVersandManager);
@@ -20470,18 +20451,6 @@ begin
 //    LadisMessage(mInfo.Text);
   finally
     mInfo.Free;
-  end;
-end;
-
-procedure TMain.OnPrognosToDB(var Msg : TMessage);
-var
-  mPerformanceInfo: TPerformanceInfo;
-begin
-  mPerformanceInfo:= TPerformanceInfo(Msg.WParam);
-  try
-    fPrognoseDB.AddDaten(mPerformanceInfo.Copy);
-  finally
-    mPerformanceInfo.Free;
   end;
 end;
 

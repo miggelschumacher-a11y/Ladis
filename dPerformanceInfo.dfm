@@ -1,5 +1,4 @@
 object PerformanceInfoData: TPerformanceInfoData
-  OldCreateOrder = False
   OnDestroy = DataModuleDestroy
   Height = 347
   Width = 586

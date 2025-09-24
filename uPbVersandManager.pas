@@ -5697,7 +5697,6 @@ begin
       VersandDatasetDB.First;
       // Die PB-Nummern koennen in "AbschlussDataset" mehrfach vorkommen.
       // Jede PB-Nummer nur EINMAL in mPbListe aufnehmen.
-      // An den Listen-Eintrag ein TStringlist-Objekt mit den Dateinamen haengen. (PDF- XML- und Excel-Dateien)
       while not VersandDatasetDB.Eof
       do begin
         try
@@ -5747,6 +5746,7 @@ begin
             mPbDateiListe := TStringList.Create;
             mPbDateiListe.Sorted := true;
             mPbDateiListe.Duplicates := TDuplicates.dupIgnore;
+            // An den Listen-Eintrag ein TStringlist-Objekt mit den Dateinamen haengen. (PDF- XML- und Excel-Dateien)
             mIndex := mPbListe.AddObject(mPB+';'+mKundeNrStr, mPbDateiListe);
           end;
 

@@ -293,8 +293,8 @@ type
       btnKeinerHoneytrace: TJvSpeedButton;
       btnAllHoneytrace: TJvSpeedButton;
       grpHoneytrace: TJvGroupBox;
-    btnProbenCheck: TButton;
-    tmProbenCheck: TTimer;
+      btnProbenCheck: TButton;
+      tmProbenCheck: TTimer;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -507,7 +507,7 @@ type
       fProbeData: TProbeData;
       fNoInfoForm: Boolean;
     class var
-      fStaticNeuPI_List: TStringList;
+      fStaticNeuPI_List: TStringlist;
     procedure SaveArProbeMitCheck;
     procedure SelectRow(ARow: integer);
     function CheckKundeToCsvList(aKundeNr: integer): TExportParameterList;
@@ -611,7 +611,7 @@ type
     Die Liste bleibt so lange im Speicher, wie Ladis läuft.
     Siehe initialization in dieser Unit.
     }
-    class property StaticNeuPI_List: TStringList read fStaticNeuPI_List write fStaticNeuPI_List;
+    class property StaticNeuPI_List: TStringlist read fStaticNeuPI_List write fStaticNeuPI_List;
   end;
 
   // procedure logXFEmail(pWho:string);  // Das ist zum testen                   //XF 04.06.2014
@@ -630,7 +630,7 @@ uses
   uProbenTermin, uMesswertExDB, System.IOUtils,uReturnCheck,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
   uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum,
-  dWorkInProgress, uHoneytraceManager, uProbeDelThread;
+  dWorkInProgress, uHoneytraceManager, uProbeDelThread, uPerformanceInfo;
 
 {$R *.DFM}
 
@@ -1272,6 +1272,12 @@ begin
                              TAktion.akKeine,
                              Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
 
+        mProbe.LadisProbe := Data;
+        if (mProbe.KundenListe.Count > 0)
+        then TPrognose.StaticDoPrognose(mProbe,
+                                        Zugriff.Nummer,
+                                        false (*Ohne Prognose-Protokoll *));
+
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
         PostMessage(Application.MainFormHandle,
@@ -1279,10 +1285,6 @@ begin
                     integer(mEvalData),
                     Integer(cEvalDataFreeMem));
         InitProbenAnalysen(mKuSatz);
-        mProbe.LadisProbe := Data;
-
-        if (mProbe.KundenListe.Count > 0)
-        then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer, false (* false ->  // Ohne Prognose-Protokoll *) );
 
         mx := 0;
         Clear(arr, Sizeof(arr));
@@ -3976,6 +3978,14 @@ begin
   SaveButtonClick(Sender);
 end;
 
+procedure TProbeEin.btnProbenCheckClick(Sender: TObject);
+begin
+  tmProbenCheck.Enabled := true;
+  fNoInfoForm := false;
+  fInfoForm.Visible := true;
+  fInfoForm.BringToFront;
+end;
+
 procedure TProbeEin.btnWieKundeClick(Sender: TObject);
 begin
   LoadKunde(KundenNrVz.ReadInt(Data.KundenNummer0), KuSatz);
@@ -3984,14 +3994,6 @@ begin
   chbSprachePB.Checked[integer(TSprache.Deutsch)] := istSpracheGesetzt(Data.PBSpracheEx, TSprache.Deutsch);
   chbSprachePB.Checked[integer(TSprache.Englisch)] := istSpracheGesetzt(Data.PBSpracheEx, TSprache.Englisch);
   // MS 15.03.2018 Ende
-end;
-
-procedure TProbeEin.btnProbenCheckClick(Sender: TObject);
-begin
-  tmProbenCheck.Enabled := true;
-  fNoInfoForm := false;
-  fInfoForm.Visible := true;
-  fInfoForm.BringToFront;
 end;
 
 procedure TProbeEin.C13_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
@@ -4020,25 +4022,6 @@ begin
   end;
   lblTatManuell.Caption := TatManuell;
   // ShowMessage('It was ' + TatManuell);
-end;
-
-procedure TProbeEin.CheckProbe(var Msg: TMessage);
-var
-  s: string;
-  i : integer;
-begin
-  fInfoForm.Memo1.Lines.Clear;
-  fInfoForm.Caption := 'Checks für PI' + getPI_Nr;
-  s := PChar(Msg.wParam);
-  i := StrStrCount(s, '<br>');
-  i := i  * 25;
-  fInfoForm.Height := Min(Max(i,28),Screen.Height div 2);
-
-  if(Trim(s) <> '')
-  then fInfoForm.HtmlViewer1.Text := s;
-
-  tmProbenCheck.Enabled := true;
-//  fInfoForm.Visible := Trim(s) <> '';
 end;
 
 procedure TProbeEin.Charge1Change(Sender: TObject);
@@ -4533,6 +4516,25 @@ begin
                                       true //Force
                                       );
   ErgebnisGrid.Refresh;
+end;
+
+procedure TProbeEin.CheckProbe(var Msg: TMessage);
+var
+  s: string;
+  i : integer;
+begin
+  fInfoForm.Memo1.Lines.Clear;
+  fInfoForm.Caption := 'Checks für PI' + getPI_Nr;
+  s := PChar(Msg.wParam);
+  i := StrStrCount(s, '<br>');
+  i := i  * 25;
+  fInfoForm.Height := Min(Max(i,28),Screen.Height div 2);
+
+  if(Trim(s) <> '')
+  then fInfoForm.HtmlViewer1.Text := s;
+
+  tmProbenCheck.Enabled := true;
+//  fInfoForm.Visible := Trim(s) <> '';
 end;
 
 function TProbeEin.CheckProbenbezeichnung(aZeile: TEdit; aHg: TColor): Boolean;
@@ -9720,6 +9722,14 @@ begin
         end; // if
       end; // for
 
+      // Prognose
+      mProbe.LadisProbe := Data;
+      if (mProbe.KundenListe.Count > 0)
+      then TPrognose.StaticDoPrognose(mProbe,
+                                      Zugriff.Nummer,
+                                      false // false ->  // Ohne Prognose-Protokoll
+                                      );
+
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.MessageWin := Handle;
       // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
@@ -9727,13 +9737,7 @@ begin
                   cOnEvalDB_Call,
                   integer(mEvalData),
                   integer(cEvalDataFreeMem));
-      // Prognose
-      mProbe.LadisProbe := Data;
-      if (mProbe.KundenListe.Count > 0)
-      then TPrognose.StaticDoPrognose(mProbe,
-                                      Zugriff.Nummer,
-                                      false // false ->  // Ohne Prognose-Protokoll
-                                     );
+
     end; // if
 
     if Assigned(mPDF_Drucker) then
@@ -12591,10 +12595,10 @@ begin
     try
       // Fuer die Prognose
       mProbe.LadisProbe := Data;
-      TPrognose.StaticDoPrognose(mProbe,
-                                 Zugriff.Nummer,
-                                 false // false ->  // Ohne Prognose-Protokoll
-                                 );
+      TPrognose.StaticDoPrognose( mProbe,
+                                  Zugriff.Nummer,
+                                  false // false ->  // Ohne Prognose-Protokoll
+                                  );
 
       for I := 0 to ProbenAnalysenListe.Count - 1
       do begin

@@ -949,11 +949,10 @@ begin
             mOk:= false;
             GetAnalyseart(aLadisProbe.PruefAuftrag[i].Art, mAnsatz);
             s := s + '<br>';
-            s := s + StrongRedHTML(Format('PA-Fehler in Zeile %d: %s --- PA: %d -> Kunde-Nr. in Faktusatz ist: %d in Analyse: %d!',
+            s := s + StrongRedHTML(Format('PA-Fehler in Zeile %d: %s --- Die PA-Nr: %d ist Kunde-Nr. %d zugeordnet!',
                                        [i,//Zeile
                                         Strip(mAnsatz.Oberbegriff),
                                         aLadisProbe.PruefAuftrag[i].PaNr,
-                                        mKundeNr,
                                         mFaktuTyp.LadisLafaktuSatz.KuNr]));
           end;//if
         end;//for
