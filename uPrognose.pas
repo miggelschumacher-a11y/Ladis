@@ -1187,44 +1187,47 @@ begin
   for I := 0 to aErgebnisse.Count - 1
   do begin
     try
-      // Speicher wird in TMain.OnPrognosToDB freigegeben
       mPerformanceInfo := TPerformanceInfo.Create;
-      mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
-      TryStrToInt64(aErgebnisse[i],mPI64);
-      mPerformanceInfo.PI := mPI64;
-      mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
-      mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cBezeichnung];
-      mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
-      mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
-      mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
-      mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
-      mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
-      mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
-      mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
-      mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
-      mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
-      mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
-      mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
-      mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
+      try
+        mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
+        TryStrToInt64(aErgebnisse[i],mPI64);
+        mPerformanceInfo.PI := mPI64;
+        mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
+        mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cBezeichnung];
+        mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
+        mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
+        mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
+        mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
+        mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
+        mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
+        mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
+        mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
+        mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
+        mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
+        mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
+        mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
 
-      PrognoseDB.SavePrognose(mPerformanceInfo.PI,
-                              mPerformanceInfo.AnalyseNr,
-                              mPerformanceInfo.Bezeichnung,
-                              mPerformanceInfo.Einzelpreis,
-                              mPerformanceInfo.GesamtBrutto,
-                              mPerformanceInfo.GesamtNetto,
-                              mPerformanceInfo.Menge,
-                              mPerformanceInfo.MwstKz,
-                              mPerformanceInfo.RabattPreis,
-                              mPerformanceInfo.RabattPrz,
-                              mPerformanceInfo.ULfdnr,
-                              mPerformanceInfo.PaketNr,
-                              mPerformanceInfo.PaketSubNr,
-                              mPerformanceInfo.KundeNr,
-                              mPerformanceInfo.MitarbeiterNr);
+        PrognoseDB.SavePrognose(mPerformanceInfo.PI,
+                                mPerformanceInfo.AnalyseNr,
+                                mPerformanceInfo.Bezeichnung,
+                                mPerformanceInfo.Einzelpreis,
+                                mPerformanceInfo.GesamtBrutto,
+                                mPerformanceInfo.GesamtNetto,
+                                mPerformanceInfo.Menge,
+                                mPerformanceInfo.MwstKz,
+                                mPerformanceInfo.RabattPreis,
+                                mPerformanceInfo.RabattPrz,
+                                mPerformanceInfo.ULfdnr,
+                                mPerformanceInfo.PaketNr,
+                                mPerformanceInfo.PaketSubNr,
+                                mPerformanceInfo.KundeNr,
+                                mPerformanceInfo.MitarbeiterNr);
 
-      if aDoProtokoll
-      then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung]]));
+        if aDoProtokoll
+        then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung]]));
+      finally
+        mPerformanceInfo.Free;
+      end;
     except
       on E: Exception
       do Protokoll.AddFehlerEintrag(Format('PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung],E.Message]));
