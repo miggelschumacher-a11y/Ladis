@@ -55,7 +55,7 @@ begin
     then fVersandManager.Versenden
     else if (VersandStatus = TPbVersandStatus.pbvsVersendet)
     then begin
-      fVersandManager.VersandSpeichern(Handle);
+      fVersandManager.Abschliessen(Handle);
 //      PostMessage(fVersandManager.MsgWin, cRefreshVersandFormNotizen, 0, 0);
     end;
   finally
