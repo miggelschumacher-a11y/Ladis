@@ -38,7 +38,7 @@ object PbVersandForm: TPbVersandForm
       BevelOuter = bvNone
       TabOrder = 0
       object Label2: TLabel
-        Left = 334
+        Left = 369
         Top = 15
         Width = 75
         Height = 16
@@ -51,7 +51,7 @@ object PbVersandForm: TPbVersandForm
         ParentFont = False
       end
       object Label8: TLabel
-        Left = 711
+        Left = 746
         Top = 37
         Width = 81
         Height = 16
@@ -64,7 +64,7 @@ object PbVersandForm: TPbVersandForm
         ParentFont = False
       end
       object Label9: TLabel
-        Left = 334
+        Left = 369
         Top = 37
         Width = 93
         Height = 16
@@ -77,7 +77,7 @@ object PbVersandForm: TPbVersandForm
         ParentFont = False
       end
       object Label10: TLabel
-        Left = 711
+        Left = 746
         Top = 15
         Width = 80
         Height = 16
@@ -90,20 +90,20 @@ object PbVersandForm: TPbVersandForm
         ParentFont = False
       end
       object btnAbschliessen: TJvBitBtn
-        Left = 220
+        Left = 244
         Top = 20
-        Width = 109
+        Width = 120
         Height = 25
-        Caption = 'Abschliessen'
+        Caption = 'Abschluss'
         TabOrder = 1
         OnClick = btnAbschliessenClick
       end
       object btnVersenden: TJvBitBtn
-        Left = 111
+        Left = 123
         Top = 20
-        Width = 109
+        Width = 120
         Height = 25
-        Caption = 'Versenden'
+        Caption = 'Versand und Abschluss'
         TabOrder = 2
         OnClick = btnVersendenClick
       end
@@ -144,14 +144,14 @@ object PbVersandForm: TPbVersandForm
       object btnOrdnerDurchSuchen: TButton
         Left = 2
         Top = 20
-        Width = 109
+        Width = 120
         Height = 25
         Caption = 'Ordner durchsuchen'
         TabOrder = 0
         OnClick = btnOrdnerDurchSuchenClick
       end
       object btnTemplateDE: TJvBitBtn
-        Left = 1126
+        Left = 1161
         Top = 34
         Width = 21
         Height = 21
@@ -160,7 +160,7 @@ object PbVersandForm: TPbVersandForm
         OnClick = btnTemplateDEClick
       end
       object edTemplateDE: TJvEdit
-        Left = 793
+        Left = 828
         Top = 34
         Width = 332
         Height = 21
@@ -170,7 +170,7 @@ object PbVersandForm: TPbVersandForm
         OnExit = edTemplateDEExit
       end
       object btnOutOrdner: TJvBitBtn
-        Left = 680
+        Left = 715
         Top = 11
         Width = 21
         Height = 21
@@ -179,7 +179,7 @@ object PbVersandForm: TPbVersandForm
         OnClick = btnOutOrdnerClick
       end
       object edOutOrdner: TJvEdit
-        Left = 428
+        Left = 463
         Top = 11
         Width = 250
         Height = 21
@@ -189,7 +189,7 @@ object PbVersandForm: TPbVersandForm
         OnExit = edOutOrdnerExit
       end
       object btnArchiv: TJvBitBtn
-        Left = 680
+        Left = 715
         Top = 34
         Width = 21
         Height = 21
@@ -198,7 +198,7 @@ object PbVersandForm: TPbVersandForm
         OnClick = btnArchivClick
       end
       object edArchiv: TJvEdit
-        Left = 428
+        Left = 463
         Top = 34
         Width = 250
         Height = 21
@@ -208,7 +208,7 @@ object PbVersandForm: TPbVersandForm
         OnExit = edArchivExit
       end
       object edTemplateEN: TJvEdit
-        Left = 794
+        Left = 829
         Top = 11
         Width = 332
         Height = 21
@@ -218,7 +218,7 @@ object PbVersandForm: TPbVersandForm
         OnExit = edTemplateENExit
       end
       object btnTemplateEN: TJvBitBtn
-        Left = 1126
+        Left = 1161
         Top = 11
         Width = 21
         Height = 21
@@ -228,17 +228,17 @@ object PbVersandForm: TPbVersandForm
       end
       object btnZeigeFehler: TJvBitBtn
         Left = 2
-        Top = 45
-        Width = 109
+        Top = 46
+        Width = 120
         Height = 25
         Caption = 'Fehler-Form '#246'ffnen'
         TabOrder = 12
         OnClick = btnZeigeFehlerClick
       end
       object btnGenehmigt: TJvBitBtn
-        Left = 111
-        Top = 45
-        Width = 109
+        Left = 123
+        Top = 46
+        Width = 120
         Height = 25
         Hint = 'Pr'#252'ft alle Genehmigungen der gelisteten Analysen'
         Caption = 'Genehmigung pr'#252'fen'
@@ -605,8 +605,6 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitLeft = -2
-          ExplicitTop = 119
           object Panel1: TPanel
             Left = 0
             Top = 0

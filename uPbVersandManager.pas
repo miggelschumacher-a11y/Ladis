@@ -486,7 +486,7 @@ type
     function XmlDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function IsDateiInListe(const aDatei: string): Boolean;
     procedure DurchsuchenAbbrechen(Sender: TObject);
-    procedure VersandSpeichern(aMsgWin: THandle);
+    procedure Abschliessen(aMsgWin: THandle);
     procedure PrepAbschlussDaten(aStatus: TPbVersandStatus; aCheckGenehmigt: Boolean = false);
     {{
     Es gibt in der DB die View �PbVersand_V�, in der die Daten mit einem Versand-Status gespeichert
@@ -4036,6 +4036,7 @@ begin
       SetzeVersandStatus(TStringList(mMailItem.Tag),TPbVersandStatus.pbvsVersendet);
       DoPB_PDF(TStringList(mMailItem.Tag));
       DoHoneytrace(TStringList(mMailItem.Tag));
+      Abschliessen(MsgWin);
     end;
 end;
 
@@ -4423,12 +4424,11 @@ begin
     result := false;
 
     aArchivOrdner := Self.ArchivOrdner;
-    if (Trim(aArchivOrdner) = '') then
-      raise EPbVersandManager.Create('Archiv-Ordner ist nicht gesetzt!');
+    if (Trim(aArchivOrdner) = '')
+    then raise EPbVersandManager.Create('Archiv-Ordner ist nicht gesetzt!');
 
-    if not DirectoryExists(aArchivOrdner) then
-      raise EPbVersandManager.CreateFmt('Archiv-Ordner "%s" existiert nicht!',
-        [aArchivOrdner]);
+    if not DirectoryExists(aArchivOrdner)
+    then raise EPbVersandManager.CreateFmt('Archiv-Ordner "%s" existiert nicht!',[aArchivOrdner]);
 
     result := true;
 end;
@@ -5640,7 +5640,7 @@ begin
     end;
 end;
 
-procedure TPbVersandManager.VersandSpeichern(aMsgWin: THandle);
+procedure TPbVersandManager.Abschliessen(aMsgWin: THandle);
 var
   mDummy: TDru;
   mArchivList: TStringList;
@@ -5697,7 +5697,6 @@ begin
       VersandDatasetDB.First;
       // Die PB-Nummern koennen in "AbschlussDataset" mehrfach vorkommen.
       // Jede PB-Nummer nur EINMAL in mPbListe aufnehmen.
-      // An den Listen-Eintrag ein TStringlist-Objekt mit den Dateinamen haengen. (PDF- XML- und Excel-Dateien)
       while not VersandDatasetDB.Eof
       do begin
         try
@@ -5747,6 +5746,7 @@ begin
             mPbDateiListe := TStringList.Create;
             mPbDateiListe.Sorted := true;
             mPbDateiListe.Duplicates := TDuplicates.dupIgnore;
+            // An den Listen-Eintrag ein TStringlist-Objekt mit den Dateinamen haengen. (PDF- XML- und Excel-Dateien)
             mIndex := mPbListe.AddObject(mPB+';'+mKundeNrStr, mPbDateiListe);
           end;
 

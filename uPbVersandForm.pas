@@ -317,6 +317,7 @@ end;
 
 procedure TPbVersandForm.btnVersendenClick(Sender: TObject);
 begin
+  fPbVersandManager.ArchivOrdner := edArchiv.Text;
   fPbVersandManager.EmailTemplateDE := edTemplateDE.Text;
   fPbVersandManager.EmailTemplateEN := edTemplateEN.Text;
 //  PruefeGenehmigungen(true (*ShowFehlerForm*) );
