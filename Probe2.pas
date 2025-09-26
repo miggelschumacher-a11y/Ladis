@@ -7290,6 +7290,7 @@ begin
   else if Kubis = 2
   then GetKunde(Data.KundenNummer2, mKunde);
 
+
   // MS: 25.06.2019
   // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
   if mKunde.Heristo then

@@ -957,8 +957,8 @@ object PbVersandForm: TPbVersandForm
   end
   object srcVersandDtl: TJvDataSource
     OnDataSetScrolled = srcVersandDtlDataSetScrolled
-    Left = 368
-    Top = 288
+    Left = 336
+    Top = 296
   end
   object popDatei: TJvPopupMenu
     ImageMargin.Left = 0
