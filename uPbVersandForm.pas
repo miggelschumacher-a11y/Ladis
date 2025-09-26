@@ -321,7 +321,9 @@ begin
   fPbVersandManager.EmailTemplateDE := edTemplateDE.Text;
   fPbVersandManager.EmailTemplateEN := edTemplateEN.Text;
 //  PruefeGenehmigungen(true (*ShowFehlerForm*) );
+//  fPbVersandManager.Versenden;
   TPbAbschlussForm.StaticShow(self,fPbVersandManager, TPbVersandStatus.pbvsNeu);
+//  CheckData;
 //  fFrageOrdnerDurchsuchen := false;
 //  btnOrdnerDurchSuchen.Click;
 //  fFrageOrdnerDurchsuchen := true;
