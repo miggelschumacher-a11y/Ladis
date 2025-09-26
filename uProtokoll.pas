@@ -10,8 +10,8 @@ type
   TProtokoll = class(TInterfacedObject, IProtokoll)
   private
     fOrdner: string;
-    fFehlerListe: TStringList;
-    fProtokoll: TStringList;
+    fFehlerListe: TStringlist;
+    fProtokoll: TStringlist;
     fTageZurueck: Integer;
     fProtExt: string;
     fMaxZeilen: Integer;
@@ -27,6 +27,7 @@ type
     fFehlerListeHeaderLines: Integer;
     fProtokollHeaderLines: Integer;
     fEmailBetreff: string;
+    fShowSMTP_Error: Boolean;
     function GetProtDateTimeStr: string;
     function GetProtHeader: string;
     function GetProtFooter: string;
@@ -54,10 +55,12 @@ type
     procedure InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
     procedure ProtokollEnde;
     procedure ProtokollStart;
-    function GetFehlerListe: TStringList; stdcall;
+    function GetFehlerListe: TStringlist; stdcall;
+    function GetShowSMTP_Error: Boolean; stdcall;
+    procedure SetShowSMTP_Error(aValue: Boolean); stdcall;
     property Ordner: string read GetOrdner write fOrdner;
-    property FehlerListe: TStringList read GetFehlerListe;
-    property Protokoll: TStringList read fProtokoll write fProtokoll;
+    property FehlerListe: TStringlist read GetFehlerListe;
+    property Protokoll: TStringlist read fProtokoll write fProtokoll;
     property TageZurueck: Integer read fTageZurueck write fTageZurueck;
     property ProtExt: string read fProtExt write fProtExt;
     property MaxZeilen: Integer read fMaxZeilen write fMaxZeilen;
@@ -69,6 +72,7 @@ type
     property EmailTyp: TEmail.TEmailTyp read fEmailTyp write fEmailTyp;
     property FooterSuffix: string read fFooterSuffix write fFooterSuffix;
     property EmailBetreff: string read fEmailBetreff write fEmailBetreff;
+    property ShowSMTP_Error: Boolean read GetShowSMTP_Error write SetShowSMTP_Error;
   end;
 
 
@@ -302,7 +306,7 @@ begin
   end;
 end;
 
-function TProtokoll.GetFehlerListe: TStringList;
+function TProtokoll.GetFehlerListe: TStringlist;
 begin
   result := fFehlerListe;
 end;
@@ -335,6 +339,11 @@ begin
   if(s <> '')
   then result := GetProtDateTimeStr + ' ' + s
   else result := GetProtDateTimeStr;
+end;
+
+function TProtokoll.GetShowSMTP_Error: Boolean;
+begin
+  result := fShowSMTP_Error;
 end;
 
 procedure TProtokoll.InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
@@ -419,7 +428,7 @@ begin
         do mPara.Values['Body'] := mPara.Values['Body'] + FehlerListe[i] + '<br>';
 
         mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
-        TEmail.StaticSendeEmailSMTP(mPara);
+        TEmail.StaticSendeEmailSMTP(mPara, ShowSMTP_Error);
       end;
 //    except
 //      on E: Exception
@@ -429,6 +438,11 @@ begin
     mPara.Free;
     mAdressen.Free;
   end;
+end;
+
+procedure TProtokoll.SetShowSMTP_Error(aValue: Boolean);
+begin
+  fShowSMTP_Error := aValue;
 end;
 
 

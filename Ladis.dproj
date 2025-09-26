@@ -137,6 +137,7 @@
         <BT_BuildType>Debug</BT_BuildType>
         <AppDPIAwarenessMode>none</AppDPIAwarenessMode>
         <VerInfo_Build>1</VerInfo_Build>
+        <Debugger_RunParams>/ISEB /REPARATUR</Debugger_RunParams>
     </PropertyGroup>
     <ItemGroup>
         <DelphiCompile Include="$(MainSource)">

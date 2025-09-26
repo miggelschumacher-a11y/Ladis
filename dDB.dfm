@@ -1,5 +1,4 @@
 object DataDB: TDataDB
-  OldCreateOrder = False
   Height = 378
   Width = 454
   object MainCon: TADOConnection
@@ -87,7 +86,6 @@ object DataDB: TDataDB
   end
   object IdTCPClient1: TIdTCPClient
     ConnectTimeout = 0
-    IPVersion = Id_IPv4
     Port = 0
     ReadTimeout = -1
     Left = 312
@@ -97,7 +95,6 @@ object DataDB: TDataDB
     BoundPort = 0
     BoundPortMin = 0
     BoundPortMax = 0
-    IPVersion = Id_IPv4
     Left = 312
     Top = 200
   end

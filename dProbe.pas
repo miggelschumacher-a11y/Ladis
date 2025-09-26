@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource, uProbenAnalyse, uProbenAnalysePA,
-  uHoneytrace, JvADOQuery, Typen;
+  uHoneytrace, JvADOQuery, Typen, dDB;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -83,6 +83,8 @@ type
     qrProbenAnalyseMinTermin: TADOQuery;
     prcSetProbeExPruefauftragGedrucktAm: TADOStoredProc;
     prcU_ProbenAnalyseKundeNr: TADOStoredProc;
+    qrAllePIs: TADOQuery;
+    qrAlleProbenAnalysen: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -100,7 +102,7 @@ type
     fProbeExWhere: TStringlist;
     fProbePruefauftragWhere: TStringlist;
     fProbeWhere: TStringlist;
-    function LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
+    function LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aMakeSql: TMakeSql; aLockType: TADOLockType = ltOptimistic): Boolean;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
     procedure PrepProbeExAbPI_WhereSql;
@@ -135,6 +137,7 @@ type
     procedure PrepSafePA_MD_PaNr_Where;
     procedure PrepSafePA_PaNr_Where;
     function MakeProbeExSql: string;
+    function MakeProbeExSqlNurPI: string;
     function MakePruefSql: string;
     procedure PrepPruefWherePbMitVersion;
     procedure PrepProbenAnalyseWhereID;
@@ -163,6 +166,10 @@ type
     function LadeProbenPruefauftragPI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeFehlendeSafePA(const aVonPI: string): Boolean;
     function LadeProbeExID(aID: Integer; aLockType: TADOLockType = ltOptimistic): Boolean;
+    {{
+    Laedt alle PI-Nummern aus ProbeEx ab PI-Datum
+    }
+    function LadeProbeExNurPIabPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
     function LadeProbeExPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
     function LadeProbeExAbPI(const aAbPI: string; aLockType: TADOLockType = ltOptimistic): Boolean; overload;
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -282,19 +289,47 @@ type
     procedure SetProbeExPruefauftragGedrucktAm(const aPI: string; aDatum: TDatetime; const aAnwender: string); overload;
     procedure SetProbenAnalyseKundeNr(aID, aKundeNr: Integer); overload;
     procedure SetProbenAnalyseKundeNr(const aPI: string; aUlfd, aKundeNr: Integer); overload;
+    function AllePIausDB(const aVonPI: string): Boolean;
+    function AllePollenAnalysenAusDB(const aVonPI: string): Boolean;
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB, Calls, JclStrings, uConvertDatum, Sonstig;
+uses Funktion, uException, uProbe, Calls, JclStrings, uConvertDatum, Sonstig;
 
 {$R *.dfm}
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+function TProbeData.AllePIausDB(const aVonPI: string): Boolean;
+begin
+  try
+    qrAllePIs.Close;
+    qrAllePIs.Parameters.ParamByName('PI').Value := aVonPI;
+    qrAllePIs.Open;
+    result := not qrAllePIs.IsEmpty;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.AllePIausDB'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.AllePollenAnalysenAusDB(const aVonPI: string): Boolean;
+begin
+  try
+    qrAlleProbenAnalysen.Close;
+    qrAlleProbenAnalysen.Parameters.ParamByName('PI').Value := aVonPI;
+    qrAlleProbenAnalysen.Open;
+    result := not qrAlleProbenAnalysen.IsEmpty;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.AllePollenAnalysenAusDB'+#13#10+E.Message);
+  end;
+end;
+
 procedure TProbeData.ConnectionBeforeConnect(Sender: TObject);
 begin
   Connection.ConnectionString := DataDB.MainCon.ConnectionString;
@@ -1255,7 +1290,7 @@ begin
   end;
 end;
 
-function TProbeData.LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aLockType: TADOLockType = ltOptimistic): Boolean;
+function TProbeData.LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aMakeSql: TMakeSql; aLockType: TADOLockType = ltOptimistic): Boolean;
 
 var
   mPara : TParameter;
@@ -1264,7 +1299,7 @@ begin
   try
     qrProbeEx.Close;
     qrProbeEx.Sql.Clear;
-    qrProbeEx.Sql.Text := MakeProbeExSql;
+    qrProbeEx.Sql.Text := aMakeSql;
     qrProbeEx.Sql.AddStrings(fProbeExWhere);
     qrProbeEx.Prepared := true;
     qrProbeEx.LockType := aLockType;
@@ -1307,8 +1342,9 @@ begin
   fProbeExWhere.clear;
   PrepProbeExAbDatum_WhereSql;
   result := LadeProbeEx(0, // ID
-                        '', // PI,
+                        '', // PI
                         aAbAngelegtAm,
+                        MakeProbeExSql,
                         aLockType
                        );
 end;
@@ -1320,6 +1356,7 @@ begin
   result := LadeProbeEx(0, // ID
                         aAbPI,
                         0, // AngelegtAm
+                        MakeProbeExSql,
                         aLockType
                        );
 end;
@@ -1331,6 +1368,22 @@ begin
   result := LadeProbeEx(aID,
                         '', // PI
                         0, // AngelegtAm
+                        MakeProbeExSql,
+                        aLockType
+                       );
+end;
+
+{{
+Laedt alle PI-Nummern aus ProbeEx ab PI-Datum
+}
+function TProbeData.LadeProbeExNurPIabPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExAbPI_WhereSql;
+  result := LadeProbeEx(0, // ID
+                        aPI,
+                        0, // AngelegtAm
+                        MakeProbeExSqlNurPI,
                         aLockType
                        );
 end;
@@ -1342,6 +1395,7 @@ begin
   result := LadeProbeEx(0, // ID
                         aPI,
                         0, // AngelegtAm
+                        MakeProbeExSql,
                         aLockType
                        );
 end;
@@ -2036,6 +2090,22 @@ begin
     mSql.Add(',Probenlagerzeit');
     mSql.Add(',Historie');
     mSql.Add(',VersenderLand');
+    mSql.Add('from ProbeEx');
+    mSql.Add('where 1=1');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+function TProbeData.MakeProbeExSqlNurPI: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('PI');
     mSql.Add('from ProbeEx');
     mSql.Add('where 1=1');
     result := mSql.Text;

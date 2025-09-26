@@ -1,5 +1,4 @@
 object Email: TEmail
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   Height = 259
   Width = 479

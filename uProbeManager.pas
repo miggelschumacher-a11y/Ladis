@@ -43,6 +43,8 @@ type
       cAktiv = 1;
       cMitPruefsaetze = true;
       cRepairProtokolle = 'Repair-Protokolle';
+      cPIinLadisSuchen = 'PIs-aus-DB-in-LadisProben-suchen';
+      cProbenAnalyseninLadisSuchen = 'Proben-Analysen-aus-DB-in-LadisProben-suchen';
     var
       fLadisDB: TLadisDB;
       fLaufendeProbenListe: TProbenListe;
@@ -108,6 +110,10 @@ type
       TPaPruefStatus = TPaPruefStatusPrim;
     constructor Create;
     destructor Destroy; override;
+    {{
+    Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
+    }
+    class function StaticGetAbDatumLadisProbenCheck: TDateTime; static;
     {{
     Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
     }
@@ -207,21 +213,20 @@ type
     procedure SpeicherProbeDB(aLadisProbe: ProbenType);
     class procedure StaticSpeicherProbeDB(aLadisProbe: ProbenType); static;
     {{
-    Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+    Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
     Wenn, nicht wird der Ladis-Datensatz geladen.
     Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
     }
     procedure Add_ProbePruefauftrag_Exc_ProbeEx(aAbPI_Datum: TDateTime);
     {{
-    Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+    Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
     Wenn, nicht wird der Ladis-Datensatz geladen.
     Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
     }
     class procedure StaticAdd_ProbePruefauftrag_Exc_ProbeEx; static;
     {{
-    Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
-    Wenn, nicht wird der Ladis-Datensatz geladen.
-    Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+    Prüft, ob der PA gedruckt wurde.
+    Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
     }
     class procedure StaticCheckPA_Gedruckt; static;
     procedure CheckProbeEx;
@@ -233,6 +238,22 @@ type
     }
     procedure CheckPA_Gedruckt;
     function FindCheck(aCheckType: TPI_Check; aPI_CheckArray: array of TPI_Check): Boolean;
+    {{
+    Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+    }
+    function PIexistsLadis: Boolean;
+    {{
+    Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+    }
+    function ProbenAnalyseExistsLadis: Boolean;
+    {{
+    Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+    }
+    class function StaticPIexistsLadis: Boolean; static;
+    {{
+    Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+    }
+    class function StaticProbenAnalyseExistsLadis: Boolean; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -364,7 +385,7 @@ begin
 end;
 
 {{
-Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
 Wenn, nicht wird der Ladis-Datensatz geladen.
 Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
 }
@@ -630,6 +651,7 @@ begin
                                         ,' --- End-Proben-Check' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Proben-Check');
+  fICheckProtokoll.ShowSMTP_Error := false;
   fICheckProtokoll.ProtokollStart;
   // Laufende prüfen
   CheckLadisProbenPrim(procedure(aSatzNr: integer; var aLadisProbe: ProbenType)
@@ -1088,6 +1110,7 @@ begin
                                         ,' --- End-ProbeEx-Check' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei ProbeEx-Check');
+  fICheckProtokoll.ShowSMTP_Error := false;
   fICheckProtokoll.ProtokollStart;
   Add_ProbePruefauftrag_Exc_ProbeEx(StaticGetAbDatumProbExCheck);
   fICheckProtokoll.ProtokollEnde;
@@ -1137,7 +1160,7 @@ begin
                                         ,'---End---Check-Safe-Detail-PA' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Check-Safe-Detail-PA');
-
+  fICheckProtokoll.ShowSMTP_Error := false;
   try
     mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
     try
@@ -1239,6 +1262,7 @@ begin
                                         ,'---End---Check-Safe-Detail-PA' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Check-Safe-Master-PA');
+  fICheckProtokoll.ShowSMTP_Error := false;
   fICheckProtokoll.ProtokollStart;
   // Lade Kontroll-Daten
   try
@@ -2024,7 +2048,7 @@ begin
 end;
 
 {{
-Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit der PA-Nr. 0,
+Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
 lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
 und setzt diesen in die Tabelle „ProbenAnalyse”.
 }
@@ -2283,6 +2307,7 @@ begin
                                         ,' --- End-Erstelle_Proben_aus_DB-Daten' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Erstelle_Proben_aus_DB-Daten');
+  fICheckProtokoll.ShowSMTP_Error := false;
   fICheckProtokoll.ProtokollStart;
   mMonate := GetProbenCheckMonateAusIni();
   mDatum := System.DateUtils.IncWeek(now, -mMonate * 4);
@@ -3568,6 +3593,7 @@ begin
     if not Assigned(fICheckProtokoll)
     then fICheckProtokoll := CreateFaktuCheckProtokoll();
 
+    fICheckProtokoll.ShowSMTP_Error := false;
     fICheckProtokoll.ProtokollStart;
     fICheckProtokoll.AddProtokollEintrag(Format('PA von PI%s bis PI%s werden geprüft',[mVonPiStr,mBisPiStr]));
   end;//if
@@ -4086,6 +4112,98 @@ begin
     mInfo.Free;
     LadisDB.mtPruef.EnableControls;
   end;
+end;
+
+{{
+Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+}
+function TProbeManager.PIexistsLadis: Boolean;
+var
+  mProbe: TProbe;
+begin
+  fICheckProtokoll := TProtokoll.Create( NormDirVz + cPIinLadisSuchen // Ordner
+                                        ,'PIs-aus-ProbeEx-in-LadisProbe-suchen' // Dateiname
+                                        ,'.prot' // Prot-Datei-Extension
+                                        ,30 // Dateien, die älter als 30 Tage sind, werden gelöscht
+                                        ,150000 // MaxProtZeilen
+                                        ,uqfTag
+                                        ,' --- Start-PIs aus DB in LadisProbe suchen' // HeaderSuffix,
+                                        ,' --- End-PIs aus DB in LadisProbe suchen' // FooterSuffix
+                                        ,TEmail.TEmailTyp.ProbenCheck
+                                        ,'Fehler bei PIs aus DB in LadisProbe suchen');
+  fICheckProtokoll.ShowSMTP_Error := false;
+  fICheckProtokoll.ProtokollStart;
+  mProbe:= TProbe.Create;
+  try
+    // Alle PIs ab einem bestimmtwn Datum aus DB laden
+    if ProbeData.AllePIausDB(TProbe.StaticDateToPI(StaticGetAbDatumLadisProbenCheck,1))
+    then begin
+      ProbeData.qrAllePIs.First;
+      while not ProbeData.qrAllePIs.Eof do
+      begin
+        try
+          // Versuche mit der PI die Probe in Ladis zu oeffnen.
+          if not mProbe.LoadProbe(ProbeData.qrAllePIs.FieldByName('PI').AsString)
+          // PI nicht in Ladis gefunden
+          then fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
+        finally
+          ProbeData.qrAllePIs.Next;
+        end;
+      end;//while
+    end;//if
+  finally
+    mProbe.Free;
+  end;
+  fICheckProtokoll.ProtokollEnde;
+end;
+
+{{
+Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+}
+function TProbeManager.ProbenAnalyseExistsLadis: Boolean;
+var
+  mPruef: TPruefsatz;
+  mPruefKey: string;
+begin
+  fICheckProtokoll := TProtokoll.Create( NormDirVz + cProbenAnalyseninLadisSuchen // Ordner
+                                        ,'Proben-Analysen_aus_ProbeEx_in_LadisProbe_suchen' // Dateiname
+                                        ,'.prot' // Prot-Datei-Extension
+                                        ,30 // Dateien, die älter als 30 Tage sind, werden gelöscht
+                                        ,150000 // MaxProtZeilen
+                                        ,uqfTag
+                                        ,' --- Start-Proben-Analysen aus DB in LadisProbe suchen' // HeaderSuffix,
+                                        ,' --- End-Proben-Analysen aus DB in LadisProbe suchen' // FooterSuffix
+                                        ,TEmail.TEmailTyp.ProbenCheck
+                                        ,'Fehler bei Proben-Analysen aus DB in LadisProbe suchen');
+  fICheckProtokoll.ShowSMTP_Error := false;
+  fICheckProtokoll.ProtokollStart;
+  mPruef:= TPruefsatz.CreateSimple;
+  try
+    // Alle Proben-Analysen ab einer bestimmten PI aus DB laden
+    if ProbeData.AllePollenAnalysenAusDB(TProbe.StaticDateToPI(StaticGetAbDatumLadisProbenCheck,1))
+    then begin
+      ProbeData.qrAlleProbenAnalysen.First;
+      while not ProbeData.qrAlleProbenAnalysen.Eof do
+      begin
+        try
+          mPruefKey := TPruefsatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
+                                                    TProbe.StaticExtractPiLfd(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
+                                                    ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger);
+          // Versuche mit den Pruefsatz in Ladis zu oeffnen.
+          if not mPruef.LoadPruefsatz(mPruefKey)
+          // Pruefsatz nicht in Ladis gefunden
+          then fICheckProtokoll.AddFehlerEintrag(Format('Konnte Pruefsatz mit PI%s und Ulfd %d nicht in Ladis finden!',
+                                                        [ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString,
+                                                         ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger]));
+        finally
+          ProbeData.qrAlleProbenAnalysen.Next;
+        end;
+      end;//while
+    end;//if
+  finally
+    mPruef.Free;
+  end;
+  fICheckProtokoll.ProtokollEnde;
 end;
 
 procedure TProbeManager.PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
@@ -4609,7 +4727,7 @@ begin
 end;
 
 {{
-Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
 Wenn, nicht wird der Ladis-Datensatz geladen.
 Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
 }
@@ -4638,9 +4756,8 @@ begin
 end;
 
 {{
-Prüft, ob die PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
-Wenn, nicht wird der Ladis-Datensatz geladen.
-Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+Prüft, ob der PA gedruckt wurde.
+Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
 }
 class procedure TProbeManager.StaticCheckPA_Gedruckt;
 var
@@ -5018,6 +5135,28 @@ end;
 {{
 Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
 }
+class function TProbeManager.StaticGetAbDatumLadisProbenCheck: TDateTime;
+var
+  mInifile: TIniFile;
+  mTageZurueck: Integer;
+  s: string;
+begin
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    s := mInifile.ReadString('CheckProben','TageZurueckLadisProbenCheck','365');
+
+    if not TryStrToInt(s,mTageZurueck)
+    then mTageZurueck := 365;
+
+    result := IncDay(now - mTageZurueck);
+  finally
+    mInifile.Free;
+  end;
+end;
+
+{{
+Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
+}
 class function TProbeManager.StaticGetAbDatumProbExCheck: TDateTime;
 var
   mInifile: TIniFile;
@@ -5069,6 +5208,36 @@ begin
                                  aUpdateMode,
                                  aMitProtokoll
                                  );
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+{{
+Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+}
+class function TProbeManager.StaticPIexistsLadis: Boolean;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.PIexistsLadis;
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+{{
+Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+}
+class function TProbeManager.StaticProbenAnalyseExistsLadis: Boolean;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.ProbenAnalyseExistsLadis;
   finally
     mProbeManager.Free;
   end;
@@ -5271,6 +5440,7 @@ begin
     mProbeManager.Free;
   end;
 end;
+
 
 
 
