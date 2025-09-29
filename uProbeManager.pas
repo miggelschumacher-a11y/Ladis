@@ -111,9 +111,9 @@ type
     constructor Create;
     destructor Destroy; override;
     {{
-    Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
+    Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
     }
-    class function StaticGetAbDatumLadisProbenCheck: TDateTime; static;
+    class function StaticGet_VonPI_LadisProbenCheck: string;
     {{
     Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
     }
@@ -1156,8 +1156,8 @@ begin
                                         ,30 // Dateien, die älter als 30 Tage sind werden gelöscht
                                         ,500000 // MaxProtZeilen
                                         ,uqfTag
-                                        ,'---Start---Check-Safe-Detail-PA' // HeaderSuffix,
-                                        ,'---End---Check-Safe-Detail-PA' // FooterSuffix
+                                        ,' ---Start---Check-Safe-Detail-PA' // HeaderSuffix,
+                                        ,' ---End---Check-Safe-Detail-PA' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Check-Safe-Detail-PA');
   fICheckProtokoll.ShowSMTP_Error := false;
@@ -1258,8 +1258,8 @@ begin
                                         ,30 // Dateien, die älter als 30 Tage sind, werden gelöscht
                                         ,500000 // MaxProtZeilen
                                         ,uqfTag
-                                        ,'---Start---Check-Safe-Master-PA' // HeaderSuffix,
-                                        ,'---End---Check-Safe-Detail-PA' // FooterSuffix
+                                        ,' ---Start---Check-Safe-Master-PA' // HeaderSuffix,
+                                        ,' ---End---Check-Safe-Detail-PA' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Check-Safe-Master-PA');
   fICheckProtokoll.ShowSMTP_Error := false;
@@ -4136,7 +4136,7 @@ begin
   mProbe:= TProbe.Create;
   try
     // Alle PIs ab einem bestimmtwn Datum aus DB laden
-    if ProbeData.AllePIausDB(TProbe.StaticDateToPI(StaticGetAbDatumLadisProbenCheck,1))
+    if ProbeData.AllePIausDB(StaticGet_VonPI_LadisProbenCheck)
     then begin
       ProbeData.qrAllePIs.First;
       while not ProbeData.qrAllePIs.Eof do
@@ -4172,7 +4172,7 @@ begin
                                         ,150000 // MaxProtZeilen
                                         ,uqfTag
                                         ,' --- Start-Proben-Analysen aus DB in LadisProbe suchen' // HeaderSuffix,
-                                         ,' --- End-Proben-Analysen aus DB in LadisProbe suchen' // FooterSuffix
+                                        ,' --- End-Proben-Analysen aus DB in LadisProbe suchen' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Proben-Analysen aus DB in LadisProbe suchen');
   fICheckProtokoll.ShowSMTP_Error := false;
@@ -4180,7 +4180,7 @@ begin
   mPruef:= TPruefsatz.CreateSimple;
   try
     // Alle Proben-Analysen ab einer bestimmten PI aus DB laden
-    if ProbeData.AllePollenAnalysenAusDB(TProbe.StaticDateToPI(StaticGetAbDatumLadisProbenCheck,1))
+    if ProbeData.AllePollenAnalysenAusDB(StaticGet_VonPI_LadisProbenCheck)
     then begin
       ProbeData.qrAlleProbenAnalysen.First;
       while not ProbeData.qrAlleProbenAnalysen.Eof do
@@ -5135,28 +5135,6 @@ end;
 {{
 Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
 }
-class function TProbeManager.StaticGetAbDatumLadisProbenCheck: TDateTime;
-var
-  mInifile: TIniFile;
-  mTageZurueck: Integer;
-  s: string;
-begin
-  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-  try
-    s := mInifile.ReadString('CheckProben','TageZurueckLadisProbenCheck','365');
-
-    if not TryStrToInt(s,mTageZurueck)
-    then mTageZurueck := 365;
-
-    result := IncDay(now - mTageZurueck);
-  finally
-    mInifile.Free;
-  end;
-end;
-
-{{
-Ermittelt das Datum, ab dem der Check für ProbeEx durchgeführt werden soll.
-}
 class function TProbeManager.StaticGetAbDatumProbExCheck: TDateTime;
 var
   mInifile: TIniFile;
@@ -5188,6 +5166,21 @@ begin
     result := mProbeManager.GetPIPA_Bemerkung(aPI,aPA);
   finally
     mProbeManager.Free;
+  end;
+end;
+
+{{
+Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
+}
+class function TProbeManager.StaticGet_VonPI_LadisProbenCheck: string;
+var
+  mInifile: TIniFile;
+begin
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    result := mInifile.ReadString('CheckProben','LadisProbenCheck_Ab_PI','2509010001');
+  finally
+    mInifile.Free;
   end;
 end;
 
