@@ -4172,7 +4172,7 @@ begin
                                         ,150000 // MaxProtZeilen
                                         ,uqfTag
                                         ,' --- Start-Proben-Analysen aus DB in LadisProbe suchen' // HeaderSuffix,
-                                        ,' --- End-Proben-Analysen aus DB in LadisProbe suchen' // FooterSuffix
+                                         ,' --- End-Proben-Analysen aus DB in LadisProbe suchen' // FooterSuffix
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Proben-Analysen aus DB in LadisProbe suchen');
   fICheckProtokoll.ShowSMTP_Error := false;
@@ -4189,7 +4189,7 @@ begin
           mPruefKey := TPruefsatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
                                                     TProbe.StaticExtractPiLfd(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
                                                     ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger);
-          // Versuche mit den Pruefsatz in Ladis zu oeffnen.
+          // Versuche den Pruefsatz in Ladis zu oeffnen.
           if not mPruef.LoadPruefsatz(mPruefKey)
           // Pruefsatz nicht in Ladis gefunden
           then fICheckProtokoll.AddFehlerEintrag(Format('Konnte Pruefsatz mit PI%s und Ulfd %d nicht in Ladis finden!',

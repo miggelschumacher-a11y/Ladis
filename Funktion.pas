@@ -3650,7 +3650,7 @@ begin
     TProbeManager.StaticCheckProbeEx;
 //    TProbeManager.StaticCheckLadisProben;
     TProbeManager.StaticPIexistsLadis;
-    TProbeManager.StaticProbenAnalyseExistsLadis
+    TProbeManager.StaticProbenAnalyseExistsLadis;
 //    TProbeManager.StaticDoRepair();
     Close;
     Application.Terminate;
