@@ -13367,13 +13367,12 @@ var
   Memo: TMemotext;
 begin
   Application.CreateForm(TMemotext, Memo);
-  Memo.InfoLabel.Caption :=
-    gx('2904:Folgende Vereinbarungen bestehen mit diesem Kunden:');
+  Memo.InfoLabel.Caption := gx('2904:Folgende Vereinbarungen bestehen mit diesem Kunden:');
   Memo.Caption := gx('2905:Vereinbarungen');
   Memo.TextFeld.Color := $80FFFF; // clYellow;
   Stl := TStringlist.create;
   GetStlFromBuffer(KuSatz.ProbeneingangNotizen,
-    Sizeof(KuSatz.ProbeneingangNotizen), Stl);
+                   Sizeof(KuSatz.ProbeneingangNotizen), Stl);
   Memo.TextFeld.Lines.Clear;
   Memo.TextFeld.Lines.AddStrings(Stl);
   Stl.Free;
