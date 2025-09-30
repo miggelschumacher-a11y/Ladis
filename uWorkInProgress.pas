@@ -85,10 +85,10 @@ var i,sn,
 //    PreisFix,GSum : int64;
     ProbenSatz : ProbenType;
     PruefSatz : PruefType;
-    FaktuSatz : FaktuType;
+    mFaktuSatz : FaktuType;
     AnSatz : AnalyseType;
     ParaFix : ParaFixType;
-    KuSatz : KundenType;
+    mKuSatz : KundenType;
     StrukturSatz : StrukturType;
     st,Excelname : string;
     sa : astring;
@@ -115,9 +115,10 @@ var i,sn,
         st : string;
         KostArr : array [1..5] of record Kostenstelle,Anteil,Betrag : integer; end;
         PreisArr : array [1..MaxPruefAuftrag] of record Preis:int64; PaketNr:integer; Belegt:boolean; end;
-        PaketSatz : PaketType;
+        mPaketSatz : PaketType;
         PaketArr : array [1..MaxPruefAuftrag] of record PaketNr,lfdNr:integer; pbnr:char20; end;
-        FaktuArr : array [1..MaxPruefAuftrag] of FaktuType;
+        mFaktuArr : array [1..MaxPruefAuftrag] of FaktuType;
+        //-------------
         procedure PaketDurchsuchen;
         var i,j,k,l,ze,AnzMoeglich : integer;
             b : boolean;
@@ -143,16 +144,28 @@ var i,sn,
            if ValNr(Copy(Stl[k],1,2))<=AnzMoeglich
            then  // brauche nicht 5er Paket bei 3 vorhandenen Analysen prüfen. Nach 5er-Paket einbuchen nur noch auf Rest prüfen.
             begin   // prüfe ein Paket, ob es vorhanden ist
-              GetPaket(ValNr(Copy(Stl[k],3,8)),PaketSatz);
+              GetPaket(ValNr(Copy(Stl[k],3,8)),mPaketSatz);
               Clear(harr,Sizeof(harr));
               Clear(harn,Sizeof(harn));
+
               b:=false; // keine Einschränkung vorhanden
-              for i:=1 to 40 do if PaketSatz.NurKunde[i]>0 then b:=true;  // einschränkung vorhanden
+              for i:=1 to 40
+              do begin
+                if mPaketSatz.NurKunde[i]>0
+                then b:=true;  // einschränkung vorhanden
+              end;//if
+
               if b // Einschränkung vorhanden, jetzt auf KuNr prüfen
-                then
-                  for i:=1 to 40 do if PaketSatz.NurKunde[i]=KuSatz.Nummer then b:=false;  // false= Kunde darf Paket bekommen
-              if PaketSatz.Aktiv=false   // 08.03.2024 nur aktive Paketpreise zulassen
-                then b:=true; // nicht nehmen
+              then begin
+                for i:=1 to 40
+                do begin
+                  if mPaketSatz.NurKunde[i]=mKuSatz.Nummer
+                  then b:=false;  // false= Kunde darf Paket bekommen
+                end;//for
+              end;// if
+
+              if mPaketSatz.Aktiv=false   // 08.03.2024 nur aktive Paketpreise zulassen
+              then b:=true; // nicht nehmen
 
               if b=false
               then // 30.10.2017 Einschränkung-prüfen hierher geholt, statt oben, false=ohne Einschränkung
@@ -160,7 +173,7 @@ var i,sn,
                for j:=1 to 15 do
                 begin
                   harr[j]:=-1; // muss nicht vorhanden sein, nicht definiert
-                  if PaketSatz.AnalyseArr15[j].e[1]>0
+                  if mPaketSatz.AnalyseArr15[j].e[1]>0
                     then
                       begin
                         harr[j]:=0;  // nicht vorhanden, ist zu suchen
@@ -181,10 +194,10 @@ var i,sn,
                                             then NichtOk:=true
                                             else }
                                               for l:=1 to 10 do  // 10 oder-Verknüpfungen möglich
-                                                if (ProbenSatz.PruefAuftrag[ze].Art div 10)=(PaketSatz.AnalyseArr15[j].e[l] div 10)
+                                                if (ProbenSatz.PruefAuftrag[ze].Art div 10)=(mPaketSatz.AnalyseArr15[j].e[l] div 10)
                                                   then
                                                     begin
-                                                      harr[j]:=PaketSatz.Nummer;
+                                                      harr[j]:=mPaketSatz.Nummer;
                                                       harn[j]:=ze;
                                                     end;
                       end;
@@ -200,7 +213,7 @@ var i,sn,
                      then
                       begin
                         ze:=harn[i];
-                        PaketArr[ze].PaketNr:=PaketSatz.Nummer;
+                        PaketArr[ze].PaketNr:=mPaketSatz.Nummer;
                         if PreisArr[ze].Preis=0
                           then PaketArr[ze].PaketNr:=0 // vorher kein Preis, jetzt auch nicht übernehmen, z.B. Zusammenfassung
                           else
@@ -217,42 +230,39 @@ var i,sn,
             end;
           Stl.Free;
         end;
+        //-------------
         procedure PaketeSuchen;
         var j,ze : integer;
             r : real;
         begin
           PaketDurchsuchen;  // baut das PaketArray auf
-          for ze:=1 to MaxPruefAuftrag do  // alle gefundenen Pakete müssen jetzt den Analysenpreis verändern
+          for ze:=1 to MaxPruefAuftrag
+          do begin  // alle gefundenen Pakete müssen jetzt den Analysenpreis verändern
             if PaketArr[ze].PaketNr<>0
-              then  // Paket verwenden
-                begin
-                  if PaketArr[ze].lfdNr=1
-                    then
-                      begin
-                        FaktuSatz:=FaktuArr[ze];
-                        {j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[ze].PaNr);  Optimierung: einfach aus Speicher lesen
-                        if j>0
-                          then
-                            begin
-                              fSeek(fFaktu,j);
-                              fRead(fFaktu,FaktuSatz);
-                            end
-                          else FaktuSatz.KuNr:=0;}
-                        GetKunde(FaktuSatz.KuNr,KuSatz);  //globaler!!  falsch!!! 02.04.2024 hier nochmals korrekt lesen
-                        GetPaket(PaketArr[ze].PaketNr,PaketSatz);
-                        j:=1;
-                        if (KuSatz.PreisKategorie in [1..4]) and (KuSatz.PreisKategorie>j)  // 08.03.2024  4 statt 3 ab 2021
-                          then j:=KuSatz.PreisKategorie;
-                        r:=PaketSatz.VkPreis[j];  // Preis 1, 2 oder 3 nehmen  oder 4 (2024)
-                        if KuSatz.RabattProzent_Neu>0
-                          then
-                            if PaketSatz.MaxRabatt<255
-                              then
-                                ;
-                      end  // Paketpreis verwendet
-                    else r:=0;  // den Paketpreis nur beim 1.Auftreten komplett einrechnen, bei allen anderen auf Null setzen
-                  PreisArr[ze].Preis:=Val64(Rdms(r));  // Paketpreis überschreibt den bisher ermittelten Analysenpreis
-                end;
+            then begin
+              // Paket verwenden
+              if PaketArr[ze].lfdNr=1
+              then begin
+                mFaktuSatz := mFaktuArr[ze];
+                GetKunde(mFaktuSatz.KuNr,mKuSatz);  //globaler!!  falsch!!! 02.04.2024 hier nochmals korrekt lesen
+                GetPaket(PaketArr[ze].PaketNr,mPaketSatz);
+                j:=1;
+
+                if (mKuSatz.PreisKategorie in [1..4]) and (mKuSatz.PreisKategorie>j)  // 08.03.2024  4 statt 3 ab 2021
+                then j:=mKuSatz.PreisKategorie;
+
+                r:=mPaketSatz.VkPreis[j];  // Preis 1, 2 oder 3 nehmen  oder 4 (2024)
+                if mKuSatz.RabattProzent_Neu>0
+                then
+                  if mPaketSatz.MaxRabatt<255
+                  then ;
+              // Paketpreis verwendet
+              end //if
+              else r:=0;  // den Paketpreis nur beim 1.Auftreten komplett einrechnen, bei allen anderen auf Null setzen
+
+              PreisArr[ze].Preis:=Val64(Rdms(r));  // Paketpreis überschreibt den bisher ermittelten Analysenpreis
+            end;//if
+          end;//for
         end;
         function PaStatus(PaNr:integer) : TPA_Status;
         var i,sn : integer;
@@ -327,10 +337,10 @@ var i,sn,
         end;
     begin
         Clear(PreisArr,Sizeof(PreisArr));
-        Clear(FaktuArr,Sizeof(FaktuArr));
+        Clear(mFaktuArr,Sizeof(mFaktuArr));
         //GetKunde(FaktuSatz.KuNr,KuSatz);
 
-        GetKunde(ProbenSatz.KundenNummer0,KuSatz);
+        GetKunde(ProbenSatz.KundenNummer0,mKuSatz);
         for k:=1 to MaxPruefAuftrag do
           if (ProbenSatz.PruefAuftrag[k].Art>0) and
              (ProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
@@ -344,15 +354,15 @@ var i,sn,
                   then
                     begin
                       fSeek(fFaktu,j);
-                      fRead(fFaktu,FaktuSatz);
-                      FaktuArr[k]:=FaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
-                      GetKunde(FaktuSatz.KuNr,KuSatz);
-                      if (FaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
-                         (FaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
+                      fRead(fFaktu,mFaktuSatz);
+                      mFaktuArr[k]:=mFaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
+                      GetKunde(mFaktuSatz.KuNr,mKuSatz);
+                      if (mFaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
+                         (mFaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
                         then b:=true;             // dann: mit einrechnen
                       if b
                         then
-                          if (FaktuSatz.KuNr<10000) or (FaktuSatz.KuNr=29900)
+                          if (mFaktuSatz.KuNr<10000) or (mFaktuSatz.KuNr=29900)
                             then b:=false;
                     end;
                 if b
@@ -391,7 +401,7 @@ var i,sn,
                                     then PreisFix:=PreisFix+ParaFix.Preis;
                                 end;
                       pp:=1;  // 20.03.2024 Preiskategorie auswerten
-                      if KuSatz.PreisKategorie in [1..4] then pp:=KuSatz.PreisKategorie;
+                      if mKuSatz.PreisKategorie in [1..4] then pp:=mKuSatz.PreisKategorie;
                       if AnSatz.VkPreis[pp]=0 then pp:=1;
                       PreisFix:=PreisFix+Val64(Rdms(AnSatz.VkPreis[pp]));
                       PreisArr[k].Preis:= PreisFix;
@@ -405,11 +415,11 @@ var i,sn,
                                 Stri(ProbenSatz.PruefAuftrag[k].Art)+';'+
                                 'PA'+Stri(ProbenSatz.PruefAuftrag[k].PaNr)+';'+
                                 'PB'+calls.GetPiKey(ProbenSatz.PruefAuftrag[k].PBDat,ProbenSatz.PruefAuftrag[k].PBDat)+';'+
-                                'FA'+Stri(FaktuSatz.PaNr)+';'+
-                                'PADat'+DatumStri(FaktuSatz.PaDat)+';'+
-                                'Rg'+Stri(FaktuSatz.RechNr)+';'+
-                                'RgDat'+DatumStri(FaktuSatz.FaktuDat)+';'+
-                                'RgArt'+Stri(FaktuSatz.RechArt)+';'+
+                                'FA'+Stri(mFaktuSatz.PaNr)+';'+
+                                'PADat'+DatumStri(mFaktuSatz.PaDat)+';'+
+                                'Rg'+Stri(mFaktuSatz.RechNr)+';'+
+                                'RgDat'+DatumStri(mFaktuSatz.FaktuDat)+';'+
+                                'RgArt'+Stri(mFaktuSatz.RechArt)+';'+
                                 'Preis'+Rdm64k(PreisFix)+';'+
                                 'belegt '+Stri(Ord(PreisArr[k].Belegt));
                             trace(st);
@@ -424,10 +434,10 @@ var i,sn,
           if PreisArr[k].Belegt=true
             then  // dieser Posten muss eingerechnet werden
               begin
-                FaktuSatz:=FaktuArr[k];  // wurde oben gemerkt, Optimierung
+                mFaktuSatz:=mFaktuArr[k];  // wurde oben gemerkt, Optimierung
                 //j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[k].PaNr);
                 //if j>0
-                if FaktuSatz.PaNr>0
+                if mFaktuSatz.PaNr>0
                   then
                     begin
                       //fSeek(fFaktu,j);
@@ -453,29 +463,29 @@ var i,sn,
                           begin
                             j:=StrukturVz.ReadStr(ProbenSatz.StrukturKey);
                             ReadDatenSatz(fStruktur,j,StrukturSatz);
-                            GetKunde(FaktuSatz.KuNr,KuSatz);
-                            if KuSatz.Mwstkz>0
+                            GetKunde(mFaktuSatz.KuNr,mKuSatz);
+                            if mKuSatz.Mwstkz>0
                               then
                                 begin
                                   Konto:=StrukturSatz.KontoInland;
-                                  if Length(Strip(KuSatz.LandKz))>0
+                                  if Length(Strip(mKuSatz.LandKz))>0
                                     then
-                                      if Ups(Copy(Strip(KuSatz.LandKz),1,3))<>'DEU'
+                                      if Ups(Copy(Strip(mKuSatz.LandKz),1,3))<>'DEU'
                                         then Konto:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
                                 end
                               else
-                                if Length(Strip(KuSatz.UmstId))>0
+                                if Length(Strip(mKuSatz.UmstId))>0
                                   then Konto:=StrukturSatz.KontoEgAusland
                                   else Konto:=StrukturSatz.KontoSoAusland;
                             Clear(KostArr,Sizeof(KostArr));
                             if PaketArr[k].PaketNr>0  // 07.07.2025 bei Paketen gilt die Analysen-Kostenstelle nicht mehr,
                             then                    // durch Paket ersetzen
                               begin
-                                GetPaket(PaketArr[k].PaketNr,PaketSatz);
+                                GetPaket(PaketArr[k].PaketNr,mPaketSatz);
                                 for i:=1 to 5 do  // einfach die bisher gespeicherten Kostenstellen durch Paket-KoSt ersetzen
                                   begin
-                                    AnSatz.Kostenstellen5[i].Kostenstelle:=PaketSatz.Kostenstellen[i].Kostenstelle;
-                                    AnSatz.Kostenstellen5[i].Anteil:=PaketSatz.Kostenstellen[i].Anteil;
+                                    AnSatz.Kostenstellen5[i].Kostenstelle:=mPaketSatz.Kostenstellen[i].Kostenstelle;
+                                    AnSatz.Kostenstellen5[i].Anteil:=mPaketSatz.Kostenstellen[i].Anteil;
                                   end;
                               end;
                             Anzks:=0;
@@ -501,8 +511,8 @@ var i,sn,
                             if PaketArr[k].PaketNr>0
                               then
                                 begin
-                                  if PaketSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
-                                  MaxRab:=PaketSatz.MaxRabatt;
+                                  if mPaketSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
+                                  MaxRab:=mPaketSatz.MaxRabatt;
                                 end
                               else
                                 begin
@@ -512,7 +522,7 @@ var i,sn,
                             if MitRabatt
                               then
                                 begin
-                                  rb:=KuSatz.RabattProzent_Neu;
+                                  rb:=mKuSatz.RabattProzent_Neu;
                                   if MaxRab>0
                                   then if rb>MaxRab then rb:=MaxRab;
 
@@ -539,7 +549,7 @@ var i,sn,
                               else mPB_Status := TPruefStatus.psOffen;
                             end;
 
-                            case PaStatus(FaktuSatz.PaNr) of
+                            case PaStatus(mFaktuSatz.PaNr) of
                               pasNochOffenNichtFertig : mPA_Status := TPA_Status.pasNochOffenNichtFertig; // st:=st+'--';
                               pasFertigOffen : mPA_Status:= TPA_Status.pasFertigOffen; // st:=st+'erfasst';
                               pasFertigZu : mPA_Status:= TPA_Status.pasFertigZu; // st:=st+'fertig';
@@ -559,10 +569,10 @@ var i,sn,
                               WorkInProgressData.IU_WorkInProgress( mID
                                                                    ,mPI_Str
                                                                    ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
-                                                                   ,FaktuSatz.PaNr
-                                                                   ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.PaDat)
-                                                                   ,FaktuSatz.KuNr
-                                                                   ,Strip(KuSatz.KKuerzel)
+                                                                   ,mFaktuSatz.PaNr
+                                                                   ,TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.PaDat)
+                                                                   ,mFaktuSatz.KuNr
+                                                                   ,Strip(mKuSatz.KKuerzel)
                                                                    ,AnSatz.Nummer
                                                                    ,Strip(AnSatz.Oberbegriff)
                                                                    ,PreisFix / 100  // VK_Preis
@@ -581,7 +591,7 @@ var i,sn,
                                                                    ,KostArr[3].Betrag / 100
                                                                    ,KostArr[4].Betrag / 100
                                                                    ,KostArr[5].Betrag / 100
-                                                                   ,TConvertDatum.StaticIntDateToDateTime(FaktuSatz.FaktuDat) //aFaktuDatum
+                                                                   ,TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.FaktuDat) //aFaktuDatum
                                                                    ,mPaket
                                                                    ,k // aUlfd
                                                                    );
