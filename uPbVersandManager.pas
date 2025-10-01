@@ -2296,15 +2296,14 @@ begin
                                                           mFehlendeDateien.Clear;
                                                           for I := 0 to mDateiAnhaenge.Count - 1 do
                                                           begin
-
-                                                            // Ist die Datei im LokalkOut-Ordner?
+                                                            // Ist die Datei im Lokal-Out-Ordner?
                                                             s := IncludeTrailingPathDelimiter(LokalOut) + TPath.GetFileName(mDateiAnhaenge[I]);
                                                             if not FileExists(s)
                                                             then s := Self.OutOrdner + TPath.GetFileName(mDateiAnhaenge[I]);
 
                                                             if not FileExists(s)
                                                             then begin
-                                                              // Nein, sie ist nicht im LokalOut-Ordner
+                                                              // Nein, sie ist nicht im Lokal-Out-Ordner
                                                               // Ist die Datei im OutOrdner?
                                                               s1 := IncludeTrailingPathDelimiter(OutOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
                                                               if not FileExists(s1)
