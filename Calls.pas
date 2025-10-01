@@ -244,7 +244,7 @@ procedure CheckPruefNummer  (snr,Nr:integer; var Data : ProbenType);
 procedure GetPruefung  (PiDat:TTag; PiLfd:integer; ULfd:integer; var Satz : PruefType);
 procedure LoadProbe         (Nr : integer; var Satz : ProbenType);
 procedure SaveProbe         (Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
-procedure GetProbe          (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
+procedure GetProbe          (PiNr: int64;PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure LoadAvProbe       (Nr : integer; var Satz : ProbenType);
 procedure SaveAvProbe       (Nr : integer; var Satz : ProbenType);
 procedure LoadPvProbe       (Nr : integer; var Satz : ProbenType);
@@ -252,7 +252,7 @@ procedure SavePvProbe       (Nr : integer; var Satz : ProbenType);
 procedure GetPvProbe        (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure LoadArProbe       (Nr : integer; var Satz : ProbenType);
 procedure SaveArProbe       (Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
-procedure GetArProbe        (PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
+procedure GetArProbe        (PiNr: int64;PbNr,LfdNr : integer; var Satz : ProbenType);
 procedure GetArPruefung     (PiDat:TTag; PiLfd:integer; ULfd:integer; var Satz : PruefType);
 procedure LoadArPruef       (Nr : integer; var Satz : PruefType);               //MD 23.04.2012
 procedure LoadPruef         (Nr : integer; var Satz : PruefType);               //MD 23.04.2012
@@ -2291,7 +2291,7 @@ end;
 
 //MD 27.09.2011 Beginn
 procedure CheckKonsistenz;
-var i,j,k,z,sn : integer;
+var i,j,k,z,mProbenSatzNr,mCmpSatzNr: integer;
     found, FehlerFound : boolean;          //MD 30.09.2011
     mj : TMonatJahr;                       //MD 30.09.2011
     st,sh : astring;
@@ -2299,11 +2299,11 @@ var i,j,k,z,sn : integer;
     ProbenSatz : ProbenType;
     PSatz : PruefType;
     FaSatz : FaktuType;
-    ErrStl : TStringlist;
+    mErrStl : TStringlist;
 //MD 30.09.2011 Beginn
     procedure ErrStlAdd(st:string);
     begin
-      ErrStl.Add(st);
+      mErrStl.Add(st);
       FehlerFound:=true;
     end;
 //MD 30.09.2011 Ende
@@ -2315,245 +2315,256 @@ begin
               fFilesize(fFaktu) div 128
               ,'Prüfung der Datenkonsistenz läuft...');
 
-  ErrStl:=TStringlist.Create;
-  AnalyseVz.SetQuickFlag(true);
-  ProbenVz.SetQuickFlag(true);
-  ProbPiVz.SetQuickFlag(true);
-  ProbPbVz.SetQuickFlag(true);
-  z:=0;
+  mErrStl:=TStringlist.Create;
+  try
+    mErrStl.Sorted := true;
+    mErrStl.Duplicates := TDuplicates.dupIgnore;
+    AnalyseVz.SetQuickFlag(true);
+    ProbenVz.SetQuickFlag(true);
+    ProbPiVz.SetQuickFlag(true);
+    ProbPbVz.SetQuickFlag(true);
+    z:=0;
 
-  ProbenVz.FirstStr(sh,sn,found);
-  while found do
-    begin
-      z:=z+1;
-      if (z and $7f)=$7f then Info.Up;
-      fSeek(fProben,sn);
-      fRead(fProben,ProbenSatz);
-      if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
-         and
-         (ProbenSatz.PiDat<>0)
-        then
-          begin
-            st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd);
-            if ProbPiVz.ReadStr(st)<>sn
-              then ErrStlAdd('Fehler in ProbPiVz für '+st+', Satznummer falsch');            //MD 30.09.2011
-            st:=GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd);
-            if ProbenVz.ReadStr(st)<>sn
-              then ErrStlAdd('Fehler in ProbenVz für '+st+', Satznummer falsch');            //MD 30.09.2011
-            if ProbenSatz.KundenNummer1>0
-              then
-                begin
-                  st:=GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd);
-                  if ProbenVz.ReadStr(st)<>sn
-                    then ErrStlAdd('Fehler in ProbenVz für '+st+', Satznummer falsch');      //MD 30.09.2011
-                end;
-            if ProbenSatz.KundenNummer2>0
-              then
-                begin
-                  st:=GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd);
-                  if ProbenVz.ReadStr(st)<>sn
-                    then ErrStlAdd('Fehler in ProbenVz für '+st+', Satznummer falsch');      //MD 30.09.2011
-                end;
-            for k:=1 to MaxPruefAuftrag do
-              with ProbenSatz.PruefAuftrag[k] do
-                if Art>0
-                  then
-                    begin
-                      if AnalyseVz.ReadInt(Art)=0
-                        then
-                          begin
-                            ErrStlAdd('Fehler in den Prüfaufträgen bei '+sh+' ('+Stri(k)+'): Analysenart '+Stri(Art)+' ex. nicht'); //MD 30.09.2011
-                          end;
-                      if PBDat>0
-                        then
-                          begin
-                            st:=GetPiKey(PBDat,PBLfd);
-                            if ProbPbVz.ReadStr(st)<>sn
-                              then ErrStlAdd('Fehler in ProbPbVz für '+st+', Satznummer falsch');  //MD 30.09.2011
-                          end;
-                    end;
-          end
-        else ErrStlAdd('Fehler in ProbenVz für '+sh+', Datensatz ist nicht zu finden');      //MD 30.09.2011
-
-      ProbenVz.NextStr(sh,sn,found);
-    end;
-  AnalyseVz.SetQuickFlag(false);
-  ProbenVz.SetQuickFlag(false);
-  ProbPiVz.SetQuickFlag(false);
-  ProbPbVz.SetQuickFlag(false);
-
-  //ProbPiVz.SetQuickFlag(true);  nicht festhalten, kann zwischendurch geändert werden
-  j:=fFilesize(fPruef);
-  for i:=1 to j-1 do
-    begin
-      if (i and $7f)=$7f then Info.Up;
-      fSeek(fPruef,i);
-      fRead(fPruef,PSatz);
-      if PSatz.PiDat>0
-        then
-          begin
-            sh:=GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd);
-            if PruefVz.ReadStr(sh)<>i
-              then ErrStlAdd('Fehler in PruefVz bei PI'+sh+', Satznummer falsch: <fPruef> = '+stri(i)+'; <PruefVz> = ' + stri(PruefVz.ReadStr(sh)));  //MD 30.09.2011
-
-            st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
-            sn:=ProbPiVz.ReadStr(st);
-            if sn=0
-              then ErrStlAdd('Fehler in Prüf-Datei: zugehörige PI'+st+' nicht vorhanden')   //MD 30.09.2011
-              else
-                begin
-                  fSeek(fProben,sn);
-                  fRead(fProben,Probensatz);
-                  st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
-                  if (Probensatz.PruefAuftrag[PSatz.ULfd].Art<>PSatz.Analyseart)
-                    then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Analysenart zur Kopfdatei: <Proben.Art> '+ stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art) + '; <Pruef.Art> = ' + stri(PSatz.Analyseart));  //MD 30.09.2011
-                  if (Probensatz.PruefAuftrag[PSatz.ULfd].PaNr<>PSatz.PaNr)
-                    then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Auftrags-Nr zur Kopfdatei: <Proben.PANr> '+ stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr) + '; <Pruef.PaNr> = ' + stri(PSatz.PaNr));     //MD 30.09.2011
-                end;
-          end;
-    end;
-  Info.Up;
-  j:=fFilesize(fFaktu);
-  for i:=1 to j-1 do
-    begin
-      if (i and $7f)=$7f then Info.Up;
-      fSeek(fFaktu,i);
-      fRead(fFaktu,FaSatz);
-      if FaSatz.PaNr>0
-        then
-          begin
-            if FaktuVz.ReadInt(FaSatz.PaNr)<>i
-              then ErrStlAdd('Fehler im PA-Nr-Verzeichnis für PA-Nr. '+Stri(FaSatz.PaNr));   //MD 30.09.2011
-          end;
-    end;
-//MD 30.09.2011 Beginn
- repeat    // 30.09.2011 zusätzliche Archivprüfung eingebaut
-  mj:=GetMonatJahr(InputBox('Monat prüfen','Welchen Monat zusätzlich prüfen?',''));
-  if mj>0
-  then
-  if calls.ArchivExists(mj)
-  then
-  begin
-    OpenArchiv(mj);
-    ErrStl.Add('Prüfung des Monats '+GiveMonatStr(mj));  // ohne Fehlerflag setzen
-    Info.SetMax(fFileSize(fArProben) div 128+
-                fFileSize(fArPruef) div 128
-                ,'Prüfung der Datenkonsistenz läuft...');
-
-  AnalyseVz.SetQuickFlag(true);
-  ArProbenVz.SetQuickFlag(true);
-  ArProbPiVz.SetQuickFlag(true);
-  ArProbPbVz.SetQuickFlag(true);
-  z:=0;
-
-  ArProbenVz.FirstStr(sh,sn,found);
-  while found do
-    begin
-      z:=z+1;
-      if (z and $7f)=$7f then Info.Up;
-      fSeek(fArProben,sn);
-      fRead(fArProben,ProbenSatz);
-      if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
-         and
-         (ProbenSatz.PiDat<>0)
-        then
-          begin
-            st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd);
-            if ArProbPiVz.ReadStr(st)<>sn
-              then ErrStlAdd('Fehler in ArProbPiVz für '+st+', Satznummer falsch');
-            st:=GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd);
-            if ArProbenVz.ReadStr(st)<>sn
-              then ErrStlAdd('Fehler in ArProbenVz für '+st+', Satznummer falsch');
-            if ProbenSatz.KundenNummer1>0
-              then
-                begin
-                  st:=GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd);
-                  if ArProbenVz.ReadStr(st)<>sn
-                    then ErrStlAdd('Fehler in ArProbenVz für '+st+', Satznummer falsch');
-                end;
-            if ProbenSatz.KundenNummer2>0
-              then
-                begin
-                  st:=GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd);
-                  if ArProbenVz.ReadStr(st)<>sn
-                    then ErrStlAdd('Fehler in ArProbenVz für '+st+', Satznummer falsch');
-                end;
-            for k:=1 to MaxPruefAuftrag do
-              with ProbenSatz.PruefAuftrag[k] do
-                if Art>0
-                  then
-                    begin
-                      if AnalyseVz.ReadInt(Art)=0
-                        then
-                          begin
-                            ErrStlAdd('Fehler in den Prüfaufträgen bei '+sh+' ('+Stri(k)+'): Analysenart '+Stri(Art)+' ex. nicht');
-                          end;
-                      if PBDat>0
-                        then
-                          begin
-                            st:=GetPiKey(PBDat,PBLfd);
-                            if ArProbPbVz.ReadStr(st)<>sn
-                              then ErrStlAdd('Fehler in ArProbPbVz für '+st+', Satznummer falsch');
-                          end;
-                    end;
-          end
-        else ErrStlAdd('Fehler in ArProbenVz für '+sh+', Datensatz ist nicht zu finden');
-
-      ArProbenVz.NextStr(sh,sn,found);
-    end;
-  AnalyseVz.SetQuickFlag(false);
-  ArProbenVz.SetQuickFlag(false);
-  ArProbPiVz.SetQuickFlag(false);
-  ArProbPbVz.SetQuickFlag(false);
-
-  //ArProbPiVz.SetQuickFlag(true);  nicht festhalten, kann zwischendurch geändert werden
-  j:=fFilesize(fArPruef);
-  for i:=1 to j-1 do
-    begin
-      if (i and $7f)=$7f then Info.Up;
-      fSeek(fArPruef,i);
-      fRead(fArPruef,PSatz);
-      if PSatz.PiDat>0
-        then
-          begin
-            sh:=GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd);
-            if ArPruefVz.ReadStr(sh)<>i
-              then ErrStlAdd('Fehler in ArPruefVz bei PI'+sh+', Satznummer falsch: <fArPruef>='+Stri(i)+' <ArPruefVz>='+Stri(ArPruefVz.ReadStr(sh)));
-
-            st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
-            sn:=ArProbPiVz.ReadStr(st);
-            if sn=0
-              then ErrStlAdd('Fehler in Prüf-Datei: zugehörige PI'+st+' nicht vorhanden')
-              else
-                begin
-                  fSeek(fArProben,sn);
-                  fRead(fArProben,Probensatz);
-                  st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
-                  if (Probensatz.PruefAuftrag[PSatz.ULfd].Art<>PSatz.Analyseart)
-                    then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Analysenart zur Kopfdatei, Proben.Art='+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art)+' Pruef.Art='+Stri(PSatz.Analyseart));
-                  if (Probensatz.PruefAuftrag[PSatz.ULfd].PaNr<>PSatz.PaNr)
-                    then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Auftrags-Nr zur Kopfdatei, Proben.PaNr='+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr)+' Pruef.PaNr='+Stri(PSatz.PaNr));
-                end;
-          end;
-    end;
-  CloseArchiv;
-  end;
- until mj=0;
-
-  Info.Free;
-  if FehlerFound=false
-    then ZurInfo('Es wurden keine Fehler festgestellt.')
-    else
+    ProbenVz.FirstStr(sh,mProbenSatzNr,found);
+    while found do
       begin
-        st:=Copy(TimeToStr(Now),1,5);
-        while Pos(':',st)>0 do Delete(st,Pos(':',st),1);
-        st:=NormDirVz+'NETSUB\ERR'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+st+'.txt';
-        ErrStl.SaveToFile(st);
-        ZurInfo('Die Fehler wurden in der Datei '+st+' gespeichert.');
+        z:=z+1;
+        if (z and $7f)=$7f then Info.Up;
+        fSeek(fProben,mProbenSatzNr);
+        fRead(fProben,ProbenSatz);
+        if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
+           and
+           (ProbenSatz.PiDat<>0)
+          then
+            begin
+              st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd);
+
+              mCmpSatzNr := ProbPiVz.ReadStr(st);
+              if mCmpSatzNr <>mProbenSatzNr
+              then ErrStlAdd(Format('Fehler in ProbPiVz für '+st+' -> Satznummer falsch -- ProbPiVz-SatzNr: %d Proben-SatzNr: %d',[mCmpSatzNr,mProbenSatzNr]));            //MD 30.09.2011
+
+              st:=GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd);
+              mCmpSatzNr := ProbenVz.ReadStr(st);
+              if mCmpSatzNr<>mProbenSatzNr
+              then ErrStlAdd(Format('Fehler in ProbenVz für '+st+' -> Satznummer falsch -- ProbenVz-SatzNr: %d Proben-SatzNr: %d',[mCmpSatzNr,mProbenSatzNr]));            //MD 30.09.2011 ');
+
+              if ProbenSatz.KundenNummer1>0
+              then begin
+                st:=GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd);
+                mCmpSatzNr := ProbenVz.ReadStr(st);
+                if mCmpSatzNr<>mProbenSatzNr
+                then ErrStlAdd(Format('Fehler in ProbenVz für '+st+' -> Satznummer falsch -- ProbenVz-SatzNr: %d Proben-SatzNr: %d',[mCmpSatzNr,mProbenSatzNr]));
+              end;
+
+              if ProbenSatz.KundenNummer2>0
+              then begin
+                st:=GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd);
+                mCmpSatzNr := ProbenVz.ReadStr(st);
+                if ProbenVz.ReadStr(st)<>mProbenSatzNr
+                then ErrStlAdd(Format('Fehler in ProbenVz für '+st+' -> Satznummer falsch -- ProbenVz-SatzNr: %d Proben-SatzNr: %d',[mCmpSatzNr,mProbenSatzNr]));
+              end;
+
+              for k:=1 to MaxPruefAuftrag do
+                with ProbenSatz.PruefAuftrag[k] do
+                  if Art>0
+                    then
+                      begin
+                        if AnalyseVz.ReadInt(Art)=0
+                          then
+                            begin
+                              ErrStlAdd('Fehler in den Prüfaufträgen bei '+sh+' ('+Stri(k)+'): Analysenart '+Stri(Art)+' ex. nicht'); //MD 30.09.2011
+                            end;
+                        if PBDat>0
+                          then
+                            begin
+                              st:=GetPiKey(PBDat,PBLfd);
+                              mCmpSatzNr := ProbPbVz.ReadStr(st);
+                              if mCmpSatzNr <> mProbenSatzNr
+                              then ErrStlAdd(Format('Fehler in ProbenVz für '+st+' -> Satznummer falsch -- ProbPbVz-SatzNr: %d Proben-SatzNr: %d',[mCmpSatzNr,mProbenSatzNr]));
+                            end;
+                      end;
+            end
+          else ErrStlAdd('Fehler in ProbenVz für '+sh+', Datensatz ist nicht zu finden');      //MD 30.09.2011
+
+        ProbenVz.NextStr(sh,mProbenSatzNr,found);
       end;
-  ErrStl.Free;
+    AnalyseVz.SetQuickFlag(false);
+    ProbenVz.SetQuickFlag(false);
+    ProbPiVz.SetQuickFlag(false);
+    ProbPbVz.SetQuickFlag(false);
 
+    //ProbPiVz.SetQuickFlag(true);  nicht festhalten, kann zwischendurch geändert werden
+    j:=fFilesize(fPruef);
+    for i:=1 to j-1 do
+      begin
+        if (i and $7f)=$7f then Info.Up;
+        fSeek(fPruef,i);
+        fRead(fPruef,PSatz);
+        if PSatz.PiDat>0
+          then
+            begin
+              sh:=GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd);
+              if PruefVz.ReadStr(sh)<>i
+                then ErrStlAdd('Fehler in PruefVz bei PI'+sh+', Satznummer falsch: <fPruef> = '+stri(i)+'; <PruefVz> = ' + stri(PruefVz.ReadStr(sh)));  //MD 30.09.2011
 
+              st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
+              mProbenSatzNr:=ProbPiVz.ReadStr(st);
+              if mProbenSatzNr=0
+                then ErrStlAdd('Fehler in Prüf-Datei: zugehörige PI'+st+' nicht vorhanden')   //MD 30.09.2011
+                else
+                  begin
+                    fSeek(fProben,mProbenSatzNr);
+                    fRead(fProben,Probensatz);
+                    st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
+                    if (Probensatz.PruefAuftrag[PSatz.ULfd].Art<>PSatz.Analyseart)
+                      then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Analysenart zur Kopfdatei: <Proben.Art> '+ stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art) + '; <Pruef.Art> = ' + stri(PSatz.Analyseart));  //MD 30.09.2011
+                    if (Probensatz.PruefAuftrag[PSatz.ULfd].PaNr<>PSatz.PaNr)
+                      then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Auftrags-Nr zur Kopfdatei: <Proben.PANr> '+ stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr) + '; <Pruef.PaNr> = ' + stri(PSatz.PaNr));     //MD 30.09.2011
+                  end;
+            end;
+      end;
+    Info.Up;
+    j:=fFilesize(fFaktu);
+    for i:=1 to j-1 do
+      begin
+        if (i and $7f)=$7f then Info.Up;
+        fSeek(fFaktu,i);
+        fRead(fFaktu,FaSatz);
+        if FaSatz.PaNr>0
+          then
+            begin
+              if FaktuVz.ReadInt(FaSatz.PaNr)<>i
+                then ErrStlAdd('Fehler im PA-Nr-Verzeichnis für PA-Nr. '+Stri(FaSatz.PaNr));   //MD 30.09.2011
+            end;
+      end;
+  //MD 30.09.2011 Beginn
+   repeat    // 30.09.2011 zusätzliche Archivprüfung eingebaut
+    mj:=GetMonatJahr(InputBox('Monat prüfen','Welchen Monat zusätzlich prüfen?',''));
+    if mj>0
+    then
+    if calls.ArchivExists(mj)
+    then
+    begin
+      OpenArchiv(mj);
+      mErrStl.Add('Prüfung des Monats '+GiveMonatStr(mj));  // ohne Fehlerflag setzen
+      Info.SetMax(fFileSize(fArProben) div 128+
+                  fFileSize(fArPruef) div 128
+                  ,'Prüfung der Datenkonsistenz läuft...');
+
+    AnalyseVz.SetQuickFlag(true);
+    ArProbenVz.SetQuickFlag(true);
+    ArProbPiVz.SetQuickFlag(true);
+    ArProbPbVz.SetQuickFlag(true);
+    z:=0;
+
+    ArProbenVz.FirstStr(sh,mProbenSatzNr,found);
+    while found do
+      begin
+        z:=z+1;
+        if (z and $7f)=$7f then Info.Up;
+        fSeek(fArProben,mProbenSatzNr);
+        fRead(fArProben,ProbenSatz);
+        if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
+           and
+           (ProbenSatz.PiDat<>0)
+          then
+            begin
+              st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd);
+              if ArProbPiVz.ReadStr(st)<>mProbenSatzNr
+                then ErrStlAdd('Fehler in ArProbPiVz für '+st+', Satznummer falsch');
+              st:=GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd);
+              if ArProbenVz.ReadStr(st)<>mProbenSatzNr
+                then ErrStlAdd('Fehler in ArProbenVz für '+st+', Satznummer falsch');
+              if ProbenSatz.KundenNummer1>0
+                then
+                  begin
+                    st:=GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd);
+                    if ArProbenVz.ReadStr(st)<>mProbenSatzNr
+                      then ErrStlAdd('Fehler in ArProbenVz für '+st+', Satznummer falsch');
+                  end;
+              if ProbenSatz.KundenNummer2>0
+                then
+                  begin
+                    st:=GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd);
+                    if ArProbenVz.ReadStr(st)<>mProbenSatzNr
+                      then ErrStlAdd('Fehler in ArProbenVz für '+st+', Satznummer falsch');
+                  end;
+              for k:=1 to MaxPruefAuftrag do
+                with ProbenSatz.PruefAuftrag[k] do
+                  if Art>0
+                    then
+                      begin
+                        if AnalyseVz.ReadInt(Art)=0
+                          then
+                            begin
+                              ErrStlAdd('Fehler in den Prüfaufträgen bei '+sh+' ('+Stri(k)+'): Analysenart '+Stri(Art)+' ex. nicht');
+                            end;
+                        if PBDat>0
+                          then
+                            begin
+                              st:=GetPiKey(PBDat,PBLfd);
+                              if ArProbPbVz.ReadStr(st)<>mProbenSatzNr
+                                then ErrStlAdd('Fehler in ArProbPbVz für '+st+', Satznummer falsch');
+                            end;
+                      end;
+            end
+          else ErrStlAdd('Fehler in ArProbenVz für '+sh+', Datensatz ist nicht zu finden');
+
+        ArProbenVz.NextStr(sh,mProbenSatzNr,found);
+      end;
+    AnalyseVz.SetQuickFlag(false);
+    ArProbenVz.SetQuickFlag(false);
+    ArProbPiVz.SetQuickFlag(false);
+    ArProbPbVz.SetQuickFlag(false);
+
+    //ArProbPiVz.SetQuickFlag(true);  nicht festhalten, kann zwischendurch geändert werden
+    j:=fFilesize(fArPruef);
+    for i:=1 to j-1 do
+      begin
+        if (i and $7f)=$7f then Info.Up;
+        fSeek(fArPruef,i);
+        fRead(fArPruef,PSatz);
+        if PSatz.PiDat>0
+          then
+            begin
+              sh:=GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd);
+              if ArPruefVz.ReadStr(sh)<>i
+                then ErrStlAdd('Fehler in ArPruefVz bei PI'+sh+', Satznummer falsch: <fArPruef>='+Stri(i)+' <ArPruefVz>='+Stri(ArPruefVz.ReadStr(sh)));
+
+              st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
+              mProbenSatzNr:=ArProbPiVz.ReadStr(st);
+              if mProbenSatzNr=0
+                then ErrStlAdd('Fehler in Prüf-Datei: zugehörige PI'+st+' nicht vorhanden')
+                else
+                  begin
+                    fSeek(fArProben,mProbenSatzNr);
+                    fRead(fArProben,Probensatz);
+                    st:=GetPiKey(PSatz.PiDat,PSatz.PiLfd);
+                    if (Probensatz.PruefAuftrag[PSatz.ULfd].Art<>PSatz.Analyseart)
+                      then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Analysenart zur Kopfdatei, Proben.Art='+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art)+' Pruef.Art='+Stri(PSatz.Analyseart));
+                    if (Probensatz.PruefAuftrag[PSatz.ULfd].PaNr<>PSatz.PaNr)
+                      then ErrStlAdd('Fehler im Prüfsatz '+sh+': Abweichung Auftrags-Nr zur Kopfdatei, Proben.PaNr='+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr)+' Pruef.PaNr='+Stri(PSatz.PaNr));
+                  end;
+            end;
+      end;
+    CloseArchiv;
+    end;
+   until mj=0;
+
+    Info.Free;
+    if FehlerFound=false
+      then ZurInfo('Es wurden keine Fehler festgestellt.')
+      else
+        begin
+          st:=Copy(TimeToStr(Now),1,5);
+          while Pos(':',st)>0 do Delete(st,Pos(':',st),1);
+          st:=NormDirVz+'NETSUB\ERR'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+st+'.txt';
+          mErrStl.SaveToFile(st);
+          ZurInfo('Die Fehler wurden in der Datei '+st+' gespeichert.');
+        end;
+  finally
+    mErrStl.Free;
+  end;
 end;
 //MD 30.09.2011 Ende
 //MD 27.09.2011 Ende
@@ -3607,7 +3618,7 @@ begin
   end;
 end;
 
-procedure GetProbe(PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
+procedure GetProbe(PiNr: int64;PbNr,LfdNr : integer; var Satz : ProbenType);
 var sn : integer;
 begin
   if PiNr>0
@@ -3669,7 +3680,7 @@ begin
   end;
 end;
 
-procedure GetArProbe(PiNr,PbNr,LfdNr : integer; var Satz : ProbenType);
+procedure GetArProbe(PiNr: int64; PbNr,LfdNr : integer; var Satz : ProbenType);
 var sn : integer;
 begin
   if PiNr>0
