@@ -57,11 +57,12 @@ type
                 Kein,
                 RechnungErstellen,
                 ProbenCheck,
-                CheckPA_Gedruckt
+                CheckPA_Gedruckt,
+                PA_Check
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand', 'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check', 'CheckPA_Gedruckt');
+      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand', 'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check', 'Check PA Gedruckt', 'PA-Check');
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
