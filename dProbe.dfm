@@ -584,7 +584,12 @@ object ProbeData: TProbeData
     Connection = Connection
     Parameters = <
       item
-        Name = 'PI'
+        Name = 'VonPI'
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'BisPI'
         Size = -1
         Value = Null
       end>
@@ -599,7 +604,11 @@ object ProbeData: TProbeData
       'select distinct PINr from Probe_Pruefauftrag'
       'union'
       'select distinct PINr from Pruef) AllePI'
-      'where PI >= :PI')
+      
+        '-- Einige PI sind aus Ladis-Daten importiert und k'#246'nnen Werte '#252'b' +
+        'er das aktuelle Tagesdatum hinaus haben.'
+      '-- Daher die Begrenzung "BisPI".'
+      'where PI between :VonPI and :BisPI')
     Left = 720
     Top = 440
   end
@@ -607,7 +616,12 @@ object ProbeData: TProbeData
     Connection = Connection
     Parameters = <
       item
-        Name = 'PI'
+        Name = 'VonPI'
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'BisPI'
         Size = -1
         Value = Null
       end>
@@ -615,12 +629,16 @@ object ProbeData: TProbeData
       'select PI, Ulfd from'
       '('
       'select distinct PI, ulfd from ProbenAnalyse_V'
-      'union'
-      'select distinct PINr, ULfd from Probe_Pruefauftrag'
-      'union'
-      'select distinct PINr, ULfd from Pruef'
+      '-- union'
+      '-- select distinct PINr, ULfd from Probe_Pruefauftrag'
+      '-- union'
+      '-- select distinct PINr, ULfd from Pruef'
       ') AlleProbenAnalysen'
-      'where PI >= :PI'
+      
+        '-- Einige PI sind aus Ladis-Daten importiert und k'#246'nnen Werte '#252'b' +
+        'er das aktuelle Tagesdatum hinaus haben.'
+      '-- Daher die Begrenzung "BisPI".'
+      'where PI between :VonPI and :BisPI'
       'and Ulfd between 1 and 30')
     Left = 720
     Top = 496

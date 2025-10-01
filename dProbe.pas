@@ -308,7 +308,9 @@ function TProbeData.AllePIausDB(const aVonPI: string): Boolean;
 begin
   try
     qrAllePIs.Close;
-    qrAllePIs.Parameters.ParamByName('PI').Value := aVonPI;
+    qrAllePIs.Parameters.ParamByName('VonPI').Value := aVonPI;
+    // Nur Proben bis zum aktuellem Datum laden
+    qrAllePIs.Parameters.ParamByName('BisPI').Value := TProbe.StaticDateToPI(now,9999);
     qrAllePIs.Open;
     result := not qrAllePIs.IsEmpty;
   except
@@ -321,7 +323,8 @@ function TProbeData.AllePollenAnalysenAusDB(const aVonPI: string): Boolean;
 begin
   try
     qrAlleProbenAnalysen.Close;
-    qrAlleProbenAnalysen.Parameters.ParamByName('PI').Value := aVonPI;
+    qrAlleProbenAnalysen.Parameters.ParamByName('VonPI').Value := aVonPI;
+    qrAlleProbenAnalysen.Parameters.ParamByName('BisPI').Value := TProbe.StaticDateToPI(now,9999);
     qrAlleProbenAnalysen.Open;
     result := not qrAlleProbenAnalysen.IsEmpty;
   except
