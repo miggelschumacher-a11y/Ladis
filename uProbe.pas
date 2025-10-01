@@ -140,6 +140,7 @@ type
     function LockRecord(aProbe: ProbenType; aMsgReceiver: THandle = 0): Boolean; overload;
     function LockRecord(aMsgReceiver: THandle = 0): Boolean; overload;
     class function StaticExtractPiDat(const aPI: string): Integer; static;
+    class function StaticPIisValid(const aPI: string): Boolean; static;
     class function StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean; static;
     class function StaticExtractPiJahr(const aPI: string): Integer; static;
     function SucheProbeArchiv(const aPI: string; aMsgReceiver: THandle = 0): Integer;
@@ -1448,6 +1449,14 @@ end;
 class function TProbe.StaticGetMonatJahr(const aPI: string): Integer;
 begin
   result := GetMJ(ValNr(System.Copy(aPI,3,2)),ValNr(System.Copy(aPI,1,2))+2000);
+end;
+
+class function TProbe.StaticPIisValid(const aPI: string): Boolean;
+var
+  mPI64: int64;
+begin
+ result :=      (TryStrToInt64(aPI, mPI64))
+            and (mPI64 > 0);
 end;
 
 class function TProbe.StaticProbeExists(const aPI: string): Boolean;
