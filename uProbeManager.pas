@@ -4120,10 +4120,14 @@ end;
 Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
 }
 function TProbeManager.PIexistsLadis: Boolean;
+const
+  cPInotExists = cPIinLadisSuchen + '\PInotExists-Control.txt';
 var
   mCountOk: integer;
   mCountNotOk: integer;
+  mIndex: integer;
   mVonPI: string;
+  mPIexistsLadisList: TStringlist;
 begin
   mCountOk := 0;
   mCountNotOk := 0;
@@ -4143,35 +4147,59 @@ begin
   mVonPI := StaticGet_VonPI_LadisProbenCheck;
   if ProbeData.AllePIausDB(mVonPI)
   then begin
+    mPIexistsLadisList:= TStringlist.Create;
     try
-      ProbeData.qrAllePIs.First;
-      while not ProbeData.qrAllePIs.Eof do
-      begin
-        try
+      mPIexistsLadisList.Sorted := true;
+      mPIexistsLadisList.Duplicates := TDuplicates.dupIgnore;
+
+      if FileExist(NormDirVz + cPInotExists)
+      then mPIexistsLadisList.LoadFromFile(NormDirVz + cPInotExists);
+
+      try
+        ProbeData.qrAllePIs.First;
+        while not ProbeData.qrAllePIs.Eof do
+        begin
           try
-            if TProbe.StaticPIisValid(ProbeData.qrAllePIs.FieldByName('PI').AsString)
-            // Suche die PI in Ladis.
-            and not TProbe.StaticProbeExists(ProbeData.qrAllePIs.FieldByName('PI').AsString)
-            // PI nicht in Ladis gefunden
-            then begin
-              Inc(mCountNotOk);
-              fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
-            end
-            else Inc(mCountOk);
-          except
-            on E:Exception
-            do begin
-              fICheckProtokoll.AddFehlerEintrag(Format('Fehler beim Prüfen von PI%s! - '+E.Message,[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
-              continue;
+            try
+              if TProbe.StaticPIisValid(ProbeData.qrAllePIs.FieldByName('PI').AsString)
+              // Suche die PI in Ladis.
+              and not TProbe.StaticProbeExists(ProbeData.qrAllePIs.FieldByName('PI').AsString)
+              // PI nicht in Ladis gefunden
+              then begin
+                Inc(mCountNotOk);
+                mIndex := mPIexistsLadisList.IndexOf(ProbeData.qrAllePIs.FieldByName('PI').AsString);
+                if mIndex < 0
+                then mPIexistsLadisList.Add(ProbeData.qrAllePIs.FieldByName('PI').AsString)
+                else begin
+                  mPIexistsLadisList.Delete(mIndex);
+                  fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
+                end;
+              end
+              else begin
+                mIndex := mPIexistsLadisList.IndexOf(ProbeData.qrAllePIs.FieldByName('PI').AsString);
+                if mIndex > -1
+                then mPIexistsLadisList.Delete(mIndex);
+
+                Inc(mCountOk);
+              end;
+            except
+              on E:Exception
+              do begin
+                fICheckProtokoll.AddFehlerEintrag(Format('Fehler beim Prüfen von PI%s! - '+E.Message,[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
+                continue;
+              end;
             end;
+          finally
+            ProbeData.qrAllePIs.Next;
           end;
-        finally
-          ProbeData.qrAllePIs.Next;
-        end;
-      end;//while
-    except
-      on E:Exception
-      do fICheckProtokoll.AddFehlerEintrag('TProbeManager.PIexistsLadis-> '+E.Message);
+        end;//while
+      except
+        on E:Exception
+        do fICheckProtokoll.AddFehlerEintrag('TProbeManager.PIexistsLadis-> '+E.Message);
+      end;
+      mPIexistsLadisList.SaveToFile(NormDirVz + cPInotExists);
+    finally
+      mPIexistsLadisList.Free;
     end;
   end;//if
 
@@ -4188,11 +4216,16 @@ end;
 Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
 }
 function TProbeManager.ProbenAnalyseExistsLadis: Boolean;
+const
+  cProbenAnalyseNotExists = cProbenAnalyseninLadisSuchen + '\ProbenAnalyseNotExists-Control.txt';
 var
   mCountOk: integer;
   mCountNotOk: integer;
+  mIndex: integer;
   mVonPI: string;
   mPruefKey: string;
+  mProbenAnalyseLadisList: TStringlist;
+  mExistKey: string;
 begin
   mCountOk := 0;
   mCountNotOk := 0;
@@ -4213,42 +4246,67 @@ begin
     // Alle Proben-Analysen ab einer bestimmten PI bis zum aktuellem Datum aus DB laden
     if ProbeData.AllePollenAnalysenAusDB(mVonPI)
     then begin
-      ProbeData.qrAlleProbenAnalysen.First;
-      while not ProbeData.qrAlleProbenAnalysen.Eof do
-      begin
-        try
+      mProbenAnalyseLadisList:= TStringlist.Create;
+      try
+        mProbenAnalyseLadisList.Sorted := true;
+        mProbenAnalyseLadisList.Duplicates := TDuplicates.dupIgnore;
+
+        if FileExist(NormDirVz + cProbenAnalyseNotExists)
+        then mProbenAnalyseLadisList.LoadFromFile(NormDirVz + cProbenAnalyseNotExists);
+
+        ProbeData.qrAlleProbenAnalysen.First;
+        while not ProbeData.qrAlleProbenAnalysen.Eof do
+        begin
           try
-            if not TProbe.StaticPIisValid(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString)
-            or not (Math.InRange(ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger,1,MaxPruefAuftrag))
-            then Continue;
+            try
+              if not TProbe.StaticPIisValid(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString)
+              or not (Math.InRange(ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger,1,MaxPruefAuftrag))
+              then Continue;
 
-            mPruefKey := TPruefsatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
-                                                      TProbe.StaticExtractPiLfd(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
-                                                      ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger);
+              mExistKey := ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString + ';' + ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsString;
+              mIndex := mProbenAnalyseLadisList.IndexOf(mExistKey);
+              mPruefKey := TPruefsatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
+                                                        TProbe.StaticExtractPiLfd(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
+                                                        ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger);
 
-            // Suche den Pruefsatz in Ladis.
-            if not TPruefsatz.StaticPruefSatzExists(mPruefKey)
-            // Pruefsatz nicht in Ladis gefunden
-            then begin
-              Inc(mCountNotOk);
-              fICheckProtokoll.AddFehlerEintrag(Format('Konnte Pruefsatz mit PI%s und Ulfd %d nicht in Ladis finden!',
-                                                        [ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString,
-                                                         ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger]));
-            end
-            else Inc(mCountOk);
-          except
-            on E:Exception
-            do begin
-              fICheckProtokoll.AddFehlerEintrag(Format('Fehler beim Prüfen von Prüfastz PI%s ulfd %d! - '+E.Message,
-                                                       [ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString,
-                                                        ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger]));
-              continue;
+              // Suche den Pruefsatz in Ladis.
+              if not TPruefsatz.StaticPruefSatzExists(mPruefKey)
+              // Pruefsatz nicht in Ladis gefunden
+              then begin
+                Inc(mCountNotOk);
+
+                if mIndex < 0
+                then mProbenAnalyseLadisList.Add(mExistKey)
+                else begin
+                  mProbenAnalyseLadisList.Delete(mIndex);
+                  fICheckProtokoll.AddFehlerEintrag(Format('Konnte Pruefsatz mit PI%s und Ulfd %d nicht in Ladis finden!',
+                                                           [ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString,
+                                                            ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger]));
+                end;
+              end
+              else begin
+                if mIndex > -1
+                then mProbenAnalyseLadisList.Delete(mIndex);
+
+                Inc(mCountOk);
+              end;
+            except
+              on E:Exception
+              do begin
+                fICheckProtokoll.AddFehlerEintrag(Format('Fehler beim Prüfen von Prüfastz PI%s ulfd %d! - '+E.Message,
+                                                         [ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString,
+                                                          ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger]));
+                continue;
+              end;
             end;
+            mProbenAnalyseLadisList.SaveToFile(NormDirVz + cProbenAnalyseNotExists);
+          finally
+            ProbeData.qrAlleProbenAnalysen.Next;
           end;
-        finally
-          ProbeData.qrAlleProbenAnalysen.Next;
-        end;
-      end;//while
+        end;//while
+      finally
+        mProbenAnalyseLadisList.Free;
+      end;
 
       fICheckProtokoll.AddProtokollEintrag(Format('Es wurden alle Prüfsätze ab PI%s bis heute in Ladis gesucht.',[mVonPI]));
 
