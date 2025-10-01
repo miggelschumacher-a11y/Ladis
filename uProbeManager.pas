@@ -83,7 +83,7 @@ type
     function GetProtokollOrdner: string;
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
-    procedure FuellleProbenAnalysePrim(aProbenAnalyse: TProbenAnalyse; aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon: string; aPB_Nr: int64; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit:
+    procedure FuelleProbenAnalysePrim(aProbenAnalyse: TProbenAnalyse; aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon: string; aPB_Nr: int64; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit:
         string; aPiInLabor_Status, aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aPbVersionNr: Integer; const aHoneytraceID, aHoneytraceBatch, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; aPB_PDF: TStream; aID: Integer);
     procedure CheckSafePA_ReceiverPrc(var aMsg: TMessage);
     {{
@@ -401,68 +401,70 @@ begin
       ProbeData.qrProbePruefauftrag_Exc_ProbeEx.First;
       while not ProbeData.qrProbePruefauftrag_Exc_ProbeEx.Eof
       do begin
-        if mProbe.LoadProbe(ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString)
-        then begin
-          mLadisProbe := mProbe.LadisProbe;
-
-          if (ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString <> mProbe.GetPI)
+        try
+          if mProbe.LoadProbe(ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString)
           then begin
-            fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s aus Ladis geladen, aber die Ladis-Probe hat eine andere PI -> PI%s!',[ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString,mProbe.GetPI]));
-            Continue;
-          end;//if
+            mLadisProbe := mProbe.LadisProbe;
 
-          fICheckProtokoll.AddProtokollEintrag(Format('Probe mit PI%s aus Ladis geladen.',[mProbe.GetPI]));
-          SpeicherProbeEx(  mProbe.GetPI
-                           ,now // Ist bei bestehendem Datensatz irrelevant
-                           ,ZugriffKomplettName
-                           ,Strip(mLadisProbe.Charge3) //aProduktbezeichnung3
-                           ,'' // HoneytraceBatch
-                           ,TConvertDatum.Static_GetLadisMinDateTime //PruefauftragGedrucktAm
-                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PIDat)
-                           ,mLadisProbe.PILfd
-                           ,mLadisProbe.KundenNummer0
-                           ,mLadisProbe.KundenNummer1
-                           ,mLadisProbe.KundenNummer2
-                           ,mLadisProbe.KopieNr
-                           ,Strip(mLadisProbe.StrukturKey)
-                           ,mLadisProbe.Abgeschlossen
-                           ,mLadisProbe.Gesamtergebnis
-                           ,mLadisProbe.VorlaeufigKz
-                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PVDat)
-                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.TerminDat)
-                           ,ZeitStri(mLadisProbe.TerminZeit)
-                           ,mLadisProbe.PVLfd
-                           ,mLadisProbe.ErfassKz
-                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.ProbenEingang)
-                           ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.VerfallDat)
-                           ,mLadisProbe.EingangPer
-                           ,mLadisProbe.Verpackung
-                           ,Strip(mLadisProbe.Anzahl)
-                           ,Strip(mLadisProbe.Temperatur)
-                           ,Strip(mLadisProbe.Sichtpruefung)
-                           ,mProbe.GetInfo
-                           ,Strip(mLadisProbe.Produkt)
-                           ,Strip(mLadisProbe.Charge1)
-                           ,Strip(mLadisProbe.Charge2)
-                           ,Strip(mLadisProbe.Charge3)
-                           ,Strip(mLadisProbe.Probenentnahme)
-                           ,Strip(mLadisProbe.IntFirma)
-                           ,Strip(mLadisProbe.IntLandKz)
-                           ,mLadisProbe.LagerraumKz
-                           ,Strip(mLadisProbe.HerkunftslandKz)
-                           ,Strip(mLadisProbe.IntKopierGrund)
-                           ,mProbe.GetPA_Bemerkung
-                           ,mProbe.GetHistorie
-                           ,Strip(mLadisProbe.VersenderLandKz)
-                           ,mLadisProbe.Sicherung
-                           ,Strip(mLadisProbe.Siegelnummer)
-                           ,mLadisProbe.ProbLagerZeit);
+            if (ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString <> mProbe.GetPI)
+            then begin
+              fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s aus Ladis geladen, aber die Ladis-Probe hat eine andere PI -> PI%s!',[ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString,mProbe.GetPI]));
+              Continue;
+            end;//if
 
-          fICheckProtokoll.AddProtokollEintrag(Format('PI%s in DB-Tabelle "ProbeEx angelegt.',[mProbe.GetPI]));
-        end
-        else fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString]));
+            fICheckProtokoll.AddProtokollEintrag(Format('Probe mit PI%s aus Ladis geladen.',[mProbe.GetPI]));
+            SpeicherProbeEx(  mProbe.GetPI
+                             ,now // Ist bei bestehendem Datensatz irrelevant
+                             ,ZugriffKomplettName
+                             ,Strip(mLadisProbe.Charge3) //aProduktbezeichnung3
+                             ,'' // HoneytraceBatch
+                             ,TConvertDatum.Static_GetLadisMinDateTime //PruefauftragGedrucktAm
+                             ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PIDat)
+                             ,mLadisProbe.PILfd
+                             ,mLadisProbe.KundenNummer0
+                             ,mLadisProbe.KundenNummer1
+                             ,mLadisProbe.KundenNummer2
+                             ,mLadisProbe.KopieNr
+                             ,Strip(mLadisProbe.StrukturKey)
+                             ,mLadisProbe.Abgeschlossen
+                             ,mLadisProbe.Gesamtergebnis
+                             ,mLadisProbe.VorlaeufigKz
+                             ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PVDat)
+                             ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.TerminDat)
+                             ,ZeitStri(mLadisProbe.TerminZeit)
+                             ,mLadisProbe.PVLfd
+                             ,mLadisProbe.ErfassKz
+                             ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.ProbenEingang)
+                             ,TConvertDatum.StaticIntDateToDateTime(mLadisProbe.VerfallDat)
+                             ,mLadisProbe.EingangPer
+                             ,mLadisProbe.Verpackung
+                             ,Strip(mLadisProbe.Anzahl)
+                             ,Strip(mLadisProbe.Temperatur)
+                             ,Strip(mLadisProbe.Sichtpruefung)
+                             ,mProbe.GetInfo
+                             ,Strip(mLadisProbe.Produkt)
+                             ,Strip(mLadisProbe.Charge1)
+                             ,Strip(mLadisProbe.Charge2)
+                             ,Strip(mLadisProbe.Charge3)
+                             ,Strip(mLadisProbe.Probenentnahme)
+                             ,Strip(mLadisProbe.IntFirma)
+                             ,Strip(mLadisProbe.IntLandKz)
+                             ,mLadisProbe.LagerraumKz
+                             ,Strip(mLadisProbe.HerkunftslandKz)
+                             ,Strip(mLadisProbe.IntKopierGrund)
+                             ,mProbe.GetPA_Bemerkung
+                             ,mProbe.GetHistorie
+                             ,Strip(mLadisProbe.VersenderLandKz)
+                             ,mLadisProbe.Sicherung
+                             ,Strip(mLadisProbe.Siegelnummer)
+                             ,mLadisProbe.ProbLagerZeit);
 
-        ProbeData.qrProbePruefauftrag_Exc_ProbeEx.Next;
+            fICheckProtokoll.AddProtokollEintrag(Format('PI%s in DB-Tabelle "ProbeEx angelegt.',[mProbe.GetPI]));
+          end
+          else fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrProbePruefauftrag_Exc_ProbeEx.FieldByName('PiNr').AsString]));
+        finally
+          ProbeData.qrProbePruefauftrag_Exc_ProbeEx.Next;
+        end;
       end;//while
     finally
       mProbe.Free;
@@ -1158,7 +1160,7 @@ begin
                                         ,uqfTag
                                         ,' ---Start---Check-Safe-Detail-PA' // HeaderSuffix,
                                         ,' ---End---Check-Safe-Detail-PA' // FooterSuffix
-                                        ,TEmail.TEmailTyp.ProbenCheck
+                                        ,TEmail.TEmailTyp.PA_Check
                                         ,'Fehler bei Check-Safe-Detail-PA');
   fICheckProtokoll.ShowSMTP_Error := false;
   try
@@ -2585,7 +2587,7 @@ begin
                                           [THoneytraceActive.htaAktiv]
                                           ))
   then begin
-    FuellleProbenAnalysePrim(aProbenAnalyse,
+    FuelleProbenAnalysePrim(aProbenAnalyse,
                              aPI,
                              aULfd,
                              fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
@@ -2614,33 +2616,33 @@ begin
                              fProbeData.qrProbenAnalyse.FieldByName('FuerKundeZ2').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('ZusatzPB4KundNr').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('Genehmigt').AsInteger,
-                             fProbeData.qrProbenAnalyse.FieldByName('TerminDatum').AsDatetime,
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('TerminDatum').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('UnterschriftNr').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('Akkreditiert').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('Unterauftrag').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('UnterauftragWer').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('Beginn_Wer').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('Ende_Wer').AsInteger,
-                             fProbeData.qrProbenAnalyse.FieldByName('Ende_Datum').AsDateTime,
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('Ende_Datum').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('Beurteilung').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('ErfassKz').AsInteger,
-                             fProbeData.qrProbenAnalyse.FieldByName('Beginn').AsDatetime,
-                             fProbeData.qrProbenAnalyse.FieldByName('Abschluss_Datum').AsDatetime,
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('Beginn').AsString),
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('Abschluss_Datum').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('Beginn_Zeit').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('Ende_Zeit').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('KundenAuftrag').AsString,
-                             fProbeData.qrProbenAnalyse.FieldByName('VersandDatum').AsDatetime,
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('VersandDatum').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('Historie').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Genehmigt').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Wer').AsInteger,
-                             fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Datum').AsDatetime,
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Datum').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Zeit').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_Status').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerIn').AsInteger,
-                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumIn').AsDatetime,
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumIn').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitIn').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerAus').AsInteger,
-                             fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumAus').AsDatetime,
+                             TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumAus').AsString),
                              fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitAus').AsString,
                              fProbeData.qrProbenAnalyse.FieldByName('StandardTextVerwenden').AsInteger,
                              fProbeData.qrProbenAnalyse.FieldByName('POA').AsLargeInt,
@@ -2665,7 +2667,7 @@ begin
   end;//if
 end;
 
-procedure TProbeManager.FuellleProbenAnalysePrim(aProbenAnalyse: TProbenAnalyse; aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon: string; aPB_Nr: int64; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const
+procedure TProbeManager.FuelleProbenAnalysePrim(aProbenAnalyse: TProbenAnalyse; aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon: string; aPB_Nr: int64; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const
     aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aPbVersionNr: Integer; const aHoneytraceID, aHoneytraceBatch, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; aPB_PDF: TStream; aID: Integer);
 begin
   aProbenAnalyse.PI := aPI;
@@ -3015,7 +3017,7 @@ begin
                                                       mProbenAnalysPtr.ULfd]), []))
 
       then begin
-        FuellleProbenAnalysePrim(mProbenAnalysPtr,
+        FuelleProbenAnalysePrim(mProbenAnalysPtr,
                                  fProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
                                  fProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
@@ -3044,24 +3046,24 @@ begin
                                  fProbeData.qrProbenAnalyse.FieldByName('FuerKundeZ2').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('ZusatzPB4KundNr').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('Genehmigt').AsInteger,
-                                 fProbeData.qrProbenAnalyse.FieldByName('TerminDat').AsDatetime,
+                                 TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('TerminDat').AsString),
                                  fProbeData.qrProbenAnalyse.FieldByName('UnterschriftNr').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('Akkreditiert').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('Unterauftrag').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('UnterauftragWer').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('Beginn_Wer').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('Ende_Wer').AsInteger,
-                                 fProbeData.qrProbenAnalyse.FieldByName('Ende_Datum').AsDateTime,
+                                 TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('Ende_Datum').AsString),
                                  fProbeData.qrProbenAnalyse.FieldByName('Beurteilung').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('ErfassKz').AsInteger,
-                                 fProbeData.qrProbenAnalyse.FieldByName('Beginn_Datum').AsDatetime,
+                                 TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('Beginn_Datum').AsString),
                                  // Das Felder Abschluss-Datum ist nicht im Ergebnis der Abfrage.
                                  // Ist an dieser Stelle aber nicht unbedingt notwendig. (Stand 10.07.2025)
                                  MinDateTime, // fProbeData.qrProbenAnalyse.FieldByName('Abschluss_Datum').AsDatetime,
                                  fProbeData.qrProbenAnalyse.FieldByName('Beginn_Zeit').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('Ende_Zeit').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('KundenAuftrag').AsString,
-                                 fProbeData.qrProbenAnalyse.FieldByName('VersandDatum').AsDatetime,
+                                 TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('VersandDatum').AsString),
                                  fProbeData.qrProbenAnalyse.FieldByName('Historie').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Genehmigt').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Wer').AsInteger,
@@ -3069,10 +3071,10 @@ begin
                                  fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Zeit').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_Status').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerIn').AsInteger,
-                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumIn').AsDatetime,
+                                 TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumIn').AsString),
                                  fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitIn').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerAus').AsInteger,
-                                 fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumAus').AsDatetime,
+                                 TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_DatumAus').AsString),
                                  fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_ZeitAus').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('StandardTextVerwenden').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('POA').AsLargeInt,
@@ -4119,8 +4121,12 @@ Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgeleg
 }
 function TProbeManager.PIexistsLadis: Boolean;
 var
-  mProbe: TProbe;
+  mCountOk: integer;
+  mCountNotOk: integer;
+  mVonPI: string;
 begin
+  mCountOk := 0;
+  mCountNotOk := 0;
   fICheckProtokoll := TProtokoll.Create( NormDirVz + cPIinLadisSuchen // Ordner
                                         ,'PIs-aus-ProbeEx-in-LadisProbe-suchen' // Dateiname
                                         ,'.prot' // Prot-Datei-Extension
@@ -4133,27 +4139,48 @@ begin
                                         ,'Fehler bei PIs aus DB in LadisProbe suchen');
   fICheckProtokoll.ShowSMTP_Error := false;
   fICheckProtokoll.ProtokollStart;
-  mProbe:= TProbe.Create;
-  try
-    // Alle PIs ab einem bestimmtwn Datum aus DB laden
-    if ProbeData.AllePIausDB(StaticGet_VonPI_LadisProbenCheck)
-    then begin
+  // Alle PIs ab einem bestimmten Datum bis zum aktuellem Datum aus DB laden
+  mVonPI := StaticGet_VonPI_LadisProbenCheck;
+  if ProbeData.AllePIausDB(mVonPI)
+  then begin
+    try
       ProbeData.qrAllePIs.First;
       while not ProbeData.qrAllePIs.Eof do
       begin
         try
-          // Versuche mit der PI die Probe in Ladis zu oeffnen.
-          if not mProbe.LoadProbe(ProbeData.qrAllePIs.FieldByName('PI').AsString)
-          // PI nicht in Ladis gefunden
-          then fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
+          try
+            if TProbe.StaticPIisValid(ProbeData.qrAllePIs.FieldByName('PI').AsString)
+            // Suche die PI in Ladis.
+            and not TProbe.StaticProbeExists(ProbeData.qrAllePIs.FieldByName('PI').AsString)
+            // PI nicht in Ladis gefunden
+            then begin
+              Inc(mCountNotOk);
+              fICheckProtokoll.AddFehlerEintrag(Format('Konnte Probe mit PI%s nicht in Ladis finden!',[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
+            end
+            else Inc(mCountOk);
+          except
+            on E:Exception
+            do begin
+              fICheckProtokoll.AddFehlerEintrag(Format('Fehler beim Prüfen von PI%s! - '+E.Message,[ProbeData.qrAllePIs.FieldByName('PI').AsString]));
+              continue;
+            end;
+          end;
         finally
           ProbeData.qrAllePIs.Next;
         end;
       end;//while
-    end;//if
-  finally
-    mProbe.Free;
-  end;
+    except
+      on E:Exception
+      do fICheckProtokoll.AddFehlerEintrag('TProbeManager.PIexistsLadis-> '+E.Message);
+    end;
+  end;//if
+
+  fICheckProtokoll.AddProtokollEintrag(Format('Es wurden alle PI ab %s bis heute in Ladis gesucht.',[mVonPI]));
+
+  if(mCountNotOk > 0)
+  then fICheckProtokoll.AddProtokollEintrag(Format('Von %d PI konnten %d in Ladis gefunden und %d nicht gefunden werden.',[ProbeData.qrAllePIs.RecordCount,mCountOk,mCountNotOk]))
+  else fICheckProtokoll.AddProtokollEintrag(Format('Von %d PI konnten alle in Ladis gefunden werden.',[ProbeData.qrAllePIs.RecordCount]));
+
   fICheckProtokoll.ProtokollEnde;
 end;
 
@@ -4162,9 +4189,13 @@ Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.
 }
 function TProbeManager.ProbenAnalyseExistsLadis: Boolean;
 var
-  mPruef: TPruefsatz;
+  mCountOk: integer;
+  mCountNotOk: integer;
+  mVonPI: string;
   mPruefKey: string;
 begin
+  mCountOk := 0;
+  mCountNotOk := 0;
   fICheckProtokoll := TProtokoll.Create( NormDirVz + cProbenAnalyseninLadisSuchen // Ordner
                                         ,'Proben-Analysen_aus_ProbeEx_in_LadisProbe_suchen' // Dateiname
                                         ,'.prot' // Prot-Datei-Extension
@@ -4177,31 +4208,57 @@ begin
                                         ,'Fehler bei Proben-Analysen aus DB in LadisProbe suchen');
   fICheckProtokoll.ShowSMTP_Error := false;
   fICheckProtokoll.ProtokollStart;
-  mPruef:= TPruefsatz.CreateSimple;
   try
-    // Alle Proben-Analysen ab einer bestimmten PI aus DB laden
-    if ProbeData.AllePollenAnalysenAusDB(StaticGet_VonPI_LadisProbenCheck)
+    mVonPI := StaticGet_VonPI_LadisProbenCheck;
+    // Alle Proben-Analysen ab einer bestimmten PI bis zum aktuellem Datum aus DB laden
+    if ProbeData.AllePollenAnalysenAusDB(mVonPI)
     then begin
       ProbeData.qrAlleProbenAnalysen.First;
       while not ProbeData.qrAlleProbenAnalysen.Eof do
       begin
         try
-          mPruefKey := TPruefsatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
-                                                    TProbe.StaticExtractPiLfd(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
-                                                    ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger);
-          // Versuche den Pruefsatz in Ladis zu oeffnen.
-          if not mPruef.LoadPruefsatz(mPruefKey)
-          // Pruefsatz nicht in Ladis gefunden
-          then fICheckProtokoll.AddFehlerEintrag(Format('Konnte Pruefsatz mit PI%s und Ulfd %d nicht in Ladis finden!',
+          try
+            if not TProbe.StaticPIisValid(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString)
+            or not (Math.InRange(ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger,1,MaxPruefAuftrag))
+            then Continue;
+
+            mPruefKey := TPruefsatz.StaticGetPruefKey(TProbe.StaticExtractPiDat(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
+                                                      TProbe.StaticExtractPiLfd(ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString),
+                                                      ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger);
+
+            // Suche den Pruefsatz in Ladis.
+            if not TPruefsatz.StaticPruefSatzExists(mPruefKey)
+            // Pruefsatz nicht in Ladis gefunden
+            then begin
+              Inc(mCountNotOk);
+              fICheckProtokoll.AddFehlerEintrag(Format('Konnte Pruefsatz mit PI%s und Ulfd %d nicht in Ladis finden!',
                                                         [ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString,
                                                          ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger]));
+            end
+            else Inc(mCountOk);
+          except
+            on E:Exception
+            do begin
+              fICheckProtokoll.AddFehlerEintrag(Format('Fehler beim Prüfen von Prüfastz PI%s ulfd %d! - '+E.Message,
+                                                       [ProbeData.qrAlleProbenAnalysen.FieldByName('PI').AsString,
+                                                        ProbeData.qrAlleProbenAnalysen.FieldByName('Ulfd').AsInteger]));
+              continue;
+            end;
+          end;
         finally
           ProbeData.qrAlleProbenAnalysen.Next;
         end;
       end;//while
+
+      fICheckProtokoll.AddProtokollEintrag(Format('Es wurden alle Prüfsätze ab PI%s bis heute in Ladis gesucht.',[mVonPI]));
+
+      if(mCountNotOk > 0)
+      then fICheckProtokoll.AddProtokollEintrag(Format('Von %d Prüfsätze konnten %d in Ladis gefunden und %d nicht gefunden werden.',[ProbeData.qrAlleProbenAnalysen.RecordCount,mCountOk,mCountNotOk]))
+      else fICheckProtokoll.AddProtokollEintrag(Format('Von %d Prüfsätze konnten alle in Ladis gefunden werden.',[ProbeData.qrAlleProbenAnalysen.RecordCount]));
     end;//if
-  finally
-    mPruef.Free;
+  except
+    on E:Exception
+    do fICheckProtokoll.AddFehlerEintrag('TProbeManager.ProbenAnalyseExistsLadis -> '+E.Message);
   end;
   fICheckProtokoll.ProtokollEnde;
 end;
