@@ -128,7 +128,10 @@ var i,sn,
             Stl : TStringlist;
         begin
           Clear(PaketArr,Sizeof(PaketArr));
-          if DatumVali(Datum)<DatumGeti(1,4,2010) then exit;
+
+          if DatumVali(Datum)<DatumGeti(1,4,2010)
+          then exit;
+
           Stl:=TStringlist.Create;
           Stl.AddStrings(PaketStl);  // 30.10.2017 das vorher einmal aufgebaute Feld hier nur noch übernehmen
           AnzMoeglich:=0;
@@ -607,6 +610,9 @@ var i,sn,
               end;//if
       Application.ProcessMessages;
     end;
+
+    // Alle Pakete in die Liste PaketStl aufnehmen, in denen in der Analysenkombination
+    // das erste Feld des jeweiligen Pakets-Satzes eine gültige Analyse ist.
     procedure PaketStlAufbauen;
     var i,j,pn,sn : integer;
         found : boolean;
@@ -618,8 +624,13 @@ var i,sn,
         LoadPaket(sn,PaketSatz);
         j:=0;
 
+       // Jedes Paket hat ein Array mit einer Kapazität von 15 für die Kombinationen von Analysen,
+       // von denen jedes Element ebenfalls ein Array mit einer Kapazität von 10 für eine Kombination von Analysen hat.
         for i:=1 to 15
         do begin
+          // PaketSatz.AnalyseArr15 -> Alle Analysen-Kombinationen für dieses Paket
+          // PaketSatz.AnalyseArr15[i] -> Die jetzt zu pruefende Analysen-Kombinationen
+          // Ist im ersten Feld in der Analysen-Kombination PaketSatz.AnalyseArr15[i].e[1] eine gültigen Analyse?
           if PaketSatz.AnalyseArr15[i].e[1]>0
           then j:=j+1;
 

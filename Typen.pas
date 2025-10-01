@@ -1125,9 +1125,10 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                     e : array [1..4000] of byte;
                 end;                                              // 5000 Bytes
 
-  TAnalyseZeilen = array [1..10] of integer;
-  TAnalyseSpalten = array [1..15] of record
-                      e : TAnalyseZeilen;
+  TEineAnalyseKombination = array [1..10] of integer;
+  TAnalyseKombinationen = array [1..15] of record
+                      // Array mit einer Kapazität von 10 für eine Kombination von Analysen
+                      e : TEineAnalyseKombination;
                       Reserve : array [1..10] of integer;
                   end;  // 1200 alt800
 
@@ -1158,7 +1159,10 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                                            - SizeOf(TNurKundenArray) // MS 29.09.2020
                                               ] of byte;
 
-                    AnalyseArr15 : TAnalyseSpalten;
+                    // Jedes Paket hat ein Array mit einer Kapazität von 15 für die Kombinationen von Analysen,
+                    // von denen jedes Element ebenfalls ein Array mit einer Kapazität von 10 für eine Kombination von Analysen hat.
+                    // Array mit einer Kapazität von 15 für die Kombinationen von Analysen
+                    AnalyseArr15 : TAnalyseKombinationen;
 //                    AnalyseArr15  : array [1..15] of record   // von 10 auf 15 erweitert am 10.08.2016 ES
 //                                        e : array [1..10] of integer;
 //                                        Reserve : array [1..10] of integer;
