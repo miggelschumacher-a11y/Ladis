@@ -103,7 +103,7 @@ object PbVersandForm: TPbVersandForm
         Top = 20
         Width = 120
         Height = 25
-        Caption = 'Versand und Abschluss'
+        Caption = 'Versenden'
         TabOrder = 2
         OnClick = btnVersendenClick
       end
