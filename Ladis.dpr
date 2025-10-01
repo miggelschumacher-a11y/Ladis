@@ -318,8 +318,9 @@ uses
   dPDF in 'dPDF.pas' {PDF_Data: TDataModule},
   uRechnungErstellen in 'uRechnungErstellen.pas',
   uReturnCheck in 'uReturnCheck.pas',
-  uInfoForm in 'uInfoForm.pas' {InfoForm};
-
+  uInfoForm in 'uInfoForm.pas' {InfoForm},
+  uWorkInProgress in 'uWorkInProgress.pas',
+  dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule};
 
 {$R *.RES}
 
