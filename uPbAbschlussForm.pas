@@ -231,8 +231,8 @@ begin
         end; // if
       end;//for
     end;
-      mPbAbschlussForm.btnAbschluss.Click;
-//    mPbAbschlussForm.ShowModal;
+//      mPbAbschlussForm.btnAbschluss.Click;
+    mPbAbschlussForm.ShowModal;
   finally
     mIgnorList.Free;
     aVersandManager.VersandDatasetDB.Filtered := false;

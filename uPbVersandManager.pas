@@ -4329,7 +4329,7 @@ begin
       SetzeVersandStatus(TStringList(mMailItem.Tag),TPbVersandStatus.pbvsVersendet);
       DoPB_PDF(TStringList(mMailItem.Tag));
       DoHoneytrace(TStringList(mMailItem.Tag));
-      Abschliessen(MsgWin,TStringList(mMailItem.Tag));
+      //Abschliessen(MsgWin,TStringList(mMailItem.Tag));
     end;
 end;
 
