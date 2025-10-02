@@ -1,4 +1,4 @@
-unit uWorkInProgress;
+ï»¿unit uWorkInProgress;
 
 interface
 
@@ -54,11 +54,11 @@ type
     constructor Create;
     destructor Destroy; override;
     {{
-    Abgrenzung offener Prüfberichte
+    Abgrenzung offener PrÃ¼fberichte
     }
     procedure DoWorkInProgress;
     {{
-    Abgrenzung offener Prüfberichte
+    Abgrenzung offener PrÃ¼fberichte
     }
     class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
@@ -89,7 +89,7 @@ begin
                                    ,' --- WIP-Start' // HeaderSuffix,
                                    ,' --- WIP-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.WIP
-                                   ,'Fehler bei Prüfen von "WIP"');
+                                   ,'Fehler bei PrÃ¼fen von "WIP"');
   fPaketArrayElementDict := TDictionary<integer,TPaketArrayElement>.Create;
   fPaketMoeglichkeitListe:= TPaketMoeglichkeitListe.Create;
 end;
@@ -104,7 +104,7 @@ begin
 end;
 
 {{
-Abgrenzung offener Prüfberichte
+Abgrenzung offener PrÃ¼fberichte
 }
 procedure TWIP_Manager.DoWorkInProgress;
 var i,sn,
@@ -162,16 +162,16 @@ var i,sn,
             st : string;
             harr : array [1..15] of integer;
             harn : array [1..15] of integer;
-            Stl : TStringlist;
+            //Stl : TStringlist;
         begin
           Clear(mPaketArr,Sizeof(mPaketArr));
 
           if DatumVali(Datum)<DatumGeti(1,4,2010)
           then exit;
 
-          Stl:=TStringlist.Create;
+          //Stl:=TStringlist.Create;
           try
-            Stl.AddStrings(mPaketStl);  // 30.10.2017 das vorher einmal aufgebaute Feld hier nur noch übernehmen
+//            Stl.AddStrings(mPaketStl);  // 30.10.2017 das vorher einmal aufgebaute Feld hier nur noch Ã¼bernehmen
             mAnzMoeglich:=0;
             for ze:=1 to MaxPruefAuftrag do
             begin
@@ -179,32 +179,33 @@ var i,sn,
               then
                 if ProbenSatz.PruefAuftrag[ze].Art>0
                 then
-                  if mPreisArr[ze].Belegt // nur diese Posten werden berücksichtigt, tel.Fr.Gamradt 25.10.2017
+                  if mPreisArr[ze].Belegt // nur diese Posten werden berÃ¼cksichtigt, tel.Fr.Gamradt 25.10.2017
                   then mAnzMoeglich := mAnzMoeglich + 1;
             end;//for
 
             fPaketMoeglichkeitListe.SortPaketNrMoeglichkeiten;
 
-            for k:=Stl.Count-1 downto 0 do // absteigende Größe (erst 5, danach 3 gleiche Analysen im Paket)
+            for k:=0 to fPaketMoeglichkeitListe.Count-1 do // absteigende GrÃ¶ÃŸe (erst 5, danach 3 gleiche Analysen im Paket)
             begin
-              // brauche nicht 5er Paket bei 3 vorhandenen Analysen prüfen. Nach 5er-Paket einbuchen nur noch auf Rest prüfen.
-              mPaketNr := ValNr(Copy(Stl[k],3,Length(Stl[k])));
-              mCmpAnzMoeglich := ValNr(Copy(Stl[k],1,2));
+              // brauche nicht 5er Paket bei 3 vorhandenen Analysen prÃ¼fen. Nach 5er-Paket einbuchen nur noch auf Rest prÃ¼fen.
+              //mPaketNr := ValNr(Copy(Stl[k],3,Length(Stl[k])));
+              //mCmpAnzMoeglich := ValNr(Copy(Stl[k],1,2));
+              mCmpAnzMoeglich := fPaketMoeglichkeitListe[k].Moeglichkeiten;
 
               if (mCmpAnzMoeglich <= mAnzMoeglich)
-              then begin   // prüfe ein Paket, ob es vorhanden ist
-                GetPaket(ValNr(Copy(Stl[k],3,8)),mPaketSatz);
+              then begin   // prÃ¼fe ein Paket, ob es vorhanden ist
+                GetPaket(fPaketMoeglichkeitListe[k].PaketNr ,mPaketSatz);
                 Clear(harr,Sizeof(harr));
                 Clear(harn,Sizeof(harn));
 
-                b:=false; // keine Einschränkung vorhanden
+                b:=false; // keine EinschrÃ¤nkung vorhanden
                 for i:=1 to 40
                 do begin
                   if mPaketSatz.NurKunde[i]>0
-                  then b:=true;  // einschränkung vorhanden
+                  then b:=true;  // einschrÃ¤nkung vorhanden
                 end;//if
 
-                if b // Einschränkung vorhanden, jetzt auf KuNr prüfen
+                if b // EinschrÃ¤nkung vorhanden, jetzt auf KuNr prÃ¼fen
                 then begin
                   for i:=1 to 40
                   do begin
@@ -217,7 +218,7 @@ var i,sn,
                 then b:=true; // nicht nehmen
 
                 if b=false
-                then // 30.10.2017 Einschränkung-prüfen hierher geholt, statt oben, false=ohne Einschränkung
+                then // 30.10.2017 EinschrÃ¤nkung-prÃ¼fen hierher geholt, statt oben, false=ohne EinschrÃ¤nkung
                 begin
                  for j:=1 to 15 do
                   begin
@@ -231,18 +232,18 @@ var i,sn,
                               then
                                 if ProbenSatz.PruefAuftrag[ze].Art>0
                                   then
-                                    if mPreisArr[ze].Belegt   // nur diese Posten werden berücksichtigt, tel.Fr.Gamradt 25.10.2017
+                                    if mPreisArr[ze].Belegt   // nur diese Posten werden berÃ¼cksichtigt, tel.Fr.Gamradt 25.10.2017
                                      then
-                                     {if (PrSatz.PruefAuftrag[ze].Status in [1,2])  // 1=erfaßt, 2=fertig, 3=deaktiviert
+                                     {if (PrSatz.PruefAuftrag[ze].Status in [1,2])  // 1=erfaÃŸt, 2=fertig, 3=deaktiviert
                                          or
-                                         ((PrSatz.PruefAuftrag[ze].Status=0) and NurAuftrag) // zusätzlich ab 2.9.06
+                                         ((PrSatz.PruefAuftrag[ze].Status=0) and NurAuftrag) // zusÃ¤tzlich ab 2.9.06
                                           then
                                            if ProbenSatz.PruefAuftrag[ze].PaNr=PaNr
                                             then
                                              if (ProbenSatz.PruefAuftrag[ze].PBDat=0) and (NurAuftrag=false)
                                               then NichtOk:=true
                                               else }
-                                                for l:=1 to 10 do  // 10 oder-Verknüpfungen möglich
+                                                for l:=1 to 10 do  // 10 oder-VerknÃ¼pfungen mÃ¶glich
                                                   if (ProbenSatz.PruefAuftrag[ze].Art div 10)=(mPaketSatz.AnalyseArr15[j].e[l] div 10)
                                                     then
                                                       begin
@@ -267,7 +268,7 @@ var i,sn,
                           if mPreisArr[ze].Preis=0
                           then begin
                             fPaketArrayElementDict.Remove(mPaketArr[ze].PaketNr);
-                            mPaketArr[ze].PaketNr:=0 // vorher kein Preis, jetzt auch nicht übernehmen, z.B. Zusammenfassung
+                            mPaketArr[ze].PaketNr:=0 // vorher kein Preis, jetzt auch nicht Ã¼bernehmen, z.B. Zusammenfassung
                           end
                           else begin
                             j:=j+1;
@@ -282,14 +283,14 @@ var i,sn,
                             GetPaketElement(mPaketArr[ze].PaketNr).pbNr := mPaketArr[ze].pbNr;
                             GetPaketElement(mPaketArr[ze].PaketNr).lfdnr := j;
                           end;
-                          mAnzMoeglich:=mAnzMoeglich-1;  // für weiteres Paketsuchen schränkt das weiter ein
+                          mAnzMoeglich:=mAnzMoeglich-1;  // fÃ¼r weiteres Paketsuchen schrÃ¤nkt das weiter ein
                         end;
                     end;
                 end;
               end;
             end;
           finally
-            Stl.Free;
+//            Stl.Free;
           end;
         end;
         //-------------
@@ -299,7 +300,7 @@ var i,sn,
         begin
           PaketDurchsuchen;  // baut das PaketArray auf
           for ze:=1 to MaxPruefAuftrag
-          do begin  // alle gefundenen Pakete müssen jetzt den Analysenpreis verändern
+          do begin  // alle gefundenen Pakete mÃ¼ssen jetzt den Analysenpreis verÃ¤ndern
             if mPaketArr[ze].PaketNr<>0
             then begin
               // Paket verwenden
@@ -322,7 +323,7 @@ var i,sn,
               end //if
               else r:=0;  // den Paketpreis nur beim 1.Auftreten komplett einrechnen, bei allen anderen auf Null setzen
 
-              mPreisArr[ze].Preis:=Val64(Rdms(r));  // Paketpreis überschreibt den bisher ermittelten Analysenpreis
+              mPreisArr[ze].Preis:=Val64(Rdms(r));  // Paketpreis Ã¼berschreibt den bisher ermittelten Analysenpreis
             end;//if
           end;//for
         end;
@@ -388,7 +389,7 @@ var i,sn,
             end;
 
           if (mj<>hmj) and (mj>0)
-          then OpenArchiv(mj);  // wieder das alte Archiv öffnen
+          then OpenArchiv(mj);  // wieder das alte Archiv Ã¶ffnen
 
           if b3
           then Result:= pasOffen // noch offen und nicht fertig
@@ -416,10 +417,10 @@ var i,sn,
                   begin
                     fSeek(fFaktu,j);
                     fRead(fFaktu,mFaktuSatz);
-                    mFaktuArr[k]:=mFaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
+                    mFaktuArr[k]:=mFaktuSatz;     // Optimierung: parallel zu den PrÃ¼fauftrÃ¤gen den Faktusatz merken
                     GetKunde(mFaktuSatz.KuNr,mKuSatz);
                     if (mFaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
-                       (mFaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
+                       (mFaktuSatz.FaktuDat>Dat) // die Rechnung erst spÃ¤ter geschrieben
                       then b:=true;             // dann: mit einrechnen
                     if b
                       then
@@ -479,7 +480,7 @@ var i,sn,
                     PreisFix:=PreisFix+Val64(Rdms(AnSatz.VkPreis[mPreisKategorie]));
                     mPreisArr[k].Preis:= PreisFix;
                     mPreisArr[k].PaketNr:=0;
-                    mPreisArr[k].Belegt:=true; // nur Preisbelegte Datensätze nehmen?
+                    mPreisArr[k].Belegt:=true; // nur Preisbelegte DatensÃ¤tze nehmen?
 
                     if TestFlag  // 01.02.2022 offene PAs suchen
                       then
@@ -500,7 +501,7 @@ var i,sn,
                   end;
             end;
       // 25.10.2017 bisher alles aufgebaut und Preise ausgerechnet, jetzt Pakete suchen
-      PaketeSuchen; // bei erkennbaren Paketen überschreibt der Paketpreis den Analysenpreis im Array
+      PaketeSuchen; // bei erkennbaren Paketen Ã¼berschreibt der Paketpreis den Analysenpreis im Array
 
       // 25.10.2017 jetzt denselben Postenteil durchgehen und die Auswertung schreiben
       for k:=1 to MaxPruefAuftrag do
@@ -531,7 +532,7 @@ var i,sn,
                         end;
                     GetAnalyseart(ProbenSatz.PruefAuftrag[k].Art,AnSatz);
 
-                    if (PreisFix>0) or (mPaketArr[k].PaketNr>0) // PreisArr[k].Belegt   //ist oben schon geprüft worden
+                    if (PreisFix>0) or (mPaketArr[k].PaketNr>0) // PreisArr[k].Belegt   //ist oben schon geprÃ¼ft worden
                       then
                         begin
                           j:=StrukturVz.ReadStr(ProbenSatz.StrukturKey);
@@ -544,7 +545,7 @@ var i,sn,
                                 if Length(Strip(mKuSatz.LandKz))>0
                                   then
                                     if Ups(Copy(Strip(mKuSatz.LandKz),1,3))<>'DEU'
-                                      then Konto:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+                                      then Konto:=4003; // 23.02.2012 SonderfÃ¤lle mit MWSt+ohne UStID festgelegt
                               end
                             else
                               if Length(Strip(mKuSatz.UmstId))>0
@@ -572,7 +573,7 @@ var i,sn,
                               mKostArr[AnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
                               AnteilSum:=AnteilSum+mKostArr[AnzKs].Anteil;
                             end;
-                          if Anzks=0 then Anzks:=1; // Kst=Null übergeben
+                          if Anzks=0 then Anzks:=1; // Kst=Null Ã¼bergeben
                           if AnteilSum=0
                           then begin
                             AnteilSum:=1;
@@ -695,14 +696,14 @@ var i,sn,
         j:=0;
         fPaketArrayElementDict.Add(pn,TPaketArrayElement.Create());
 
-       // Jedes Paket hat ein Array mit einer Kapazität von 15 für die Kombinationen von Analysen,
-       // von denen jedes Element ebenfalls ein Array mit einer Kapazität von 10 für eine Kombination von Analysen hat.
+       // Jedes Paket hat ein Array mit einer KapazitÃ¤t von 15 fÃ¼r die Kombinationen von Analysen,
+       // von denen jedes Element ebenfalls ein Array mit einer KapazitÃ¤t von 10 fÃ¼r eine Kombination von Analysen hat.
         for i:=1 to 15
         do begin
-          // PaketSatz.AnalyseArr15 -> Alle Analysen-Kombinationen für dieses Paket
+          // PaketSatz.AnalyseArr15 -> Alle Analysen-Kombinationen fÃ¼r dieses Paket
           // PaketSatz.AnalyseArr15[i] -> Die jetzt zu pruefende Analysen-Kombinationen
-          // Wenn es im ersten Feld in der Analysen-Kombination eine gültige Analyse gibt, die eine Paket- Möglichkeit vorhanden.
-          // Ist im ersten Feld in der Analysen-Kombination PaketSatz.AnalyseArr15[i].e[1] eine gültige Analyse?
+          // Wenn es im ersten Feld in der Analysen-Kombination eine gÃ¼ltige Analyse gibt, die eine Paket- MÃ¶glichkeit vorhanden.
+          // Ist im ersten Feld in der Analysen-Kombination PaketSatz.AnalyseArr15[i].e[1] eine gÃ¼ltige Analyse?
           if PaketSatz.AnalyseArr15[i].e[1]>0
           then j:=j+1;
 
@@ -710,7 +711,7 @@ var i,sn,
 //          s2 := Rights('00000000'+Stri(pn),8);
 //          PaketStl.Add(s1+s2);
           SetPaketMoeglichkeit(pn, j);
-          mPaketStl.Add(  Rights('0'+Stri(j),2) // Die Anzahl der möglichen Pakete
+          mPaketStl.Add(  Rights('0'+Stri(j),2) // Die Anzahl der mÃ¶glichen Pakete
                         + Rights('00000000'+Stri(pn),8) // Die Paket-Nr
                         );
         end;
@@ -733,15 +734,15 @@ begin
       try
         mPA_Liste.Sorted := true;
         mPA_Liste.Duplicates := TDuplicates.dupIgnore;
-        // Vorprüfen "WorkInProgress"
-        // Prüfen, ob alle DB Datensätze, die den Status „Nicht fakturiert“ haben, mittlerweile in Lafaktu abgerechnet wurden.
-        // Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
-        // Falls der entsprechende Datensatz in Lafaktu ein gültiges Faktur-Datum hat, wird dieses in den DB-Datensatz übernommen.
-        // Jetzt mit dem Laden aller nicht fakturierten Datensätze aus der Tabelle "WorkInProgress" fortfahren.
+        // VorprÃ¼fen "WorkInProgress"
+        // PrÃ¼fen, ob alle DB DatensÃ¤tze, die den Status â€žNicht fakturiertâ€œ haben, mittlerweile in Lafaktu abgerechnet wurden.
+        // Das Faktur-Datum dieser DatensÃ¤tze ist NULL (Nicht fakturiert).
+        // Falls der entsprechende Datensatz in Lafaktu ein gÃ¼ltiges Faktur-Datum hat, wird dieses in den DB-Datensatz Ã¼bernommen.
+        // Jetzt mit dem Laden aller nicht fakturierten DatensÃ¤tze aus der Tabelle "WorkInProgress" fortfahren.
         WorkInProgressData.LadeNichtFakturiert();
         if(not WorkInProgressData.qrWIP.IsEmpty)
         then begin
-          Protokoll.AddProtokollEintrag('Prüfe, ob bereits vorhandene, nicht fakturierte PA in der Zwischenzeit abgerechnet wurden.');
+          Protokoll.AddProtokollEintrag('PrÃ¼fe, ob bereits vorhandene, nicht fakturierte PA in der Zwischenzeit abgerechnet wurden.');
           WorkInProgressData.qrWIP.First;
           // Jede PA-Nummer einmal in die Liste aufnehmen.
           while not WorkInProgressData.qrWIP.Eof
@@ -750,14 +751,14 @@ begin
             WorkInProgressData.qrWIP.Next;
           end;//while
 
-          // Prüfen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
+          // PrÃ¼fen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
           for I := 0 to mPA_Liste.Count - 1
           do begin
             // Faktur-Datum aus Faktu-Datensatz holen.
             mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
 
             if (mFakturDatum > 0)
-            // Das Faktur-Datum ist grösser 0.
+            // Das Faktur-Datum ist grÃ¶sser 0.
             // Es wurde also fakturiert.
             then begin
               // Das Faktur-Datum in jedem Datensatz der Tabelle "WorkInProgress" mit der PA -> mPA_Liste[i] setzen
@@ -767,7 +768,7 @@ begin
             end
             else Protokoll.AddProtokollEintrag(Format('PA %s -> Wurde in der Zwischenzeit nicht abgerechnet!',[mPA_Liste[i]]));
           end;//for
-          Protokoll.AddProtokollEintrag('Alle bereits vorhandenen, nicht fakturierten PA sind geprüft.');
+          Protokoll.AddProtokollEintrag('Alle bereits vorhandenen, nicht fakturierten PA sind geprÃ¼ft.');
         end;//if
       finally
         mPA_Liste.Free;
@@ -781,12 +782,12 @@ begin
 
       if WorkInProgressData.isEmptyWIP
       then begin
-        // Wenn noch nichts geprüft wurde, sollen das Vorjahr und dieses Jahr bis zum aktuellen Datum untersucht werden.
+        // Wenn noch nichts geprÃ¼ft wurde, sollen das Vorjahr und dieses Jahr bis zum aktuellen Datum untersucht werden.
         mVonJahr:=mBisJahr-1;
         mVonMonat:=1;
       end
       else begin
-        // Wenn schon Archivierungsdaten vorhanden sind, wird der Untersuchungs-Zeitraum gemäß der Einstellung in der INI-Datei gesetzt.
+        // Wenn schon Archivierungsdaten vorhanden sind, wird der Untersuchungs-Zeitraum gemÃ¤ÃŸ der Einstellung in der INI-Datei gesetzt.
         mInifile:= TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
         try
           //Zugelassene Werte sind 1 bis 12.
@@ -812,19 +813,19 @@ begin
       for mJahr:=mVonJahr to mAktuellesJahr
       do begin
         if(mJahr = mAktuellesJahr)
-        // Das aktuelle Jahr bis einschließlich des aktuellen Monats untersuchen
+        // Das aktuelle Jahr bis einschlieÃŸlich des aktuellen Monats untersuchen
         then begin
           if mStartJahr <> mAktuellesJahr
           then mVonMonat := 1;
 
           mBisMonat:= mAktuellerMonat;
         end
-        // Vorjahre bis einschließlich Dezember untersuchen
+        // Vorjahre bis einschlieÃŸlich Dezember untersuchen
         else mBisMonat:= 12;
 
         for mMonat := mVonMonat to mBisMonat
         do begin
-          Protokoll.AddProtokollEintrag(Format('Prüfe Proben aus Ladis-Archiv Jahr: %d Monat: %d.',[mJahr,mMonat]));
+          Protokoll.AddProtokollEintrag(Format('PrÃ¼fe Proben aus Ladis-Archiv Jahr: %d Monat: %d.',[mJahr,mMonat]));
           mj:=GetMJ(mMonat,mJahr);
           OpenArchiv(mj);
           ArProbPiVz.FirstStr(ky,sn,found);
@@ -840,12 +841,12 @@ begin
             ArProbPiVz.NextStr(ky,sn,found);
           end;   //while
 
-          Protokoll.AddProtokollEintrag(Format('Prüfung Proben aus Ladis-Archiv Jahr: %d Monat: %d abgeschlossen.',[mJahr,mMonat]));
+          Protokoll.AddProtokollEintrag(Format('PrÃ¼fung Proben aus Ladis-Archiv Jahr: %d Monat: %d abgeschlossen.',[mJahr,mMonat]));
         end; // for
       end; // for
 
       // Die Laufenden immer untersuchen
-      Protokoll.AddProtokollEintrag('Prüfe laufende Proben.');
+      Protokoll.AddProtokollEintrag('PrÃ¼fe laufende Proben.');
       ProbPiVz.FirstStr(ky,sn,found);
       while found
       do begin
@@ -863,7 +864,7 @@ begin
           ProbPiVz.NextStr(ky,sn,found);
         end;
       end; //while
-      Protokoll.AddProtokollEintrag('Prüfung laufende Proben abgeschlossen.');
+      Protokoll.AddProtokollEintrag('PrÃ¼fung laufende Proben abgeschlossen.');
     except
       on E: Exception
       do Protokoll.AddFehlerEintrag('DoWorkInProgress -> '+ E.Message);
@@ -917,7 +918,7 @@ begin
 end;
 
 {{
-Abgrenzung offener Prüfberichte
+Abgrenzung offener PrÃ¼fberichte
 }
 class procedure TWIP_Manager.StaticDoWorkInProgress;
 var
@@ -939,11 +940,6 @@ end;
 
 function TWIP_Manager.TPaketMoeglichkeitListe.TSortPaketNrDescMoeglichkeit.Compare(const aPaketMoeglichkeit1, aPaketMoeglichkeit2: TPaketMoeglichkeit): Integer;
 begin
-  result := aPaketMoeglichkeit1.PaketNr - aPaketMoeglichkeit2.PaketNr;
-
-  if (result <> 0)
-  then exit;
-
   result := aPaketMoeglichkeit2.Moeglichkeiten - aPaketMoeglichkeit1.Moeglichkeiten;
 end;
 
