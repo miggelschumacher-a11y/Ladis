@@ -1243,7 +1243,8 @@ end;
 
 procedure TProbeManager.CheckSafePA;
 var
-  mFehlendePA: TStringList;
+  mFehlendePA,
+  mFehler: TStringList;
   mVonPI,mCmpPI: string;
   mMasterID,I: Integer;
   mCmpPA: integer;
@@ -1253,6 +1254,7 @@ var
 begin
   mDummyReceiver:= TMessageReceiver.Create(CheckSafePA_ReceiverPrc);
   mFehlendePA := TStringList.Create();
+  mFehler := TStringList.Create();
   mProbe:= TProbe.Create;
   fICheckProtokoll := TProtokoll.Create( cRepairProtokolle // Ordner
                                         ,'Check-Safe-Master-PA' // Dateiname
@@ -1270,7 +1272,8 @@ begin
   try
     mFehlendePA.Sorted := true;
     mFehlendePA.Duplicates := TDuplicates.dupIgnore;
-
+    mFehler.Sorted := true;
+    mFehler.Duplicates := TDuplicates.dupIgnore;
     mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
     try
       mVonPI := mInifile.ReadString('SafePA','VonPI','2501010001');
@@ -1315,7 +1318,8 @@ begin
               // Daher kann kein Kunde ermittelt werden.
               // Keine SafePA-Daten anlegen.
               then begin
-                fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s nicht in DB-Tabelle "Proben" gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                mFehler.Add(Format('Probe mit PI%s nicht in DB-Tabelle "Proben" gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                //fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s nicht in DB-Tabelle "Proben" gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
                 Continue;
               end;//if
 
@@ -1324,7 +1328,8 @@ begin
               // Daher kann nicht ermittelt werden, ob der Pruefauftrag gedruckt wurde.
               // Keine SafePA-Daten anlegen.
               then begin
-                fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s nicht in DB-Tabelle "ProbeEx" gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                mFehler.Add(Format('Probe mit PI%s nicht in DB-Tabelle "ProbeEx" gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                //fICheckProtokoll.AddFehlerEintrag(Format('Probe mit PI%s nicht in DB-Tabelle "ProbeEx" gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
                 Continue;
               end;//if
 
@@ -1332,7 +1337,8 @@ begin
               // Pruefauftrag wurde noch nicht gedruckt
               // Keine SafePA-Daten anlegen.
               then begin
-                fICheckProtokoll.AddFehlerEintrag(Format('PI%s -> Pruefauftrag wurde noch nicht gedruckt!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                mFehler.Add(Format('PI%s -> Pruefauftrag wurde noch nicht gedruckt!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                //fICheckProtokoll.AddFehlerEintrag(Format('PI%s -> Pruefauftrag wurde noch nicht gedruckt!',[ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
                 Continue;
               end;//if
             end;//if
@@ -1378,10 +1384,14 @@ begin
         end;//while
       end;//if
     end;//for
+
+    if (mFehler.Count > 0)
+    then fICheckProtokoll.AddFehlerEintraege(mFehler);
   finally
     fICheckProtokoll.ProtokollEnde;
     mProbe.Free;
     mFehlendePA.Free;
+    mFehler.Free;
   end;
 end;
 
