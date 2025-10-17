@@ -41,10 +41,11 @@ type
       cProtokollDateiExt = 'txt';
       cNichtAktiv = 0;
       cAktiv = 1;
+      cProtokollBasisVz = 'Protokolle\';
       cMitPruefsaetze = true;
-      cRepairProtokolle = 'Repair-Protokolle';
-      cPIinLadisSuchen = 'PIs-aus-DB-in-LadisProben-suchen';
-      cProbenAnalyseninLadisSuchen = 'Proben-Analysen-aus-DB-in-LadisProben-suchen';
+      cRepairProtokolle = cProtokollBasisVz + 'Repair-Protokolle';
+      cPIinLadisSuchen = cProtokollBasisVz + 'PIs-aus-DB-in-LadisProben-suchen';
+      cProbenAnalyseninLadisSuchen = cProtokollBasisVz + 'Proben-Analysen-aus-DB-in-LadisProben-suchen';
     var
       fLadisDB: TLadisDB;
       fLaufendeProbenListe: TProbenListe;
@@ -1372,13 +1373,13 @@ begin
 
               if not TProbe.StaticPIisValid(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString)
               then begin
-                fFehlerInfo.Add(Format('Pruefauftrag mit DB-ID %d -> PI% ist ungültig!',[ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                fFehlerInfo.Add(Format('Pruefauftrag mit DB-ID %d -> PI%s ist ungültig!',[ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
                 continue;
               end;//if
 
               if not mProbe.LoadProbe(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, not cMitPruefsaetze)
               then begin
-                fFehlerInfo.Add(Format('Pruefauftrag mit DB-ID %d und PI% -> Probe nicht in Ladis gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
+                fFehlerInfo.Add(Format('Pruefauftrag mit DB-ID %d und PI%s -> Probe nicht in Ladis gefunden!',[ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,ProbeData.qrProbenAnalyse.FieldByName('PI').AsString]));
                 continue;
               end;//if
 
@@ -1522,7 +1523,7 @@ function TProbeManager.CreateFaktuCheckProtokoll: TProtokoll;
 var
   s: string;
 begin
-  s := ExtractFilePath(ParamStr(0)) +'Faktu-PA-Check';
+  s := ExtractFilePath(ParamStr(0)) + cProtokollBasisVz + 'Faktu-PA-Check';
   ForceDirectories(s);
 
   result := TProtokoll.Create( s
