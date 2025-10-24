@@ -1279,7 +1279,7 @@ var
   mInifile: TInifile;
 begin
   fFehlerInfo.Clear;
-  fICheckProtokoll := TProtokoll.Create( cRepairProtokolle // Ordner
+  fICheckProtokoll := TProtokoll.Create( NormDirVZ + cRepairProtokolle // Ordner
                                         ,'Check-Safe-Master-PA' // Dateiname
                                         ,'.prot' // Prot-Datei-Extension
                                         ,30 // Dateien, die älter als 30 Tage sind, werden gelöscht
@@ -3119,7 +3119,7 @@ begin
                                  fProbeData.qrProbenAnalyse.FieldByName('Historie').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Genehmigt').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Wer').AsInteger,
-                                 fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Datum').AsDatetime,
+                                 TConvertDatum.StaticDateStringToDate(fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Datum').AsString),
                                  fProbeData.qrProbenAnalyse.FieldByName('PBGenehmigung_Zeit').AsString,
                                  fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_Status').AsInteger,
                                  fProbeData.qrProbenAnalyse.FieldByName('PiInLabor_WerIn').AsInteger,
