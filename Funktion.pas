@@ -3647,8 +3647,10 @@ begin
 
   if fRepair then
   begin
-  //  TProbeManager.StaticCheckLadisProben;
     TProbeManager.StaticCheckProbeEx;
+//    TProbeManager.StaticCheckLadisProben;
+    TProbeManager.StaticPIexistsLadis;
+    TProbeManager.StaticProbenAnalyseExistsLadis;
 //    TProbeManager.StaticDoRepair();
     Close;
     Application.Terminate;

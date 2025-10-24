@@ -10,9 +10,7 @@ object PbAbschlussForm: TPbAbschlussForm
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
-  OldCreateOrder = False
   Position = poScreenCenter
-  PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
     AlignWithMargins = True
@@ -117,7 +115,6 @@ object PbAbschlussForm: TPbAbschlussForm
         DataSource = srcAbschluss
         VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbDelete]
         Align = alBottom
-        Kind = dbnHorizontal
         TabOrder = 1
       end
     end

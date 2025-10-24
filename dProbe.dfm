@@ -1,7 +1,7 @@
 object ProbeData: TProbeData
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 546
+  Height = 572
   Width = 1104
   object qrArbeit: TADOQuery
     Connection = Connection
@@ -579,5 +579,68 @@ object ProbeData: TProbeData
     Parameters = <>
     Left = 928
     Top = 408
+  end
+  object qrAllePIs: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'VonPI'
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'BisPI'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select PI from'
+      '(select PI from ProbeEx'
+      'union'
+      'select distinct PI from ProbenAnalyse_V'
+      'union'
+      'select distinct PINr from Proben'
+      'union'
+      'select distinct PINr from Probe_Pruefauftrag'
+      'union'
+      'select distinct PINr from Pruef) AllePI'
+      
+        '-- Einige PI sind aus Ladis-Daten importiert und k'#246'nnen Werte '#252'b' +
+        'er das aktuelle Tagesdatum hinaus haben.'
+      '-- Daher die Begrenzung "BisPI".'
+      'where PI between :VonPI and :BisPI')
+    Left = 720
+    Top = 440
+  end
+  object qrAlleProbenAnalysen: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'VonPI'
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'BisPI'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select PI, Ulfd from'
+      '('
+      'select distinct PI, ulfd from ProbenAnalyse_V'
+      '-- union'
+      '-- select distinct PINr, ULfd from Probe_Pruefauftrag'
+      '-- union'
+      '-- select distinct PINr, ULfd from Pruef'
+      ') AlleProbenAnalysen'
+      
+        '-- Einige PI sind aus Ladis-Daten importiert und k'#246'nnen Werte '#252'b' +
+        'er das aktuelle Tagesdatum hinaus haben.'
+      '-- Daher die Begrenzung "BisPI".'
+      'where PI between :VonPI and :BisPI'
+      'and Ulfd between 1 and 30')
+    Left = 720
+    Top = 496
   end
 end

@@ -25,6 +25,8 @@ type
   private
     const
       cEmailRegex = '^((?>[a-zA-Z\d!#$%&''*+\-/=?^_`{|}~]+\x20*|"((?=[\x01-\x7f])' +'[^"\\]|\\[\x01-\x7f])*"\x20*)*(?<angle><))?((?!\.)' +'(?>\.?[a-zA-Z\d!#$%&''*+\-/=?^_`{|}~]+)+|"((?=[\x01-\x7f])' +'[^"\\]|\\[\x01-\x7f])*")@(((?!-)[a-zA-Z\d\-]+(?<!-)\.)+[a-zA-Z]' +'{2,}|\[(((?(?<!\[)\.)(25[0-5]|2[0-4]\d|[01]?\d?\d))' +'{4}|[a-zA-Z\d\-]*[a-zA-Z\d]:((?=[\x01-\x7f])[^\\\[\]]|\\' +'[\x01-\x7f])+)\])(?(angle)>)$';
+    var
+      fShowSMTP_Error: Boolean;
     procedure AfterOpen(aDataset: TDataset);
     procedure AktivGetText(Sender: TField; var Text: String;DisplayText: Boolean);
   public
@@ -55,16 +57,12 @@ type
                 Kein,
                 RechnungErstellen,
                 ProbenCheck,
-                CheckPA_Gedruckt
+                CheckPA_Gedruckt,
+                PA_Check
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde',
-                                                    'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose',
-                                                    'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import',
-                                                    'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand',
-                                                    'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check',
-                                                    'CheckPA_Gedruckt' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck','Tilkal-Versand', 'WIP', 'Keine Email', 'Rechnung erstellen', 'Proben-Check', 'Check PA Gedruckt', 'PA-Check');
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
@@ -86,7 +84,7 @@ type
     function SendeEmailMapi(aBody: TStrings; const aSubject: string; aRecipients: TStringList): Boolean;
     class function StaticSendeEmailMapi(aBody: TStrings; const aSubject: string; aRecipients: TStringList): Boolean; static;
     class function StaticSendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean; overload;
-    class function StaticSendeEmailSMTP(aMail: TStrings): Boolean; overload;
+    class function StaticSendeEmailSMTP(aMail: TStrings; aShowSMTP_Error: Boolean = true): Boolean; overload;
     class procedure StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer); static;
     {{
     In den Ladis-Daten werden die E-Mail-Adressen für die PB unter
@@ -103,6 +101,10 @@ type
     class function StaticIsEmailValid(const aEmailAdresse: string): Boolean; static;
     class procedure StaticFuelleKategorienListe(aKategorienListe: TStrings); static;
     class function StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean; static;
+    {{
+    Bestimmt, ob eine Fehlernachricht ausgegeben wird, wenn die SMTP-Verbindung nicht funktioniert hat. Bei Server-Task darf keine erzeugt werden.
+    }
+    property ShowSMTP_Error: Boolean read fShowSMTP_Error write fShowSMTP_Error;
   end;
 
 implementation
@@ -154,6 +156,8 @@ procedure TEmail.DataModuleCreate(Sender: TObject);
 var
   mInifile: TIniFile;
 begin
+  ShowSMTP_Error := true;
+
   mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
     IdSMTP1.Host := mInifile.ReadString('SMTP','Host','10.135.26.8');
@@ -552,7 +556,9 @@ begin
       begin
         if IdSMTP1.Connected
         then IdSMTP1.Disconnect;
-        LadisMessage(E.Message);
+
+        if ShowSMTP_Error
+        then LadisMessage(E.Message);
         //raise Exception.Create(E.Message);
       end;
     end;
@@ -655,12 +661,13 @@ begin
   end;
 end;
 
-class function TEmail.StaticSendeEmailSMTP(aMail: TStrings): Boolean;
+class function TEmail.StaticSendeEmailSMTP(aMail: TStrings; aShowSMTP_Error: Boolean = true): Boolean;
 var
   mEmail : TEmail;
 begin
   mEmail := TEmail.Create(nil);
   try
+    mEmail.ShowSMTP_Error := aShowSMTP_Error;
     result := mEmail.SendeEmailSMTP(aMail);
   finally
     mEmail.Free;

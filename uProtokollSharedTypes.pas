@@ -29,8 +29,11 @@ type
     procedure InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
     procedure ProtokollEnde;
     procedure ProtokollStart;
-    function GetFehlerListe: TStringList; stdcall;
-    property FehlerListe: TStringList read GetFehlerListe;
+    function GetFehlerListe: TStringlist; stdcall;
+    function GetShowSMTP_Error:Boolean;  stdcall;
+    procedure SetShowSMTP_Error(aValue: Boolean);stdcall;
+    property FehlerListe: TStringlist read GetFehlerListe;
+    property ShowSMTP_Error: Boolean read GetShowSMTP_Error write SetShowSMTP_Error;
   end;
 
 

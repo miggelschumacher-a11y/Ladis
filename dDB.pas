@@ -8,6 +8,8 @@ uses
 type
   TAfterLoad = reference to procedure(aDataset: TDataset);
   TAddSqlToWhereCondFn = reference to procedure(const aPara : string);
+//  TMakeSql = function(sender: TObject):string of object;
+  TMakeSql = reference to function:string;
 
   TDataDB = class(TDataModule)
     MainCon: TADOConnection;
