@@ -191,11 +191,6 @@ var
   mAnalyseName: string;
   mUnbekannteFelder: TStringList;
   //  --------
-  function LocalStrToInt(const aValue:string):integer;
-  begin
-    TryStrToInt(aValue,result);
-  end;
-  //  --------
   procedure DoFehler(const aDateiname,aText:string);
   var
     mTextLines: TStringlist;
