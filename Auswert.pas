@@ -3644,10 +3644,8 @@ var
         mParameterListe.Values[TPruefParaConst.Spec2] := aWarr.Spec2;
         mParameterListe.Values[TPruefParaConst.Meth] := aWarr.Meth;
         mParameterListe.Values[TPruefParaConst.Hochzahl] := aWarr.Hochzahl;
-        mParameterListe.Values[TPruefParaConst.MaxWertGruen] :=
-          aWarr.MaxWertGruenV;
-        mParameterListe.Values[TPruefParaConst.MaxWertGelb] :=
-          aWarr.MaxWertGelbV;
+        mParameterListe.Values[TPruefParaConst.MaxWertGruen] := aWarr.MaxWertGruenV;
+        mParameterListe.Values[TPruefParaConst.MaxWertGelb] := aWarr.MaxWertGelbV;
         mParameterListe.Values[TPruefParaConst.MaxWertNn] := aWarr.MaxWertNnV;
         mParameterListe.Values[TPruefParaConst.MaxWertNb] := aWarr.MaxWertNbV;
 

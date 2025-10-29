@@ -490,7 +490,7 @@ begin
     begin
       // Der Parameter wurde gefunden.
       // Wenn der Parametername gepatched werden soll, es aber keinen speziellen
-      // Patch-Eintrag für den Parameter gibt, wird der Parameter Name aus Ladis v^erwendet.
+      // Patch-Eintrag für den Parameter gibt, wird der Parameter Name aus Ladis verwendet.
       if((aPatchParaType = TPatchParaType.pptName)
       and(Trim(mPatchValue) = ''))
       then begin

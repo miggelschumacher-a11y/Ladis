@@ -167,8 +167,6 @@ var i,sn,
                   then mAnzGueltigerAnalysen := mAnzGueltigerAnalysen + 1;
             end;//for
 
-//            fPaketMoeglichkeitListe.SortPaketNrMoeglichkeiten;
-
             for k:=Stl.Count-1 downto 0 do // absteigende Größe (erst 5, danach 3 gleiche Analysen im Paket)
             begin
               mPaketNr := ValNr(Copy(Stl[k],3,Length(Stl[k])));
