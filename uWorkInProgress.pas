@@ -285,7 +285,7 @@ var i,sn,
         end;
         //-------------
         procedure PaketeSuchen;
-        var j,ze : integer;
+        var mVK_PreisIndex,ze : integer;
             r : real;
         begin
           PaketDurchsuchen;  // baut das PaketArray auf
@@ -299,12 +299,12 @@ var i,sn,
                 mFaktuSatz := fFaktuArr[ze];
                 GetKunde(mFaktuSatz.KuNr,mKuSatz);  //globaler!!  falsch!!! 02.04.2024 hier nochmals korrekt lesen
                 GetPaket(fGefundenePakete[ze].PaketNr,mPaketSatz);
-                j:=1;
+                mVK_PreisIndex:=1;
 
-                if (mKuSatz.PreisKategorie in [1..4]) and (mKuSatz.PreisKategorie>j)  // 08.03.2024  4 statt 3 ab 2021
-                then j:=mKuSatz.PreisKategorie;
+                if (mKuSatz.PreisKategorie in [1..4]) and (mKuSatz.PreisKategorie>mVK_PreisIndex)  // 08.03.2024  4 statt 3 ab 2021
+                then mVK_PreisIndex:=mKuSatz.PreisKategorie;
 
-                r:=mPaketSatz.VkPreis[j];  // Preis 1, 2 oder 3 nehmen  oder 4 (2024)
+                r:=mPaketSatz.VkPreis[mVK_PreisIndex];  // Preis 1, 2 oder 3 nehmen  oder 4 (2024)
                 if mKuSatz.RabattProzent_Neu>0
                 then
                   if mPaketSatz.MaxRabatt<255
