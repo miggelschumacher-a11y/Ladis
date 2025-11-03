@@ -1,4 +1,4 @@
-unit dWorkInProgress;
+﻿unit dWorkInProgress;
 
 interface
 
@@ -30,9 +30,10 @@ type
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWhereSQL: TStringlist;
-    function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aAfterLoadPrc: TAfterLoad = nil): Boolean;
+    function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function MakeSQL(const aTable: string): string;
     procedure SetWhereSQL_AngelegtAm;
+    procedure SetWhereSQL_PA;
     procedure SetWhereSQL_PI;
     procedure SetWhereSQL_Ulfd;
     procedure SetFaktuDatumNullWhereSQL;
@@ -47,6 +48,7 @@ type
     procedure D_WorkInProgess(const aPI: string; aUlfd: Integer); overload;
     procedure EmptyWIP;
     function LadeWIP_AngelegtAm(aAngelegtAm: TDateTime): Boolean;
+    function LadeArchivedWIP_PA(aPA: Integer): Boolean;
     function LadeArchivedWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeArchivAlle: Boolean;
@@ -232,6 +234,21 @@ begin
                     ,0  // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
+                    ,0 // PA
+                   );
+end;
+
+function TWorkInProgressData.LadeArchivedWIP_PA(aPA: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  SetWhereSQL_PA;
+  result := LadeWIP( qrWIP
+                    ,'WorkInProgress'
+                    ,'' // PI
+                    ,0 // Ulfd
+                    ,0 // aFaktuDatum
+                    ,0 // aAngelegtAm
+                    ,aPA
                    );
 end;
 
@@ -246,6 +263,7 @@ begin
                     ,aUlfd
                     ,0 // aFaktuDatum
                     ,0 // aAngelegtAm
+                    ,0 // PA
                    );
 end;
 
@@ -259,6 +277,7 @@ begin
                     ,0 // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
+                    ,0 // PA
                    );
 end;
 
@@ -272,10 +291,11 @@ begin
                     ,0 // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
+                    ,0 // PA
                    );
 end;
 
-function TWorkInProgressData.LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aAfterLoadPrc: TAfterLoad = nil): Boolean;
+function TWorkInProgressData.LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -320,6 +340,15 @@ begin
       mPara.DataType := TFieldType.ftDateTime;
       mPara.Value := aAngelegtAm;
     end;
+
+    mPara := aQuery.Parameters.FindParam('PA');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPA;
+    end;
+
 
 //  mPara := aQuery.Parameters.FindParam('PANr');
 //  if (mPara <> nil) then
@@ -375,6 +404,7 @@ begin
                     ,0  // Ulfd
                     ,0  // aFaktuDatum
                     ,aAngelegtAm
+                    ,0 // PA
                    );
 end;
 
@@ -389,6 +419,7 @@ begin
                     ,aUlfd
                     ,0 // aFaktuDatum
                     ,0 // aAngelegtAm
+                    ,0 // PA
                    );
 end;
 
@@ -451,6 +482,11 @@ end;
 procedure TWorkInProgressData.SetWhereSQL_AngelegtAm;
 begin
   fWhereSQL.Add(' and AngelegtAm = :AngelegtAm');
+end;
+
+procedure TWorkInProgressData.SetWhereSQL_PA;
+begin
+  fWhereSQL.Add(' and PA = :PA');
 end;
 
 procedure TWorkInProgressData.SetWhereSQL_PI;

@@ -831,7 +831,7 @@ begin
             try
               LoadArProbe(sn,ProbenSatz);
 
-//              if TProbe.Static_GetPI(ProbenSatz) <> '2510160001'
+//              if TProbe.Static_GetPI(ProbenSatz) <> '2510130003'
 //              then continue;
 
               if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
@@ -855,7 +855,7 @@ begin
       do begin
         LoadProbe(sn,ProbenSatz);
         try
-//          if TProbe.Static_GetPI(ProbenSatz) <> '2510160001'
+//          if TProbe.Static_GetPI(ProbenSatz) <> '2510130003'
 //          then continue;
 
           if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)

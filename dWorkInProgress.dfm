@@ -1,5 +1,4 @@
 object WorkInProgressData: TWorkInProgressData
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 405

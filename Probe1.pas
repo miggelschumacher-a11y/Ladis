@@ -2554,9 +2554,11 @@ begin
 end;
 
 procedure TProbeAuswahl.PANummerKundenzuordnungndern1Click(Sender: TObject);
-var sn,KuNr,PaNr : integer;
+var sn,KuNr,PaNr, i, mAltePaNr : integer;
     KuDat: TTag;
     FaSatz : FaktuType;
+    mWorkInProgressData: TWorkInProgressData;
+    mProbeData: TProbeData;
 begin
   PaNr:=ValNr(InputBox(gx('2712:Prüfauftrag-Nr / Kunde zuordnen'),sx1(gx('2713:Welche %1-Nummer ändern?'),cxPA),''));
   if PaNr<=0 then exit;
@@ -2569,15 +2571,35 @@ begin
       end;
   fSeek(fFaktu,sn);
   fRead(fFaktu,FaSatz);
-  FaSatz.PaNr:=PaNr;
-  KuNr:=FaSatz.KuNr;
-  KuNr:=ValNr(InputBox(gx('2715:Prüfauftrag-Nr / Kunde zuordnen'),gx('2716:Welche Kundennummer eintragen?'),Stri(KuNr)));
-  FaSatz.KuNr:=KuNr;
-  fSeek(fFaktu,sn);
-  KuDat:=FaSatz.PiDat;
-  KuDat:=DatumVali(InputBox('Prüfauftrag-Nr / Datum ändern','Welches Datum eintragen?',DatumStri(KuDat)));
-  FaSatz.PiDat:=KuDat;
-  fWrite(fFaktu,FaSatz);
+
+  mWorkInProgressData:= TWorkInProgressData.Create(nil);
+  mProbeData:= TProbeData.Create(nil);
+  try
+    mAltePaNr := FaSatz.PaNr;
+    FaSatz.PaNr:=PaNr;
+    KuNr:=FaSatz.KuNr;
+    KuNr:=ValNr(InputBox(gx('2715:Prüfauftrag-Nr / Kunde zuordnen'),gx('2716:Welche Kundennummer eintragen?'),Stri(KuNr)));
+    FaSatz.KuNr:=KuNr;
+    fSeek(fFaktu,sn);
+    KuDat:=FaSatz.PiDat;
+    KuDat:=DatumVali(InputBox('Prüfauftrag-Nr / Datum ändern','Welches Datum eintragen?',DatumStri(KuDat)));
+
+    // Datensätze mit alter PA-Nr laden.
+    mWorkInProgressData.LadeWIP_PA(mAltePaNr);
+    mWorkInProgressData.qrWIP.First();
+    while not mWorkInProgressData.qrWIP.Eof do
+    begin
+      mWorkInProgressData.D_WorkInProgess(mWorkInProgressData.qrWIP.FieldByName('ID').AsInteger);
+      mProbeData.ResetProbeExPruefauftragGedrucktAm(mWorkInProgressData.qrWIP.FieldByName('PI').AsString);
+      mWorkInProgressData.qrWIP.Next;
+    end;
+
+    FaSatz.PiDat:=KuDat;
+    fWrite(fFaktu,FaSatz);
+  finally
+    mProbeData.Free;
+    mWorkInProgressData.Free;
+  end;
 end;
 
 procedure TProbeAuswahl.PbSortButtonClick(Sender: TObject);
@@ -3613,7 +3635,6 @@ begin
 
       for I := 0 to mEffectedPruef_List.Count - 1
       do begin
-        // WIP-Eintraege loeschen
         try
           TProbe.StaticExtractPIundUlfd(mEffectedPruef_List[i], mTextAktuellePI, mUlfd);
         except
