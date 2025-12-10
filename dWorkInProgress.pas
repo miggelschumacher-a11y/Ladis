@@ -1,4 +1,4 @@
-﻿unit dWorkInProgress;
+unit dWorkInProgress;
 
 interface
 
@@ -48,7 +48,7 @@ type
     procedure D_WorkInProgess(const aPI: string; aUlfd: Integer); overload;
     procedure EmptyWIP;
     function LadeWIP_AngelegtAm(aAngelegtAm: TDateTime): Boolean;
-    function LadeArchivedWIP_PA(aPA: Integer): Boolean;
+    function LadeWIP_PA(aPA: Integer): Boolean;
     function LadeArchivedWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeArchivAlle: Boolean;
@@ -238,7 +238,7 @@ begin
                    );
 end;
 
-function TWorkInProgressData.LadeArchivedWIP_PA(aPA: Integer): Boolean;
+function TWorkInProgressData.LadeWIP_PA(aPA: Integer): Boolean;
 begin
   fWhereSql.Clear;
   SetWhereSQL_PA;
