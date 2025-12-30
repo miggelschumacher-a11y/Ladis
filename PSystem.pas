@@ -317,7 +317,7 @@ begin
   fEmail := TEmail.Create(self);
   fEmail.qrEmail.OnNewRecord := OnNewBrukerMail;
 
-  fPDFCreator := TclsPDFCreator.Create(self);
+//  fPDFCreator := TclsPDFCreator.Create(self);
 
   mPara := TStringlist.Create;
   try
@@ -896,9 +896,9 @@ var
 begin
   try
     mFilename := 'PDFCreator_Test.pdf';
-    fPDFCreator.Connect;
+//    fPDFCreator.Connect;
 //    fPDFCreator.cShowOptionsDialog(false);
-    fPDFCreator.cShowLogfileDialog(false);
+//    fPDFCreator.cShowLogfileDialog(false);
 //    fPDFCreator.Disconnect;
 
   except
