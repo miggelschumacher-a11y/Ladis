@@ -3071,7 +3071,7 @@ begin
       if (mPiNummer = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine PI-Nummern für PB%s finden!', [aDatei,IntToStr(mPbNummer)]);
 
-      if (mKundeNr = 0)
+      if (mKundeNr <= 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer für PB%s finden!!',[aDatei,IntToStr(mPbNummer)]);
 
       KopiereInOutOrdner(aDatei);
@@ -5059,8 +5059,8 @@ begin
 end;
 
 {{
-Es gibt in der DB die View PbVersand_V, in der die Daten mit einem Versand-Status gespeichert
-werden. Diese Routine hier laedt die Daten mit dem VS-Status aVersandStatus und gibt sie an die
+Es gibt in der DB die View �PbVersand_V�, in der die Daten mit einem Versand-Status gespeichert
+werden. Diese Routine hier laedt die Daten mit dem VS-Status �aVersandStatus� und gibt sie an die
 Client-Datasets weiter, die fuer die Ansicht im Versand-Formular verwendet werden.
 }
 procedure TPbVersandManager.PruefeStatus(aVersandStatus: array of TPbVersandStatus);
