@@ -22,7 +22,7 @@ type
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
   private
-    fWhereSql: TStringList;
+    fWhereSql: TStringlist;
     fProbe: TProbe;
     fProbeMonatJahr: Integer;
     fProbensatzNr: Integer;
@@ -539,17 +539,9 @@ begin
     then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := null
     else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := aMitarbeiterNr;
 
-//    if(aDatum <= 0)
-//    then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null
-//    else TDataDB.StaticSetStringProcPara(prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat'),
-//                                         TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum));
-
     if(aDatum <= 0)
     then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null
     else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := aDatum;
-    //TConvertDatum.StaticCheckDateTimeString(const aValue: string)
-                                         //TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum));
-
 
     prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderStatus').Value := Integer(aStatus);
     prcU_wpbverlauf_Genehmigung.ExecProc;
