@@ -93,12 +93,13 @@ Abgrenzung offener Prüfberichte
 procedure TWIP_Manager.DoWorkInProgress;
 var i,sn,
     mJahr,mMonat,
-    mVonJahr,mBisJahr,mStartJahr,
+    mVonJahr,mBisJahr,
     mVonMonat, mBisMonat,
-    mMonatOffset,
+    mMonateOffset,
+    mJahrOffset,
     mAktuellesJahr,
     mAktuellerMonat: integer;
-    mHeute: TDateTime;
+    mHeute,mOffsetDatum: TDateTime;
     Dat : TTag;
     found,Testflag : boolean;
     mj : TMonatJahr;
@@ -118,13 +119,11 @@ var i,sn,
     mKostenstelle: TKostenstelle;
     mInt64: int64;
     mBCD: TBCD;
-    mProbe: TProbe;
     mPB_Status: TPruefStatus;
     mPA_Status: TPA_Status;
     mPaket: string;
     mPI_Str: string;
     mFakturDatum: TDateTime;
-    mPA_Liste: TStringlist;
     mID: integer;
     mPaketNr: integer;
 
@@ -720,103 +719,42 @@ var
   mInifile: TIniFile;
 begin
   mHeute := now;
+//  mHeute := StrToDate('01.03.2026');
   Protokoll.ProtokollStart;
   Dat := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
   mPaketStl:=TStringlist.Create;
   try
     try
+      WorkInProgressData.EmptyWIP;
       PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
-      mPA_Liste:= TStringlist.Create;
-      mProbe:= TProbe.Create;
+      mInifile:= TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
       try
-        mPA_Liste.Sorted := true;
-        mPA_Liste.Duplicates := TDuplicates.dupIgnore;
-        WorkInProgressData.EmptyWIP;
-        // Vorprüfen "WorkInProgress"
-        // Prüfen, ob alle DB Datensätze, die den Status „Nicht fakturiert“ haben, mittlerweile in Lafaktu abgerechnet wurden.
-        // Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
-        // Falls der entsprechende Datensatz in Lafaktu ein gültiges Faktur-Datum hat, wird dieses in den DB-Datensatz übernommen.
-        // Jetzt mit dem Laden aller nicht fakturierten Datensätze aus der Tabelle "WorkInProgress" fortfahren.
-        WorkInProgressData.LadeNichtFakturiert();
-        if(not WorkInProgressData.qrWIP.IsEmpty)
-        then begin
-          Protokoll.AddProtokollEintrag('Prüfe, ob bereits vorhandene, nicht fakturierte PA in der Zwischenzeit abgerechnet wurden.');
-          WorkInProgressData.qrWIP.First;
-          // Jede PA-Nummer einmal in die Liste aufnehmen.
-          while not WorkInProgressData.qrWIP.Eof
-          do begin
-            mPA_Liste.Add(WorkInProgressData.qrWIP.FieldByName('PA').AsString);
-            WorkInProgressData.qrWIP.Next;
-          end;//while
+        mAktuellesJahr := YearOf(mHeute);
+        mAktuellerMonat := MonthOfTheYear(mHeute);
+        mBisJahr:=mAktuellesJahr;
+        mBisMonat:= DateUtils.MonthOf(mHeute);
+        // Monate zurück, die geprüft werden sollen.
+        // Zugelassene Werte sind 1 bis 12.
+        mMonateOffset := Abs(Math.Min(mInifile.ReadInteger('WIP','Monate',12),12));
+        mOffsetDatum := DateUtils.IncWeek(mHeute, -mMonateOffset);
+        mJahrOffset := DateUtils.YearOf(mOffsetDatum);
+        mVonMonat := DateUtils.MonthOf(mOffsetDatum);
 
-          // Prüfen, ob die gesammelten PA-Nummern bereits fakturiert wurden.
-          for I := 0 to mPA_Liste.Count - 1
-          do begin
-            // Faktur-Datum aus Faktu-Datensatz holen.
-            mFakturDatum := TLafaktu.StaticGetFakturDatum(StrToInt(mPA_Liste[i]));
-
-            if (mFakturDatum > 0)
-            // Das Faktur-Datum ist grösser 0.
-            // Es wurde also fakturiert.
-            then begin
-              // Das Faktur-Datum in jedem Datensatz der Tabelle "WorkInProgress" mit der PA -> mPA_Liste[i] setzen
-              WorkInProgressData.U_WIP_FakturDatum(StrToInt(mPA_Liste[i]), mFakturDatum);
-              Protokoll.AddProtokollEintrag(Format('PA %s -> Wurde in der Zwischenzeit abgerechnet. Faktur-Datum "%s" gesetzt!',
-                                                   [mPA_Liste[i],FormatDateTime('dd.mm.yyyy', mFakturDatum)]));
-            end
-            else Protokoll.AddProtokollEintrag(Format('PA %s -> Wurde in der Zwischenzeit nicht abgerechnet!',[mPA_Liste[i]]));
-          end;//for
-          Protokoll.AddProtokollEintrag('Alle bereits vorhandenen, nicht fakturierten PA sind geprüft.');
-        end;//if
+        if(mJahrOffset < mAktuellesJahr)
+        // Der Startzeitpunkt liegt im Vorjahr
+        then mVonJahr := mJahrOffset
+        else mVonJahr := mAktuellesJahr;
       finally
-        mPA_Liste.Free;
-        mProbe.Free;
+        mInifile.Free;
       end;
-
-      mAktuellesJahr := YearOf(mHeute);
-      mAktuellerMonat := MonthOfTheYear(mHeute);
-      mBisJahr:=mAktuellesJahr;
-      mBisMonat:=12;
-
-      if WorkInProgressData.isEmptyWIP
-      then begin
-        // Wenn noch nichts geprüft wurde, sollen das Vorjahr und dieses Jahr bis zum aktuellen Datum untersucht werden.
-        mVonJahr:=mBisJahr-1;
-        mVonMonat:=1;
-      end
-      else begin
-        // Wenn schon Archivierungsdaten vorhanden sind, wird der Untersuchungs-Zeitraum gemäß der Einstellung in der INI-Datei gesetzt.
-        mInifile:= TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-        try
-          //Zugelassene Werte sind 1 bis 12.
-          mMonatOffset := Math.Min(mInifile.ReadInteger('WIP','Monate',2),12);
-          mVonMonat := mAktuellerMonat - mMonatOffset;
-
-          if(mVonMonat < 1)
-          then begin
-            // Der Startzeitpunkt liegt im Vorjahr
-            mVonJahr := mAktuellesJahr - 1;
-            mStartJahr := mVonJahr;
-            mVonMonat := 12 - Abs(mVonMonat);
-          end
-          else begin
-            mVonJahr := mAktuellesJahr;
-            mStartJahr := mAktuellesJahr;
-          end;
-        finally
-          mInifile.Free;
-        end;
-      end;//if
 
       for mJahr:=mVonJahr to mAktuellesJahr
       do begin
         if(mJahr = mAktuellesJahr)
         // Das aktuelle Jahr bis einschließlich des aktuellen Monats untersuchen
         then begin
-          if mStartJahr <> mAktuellesJahr
-          then mVonMonat := 1;
-
-          mBisMonat:= mAktuellerMonat;
+          mVonMonat := 1;
+          mBisMonat:= DateUtils.MonthOf(mHeute);
         end
         // Vorjahre bis einschließlich Dezember untersuchen
         else mBisMonat:= 12;
@@ -832,9 +770,8 @@ begin
             try
               LoadArProbe(sn,ProbenSatz);
 
-
-              if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
-              then continue;
+//              if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
+//              then continue;
 
               if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
               then begin
@@ -857,8 +794,8 @@ begin
       do begin
         LoadProbe(sn,ProbenSatz);
         try
-          if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
-          then continue;
+  //        if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
+//          then continue;
 
           if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
           then begin
@@ -876,8 +813,8 @@ begin
     end;
   finally
     mPaketStl.Free;
+    Protokoll.ProtokollEnde;
   end;
-   Protokoll.ProtokollEnde;
 end;
 
 function TWIP_Manager.GetTempPreisBCD: TBCD;
