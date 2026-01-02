@@ -3012,7 +3012,13 @@ begin
     mPbListe.Sorted := true;
     mPbListe.Duplicates := TDuplicates.dupIgnore;
     // Die Pruefberichts-Nummern und die PI-Nummern in die Rueckgabe-Listen kopieren.
-    aExtractFn(aDatei, mPbListe, mPiListe, aDateiIndex + 1, aDateiAnz, mKundeNr, mAbgebrochen);
+    aExtractFn(aDatei,
+               mPbListe,
+               mPiListe,
+               aDateiIndex + 1,
+               aDateiAnz,
+               mKundeNr,
+               mAbgebrochen);
 
     if Assigned(aZusatzDatenCheckFn)
     and not aZusatzDatenCheckFn(aDatei, mPbListe)
@@ -3023,7 +3029,7 @@ begin
 
     // Wenn keine PB-Nummer gefunden wurde, stimmt wahrscheinlich etwas nicht.
     if (mPbListe.Count = 0)
-    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PB-Nummern finden!', [aDatei]);
+    then raise EPbVersandManager.CreateFmt('Konnte keine PB-Nummern in Datei "%s" finden!', [aDatei]);
 
 //    if(mPiListe.Count <= 0)
 //    or not(TryStrToInt64(mPiListe[0], mPiNummer))
@@ -3039,39 +3045,39 @@ begin
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
 
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
-
       mUlfd := 0;
       mPiNummer := 0;
       mAnalyseNrStr := '';
 
+      // Versuche Daten aus der Tabelle "wpbverlauf" mit der PB-Nummer als Schlüssel zu laden.
       if SyncData.LadePerPruefberichtNr(mPbNummer)
       then begin
         mPiNummer := SyncData.qrAuftraege.FieldByName('PiNr').AsLargeInt;
         mAnalyseNrStr := SyncData.qrAuftraege.FieldByName('Art').AsString;
-        mKundeNr := SyncData.qrAuftraege.FieldByName('KundenNummer').AsInteger;
         mUlfd := SyncData.qrAuftraege.FieldByName('P_ULfd').AsInteger;
-      end
-      else if fProbeData.LadePruef_PBmitVersion(mPbListe[j])
-      then begin
-        mPiNummer := fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt;
-        mAnalyseNrStr := fProbeData.qrPruef.FieldByName('Analyseart').AsString;
-        mUlfd := fProbeData.qrPruef.FieldByName('Ulfd').AsInteger;
-        // In fProbeData.qrPruef ist keine Kunden-Nr.
-        // Daher in PerformanceInfo danach suchen, wenn noch keine vorhanden ist.
-        if (mKundeNr <= 0)
-        and fPerformanceInfoData.LadeInfoSatz(fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt,
-                                              fProbeData.qrPruef.FieldByName('Analyseart').AsInteger,
-                                              fProbeData.qrPruef.FieldByName('Ulfd').AsInteger,
-                                              TAutoCloseQuery.acqDoNotAutoCloseQuery)
-        then mKundeNr := fPerformanceInfoData.qrInfoSatz.FieldByName('KundeNr').AsInteger;
-      end;//if
+        mKundeNr := SyncData.qrAuftraege.FieldByName('KundenNummer').AsInteger;
+      end;
+//    else if fProbeData.LadePruef_PBmitVersion(mPbListe[j])
+//    then begin
+//      mPiNummer := fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt;
+//      mAnalyseNrStr := fProbeData.qrPruef.FieldByName('Analyseart').AsString;
+//      mUlfd := fProbeData.qrPruef.FieldByName('Ulfd').AsInteger;
+//      // In fProbeData.qrPruef ist keine Kunden-Nr.
+//      // Daher in PerformanceInfo danach suchen, wenn noch keine vorhanden ist.
+//      if (mKundeNr <= 0)
+//      and fPerformanceInfoData.LadeInfoSatz(fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt,
+//                                            fProbeData.qrPruef.FieldByName('Analyseart').AsInteger,
+//                                            fProbeData.qrPruef.FieldByName('Ulfd').AsInteger,
+//                                            TAutoCloseQuery.acqDoNotAutoCloseQuery)
+//      then mKundeNr := fPerformanceInfoData.qrInfoSatz.FieldByName('KundeNr').AsInteger;
+//    end;//if
       SyncData.qrAuftraege.Close;
       fProbeData.qrPruef.Close;
 
       if (mPiNummer = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine PI-Nummern für PB%s finden!', [aDatei,IntToStr(mPbNummer)]);
 
-      if (mKundeNr <= 0)
+      if (mKundeNr = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer für PB%s finden!!',[aDatei,IntToStr(mPbNummer)]);
 
       KopiereInOutOrdner(aDatei);
