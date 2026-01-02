@@ -731,6 +731,7 @@ begin
       try
         mPA_Liste.Sorted := true;
         mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+        WorkInProgressData.EmptyWIP;
         // Vorprüfen "WorkInProgress"
         // Prüfen, ob alle DB Datensätze, die den Status „Nicht fakturiert“ haben, mittlerweile in Lafaktu abgerechnet wurden.
         // Das Faktur-Datum dieser Datensätze ist NULL (Nicht fakturiert).
@@ -831,8 +832,9 @@ begin
             try
               LoadArProbe(sn,ProbenSatz);
 
-//              if TProbe.Static_GetPI(ProbenSatz) <> '2510130003'
-//              then continue;
+
+              if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
+              then continue;
 
               if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
               then begin
@@ -855,8 +857,8 @@ begin
       do begin
         LoadProbe(sn,ProbenSatz);
         try
-//          if TProbe.Static_GetPI(ProbenSatz) <> '2510130003'
-//          then continue;
+          if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
+          then continue;
 
           if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
           then begin
