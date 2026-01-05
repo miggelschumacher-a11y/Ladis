@@ -18,6 +18,7 @@ type
     prcU_wpbverlauf_Genehmigung: TADOStoredProc;
     prc_D_ProbenExtraFields: TADOStoredProc;
     Connection: TADOConnection;
+    prcU_wpbverlauf_KundenNr: TADOStoredProc;
     procedure DBxxxBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
@@ -47,6 +48,7 @@ type
     class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean; static;
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
+    procedure SetKundeNr(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aKundeNr, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
     function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer = -1): Boolean;
     function LadePerUlfd(aPI: Int64; aULfd: integer): Boolean;
@@ -548,6 +550,39 @@ begin
   except
     on E:Exception
     do raise ELadisException.Create('TSyncData.SetGenehmigt'+#13#10+E.Message);
+  end;
+end;
+
+procedure TSyncData.SetKundeNr(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aKundeNr, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
+begin
+  try
+    prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+
+    if(Trim(aPI) = '')
+    then prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@PiNr').Value := null
+    else prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@PiNr').Value := aPI;
+
+    if(aUlfd <= 0)
+    then prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@P_Ulfd').Value := null
+    else prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@P_Ulfd').Value := aUlfd;
+
+    if(aPbNr <= 0)
+    then prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@PbNr').Value := null
+    else prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@PbNr').Value := aPbNr;
+
+    if(aMitarbeiterNr <= 0)
+    then prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@Genehmigt_Wer').Value := null
+    else prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@Genehmigt_Wer').Value := aMitarbeiterNr;
+
+    if(aDatum <= 0)
+    then prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@Genehmigt_Dat').Value := null
+    else prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@Genehmigt_Dat').Value := aDatum;
+
+    prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@AenderStatus').Value := Integer(aStatus);
+    prcU_wpbverlauf_KundenNr.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TSyncData.SetKundeNr'+#13#10+E.Message);
   end;
 end;
 

@@ -1,5 +1,4 @@
 object SyncData: TSyncData
-  OldCreateOrder = False
   OnDestroy = DataModuleDestroy
   Height = 363
   Width = 635
@@ -266,7 +265,7 @@ object SyncData: TSyncData
       end>
     Prepared = True
     Left = 304
-    Top = 200
+    Top = 263
   end
   object prcU_wpbverlauf_Genehmigung: TADOStoredProc
     Connection = Connection
@@ -354,5 +353,13 @@ object SyncData: TSyncData
     BeforeConnect = ConnectionBeforeConnect
     Left = 304
     Top = 16
+  end
+  object prcU_wpbverlauf_KundenNr: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'prcU_wpbverlauf_KundenNr'
+    Parameters = <>
+    Prepared = True
+    Left = 304
+    Top = 200
   end
 end
