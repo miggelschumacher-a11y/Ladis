@@ -735,7 +735,7 @@ begin
         mBisMonat:= DateUtils.MonthOf(mHeute);
         // Monate zurück, die geprüft werden sollen.
         // Zugelassene Werte sind 1 bis 12.
-        mMonateOffset := Abs(Math.Min(mInifile.ReadInteger('WIP','Monate',12),12));
+        mMonateOffset := Abs(Math.Min(mInifile.ReadInteger('WIP','Monate',12),52));
         mOffsetDatum := DateUtils.IncWeek(mHeute, -mMonateOffset);
         mJahrOffset := DateUtils.YearOf(mOffsetDatum);
         mVonMonat := DateUtils.MonthOf(mOffsetDatum);
