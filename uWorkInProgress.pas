@@ -425,6 +425,8 @@ var i,sn,
           end
           else j:=0;
 
+          // Wenn j > 0 ist, wurde der Pruefsatz gefunden.
+          // Wenn nicht, kann nicht weiter gemacht werden!
           if j>0
           then begin
             if mj=0
