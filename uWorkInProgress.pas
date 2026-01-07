@@ -16,6 +16,10 @@ type
       cPaketNichtDefiniert = -1;
       cPaketNichtVorhanden = 0;
       cAnalyseNichtVorhanden = 0;
+      {{
+      Dateiname für die PI, die ausschließlich importiert werden sollen.
+      Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
+      }
       cNurDiesePI = 'NurDiesePIinWIP.txt';
       cIgnoriereKundenWIP = 'IgnoriereKundenWIP.txt';
       cOperator = 0;
@@ -48,6 +52,7 @@ type
     function IgnorKunde(aKundeNr: Integer): Boolean;
     {{
     Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
+    Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
     }
     function IgnorPI(const aPI: string): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
@@ -104,63 +109,6 @@ begin
   FreeAndNil(fProtokoll);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
-end;
-
-{{
-Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
-}
-function TWIP_Manager.IgnorKunde(aKundeNr: Integer): Boolean;
-var
-  i: integer;
-begin
-  // Den Kunden mit der Kunden-Nr. in aKundeNr erstmal nicht ignorieren
-  result := false;
-
-  if(fDieseKundenNicht.Count = 0)
-  // Den Kunden mit der Kunden-Nr. in aKundeNr nicht ignorieren
-  then exit;
-
-  for I := 0 to fDieseKundenNicht.Count - 1
-  do begin
-    if CheckPrim(fDieseKundenNicht[I], aKundeNr)
-    then begin
-      // Den Kunden mit der Kunden-Nr. in aKundeNr ignorieren
-      result := true;
-      exit;
-    end;
-  end;
-end;
-
-{{
-Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
-}
-function TWIP_Manager.IgnorPI(const aPI: string): Boolean;
-var
-  I: Integer;
-  mPI64: Int64;
-begin
-  // PI in aPI erstmal ignorien
-  result := true;
-
-  if(fNurDieseInPI.Count = 0)
-  then begin
-    // PI in aPI nicht ignorien
-    result := false;
-    exit;
-  end;
-
-  for I := 0 to fNurDieseInPI.Count - 1 do
-  begin
-    if not TryStrToInt64(aPI,mPI64)
-    then continue;
-
-    if CheckPrim(fNurDieseInPI[I], mPI64)
-    then begin
-      // PI in aPI nicht ignorien
-      result := false;
-      exit;
-    end;
-  end;
 end;
 
 function TWIP_Manager.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
@@ -893,6 +841,7 @@ begin
 
               mPI_Str := TProbe.Static_GetPI(ProbenSatz);
 
+              // Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung aufgerufen.
               if IgnorPI(mPI_Str)
               then continue;
 
@@ -917,6 +866,7 @@ begin
       do begin
         LoadProbe(sn,ProbenSatz);
         try
+          // Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung aufgerufen.
           if IgnorPI(TProbe.Static_GetPI(ProbenSatz))
           then continue;
 
@@ -944,6 +894,64 @@ function TWIP_Manager.GetTempPreisBCD: TBCD;
 begin
   TryStrToBcd(Rdm64k(TempPreis), fTempPreisBCD);
   result := fTempPreisBCD;
+end;
+
+{{
+Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
+}
+function TWIP_Manager.IgnorKunde(aKundeNr: Integer): Boolean;
+var
+  i: integer;
+begin
+  // Den Kunden mit der Kunden-Nr. in aKundeNr erstmal nicht ignorieren
+  result := false;
+
+  if(fDieseKundenNicht.Count = 0)
+  // Den Kunden mit der Kunden-Nr. in aKundeNr nicht ignorieren
+  then exit;
+
+  for I := 0 to fDieseKundenNicht.Count - 1
+  do begin
+    if CheckPrim(fDieseKundenNicht[I], aKundeNr)
+    then begin
+      // Den Kunden mit der Kunden-Nr. in aKundeNr ignorieren
+      result := true;
+      exit;
+    end;
+  end;
+end;
+
+{{
+Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
+Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
+}
+function TWIP_Manager.IgnorPI(const aPI: string): Boolean;
+var
+  I: Integer;
+  mPI64: Int64;
+begin
+  // PI in aPI erstmal ignorien
+  result := true;
+
+  if(fNurDieseInPI.Count = 0)
+  then begin
+    // PI in aPI nicht ignorien
+    result := false;
+    exit;
+  end;
+
+  for I := 0 to fNurDieseInPI.Count - 1 do
+  begin
+    if not TryStrToInt64(aPI,mPI64)
+    then continue;
+
+    if CheckPrim(fNurDieseInPI[I], mPI64)
+    then begin
+      // PI in aPI nicht ignorien
+      result := false;
+      exit;
+    end;
+  end;
 end;
 
 function TWIP_Manager.NormalizeBcdWIP(const aWert: TBCD): TBCD;
