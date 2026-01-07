@@ -47,6 +47,7 @@ type
     class function StaticSetExtraFields(aConnection: TAdoConnection; const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
     class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean; static;
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
+    class procedure StaticSetKundNr(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aKundeNr, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure SetKundeNr(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aKundeNr, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
@@ -697,6 +698,18 @@ begin
   mSyncData := TSyncData.Create(nil);
   try
     mSyncData.SetGenehmigt(aPI, aUlfd, aPbNr, aPbKorrNr, aGenehmigt, aMitarbeiterNr, aDatum, aStatus);
+  finally
+    mSyncData.Free;
+  end;
+end;
+
+class procedure TSyncData.StaticSetKundNr(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aKundeNr, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
+var
+  mSyncData : TSyncData;
+begin
+  mSyncData := TSyncData.Create(nil);
+  try
+    mSyncData.SetKundeNr(aPI, aUlfd, aPbNr, aPbKorrNr, aKundeNr, aMitarbeiterNr, aDatum, aStatus);
   finally
     mSyncData.Free;
   end;
