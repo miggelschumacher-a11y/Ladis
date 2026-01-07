@@ -14,8 +14,14 @@ type
     const
       cMaxAnalysenKombination = 15;
       cPaketNichtDefiniert = -1;
-      cPaketNichtVorhanden= 0;
-      cAnalyseNichtVorhanden= 0;
+      cPaketNichtVorhanden = 0;
+      cAnalyseNichtVorhanden = 0;
+      cNurDiesePI = 'NurDiesePIinWIP.txt';
+      cIgnoriereKundenWIP = 'IgnoriereKundenWIP.txt';
+      cWert1 = 0;
+      cOperator1 = cWert1 + 1;
+      cWert2 = cOperator1 + 1;
+      cOperator2 = cWert2 + 1;
     var
       fGefundenePakete: array [1..MaxPruefAuftrag] of record PaketNr: Integer; lfdNr: Integer; pbnr: char20; end;
       fKostArr: array [1..5] of record Kostenstelle: Integer; Anteil: Integer; Betrag: Integer; end;
@@ -35,7 +41,18 @@ type
       fWorkInProgressData: TWorkInProgressData;
       fProtokoll: TProtokoll;
       fPreisKategorie: Integer;
+      fNurDieseInPI: TStringlist;
+      fDieseKundenNicht: TStringlist;
     function GetTempPreisBCD: TBCD;
+    {{
+    Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
+    }
+    function IgnorKunde(aKundeNr: Integer): Boolean;
+    {{
+    Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
+    }
+    function IgnorPI(const aPI: string): Boolean;
+    function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
     property TempPreis: Int64 read fTempPreis write fTempPreis;
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   public
@@ -59,7 +76,7 @@ implementation
 
 uses
   Sonstig, Calls, NetzIO, uConvertDatum, uException, uProbe, Variants, Inifiles, DateUtils,
-  Math, uLafaktu, uDatei, uEmail;
+  Math, uLafaktu, uDatei, uEmail, JclStrings;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWIP_Manager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -67,6 +84,8 @@ uses
 constructor TWIP_Manager.Create;
 begin
   inherited Create;
+  fNurDieseInPI := TStringlist.Create;
+  fDieseKundenNicht := TStringlist.Create;
   fWorkInProgressData := TWorkInProgressData.Create(nil);
   fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'WIP-Protokolle' //Ordner
                                    ,'WIP' // Dateiname,
@@ -82,9 +101,115 @@ end;
 
 destructor TWIP_Manager.Destroy;
 begin
+  FreeAndNil(fNurDieseInPI);
+  FreeAndNil(fDieseKundenNicht);
   FreeAndNil(fProtokoll);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
+end;
+
+{{
+Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
+}
+function TWIP_Manager.IgnorKunde(aKundeNr: Integer): Boolean;
+var
+  i: integer;
+begin
+  // Den Kunden mit der Kunden-Nr. in aKundeNr erstmal nicht ignorieren
+  result := false;
+
+  if(fDieseKundenNicht.Count = 0)
+  // Den Kunden mit der Kunden-Nr. in aKundeNr nicht ignorieren
+  then exit;
+
+  for I := 0 to fDieseKundenNicht.Count - 1
+  do begin
+    if CheckPrim(fDieseKundenNicht[I], aKundeNr)
+    then begin
+      // Den Kunden mit der Kunden-Nr. in aKundeNr ignorieren
+      result := true;
+      exit;
+    end;
+  end;
+end;
+
+{{
+Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
+}
+function TWIP_Manager.IgnorPI(const aPI: string): Boolean;
+var
+  I: Integer;
+  mPI64: Int64;
+begin
+  // PI in aPI erstmal ignorien
+  result := true;
+
+  if(fNurDieseInPI.Count = 0)
+  then begin
+    // PI in aPI nicht ignorien
+    result := false;
+    exit;
+  end;
+
+  for I := 0 to fNurDieseInPI.Count - 1 do
+  begin
+    if not TryStrToInt64(aPI,mPI64)
+    then continue;
+
+    if CheckPrim(fNurDieseInPI[I], mPI64)
+    then begin
+      // PI in aPI nicht ignorien
+      result := false;
+      exit;
+    end;
+  end;
+end;
+
+function TWIP_Manager.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
+var
+  mWert1Int64: int64;
+  mWert2Int64: int64;
+  mSplit: TStringlist;
+begin
+  result := false;
+  mSplit:= TStringlist.Create;
+  try
+    mSplit.Delimiter := ';';
+    mSplit.DelimitedText := aZeile;
+
+    if(mSplit.Count < 1)
+    then exit;
+
+    if not TryStrToInt64(mSplit[cWert1], mWert1Int64)
+    then exit;
+
+    if(mSplit.Count = 4)
+    and not TryStrToInt64(mSplit[cWert2], mWert2Int64)
+    then exit;
+
+    if(mSplit[cOperator1] = '=')
+    then begin
+      result := (mWert1Int64 = aCompWert);
+      exit;
+    end;
+
+    if(mSplit[cOperator1] = '>')
+    then begin
+      result := (aCompWert > mWert1Int64);
+
+      if result
+      and (mSplit.Count = 4)
+      and (mSplit[cOperator2] = '<')
+      then result := (aCompWert < mWert2Int64);
+
+      exit;
+    end;
+
+    if(mSplit[cOperator1] = '<')
+    then result := (aCompWert < mWert1Int64);
+  finally
+    mSplit.Free;
+  end;
 end;
 
 {{
@@ -413,7 +538,8 @@ var i,sn,
 
             if b
             then
-              if (mFaktuSatz.KuNr<10000) or (mFaktuSatz.KuNr=29900)
+              if IgnorKunde(mFaktuSatz.KuNr)
+              //if (mFaktuSatz.KuNr<10000) or (mFaktuSatz.KuNr=29900)
               then b:=false;
           end;//if
 
@@ -750,6 +876,12 @@ begin
         mInifile.Free;
       end;
 
+      if FileExist(NormDirVz +  cNurDiesePI)
+      then fNurDieseInPI.LoadFromFile(NormDirVz + cNurDiesePI);
+
+      if FileExist(NormDirVz + cIgnoriereKundenWIP)
+      then fDieseKundenNicht.LoadFromFile(NormDirVz + cIgnoriereKundenWIP);
+
       for mJahr:=mVonJahr to mAktuellesJahr
       do begin
         if(mJahr = mAktuellesJahr)
@@ -772,10 +904,12 @@ begin
             try
               LoadArProbe(sn,ProbenSatz);
 
-//              if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
-//              then continue;
+              mPI_Str := TProbe.Static_GetPI(ProbenSatz);
 
-              if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
+              if IgnorPI(mPI_Str)
+              then continue;
+
+              if (TProbe.StaticExtractPiLfd(mPI_Str) > 0)
               then begin
                 Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
                 Durchsuche(mj,ProbenSatz);
@@ -796,8 +930,8 @@ begin
       do begin
         LoadProbe(sn,ProbenSatz);
         try
-  //        if TProbe.Static_GetPI(ProbenSatz) <> '2510100212'
-//          then continue;
+          if IgnorPI(TProbe.Static_GetPI(ProbenSatz))
+          then continue;
 
           if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
           then begin
@@ -848,5 +982,6 @@ begin
     mWIP_Manager.Free;
   end;
 end;
+
 
 end.
