@@ -18,10 +18,8 @@ type
       cAnalyseNichtVorhanden = 0;
       cNurDiesePI = 'NurDiesePIinWIP.txt';
       cIgnoriereKundenWIP = 'IgnoriereKundenWIP.txt';
-      cWert1 = 0;
-      cOperator1 = cWert1 + 1;
-      cWert2 = cOperator1 + 1;
-      cOperator2 = cWert2 + 1;
+      cOperator = 0;
+      cWert = cOperator + 1;
     var
       fGefundenePakete: array [1..MaxPruefAuftrag] of record PaketNr: Integer; lfdNr: Integer; pbnr: char20; end;
       fKostArr: array [1..5] of record Kostenstelle: Integer; Anteil: Integer; Betrag: Integer; end;
@@ -167,8 +165,7 @@ end;
 
 function TWIP_Manager.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
 var
-  mWert1Int64: int64;
-  mWert2Int64: int64;
+  mWertInt64: int64;
   mSplit: TStringlist;
 begin
   result := false;
@@ -177,36 +174,26 @@ begin
     mSplit.Delimiter := ';';
     mSplit.DelimitedText := aZeile;
 
-    if(mSplit.Count < 1)
+    if(mSplit.Count < 2)
     then exit;
 
-    if not TryStrToInt64(mSplit[cWert1], mWert1Int64)
+    if not TryStrToInt64(mSplit[cWert], mWertInt64)
     then exit;
 
-    if(mSplit.Count = 4)
-    and not TryStrToInt64(mSplit[cWert2], mWert2Int64)
-    then exit;
-
-    if(mSplit[cOperator1] = '=')
+    if(mSplit[cOperator] = '=')
     then begin
-      result := (mWert1Int64 = aCompWert);
+      result := (mWertInt64 = aCompWert);
       exit;
     end;
 
-    if(mSplit[cOperator1] = '>')
+    if(mSplit[cOperator] = '>')
     then begin
-      result := (aCompWert > mWert1Int64);
-
-      if result
-      and (mSplit.Count = 4)
-      and (mSplit[cOperator2] = '<')
-      then result := (aCompWert < mWert2Int64);
-
+      result := (aCompWert > mWertInt64);
       exit;
     end;
 
-    if(mSplit[cOperator1] = '<')
-    then result := (aCompWert < mWert1Int64);
+    if(mSplit[cOperator] = '<')
+    then result := (aCompWert < mWertInt64);
   finally
     mSplit.Free;
   end;
