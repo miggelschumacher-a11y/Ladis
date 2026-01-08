@@ -1229,7 +1229,6 @@ end;
 class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean);
 var
   mPrognose: TPrognose;
-  mKusatz: KundenType;
   I: Integer;
 begin
   mPrognose := TPrognose.Create();
@@ -1239,24 +1238,10 @@ begin
     if aMitProtokoll
     then mPrognose.Protokoll.ProtokollStart;
 
-    for I := 0 to Length(aProbe.LadisProbe.PruefAuftrag)
-    do begin
-      if aProbe.LadisProbe.PruefAuftrag[i].Art > 0
-      then begin
-        GetKunde(aProbe.LadisProbe.KundenNummer0, mKusatz);
+    aProbe.AlleKundenInKundenListe;
 
-        if not Assigned(aProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
-        then aProbe.KundenListe.Add(TKunde.Create(mKusatz));
-
-        GetKunde(aProbe.LadisProbe.KundenNummer1, mKusatz);
-        if not Assigned(aProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
-        then aProbe.KundenListe.Add(TKunde.Create(mKusatz));
-
-        GetKunde(aProbe.LadisProbe.KundenNummer2, mKusatz);
-        if not Assigned(aProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
-        then aProbe.KundenListe.Add(TKunde.Create(mKusatz));
-      end;//if
-    end;//for
+    if (aProbe.KundenListe.Count = 0)
+    then exit;
 
     mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
     mPrognose.DoPrognose(aProbe,
@@ -1350,14 +1335,10 @@ begin
                           true // PruefSaetze laden
                           )
       then begin
-        GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
-        mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+        mProbe.AlleKundenInKundenListe;
 
-        GetKunde(mProbe.LadisProbe.KundenNummer1, mKusatz);
-        mProbe.KundenListe.Add(TKunde.Create(mKusatz));
-
-        GetKunde(mProbe.LadisProbe.KundenNummer2, mKusatz);
-        mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+        if (mProbe.KundenListe.Count = 0)
+        then exit;
 
         mPrognose.DoPrognose(mProbe,
                              true // aDoProtokoll
