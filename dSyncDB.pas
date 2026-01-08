@@ -524,7 +524,6 @@ end;
 procedure TSyncData.SetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
 begin
   try
-    prcU_wpbverlauf_Genehmigung.Parameters.Refresh;
     prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Status').Value := aGenehmigt;
 
     if(Trim(aPI) = '')
@@ -558,7 +557,6 @@ end;
 procedure TSyncData.SetKundeNr(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aKundeNr, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
 begin
   try
-    prcU_wpbverlauf_KundenNr.Parameters.Refresh;
     prcU_wpbverlauf_KundenNr.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
 
     if(Trim(aPI) = '')
