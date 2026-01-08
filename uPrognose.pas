@@ -401,6 +401,10 @@ begin
           then begin
             GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
             mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+            GetKunde(mProbe.LadisProbe.KundenNummer1, mKusatz);
+            mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+            GetKunde(mProbe.LadisProbe.KundenNummer2, mKusatz);
+            mProbe.KundenListe.Add(TKunde.Create(mKusatz));
 
             if Application.Terminated
             then exit;
@@ -1243,6 +1247,14 @@ begin
 
         if not Assigned(aProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
         then aProbe.KundenListe.Add(TKunde.Create(mKusatz));
+
+        GetKunde(aProbe.LadisProbe.KundenNummer1, mKusatz);
+        if not Assigned(aProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
+        then aProbe.KundenListe.Add(TKunde.Create(mKusatz));
+
+        GetKunde(aProbe.LadisProbe.KundenNummer2, mKusatz);
+        if not Assigned(aProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
+        then aProbe.KundenListe.Add(TKunde.Create(mKusatz));
       end;//if
     end;//for
 
@@ -1340,9 +1352,16 @@ begin
       then begin
         GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
         mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+
+        GetKunde(mProbe.LadisProbe.KundenNummer1, mKusatz);
+        mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+
+        GetKunde(mProbe.LadisProbe.KundenNummer2, mKusatz);
+        mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+
         mPrognose.DoPrognose(mProbe,
-                                true // aDoProtokoll
-                                );
+                             true // aDoProtokoll
+                             );
       end;//if
     end;//for
   finally
