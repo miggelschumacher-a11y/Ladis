@@ -254,21 +254,18 @@ begin
                 end;
               end;
 
-              // Ist das Paket gefunden worden?
               if mPaketGefunden
                 // Das Paket ist gefunden worden.
                 // Die Paket-Spalten muessen nicht mehr weiter geprueft werden.
               then break;
             end; //for
 
-            // Ist das Paket gefunden worden?
             if mPaketGefunden
               // Das Paket ist gefunden worden
               // Die Auftrags-Analysen muessen nicht mehr weiter geprueft werden.
             then break;
           end; // for
 
-          // Ist das Paket gefunden worden?
           if mPaketGefunden
             // Das Paket ist gefunden worden
             // Die Paket-Zeilen muessen nicht mehr weiter geprueft werden.
@@ -1065,37 +1062,25 @@ begin
         if (mProbenSatz.PruefAuftrag[ze].Art > 0)
         and (GetKuNrFuerAuftrag(ze, aProbe) = mKuSatz.Nummer)
         then begin
-          if (mProbenSatz.PruefAuftrag[ze].Status in [0, 1, 2])
           // 1=erfaßt, 2=fertig, 3=deaktiviert
+          if (mProbenSatz.PruefAuftrag[ze].Status in [0, 1, 2])
           then begin
             if mProbenSatz.PruefAuftrag[ze].PaNr = mPaNr then
             begin
               LoadAnalyseart(AnalyseVz.ReadInt(mProbenSatz.PruefAuftrag[ze].Art), mAnSatz);
-              if mAnSatz.Nummer <> mProbenSatz.PruefAuftrag[ze].Art then
-                AddInfo('Fehler bei Analysenart: gesucht=' +
-                        Stri(mProbenSatz.PruefAuftrag[ze].Art) + '  gefunden=' +
-                         Stri(mAnSatz.Nummer));
-//                ZurInfo('Fehler bei Analysenart: gesucht=' +
-//                  Stri(PrSatz.PruefAuftrag[ze].Art) + '  gefunden=' +
-//                  Stri(AnSatz.Nummer));
-              // hier prüfen, ob Teil eines Paket und ob 1.Zeile oder Folgezeile
-              // anders darstellen, textlich anders aufbereiten, PB-Nrn aufzählen
-              // zwei Wege daraus machen, a) den neuen, b) den alten unverändert lassen
+              if mAnSatz.Nummer <> mProbenSatz.PruefAuftrag[ze].Art
+              then AddInfo('Fehler bei Analysenart: gesucht=' +
+                           Stri(mProbenSatz.PruefAuftrag[ze].Art) + '  gefunden=' +
+                           Stri(mAnSatz.Nummer));
 
-              // if PaketArr[ze].PaketNr <> 0 then
-              // if mPaketListe.IndexOf(IntToStr(PaketArr[ze].PaketNr)) > -1 then  // Paket verwenden
               if IsPaketZeile(ze, mProbenSatz.PruefAuftrag[ze].Art, mPaNr , mAuftragAnalyse) then
               begin
-              //  GetPaket(PaketArr[ze].PaketNr,PaketSatz);
                 GetPaket(mAuftragAnalyse.fPaketNr,mPaketSatz);
-//                GetPaket(mPaketNr, PaketSatz);
+
                 if (mAuftragAnalyse.fPaketNr <> mPaketSatz.Nummer)
                 then AddInfo('Fehler bei Paketen: gesucht=' +
                              Stri(mAuftragAnalyse.fPaketNr) + '  gefunden=' +
                              Stri(mPaketSatz.Nummer));
-//                  ZurInfo('Fehler bei Paketen: gesucht=' +
-//                    Stri(mAuftragAnalyse.fPaketNr) + '  gefunden=' +
-//                    Stri(PaketSatz.Nummer));
                 j := 1;
                 if (mKuSatz.PreisKategorie in [1 .. cMaxPreisKategorie])
                 and (mKuSatz.PreisKategorie > j)
@@ -1106,7 +1091,6 @@ begin
                 else mPreis := 0;
 
                 mPaketMwst16 := false;
-//                AddZeile(PaketSatz.Nummer, 1, PrSatz.PruefAuftrag[ze].Art, Strip(PaketSatz.Kuerzel), r, false, true, ze, Kusatz.Nummer);
                 AddZeile(mPaketSatz.Nummer,
                          mAuftragAnalyse.fPaketSubNr,
                          mProbenSatz.PruefAuftrag[ze].Art,
@@ -1125,11 +1109,6 @@ begin
               begin
                 b := false;
                 TPruefSatz.StaticLoadPruefsatz(GetPruefKey(mProbenSatz.PiDat, mProbenSatz.PiLfd, ze), mPruefSatz);
-//                I := PruefVz.ReadStr(GetPruefKey(PrSatz.PiDat, PrSatz.PiLfd, ze));
-//                if i <= 0 then
-//                  GetArPruefung(PrSatz.PiDat, PrSatz.PiLfd, ze, PruefSatz)
-//                else
-//                  ReadDatenSatz(fPruef, I, PruefSatz);
 
                 for j := 1 to mAnSatz.AnzahlWerte do
                   if mPruefSatz.Messwert[j].FixListItem > 0 then
@@ -1146,10 +1125,6 @@ begin
                 then
                   j := 1; // grundsätzlich hier den ersten Preis nehmen. wg. Max s.u.
                 mPreis := mAnSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
-//                if Round(r) = 0 then
-//                  ZurInfo('Möglicher Fehler bei Analyseart Nr. ' +
-//                    Stri(AnSatz.Nummer) + ' : Preis-Nr.' + Stri(j) +
-//                    ' ist Null!');
                 mPreis := mPreis + SucheMetallpreis(mAnSatz, mPruefSatz, mKuSatz.FixParaPreisNr);
                 // 25.07.2015 incl. Paketsuche
                 if b // eigentlich nur bei Mineralien
