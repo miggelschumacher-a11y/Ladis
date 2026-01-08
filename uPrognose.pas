@@ -14,6 +14,11 @@ type
   TPrognose = class(TInterfacedObject)
   private
     type
+      TPaketFund = class
+        fPaketNr: Integer;
+        ErsterFundImAuftrag: Boolean;
+      end;
+
       TAuftragAnalyse = class(TObject)
         fAnalyseNr: Integer;
         fPaketNr: Integer;
@@ -21,6 +26,11 @@ type
         fPaketSubNr: Integer;
         fPaNr: Integer;
         fZeile: Integer;
+        fPaketErsterFund:TPaketFund;
+        constructor create; reintroduce;
+        destructor destroy; override;
+        function GetIsZuerstGefundenePaketZeile: Boolean;
+        property IsZuerstGefundenePaketZeile: Boolean read GetIsZuerstGefundenePaketZeile;
         function Copy: TPrognose.TAuftragAnalyse;
       end;
 
@@ -165,18 +175,18 @@ var
   mPaketGefunden : Boolean;
   // Falls ein Paket in einem Auftrag vorkommt, werden die entsprechenden
   // Auftragzeilen mit der Paket-Nr und der Paket-Sub-Nr versehen.
-  // Sollte ein Paket mehrfach in einem Auftrag mehrfach vorkommen, ist die Paket-Sub-Nr
+  // Sollte mehrere Pakete in einem Auftrag mehrfach vorkommen, ist die Paket-Sub-Nr
   // im ersten Paket 1 im zweiten 2 usw.
   mPaketSubNr : Integer;
 begin
   mGefundeneAnalysenListe := TAuftragAnalysenListe.Create;
   try
+    // Bei Start der Paket-Pruefung ist mPaketSubNr 1
+    mPaketSubNr := 1;
     // Alle in Frage kommenden Pakete sind in "fPaketListe".
     // Sie sind aber nocht nicht den einzelnen Auftrags-Analysen zugeordnet.
     for j := 0 to fPaketListe.Count-1 do
     begin
-      // Bei Start der Paket-Pruefung ist mPaketSubNr 1
-      mPaketSubNr := 1;
       mPaket := fPaketListe[j];
       // Nach dem Finden eines Paketes in den Auftragszeilen, werden diese nochmal geprueft,
       // denn es ist kann sein, dass das gleiche Paket mehrfach im Auftrag vorhanden ist.
@@ -193,9 +203,9 @@ begin
           begin
             mPaketGefunden := false;
             mAuftragAnalyse := fAuftragAnalysenListe[i];
-            // Ist schon eine Paket-Nr. zugeordnet...
+            // Ist schon eine Paket-Nr. zugeordnet?
             if(mAuftragAnalyse.fPaketNr > 0)
-            // oder ist die PaNr ungleich Parameter-PaNr... (Pakete werden nur bei gleicher PaNr zugeordnet!)
+            // oder ist die PaNr ungleich Parameter-PaNr? (Pakete werden nur bei gleicher PaNr zugeordnet!)
             or(mAuftragAnalyse.fPaNr <> aPaNr)
             // ...oder ist die Analysen-Nr schon in "mGefundeneAnalysenListe"?
             or(mGefundeneAnalysenListe.FindAnalysenNr(mAuftragAnalyse.fAnalyseNr))
@@ -205,7 +215,7 @@ begin
             for m := 0 to mPaketZeile.fPaketSpaltenListe.count-1
             do begin
               mPaketSpalte := mPaketZeile.fPaketSpaltenListe[m];
-              // Ist die Paketspalte gueltig...
+              // Ist die Paketspalte gueltig?
               if(mPaketSpalte.fAnalyseNummer <= 0)
               then continue;
 
@@ -227,8 +237,10 @@ begin
                     // Anhand der Auftragszeile "mGefundeneAnalysenListe[n].fZeile" die originale AuftragAnalyse suchen.
                     // (Die muss zu finden sein, da die Auftragszeile aus "mGefundeneAnalysenListe[n]" ja eine Kopie davon ist.)
                     mAuftragAnalyse := fAuftragAnalysenListe.FindAnalysePerZeilenNr(mGefundeneAnalysenListe[n].fZeile);
-                    // Paket-Nt setzen.
+                    // Paket-Nr setzen.
                     mAuftragAnalyse.fPaketNr := fPaketListe[j].LadisPaket.Nummer;
+                    mAuftragAnalyse.fPaketErsterFund.fPaketNr := fPaketListe[j].LadisPaket.Nummer;
+                    mAuftragAnalyse.fPaketErsterFund.ErsterFundImAuftrag := (n = 0);
                     // Paket-Sub-Nr setzen.
                     mAuftragAnalyse.fPaketSubNr := mPaketSubNr;
                   end;
@@ -492,7 +504,7 @@ var
   mPaketNr: Integer;
   mAuftragAnalyse : TAuftragAnalyse;
   I, j, k, ze, mPaSn, mPaNr, z: Integer;
-  r, r1, r2: real;
+  mPreis, r1, r2: real;
   n64: int64;
   b, mPaketMwst16: Boolean;
   st: string;
@@ -1077,34 +1089,35 @@ begin
               //  GetPaket(PaketArr[ze].PaketNr,PaketSatz);
                 GetPaket(mAuftragAnalyse.fPaketNr,mPaketSatz);
 //                GetPaket(mPaketNr, PaketSatz);
-                if (mAuftragAnalyse.fPaketNr <> mPaketSatz.Nummer) then
-                  AddInfo('Fehler bei Paketen: gesucht=' +
-                           Stri(mAuftragAnalyse.fPaketNr) + '  gefunden=' +
-                           Stri(mPaketSatz.Nummer));
+                if (mAuftragAnalyse.fPaketNr <> mPaketSatz.Nummer)
+                then AddInfo('Fehler bei Paketen: gesucht=' +
+                             Stri(mAuftragAnalyse.fPaketNr) + '  gefunden=' +
+                             Stri(mPaketSatz.Nummer));
 //                  ZurInfo('Fehler bei Paketen: gesucht=' +
 //                    Stri(mAuftragAnalyse.fPaketNr) + '  gefunden=' +
 //                    Stri(PaketSatz.Nummer));
                 j := 1;
-                if (mKuSatz.PreisKategorie in [1 .. cMaxPreisKategorie]) and
-                  (mKuSatz.PreisKategorie > j) then
-                  j := mKuSatz.PreisKategorie;
-//                if (mAuftragAnalyse.fIsZuerstGefundenePaketZeile) then
-//                  r := 0
-//                else
-                  r := mPaketSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
+                if (mKuSatz.PreisKategorie in [1 .. cMaxPreisKategorie])
+                and (mKuSatz.PreisKategorie > j)
+                then j := mKuSatz.PreisKategorie;
+
+                if (mAuftragAnalyse.IsZuerstGefundenePaketZeile)
+                then mPreis := mPaketSatz.VkPreis[j] // Preis 1, 2 oder 3 nehmen
+                else mPreis := 0;
+
                 mPaketMwst16 := false;
 //                AddZeile(PaketSatz.Nummer, 1, PrSatz.PruefAuftrag[ze].Art, Strip(PaketSatz.Kuerzel), r, false, true, ze, Kusatz.Nummer);
                 AddZeile(mPaketSatz.Nummer,
                          mAuftragAnalyse.fPaketSubNr,
                          mProbenSatz.PruefAuftrag[ze].Art,
                          Strip(mPaketSatz.Kuerzel),
-                         r,
+                         mPreis,
                          false, //notusedFlag
                          true, // PaketFlag
                          ze,
                          mKuSatz.Nummer);
                 // Rest einfügen und Preis
-                n64 := n64 + Val64(Rdm(r));
+                n64 := n64 + Val64(Rdm(mPreis));
                 // der Nettopreis wird hier eingerechnet
                 z := z + 1; // Posten zählen
               end // Paketpreis verwendet
@@ -1132,24 +1145,24 @@ begin
                 if b // Schwermetalle usw
                 then
                   j := 1; // grundsätzlich hier den ersten Preis nehmen. wg. Max s.u.
-                r := mAnSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
+                mPreis := mAnSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
 //                if Round(r) = 0 then
 //                  ZurInfo('Möglicher Fehler bei Analyseart Nr. ' +
 //                    Stri(AnSatz.Nummer) + ' : Preis-Nr.' + Stri(j) +
 //                    ' ist Null!');
-                r := r + SucheMetallpreis(mAnSatz, mPruefSatz, mKuSatz.FixParaPreisNr);
+                mPreis := mPreis + SucheMetallpreis(mAnSatz, mPruefSatz, mKuSatz.FixParaPreisNr);
                 // 25.07.2015 incl. Paketsuche
                 if b // eigentlich nur bei Mineralien
                 // hier Kennzeichen für nach-oben-begrenzen-auf-VK3 einbauen
                 then
                   if mAnSatz.VkPreis[3] > mAnSatz.VkPreis[1] then begin
-                    if r > mAnSatz.VkPreis[3] then
-                      r := mAnSatz.VkPreis[3]; // 27.05.09 begrenzt
+                    if mPreis > mAnSatz.VkPreis[3] then
+                      mPreis := mAnSatz.VkPreis[3]; // 27.05.09 begrenzt
                   end;
                 AddZeile(0, // Keine Paket-Nr
                          0, // Keine Paket-Sub-Nr
-                         mAnSatz.Nummer, Strip(mAnSatz.LangtextD), r, false,false, ze, mKuSatz.Nummer); // Rest einfügen vom Text, evtl. Preis
-                n64 := n64 + Val64(Rdm(r));
+                         mAnSatz.Nummer, Strip(mAnSatz.LangtextD), mPreis, false,false, ze, mKuSatz.Nummer); // Rest einfügen vom Text, evtl. Preis
+                n64 := n64 + Val64(Rdm(mPreis));
                 z := z + 1; // Posten zählen
               end; // kein Paketpreis verwendet
             end; //if
@@ -1491,7 +1504,7 @@ begin
   begin
     result := false;
     mSpalte := fBenoetigtePaketSpaltenListe[i];
-    // Alle im Auftrag gefundenn Analysen(-Spalten) mit der benoetigeten Spalte vergleichen
+    // Alle im Auftrag gefundenen Analysen(-Spalten) mit der benoetigeten Spalte vergleichen
     for j := 0 to aImAuftragGefundeneAnalysen.Count-1 do
     begin
       mAuftragAnalyse := aImAuftragGefundeneAnalysen[j];
@@ -1511,7 +1524,7 @@ begin
       // Keine der im Auftrag gefundenen Analysen(-Spalten) ist die benoetigte Spalte.
       // Weitersuchen ist daher nicht noetig.
       exit;
-  end;
+  end;//for
 end;
 
 {
@@ -1556,5 +1569,21 @@ begin
 end;
 
 
+
+constructor TPrognose.TAuftragAnalyse.create;
+begin
+  fPaketErsterFund := TPaketFund.Create;
+end;
+
+destructor TPrognose.TAuftragAnalyse.destroy;
+begin
+  fPaketErsterFund.Free;
+  inherited;
+end;
+
+function TPrognose.TAuftragAnalyse.GetIsZuerstGefundenePaketZeile: Boolean;
+begin
+  result := fPaketErsterFund.ErsterFundImAuftrag;
+end;
 
 end.
