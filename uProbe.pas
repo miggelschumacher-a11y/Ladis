@@ -175,6 +175,8 @@ type
     function GetInfo: string;
     function GetPA_Bemerkung: string;
     class procedure StaticExtractPIundUlfd(const aText: string; var aPI: string; var aUlfd: Integer); static;
+    procedure AlleKundenInKundenListe;
+    procedure KundeInKundenListe(aKundeAuftragIndex: Integer);
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr write fMonatJahr;
@@ -329,6 +331,14 @@ begin
       exit;
     end; //if
   end;//for
+end;
+
+procedure TProbe.AlleKundenInKundenListe;
+begin
+  KundenListe.Clear;
+  KundeInKundenListe(LadisProbe.KundenNummer0);
+  KundeInKundenListe(LadisProbe.KundenNummer1);
+  KundeInKundenListe(LadisProbe.KundenNummer2);
 end;
 
 function TProbe.Copy: TProbe;
@@ -607,6 +617,18 @@ end;
 
 procedure TProbe.KeinProbenbegleitschein(aLadisProbe: ProbenType);
 begin
+end;
+
+procedure TProbe.KundeInKundenListe(aKundeAuftragIndex: Integer);
+var
+  mKusatz: KundenType;
+begin
+  if aKundeAuftragIndex<= 0
+  then exit;
+
+  GetKunde(aKundeAuftragIndex, mKusatz);
+  if not Assigned(KundenListe.FindByKundeNr(mKuSatz.Nummer))
+  then KundenListe.Add(TKunde.Create(mKusatz));
 end;
 
 function TProbe.LoadProbe(const aPI: string; aMitPruefsaetze: Boolean = true): Boolean;
