@@ -7352,7 +7352,7 @@ begin
         Data.PruefAuftrag[i].FuerKunde := Kubis;
         ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=  '<' + Stri(Data.PruefAuftrag[i].FuerKunde + 1) + '>'; // MD 18.10.2012
       end;
-    end;
+    end;//for
   finally
     mWorkInProgressData.Free;
     mFindlist.Free;
@@ -12596,6 +12596,9 @@ begin
     try
       // Fuer die Prognose
       mProbe.LadisProbe := Data;
+      TPerformanceInfoData.StaticAlleLoeschen(DataDB.MainCon,
+                                              fPI64,
+                                              ZugriffKomplettName);
       TPrognose.StaticDoPrognose( mProbe,
                                   Zugriff.Nummer,
                                   false // false ->  // Ohne Prognose-Protokoll
