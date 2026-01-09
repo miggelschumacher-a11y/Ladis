@@ -9,7 +9,6 @@ uses
 
 type
   TPrognose = class;
-//  TPrognoseSaveFn = reference to procedure(aPerformanceInfo: TPerformanceInfo);
 
   TPrognose = class(TInterfacedObject)
   private
