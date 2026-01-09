@@ -14,11 +14,6 @@ type
   TPrognose = class(TInterfacedObject)
   private
     type
-      TPaketFund = class
-        fPaketNr: Integer;
-        ErsterFundImAuftrag: Boolean;
-      end;
-
       TAuftragAnalyse = class(TObject)
         fAnalyseNr: Integer;
         fPaketNr: Integer;
@@ -26,11 +21,7 @@ type
         fPaketSubNr: Integer;
         fPaNr: Integer;
         fZeile: Integer;
-        fPaketErsterFund:TPaketFund;
-        constructor create; reintroduce;
-        destructor destroy; override;
-        function GetIsZuerstGefundenePaketZeile: Boolean;
-        property IsZuerstGefundenePaketZeile: Boolean read GetIsZuerstGefundenePaketZeile;
+        fIsZuerstGefundenePaketZeile: Boolean;
         function Copy: TPrognose.TAuftragAnalyse;
       end;
 
@@ -239,8 +230,7 @@ begin
                     mAuftragAnalyse := fAuftragAnalysenListe.FindAnalysePerZeilenNr(mGefundeneAnalysenListe[n].fZeile);
                     // Paket-Nr setzen.
                     mAuftragAnalyse.fPaketNr := fPaketListe[j].LadisPaket.Nummer;
-                    mAuftragAnalyse.fPaketErsterFund.fPaketNr := fPaketListe[j].LadisPaket.Nummer;
-                    mAuftragAnalyse.fPaketErsterFund.ErsterFundImAuftrag := (n = 0);
+                    mAuftragAnalyse.fIsZuerstGefundenePaketZeile := (n = 0);
                     // Paket-Sub-Nr setzen.
                     mAuftragAnalyse.fPaketSubNr := mPaketSubNr;
                   end;
@@ -1090,7 +1080,7 @@ begin
                 and (mKuSatz.PreisKategorie > j)
                 then j := mKuSatz.PreisKategorie;
 
-                if (mAuftragAnalyse.IsZuerstGefundenePaketZeile)
+                if (mAuftragAnalyse.fIsZuerstGefundenePaketZeile)
                 then mPreis := mPaketSatz.VkPreis[j] // Preis 1, 2 oder 3 nehmen
                 else mPreis := 0;
 
@@ -1543,22 +1533,5 @@ begin
   inherited;
 end;
 
-
-
-constructor TPrognose.TAuftragAnalyse.create;
-begin
-  fPaketErsterFund := TPaketFund.Create;
-end;
-
-destructor TPrognose.TAuftragAnalyse.destroy;
-begin
-  fPaketErsterFund.Free;
-  inherited;
-end;
-
-function TPrognose.TAuftragAnalyse.GetIsZuerstGefundenePaketZeile: Boolean;
-begin
-  result := fPaketErsterFund.ErsterFundImAuftrag;
-end;
 
 end.
