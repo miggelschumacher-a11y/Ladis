@@ -838,7 +838,6 @@ begin
           do begin
             try
               LoadArProbe(sn,ProbenSatz);
-
               mPI_Str := TProbe.Static_GetPI(ProbenSatz);
 
               // Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung aufgerufen.
@@ -864,13 +863,14 @@ begin
       ProbPiVz.FirstStr(ky,sn,found);
       while found
       do begin
-        LoadProbe(sn,ProbenSatz);
         try
+          LoadProbe(sn,ProbenSatz);
+          mPI_Str := TProbe.Static_GetPI(ProbenSatz);
           // Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung aufgerufen.
-          if IgnorPI(TProbe.Static_GetPI(ProbenSatz))
+          if IgnorPI(mPI_Str)
           then continue;
 
-          if (TProbe.StaticExtractPiLfd(TProbe.Static_GetPI(ProbenSatz)) > 0)
+          if (TProbe.StaticExtractPiLfd(mPI_Str) > 0)
           then begin
             Protokoll.AddProtokollEintrag(Format('PI%s -> wird untersucht.',[TProbe.Static_GetPI(ProbenSatz)]));
             Durchsuche(0,ProbenSatz);
