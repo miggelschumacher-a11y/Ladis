@@ -12596,9 +12596,6 @@ begin
     try
       // Fuer die Prognose
       mProbe.LadisProbe := Data;
-      TPerformanceInfoData.StaticAlleLoeschen(DataDB.MainCon,
-                                              fPI64,
-                                              ZugriffKomplettName);
       TPrognose.StaticDoPrognose( mProbe,
                                   Zugriff.Nummer,
                                   false // false ->  // Ohne Prognose-Protokoll

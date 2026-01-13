@@ -449,10 +449,8 @@ var i,sn,
     begin
       Clear(fPreisArr,Sizeof(fPreisArr));
       Clear(fFaktuArr,Sizeof(fFaktuArr));
-        //GetKunde(FaktuSatz.KuNr,KuSatz);
-      GetKunde(aProbenSatz.KundenNummer0,mKuSatz);
-      for k:=1 to MaxPruefAuftrag do
-      begin
+      for k:=1 to MaxPruefAuftrag
+      do begin
         if (aProbenSatz.PruefAuftrag[k].Art>0) and
            (aProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
            (aProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,

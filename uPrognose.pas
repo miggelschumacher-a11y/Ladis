@@ -1129,7 +1129,13 @@ begin
                   end;
                 AddZeile(0, // Keine Paket-Nr
                          0, // Keine Paket-Sub-Nr
-                         mAnSatz.Nummer, Strip(mAnSatz.LangtextD), mPreis, false,false, ze, mKuSatz.Nummer); // Rest einfügen vom Text, evtl. Preis
+                         mAnSatz.Nummer,
+                         Strip(mAnSatz.LangtextD),
+                         mPreis,
+                         false,
+                         false,
+                         ze,
+                         mKuSatz.Nummer); // Rest einfügen vom Text, evtl. Preis
                 n64 := n64 + Val64(Rdm(mPreis));
                 z := z + 1; // Posten zählen
               end; // kein Paketpreis verwendet
