@@ -4735,7 +4735,7 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     mDocuwarePara: TDocuwarePara;
     PrSatz : PruefType;
     KuSatz : KundenType;
-    AnSatz : AnalyseType;
+    mAnSatz : AnalyseType;
     FaSatz : FaktuType;
     ZaehlArray : array [1..100] of record Pruefart : integer; Count:word; end;
     DrKuAuftrNr: Boolean;
@@ -5434,7 +5434,7 @@ begin
       //if (j<1) or (j>10) then j:=1;
       for m:=1 to zx do
         begin
-          GetAnalyseart(ZaehlArray[m].Pruefart,AnSatz);
+          GetAnalyseart(ZaehlArray[m].Pruefart,mAnSatz);
           FaSatz.AnzahlPBs:=FaSatz.AnzahlPBs+ZaehlArray[m].Count;
           //FaSatz.Endpreis:=FaSatz.Endpreis+Round(FaSatz.AnzahlPBs*AnSatz.VkPreis[j]);
         end;
@@ -5586,8 +5586,8 @@ begin
                 st:='';
                 for k:=1 to zx do
                   begin
-                    GetAnalyseart(ZaehlArray[k].Pruefart,AnSatz);
-                    sh:=Stri(ZaehlArray[k].Count)+' x '+Strip(AnSatz.Oberbegriff);  //##
+                    GetAnalyseart(ZaehlArray[k].Pruefart,mAnSatz);
+                    sh:=Stri(ZaehlArray[k].Count)+' x '+Strip(mAnSatz.Oberbegriff);  //##
                     if GetTextZollX(38,st+sh)>5.5
                       then
                         begin
