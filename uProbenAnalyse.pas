@@ -167,6 +167,8 @@ type
     procedure SetPbVersionAsInt(Value: Integer);
     function GetPbVersion: string; stdcall;
     procedure SetPbVersion(const Value: string); stdcall;
+    function GetFixListe: TStringlist; stdcall;
+    procedure SetFixListe(Value: TStringlist); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -244,6 +246,7 @@ type
     property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
     property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
     property PbVersion: string read GetPbVersion write SetPbVersion;
+    property FixListe: TStringlist read GetFixListe write SetFixListe;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -343,6 +346,7 @@ type
     fVersandDatum: TDateTime;
     fBeginnZeit: string;
     fPbVersionObject: TVersion;
+    fFixListe: TStringlist;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -504,6 +508,11 @@ type
     function GetPbVersionAsInt: Integer;
     procedure SetPbVersionAsInt(Value: Integer);
   public
+    const
+      cFixBezeichnung = 'Bezeichnung';
+      cFixMethodeNr = 'MethodeNr';
+      cFixFixListeNr = 'FixListeNr';
+      cFixParaNr = 'Bezeichnung';
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string; aTerminDatum: TDateTime); reintroduce; overload;
     constructor Create; reintroduce; overload;
     destructor Destroy; override;
@@ -512,6 +521,8 @@ type
     class function StaticGetVersion(const aPB: string): string; static;
     class function StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; aExtension: string): string; overload; static;
     class function StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; aExtension: string): string; overload; static;
+    function GetFixListe: TStringlist; stdcall;
+    procedure SetFixListe(Value: TStringlist); stdcall;
     property AltPA: Integer read GetAltPA write SetAltPA;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
@@ -596,6 +607,7 @@ type
     property VersandDatum: TDateTime read GetVersandDatum write SetVersandDatum;
     property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
     property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
+    property FixListe: TStringlist read GetFixListe write SetFixListe;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -760,10 +772,12 @@ begin
   fGenehmigt := Integer(aGenehmigt);
   fPB_PDF := TStream.Create();
   TerminDatum := aTerminDatum;
+  fFixListe := TStringlist.Create();
 end;
 
 destructor TProbenAnalyse.Destroy;
 begin
+  FreeAndNil(fFixListe);
   FreeAndNil(fPbVersionObject);
   FreeAndNil(fPB_PDF);
   inherited Destroy;
@@ -897,6 +911,11 @@ end;
 function TProbenAnalyse.GetFibuAusgegeben: Integer;
 begin
   result := fFibuAusgegeben;
+end;
+
+function TProbenAnalyse.GetFixListe: TStringlist;
+begin
+  result := fFixListe;
 end;
 
 function TProbenAnalyse.GetFuerKunde: Integer;
@@ -1297,6 +1316,11 @@ end;
 procedure TProbenAnalyse.SetFibuAusgegeben(Value: Integer);
 begin
      fFibuAusgegeben := Value;
+end;
+
+procedure TProbenAnalyse.SetFixListe(Value: TStringlist);
+begin
+  fFixListe := Value;
 end;
 
 procedure TProbenAnalyse.SetFuerKunde(Value: Integer);

@@ -71,6 +71,8 @@ type
 
 implementation
 
+uses Calls, uPruefsatz, uProbe, uException;
+
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysePA ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -154,11 +156,17 @@ var
   mSuchliste: TProbenAnalysePA_Liste;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   I, mIndex: Integer;
+  mPruef: TPruefsatz;
 begin
   TryStrToInt64(aPI,mPI64);
-
+  mPruef := TPruefsatz.CreateSimple;
   mSuchListe := TProbenAnalysePA_Liste.Create();
   try
+    if not mPruef.LoadPruefsatz(GetPruefKey(TProbe.StaticExtractPiDat(aPI),
+                                TProbe.StaticExtractPiDat(aPI),
+                                aUlfd))
+    then ELadisException.CreateFmt('TProbenAnalysePA_Liste.AddPA_ProbenAnalyse -> PI %s -> Prüfsatz (ulfd %d) konnte nicht geladen werden!',[aPI,aUlfd]);
+
     if FindAnalysePI_Ulfd(mPI64,aUlfd,mSuchListe)
     then begin
       for I := 0 to mSuchliste.Count - 1
@@ -178,8 +186,19 @@ begin
                                                aKunde.Nummer
                                                ));
 
-    TProbenAnalysePA(Items[mIndex]).PIPABemerkung := aBemerkung;
+    mProbenAnalysePA_Ptr := TProbenAnalysePA(Items[mIndex]);
+    mProbenAnalysePA_Ptr.PIPABemerkung := aBemerkung;
+    mProbenAnalysePA_Ptr.FixListe.Clear;
+
+    for I := 1 to Length(mPruef.LadisPruefsatz.Messwert) do
+    begin
+      if (mPruef.LadisPruefsatz.Messwert[i].FixListItem > 0)
+      then begin
+        mProbenAnalysePA_Ptr.FixListe.Add('');
+      end;//if
+    end;
   finally
+    mPruef.Free;
     mSuchListe.Free;
   end;
 end;
