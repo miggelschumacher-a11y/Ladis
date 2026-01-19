@@ -35,6 +35,7 @@ type
 
     function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
     procedure SortByPaketKuerzel;
+    procedure SortByPaketNr;
   end;
 
 implementation
@@ -85,30 +86,46 @@ var
   mPaket: TPaketEx;
   mLadisPaket : PaketType;
   mIndex : Integer;
+  mSortByPaketNr: TSortByPaketNr;
 begin
   result := nil;
   FillChar(mLadisPaket, SizeOf(mLadisPaket),0);
   mLadisPaket.Nummer := aNummer;
   mPaket := TPaketEx.Create(mLadisPaket);
-
-  if not aIsSorted then
-    Sort(TSortByPaketNr.Create);
-
+  mSortByPaketNr := TSortByPaketNr.Create;
   try
-    if BinarySearch(mPaket, mIndex, TSortByPaketNr.Create) then
-    begin
-      result := Items[mIndex];
-    end;
+  x
+    if BinarySearch(mPaket, mIndex, mSortByPaketNr)
+    then result := Items[mIndex];
   finally
+    mSortByPaketNr.Free;
     mPaket.Free;
   end;
 end;
 
 procedure TPaketExList.SortByPaketKuerzel;
+var
+  mSorter: TSortByPaketKuerzel;
 begin
-  Sort(TSortByPaketKuerzel.Create);
+  mSorter := TSortByPaketKuerzel.Create;
+  try
+    Sort(mSorter);
+  finally
+    mSorter.Free;
+  end;
 end;
 
+procedure TPaketExList.SortByPaketNr;
+var
+  mSorter: TSortByPaketKuerzel;
+begin
+  mSorter := TSortByPaketKuerzel.Create;
+  try
+    Sort(mSorter);
+  finally
+    mSorter.Free;
+  end;
+end;
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketExList.TSortByPaketKuerzel ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
