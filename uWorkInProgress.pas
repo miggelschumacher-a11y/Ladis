@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   System.Generics.Collections, System.Generics.Defaults, uProbenAnalysePA,
   uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress,
-  uProtokoll, Typen, uPreisermittlung, uWIP_Preisermittlung, uProbe;
+  uProtokoll, Typen;
 
 type
   TWIP_Manager = class(TObject)
@@ -36,7 +36,6 @@ type
       Element-Anzahl entspricht der maximal möglichen Proben-Analysen einer Probe entspricht.
       Für jede Proben-Analyse kann ein Faktusatz eingetragen werden.
       }
-      fProbe: TProbe;
       fFaktuArr: array [1..MaxPruefAuftrag] of FaktuType;
       fUlfdArr: array [1..cMaxAnalysenKombination] of integer;
       fTempPreis: Int64;
@@ -46,8 +45,6 @@ type
       fPreisKategorie: Integer;
       fNurDieseInPI: TStringlist;
       fDieseKundenNicht: TStringlist;
-      fWIP_Preisermittlung: TWIP_Preisermittlung;
-      fDatum : TTag;
     function GetTempPreisBCD: TBCD;
     {{
     Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
@@ -81,7 +78,7 @@ type
 implementation
 
 uses
-  Sonstig, Calls, NetzIO, uConvertDatum, uException, Variants, Inifiles, DateUtils,
+  Sonstig, Calls, NetzIO, uConvertDatum, uException, uProbe, Variants, Inifiles, DateUtils,
   Math, uLafaktu, uDatei, uEmail, JclStrings;
 
 {
@@ -90,8 +87,6 @@ uses
 constructor TWIP_Manager.Create;
 begin
   inherited Create;
-  fProbe:= TProbe.Create;
-  fWIP_Preisermittlung:= TWIP_Preisermittlung.Create;
   fNurDieseInPI := TStringlist.Create;
   fDieseKundenNicht := TStringlist.Create;
   fWorkInProgressData := TWorkInProgressData.Create(nil);
@@ -109,8 +104,6 @@ end;
 
 destructor TWIP_Manager.Destroy;
 begin
-  FreeAndNil(fProbe);
-  FreeAndNil(fWIP_Preisermittlung);
   FreeAndNil(fNurDieseInPI);
   FreeAndNil(fDieseKundenNicht);
   FreeAndNil(fProtokoll);
@@ -167,6 +160,7 @@ var i,sn,
     mAktuellesJahr,
     mAktuellerMonat: integer;
     mHeute,mOffsetDatum: TDateTime;
+    Dat : TTag;
     found,Testflag : boolean;
     mj : TMonatJahr;
 //    PreisFix,GSum : int64;
@@ -197,7 +191,7 @@ var i,sn,
     var i,j,k,Konto,mAnzKs : integer;
         b,mMitRabatt : boolean;
         mRabatt,rb,mMaxRab : real;
-        mAnteilSum,mKostSum : int64;
+        AnteilSum,mKostSum : int64;
         st : string;
         mPaketSatz : PaketType;
         //-------------
@@ -455,37 +449,12 @@ var i,sn,
     begin
       Clear(fPreisArr,Sizeof(fPreisArr));
       Clear(fFaktuArr,Sizeof(fFaktuArr));
-
-      fProbe.LadisProbe := aProbenSatz;
-      fProbe.AlleKundenInKundenListe;
-      fWIP_Preisermittlung.Execute(fProbe,
-                                   false, // Kein Protokoll
-                                   function(aProbe: ProbenType; aZeile: integer; aFaktuSatz: Faktutype): Boolean
-                                   begin
-                                     result := false;
-                                     if (aProbe.PruefAuftrag[aZeile].Art>0)
-                                     and (aProbe.PruefAuftrag[aZeile].PaNr>0)
-                                     and    // PA-Nr schon erzeugt (ist immer so)
-                                        (aProbe.PruefAuftrag[aZeile].PBDat>0) and   // PB schon erzeugt,
-                                        (aProbe.PruefAuftrag[aZeile].PBDat<=fDatum)  // aber PB nur bis zum Suchdatum
-                                     then begin
-                                       if (aFaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
-                                          (aFaktuSatz.FaktuDat>fDatum) // die Rechnung erst später geschrieben
-                                       then result := true;             // dann: mit einrechnen
-
-                                       result := result and not IgnorKunde(aFaktuSatz.KuNr);
-                                     end;//if
-                                   end
-                                   );
-exit;
-
-
       for k:=1 to MaxPruefAuftrag
       do begin
         if (aProbenSatz.PruefAuftrag[k].Art>0) and
            (aProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
            (aProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
-           (aProbenSatz.PruefAuftrag[k].PBDat<=fDatum)    // aber PB nur bis zum Suchdatum
+           (aProbenSatz.PruefAuftrag[k].PBDat<=Dat)    // aber PB nur bis zum Suchdatum
         then begin
           b:=false;
           j:=FaktuVz.ReadInt(aProbenSatz.PruefAuftrag[k].PaNr);
@@ -497,7 +466,7 @@ exit;
             GetKunde(mFaktuSatz.KuNr,mKuSatz);
 
             if (mFaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
-               (mFaktuSatz.FaktuDat>fDatum) // die Rechnung erst später geschrieben
+               (mFaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
             then b:=true;             // dann: mit einrechnen
 
             if b
@@ -506,17 +475,6 @@ exit;
               //if (mFaktuSatz.KuNr<10000) or (mFaktuSatz.KuNr=29900)
               then b:=false;
           end;//if
-
-          if b
-          then begin
-            j:=FaktuVz.ReadInt(aProbenSatz.PruefAuftrag[k].PaNr);
-            fSeek(fFaktu,j);
-            fRead(fFaktu,mFaktuSatz);
-            fFaktuArr[k]:=mFaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
-            GetKunde(mFaktuSatz.KuNr,mKuSatz);
-          end;//if
-
-//          continue;
 
           if b
           then begin
@@ -532,8 +490,8 @@ exit;
           then begin
             if mj=0
             then begin
-              fSeek(fPruef,j);
-              fRead(fPruef,PruefSatz);
+                  fSeek(fPruef,j);
+                  fRead(fPruef,PruefSatz);
             end else
             begin
               fSeek(fArPruef,j);
@@ -595,7 +553,6 @@ exit;
         end;//if
       end;//for
       // 25.10.2017 bisher alles aufgebaut und Preise ausgerechnet, jetzt Pakete suchen
-
       PaketeSuchen; // bei erkennbaren Paketen überschreibt der Paketpreis den Analysenpreis im Array
 
       // 25.10.2017 jetzt denselben Postenteil durchgehen und die Auswertung schreiben
@@ -609,6 +566,8 @@ exit;
           //if j>0
           if mFaktuSatz.PaNr>0
           then begin
+          //fSeek(fFaktu,j);
+          //fRead(fFaktu,FaktuSatz);  wurde eben schon aus dem Speicher belegt
             TempPreis := fPreisArr[k].Preis;
             if mj=0
             then begin
@@ -655,7 +614,7 @@ exit;
               end;//if
 
               mAnzKs:=0;
-              mAnteilSum:=0;
+              AnteilSum:=0;
 
               for i:=1 to 5 do
               begin
@@ -665,16 +624,16 @@ exit;
                   mAnzKs:=mAnzKs+1;
                   fKostArr[mAnzKs].Kostenstelle:=AnSatz.Kostenstellen5[i].Kostenstelle;
                   fKostArr[mAnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
-                  mAnteilSum:=mAnteilSum+fKostArr[mAnzKs].Anteil;
+                  AnteilSum:=AnteilSum+fKostArr[mAnzKs].Anteil;
                 end;
               end;//for
 
               if mAnzKs=0
               then mAnzKs:=1; // Kst=Null übergeben
 
-              if mAnteilSum=0
+              if AnteilSum=0
               then begin
-                mAnteilSum:=1;
+                AnteilSum:=1;
                 fKostArr[mAnzKs].Anteil:=1;
               end; // Faktor 1 vorgeben
 
@@ -707,8 +666,8 @@ exit;
 
               for i:=1 to mAnzKs do
               begin
-                fKostArr[i].Betrag:=Val64(Rdms(Round(mKostSum/100*fKostArr[i].Anteil/mAnteilSum)));
-                mAnteilSum:=mAnteilSum-fKostArr[i].Anteil;
+                fKostArr[i].Betrag:=Val64(Rdms(Round(mKostSum/100*fKostArr[i].Anteil/AnteilSum)));
+                AnteilSum:=AnteilSum-fKostArr[i].Anteil;
                 mKostSum:=mKostSum-fKostArr[i].Betrag;
               end;//for
 
@@ -823,7 +782,7 @@ begin
   mHeute := now;
 //  mHeute := StrToDate('01.03.2026');
   Protokoll.ProtokollStart;
-  fDatum := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
+  Dat := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
   mPaketStl:=TStringlist.Create;
   try
     try
