@@ -3612,7 +3612,7 @@ begin
   if fEvalPA then
   begin
 //    trace('Start -> TProbeManager.StaticCheckSafePA');
-    TProbeManager.StaticCheckSafePA;
+//    TProbeManager.StaticCheckSafePA;
 //    trace('Ende -> TProbeManager.StaticCheckSafePA');
 
 //    trace('Start -> TPerformanceInfoData.StaticDoEvalPA');
