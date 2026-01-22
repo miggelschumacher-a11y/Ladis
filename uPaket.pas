@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen,
-  System.Generics.Collections, System.Generics.Defaults;
+  System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
   TPaketEx = class(TObject)
@@ -12,7 +12,7 @@ type
     fLadisPaket: PaketType;
     fSatzNr: Integer;
   public
-    constructor Create(aLadisPaket: PaketType; aSatzNr: Integer = 0);
+    constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
     function LoadPaket(aPaketNr: Integer): Boolean;
     function PaketExists(aPaketNr: Integer): Boolean; overload;
     procedure SavePaket;
@@ -20,7 +20,7 @@ type
     property SatzNr: Integer read fSatzNr;
   end;
 
-  TPaketExList = class(TObjectList<TPaketEx>)
+  TPaketExList = class(TBasisList<TPaketEx>)
   public
     type
       TSortByPaketKuerzel = class(TComparer<TPaketEx>)
@@ -35,6 +35,7 @@ type
 
     function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
     procedure SortByPaketKuerzel;
+    procedure SortByPaketNr;
   end;
 
 implementation
@@ -45,7 +46,7 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPaketEx.Create(aLadisPaket: PaketType; aSatzNr: Integer = 0);
+constructor TPaketEx.CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
 begin
   inherited Create;
   fLadisPaket := aLadisPaket;
@@ -85,30 +86,51 @@ var
   mPaket: TPaketEx;
   mLadisPaket : PaketType;
   mIndex : Integer;
+  mSortByPaketNr: TSortByPaketNr;
+  mFindList: TPaketExList;
 begin
   result := nil;
   FillChar(mLadisPaket, SizeOf(mLadisPaket),0);
   mLadisPaket.Nummer := aNummer;
-  mPaket := TPaketEx.Create(mLadisPaket);
-
-  if not aIsSorted then
-    Sort(TSortByPaketNr.Create);
-
+  mPaket := TPaketEx.CreatePaket(mLadisPaket);
+  mSortByPaketNr := TSortByPaketNr.Create;
+  mFindList:= TPaketExList.Create;
   try
-    if BinarySearch(mPaket, mIndex, TSortByPaketNr.Create) then
-    begin
-      result := Items[mIndex];
-    end;
+    if Find( mPaket,
+             mFindList,
+             mSortByPaketNr,
+             aIsSorted)
+     then result := mFindList.First;
   finally
+    mFindList.Free;
+    mSortByPaketNr.Free;
     mPaket.Free;
   end;
 end;
 
 procedure TPaketExList.SortByPaketKuerzel;
+var
+  mSorter: TSortByPaketKuerzel;
 begin
-  Sort(TSortByPaketKuerzel.Create);
+  mSorter := TSortByPaketKuerzel.Create;
+  try
+    Sort(mSorter);
+  finally
+    mSorter.Free;
+  end;
 end;
 
+procedure TPaketExList.SortByPaketNr;
+var
+  mSorter: TSortByPaketKuerzel;
+begin
+  mSorter := TSortByPaketKuerzel.Create;
+  try
+    Sort(mSorter);
+  finally
+    mSorter.Free;
+  end;
+end;
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketExList.TSortByPaketKuerzel ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }

@@ -62,7 +62,7 @@ begin
 
       if not aNurAktivePakete
       or Boolean(mLadisPaket.Aktiv) then
-        PaketList.Add(TPaketEx.Create(mLadisPaket,mSatzNr));
+        PaketList.Add(TPaketEx.CreatePaket(mLadisPaket,mSatzNr));
 
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
       Application.ProcessMessages;
