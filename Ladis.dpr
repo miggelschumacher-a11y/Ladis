@@ -320,9 +320,8 @@ uses
   uReturnCheck in 'uReturnCheck.pas',
   uInfoForm in 'uInfoForm.pas' {InfoForm},
   uWorkInProgress in 'uWorkInProgress.pas',
-  dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule},
-  uWIP_Preisermittlung in 'uWIP_Preisermittlung.pas',
-  uPreisErmittlung in 'uPreisErmittlung.pas';
+  dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule}
+  ;
 
 {$R *.RES}
 
