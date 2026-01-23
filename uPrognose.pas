@@ -99,6 +99,7 @@ type
     procedure DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var aAnzahlPAs, aAnzahlPos: Integer; var aEndbetrag: real; var aPaNrStl, aBuchStl: TStringlistEx);
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); overload; static;
+    class procedure StaticDoRepairFromFile(const aFilename: string; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); overload; static;
     class procedure StaticDoPrognosePI_List(aPI_List: TStringList; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aMitProtokoll: Boolean; aInfo: TStringlistEx = nil); overload; static;
     class procedure StaticDoPrognoseAktuellerMonat(aMitProtokoll: Boolean); static;
@@ -1083,6 +1084,8 @@ begin
                 then mPreis := mPaketSatz.VkPreis[j] // Preis 1, 2 oder 3 nehmen
                 else mPreis := 0;
 
+                mPreis := mPaketSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
+
                 mPaketMwst16 := false;
                 AddZeile(mPaketSatz.Nummer,
                          mAuftragAnalyse.fPaketSubNr,
@@ -1336,7 +1339,7 @@ begin
         then exit;
 
         mPrognose.DoPrognose(mProbe,
-                             true // aDoProtokoll
+                             aMitProtokoll
                              );
       end;//if
     end;//for
@@ -1361,6 +1364,27 @@ begin
   finally
     mPrognose.Free;
   end;
+end;
+
+class procedure TPrognose.StaticDoRepairFromFile(const aFilename: string; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean);
+var
+  mPI_List: TStringlist;
+begin
+//  mDateiname := NormDirVz + 'Prognose-neu-berechnen.txt';
+  if not FileExists(aFilename)
+  then exit;
+
+  mPI_List:= TStringlist.Create;
+  try
+    mPI_List.LoadFromFile(aFilename);
+    TPrognose.StaticDoPrognosePI_List(mPI_List,
+                                      aLadisMitarbeiterNr,
+                                      aMitProtokoll
+                                      );
+  finally
+    mPI_List.Free;
+  end;
+
 end;
 
 {

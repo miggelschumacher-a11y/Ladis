@@ -699,6 +699,10 @@ object Main: TMain
           Caption = 'Erstelle fehlende Proben aus DB-Daten'
           OnClick = ErstellefehlendeProbenausDBDaten1Click
         end
+        object Prognosereparieren1: TMenuItem
+          Caption = 'Prognose reparieren'
+          OnClick = Prognosereparieren1Click
+        end
       end
       object PIInAusLabImport1: TMenuItem
         Caption = 'PI In/Aus Lab Import'
