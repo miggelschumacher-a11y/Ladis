@@ -17,6 +17,12 @@ type
   EPruefsatzUngueltig = class(ELadisException)
   end;
 
+  TPA_Status = ( pasNochOffenNichtFertig,
+                 pasFertigOffen,
+                 pasFertigZu,
+                 pasAbgerechnet,
+                 pasOffen
+               );
 
   TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
    //0=offen, 1=fertig+offen, 2=zu, 3=korr-alt

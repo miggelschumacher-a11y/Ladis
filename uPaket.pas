@@ -122,9 +122,9 @@ end;
 
 procedure TPaketExList.SortByPaketNr;
 var
-  mSorter: TSortByPaketKuerzel;
+  mSorter: TSortByPaketNr;
 begin
-  mSorter := TSortByPaketKuerzel.Create;
+  mSorter := TSortByPaketNr.Create;
   try
     Sort(mSorter);
   finally

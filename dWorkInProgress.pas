@@ -7,12 +7,7 @@ uses
 
 
 type
-  TPA_Status = ( pasNochOffenNichtFertig,
-                 pasFertigOffen,
-                 pasFertigZu,
-                 pasAbgerechnet,
-                 pasOffen
-               );
+
 
   TWorkInProgressData = class(TDataModule)
     Conn: TADOConnection;
