@@ -10,7 +10,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
-  Typen, Calls,Sonstig,NetzIO;
+  Typen, Calls,Sonstig,NetzIO, JvExStdCtrls, JvEdit, JvGroupBox, Data.DB, JvDataSource, dStruktur;
 
 type
   TStrukturEingabe = class(TForm)
@@ -31,6 +31,14 @@ type
     KontoAusland: TEdit;
     KeyLabel: TLabel;
     DruButton: TSpeedButton;
+    srcStruktur: TJvDataSource;
+    JvGroupBox1: TJvGroupBox;
+    edKontoInland: TJvEdit;
+    edKontoEgAusland: TJvEdit;
+    edKontoSoAusland: TJvEdit;
+    Label4: TLabel;
+    Label5: TLabel;
+    Label6: TLabel;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode;
@@ -59,6 +67,7 @@ type
     snr   : integer;  // als Such- und Blätter-Merker
     Merk  : StrukturType;
     MerkNeuflag : boolean;
+    fStrukturData: TStrukturData;
   public
     { Public-Deklarationen }
     Data  : StrukturType;
@@ -96,6 +105,14 @@ begin
   Encode;
   fSeek(fStruktur,nr);
   fWrite(fStruktur,Data);
+
+  fStrukturData.SpeicherStruktur(Data.Nummer,
+                                 Strip(Data.Kennung),
+                                 srcStruktur.Dataset.FieldByName('KontoInland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('KontoEgAusland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('KontoSoAusland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('Angelegtam').AsDatetime,
+                                 srcStruktur.Dataset.FieldByName('ID').AsInteger);
 end;
 
 procedure TStrukturEingabe.Decode;
@@ -125,6 +142,7 @@ end;
 procedure TStrukturEingabe.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
+  fStrukturData:= TStrukturData.Create(self);
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('3287:Struktur-Definition'),1);
   if NetJobNr=0
@@ -147,6 +165,9 @@ end;
 procedure TStrukturEingabe.SaveButtonClick(Sender: TObject);
 begin
   Save(snr);
+  fStrukturData.LadeStruktur_Nr_Kennung(Data.Nummer,
+                                        Strip(Data.Kennung));
+
   if Merk.Kennung<>Data.Kennung
     then
       begin
@@ -165,16 +186,24 @@ end;
 procedure TStrukturEingabe.Fertig(Sender: TObject);
 begin
   Encode;
-  if (StrCmp(Merk,Data,SizeOf(Data))<>0) 
-    then
-      begin
-        if CheckZugriffT(17)
-          then
-            begin
-              //Data.Aenderungsdat:=Now;   // neue Datum+Zeit merken
-              SaveButtonClick(nil);
-            end;
-      end;
+  if (StrCmp(Merk,Data,SizeOf(Data))<>0)
+  then
+    begin
+      if CheckZugriffT(17)
+        then
+          begin
+            //Data.Aenderungsdat:=Now;   // neue Datum+Zeit merken
+            SaveButtonClick(nil);
+          end;
+    end
+    else
+      fStrukturData.SpeicherStruktur(Data.Nummer,
+                                     Strip(Data.Kennung),
+                                     srcStruktur.Dataset.FieldByName('KontoInland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('KontoEgAusland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('KontoSoAusland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('Angelegtam').AsDatetime,
+                                     srcStruktur.Dataset.FieldByName('ID').AsInteger);
   Close;
 end;
 
@@ -190,6 +219,11 @@ begin
         exit;      // keine Korrektur möglich
       end;
   Load(snr);
+
+  fStrukturData.LadeStruktur_Nr_Kennung(Data.Nummer,
+                                        Strip(Data.Kennung));
+  srcStruktur.DataSet := fStrukturData.qrStrukturEx;
+  srcStruktur.DataSetEdit;
 
   MaxIn:=0;
   if (NeuFlag=false) or (Length(Strip(Data.Kennung))>0)

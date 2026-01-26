@@ -1,19 +1,23 @@
 object StrukturData: TStrukturData
   OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 275
   Width = 486
   object Conn: TADOConnection
+    LoginPrompt = False
     Left = 112
     Top = 16
   end
-  object qrStruktur: TADOQuery
+  object qrStrukturEx: TADOQuery
     Connection = Conn
+    OnNewRecord = qrStrukturExNewRecord
     Parameters = <>
     Left = 112
     Top = 88
   end
-  object IU_Struktur: TADOStoredProc
+  object prcIU_StrukturEx: TADOStoredProc
     Connection = Conn
+    ProcedureName = 'IU_StrukturEx'
     Parameters = <>
     Left = 112
     Top = 160
