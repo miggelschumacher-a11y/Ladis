@@ -12,14 +12,19 @@ type
   TPrognose = class(TPreisErmittlung)
   private
     fPrognoseDB: TPrognoseDB;
+    {{
+    Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+    }
+    function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real;override;
   protected
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
   public
     constructor Create; reintroduce;
     destructor Destroy; reintroduce; override;
     procedure DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
+    class procedure StaticDoRepairFromFile(const aFilename: string; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); static;
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); overload; static;
-    class procedure StaticDoPrognosePI_List(aPI_List: TStringList; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); overload; static;
+    class procedure StaticDoPrognosePI_List(aPI_List: TStringList; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aMitProtokoll: Boolean; aInfo: TStringlistEx = nil); overload; static;
     class procedure StaticDoPrognoseAktuellerMonat(aMitProtokoll: Boolean); static;
     class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aMitProtokoll: Boolean; aBisDatum: TDateTime = 0); static;
@@ -46,6 +51,14 @@ destructor TPrognose.Destroy;
 begin
   FreeAndNil(fPrognoseDB);
   inherited Destroy;
+end;
+
+{{
+Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
+function TPrognose.DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real;
+begin
+  result := aPreis;
 end;
 
 procedure TPrognose.DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
@@ -349,7 +362,7 @@ begin
         then exit;
 
         mPrognose.Execute(mProbe,
-                          true // aDoProtokoll
+                          aMitProtokoll
                           );
       end;//if
     end;//for
@@ -374,6 +387,27 @@ begin
   finally
     mPrognose.Free;
   end;
+end;
+
+class procedure TPrognose.StaticDoRepairFromFile(const aFilename: string; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean);
+var
+  mPI_List: TStringlist;
+begin
+//  mDateiname := NormDirVz + 'Prognose-neu-berechnen.txt';
+  if not FileExists(aFilename)
+  then exit;
+
+  mPI_List:= TStringlist.Create;
+  try
+    mPI_List.LoadFromFile(aFilename);
+    TPrognose.StaticDoPrognosePI_List(mPI_List,
+                                      aLadisMitarbeiterNr,
+                                      aMitProtokoll
+                                      );
+  finally
+    mPI_List.Free;
+  end;
+
 end;
 
 end.

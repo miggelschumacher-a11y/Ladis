@@ -9,7 +9,12 @@ uses
 
 type
   TFilterPreisErmittelnFn = reference to function(aProbe: ProbenType; aZeile: integer; aFaktuSatz: FaktuType): Boolean;
-
+  {:
+  Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+  Bei der Erstellung der WIP-Daten werden die Paketpreise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+  Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+  Daher werden zur Ermittlung des Paketpreises für die Prognose und für WIP unterschiedliche Routinen verwendet.
+  }
   TPreisErmittlung = class abstract(TInterfacedObject)
   private
     type
@@ -157,6 +162,12 @@ type
   protected
       fProtokoll: TProtokoll;
       fCancel: Boolean;
+    {{
+    Standardmäßig werden die Paketpreise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+    Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+    Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+    }
+    function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real; virtual;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); virtual; abstract;
   public
     const
@@ -575,6 +586,18 @@ begin
   result := false;
 end;
 
+{{
+Standardmäßig werden die Paketpreise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
+function TPreisErmittlung.DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real;
+begin
+  if (aIsZuerstGefundenePaketZeile)
+  then result := aPreis
+  else result := 0;
+end;
+
 procedure TPreisErmittlung.Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
 var
   mBuchStl: TStringlistEx;
@@ -758,9 +781,11 @@ begin
         if (fPaketSatz.AnalyseArr15[I].e[1] > 0)
         then j := j + 1;
 
-        for I := 1 to 10 do
-          if fPaketSatz.NurKunde[I] > 0
-          then b := true; // einschränkung vorhanden
+//        for I := 1 to 10 do
+//          if fPaketSatz.NurKunde[I] > 0
+//          then b := true; // einschränkung vorhanden
+
+      b := (aPA.fKundenPaketListe.FindByPaketNr(mPaketNr) <> nil);
       // 08.06.2019 den niedrigsten möglichen VK-Preis finden, falls mehrere Pakete möglich sind
 
       jp := 1;
@@ -785,7 +810,7 @@ begin
       sh := Rights('00000000' + Stri(I), 8);
       // der niedrigste Preis steht nach dem Sort oben!
       if b // evtl. nicht nehmen
-      then b := (aPA.fKundenPaketListe.FindByPaketNr(mPaketNr) <> nil);
+      then b := not(aPA.fKundenPaketListe.FindByPaketNr(mPaketNr) <> nil);
 //        for I := 1 to 10 do
 //          if fPaketSatz.NurKunde[I] = fKuSatz.Nummer then
 //            b := false;
@@ -806,14 +831,14 @@ begin
       // 10 stellen vorweg wg. Sort: Anz.Analysen + Preis.rückwärts
       Clear(mPaketNrVorkommnisse, Sizeof(mPaketNrVorkommnisse));
       Clear(mAuftragsZeilenVorkommnisse, Sizeof(mAuftragsZeilenVorkommnisse));
-      //FillChar(mPaketNrVorkommnisse,Sizeof(mPaketNrVorkommnisse),-1);
+      FillChar(mPaketNrVorkommnisse,Sizeof(mPaketNrVorkommnisse),-1);
       for j := 1 to 15 do
       begin
-        mPaketNrVorkommnisse[j] := -1; // muss nicht vorhanden sein, nicht definiert
+      //  mPaketNrVorkommnisse[j] := -1;
         // Die erste Analyse im Paket muss gesetzt sein.
         if fPaketSatz.AnalyseArr15[j].e[1] > 0 then
         begin
-          mPaketNrVorkommnisse[j] := 0;
+          mPaketNrVorkommnisse[j] := 0; // muss nicht vorhanden sein, nicht definiert
           aPA.fAuftragAnalysenListe.FindPaketAnalysenNr(fPaketSatz.Nummer,
                                                         fPaketSatz.AnalyseArr15[j].e,
                                                         mPaketNrVorkommnisse,
@@ -841,7 +866,8 @@ begin
 //                  end; // if
 //          end;//for
         end;//if
-
+//      end;
+//      begin
         b := true;
         for I := 1 to 15 do
           if mPaketNrVorkommnisse[I] = 0 then
@@ -1054,9 +1080,18 @@ begin
                 and (mPA_Ptr.fKunde.PreisKategorie > j)
                 then j := mPA_Ptr.fKunde.PreisKategorie;
 
-                if (mAuftragAnalyse.fIsZuerstGefundenePaketZeile)
-                then mPreis := fPaketSatz.VkPreis[j] // Preis 1, 2 oder 3 nehmen
-                else mPreis := 0;
+              {
+                MS 26.01.2026
+                DoPaketPreis ist virtual und wird in TPrognose überschrieben.
+                Standardmäßig werden die Paketpreise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+                Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+                Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+               }
+                mPreis := DoPaketPreis(mAuftragAnalyse.fIsZuerstGefundenePaketZeile,
+                                       fPaketSatz.VkPreis[j]);
+//                if (mAuftragAnalyse.fIsZuerstGefundenePaketZeile)
+//                then mPreis := fPaketSatz.VkPreis[j] // Preis 1, 2 oder 3 nehmen
+//                else mPreis := 0;
 
                 fPaketMwst16 := false;
                 AddZeile(fPaketSatz.Nummer,
