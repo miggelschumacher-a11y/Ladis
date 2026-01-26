@@ -421,8 +421,8 @@ begin
       TreeView.Items.AddChildObjectFirst(n1,Stri(Satz.Nummer)+' '+
                                              Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
       if(Satz.Aktiv)
-      then fAktivPaketList.Add(TPaketEx.Create(Satz,snr))
-      else fInAktivPaketList.Add(TPaketEx.Create(Satz,snr));
+      then fAktivPaketList.Add(TPaketEx.CreatePaket(Satz,snr))
+      else fInAktivPaketList.Add(TPaketEx.CreatePaket(Satz,snr));
     end;
 
   if (TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
@@ -485,8 +485,8 @@ begin
 //               ' '+Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
 
       if(Satz.Aktiv)
-      then fAktivPaketList.Add(TPaketEx.Create(Satz,snr))
-      else fInAktivPaketList.Add(TPaketEx.Create(Satz,snr));
+      then fAktivPaketList.Add(TPaketEx.CreatePaket(Satz,snr))
+      else fInAktivPaketList.Add(TPaketEx.CreatePaket(Satz,snr));
     end;
 
   if (TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
