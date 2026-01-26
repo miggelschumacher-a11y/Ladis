@@ -298,6 +298,7 @@ type
     PrognosePIListe2: TMenuItem;
     Zeitraum1: TMenuItem;
     ErstellefehlendeProbenausDBDaten1: TMenuItem;
+    Prognosereparieren1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -465,6 +466,7 @@ type
     procedure PrognosePIListe2Click(Sender: TObject);
     procedure Zeitraum1Click(Sender: TObject);
     procedure ErstellefehlendeProbenausDBDaten1Click(Sender: TObject);
+    procedure Prognosereparieren1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -4480,6 +4482,25 @@ end;
 procedure TMain.PrognosePIListe2Click(Sender: TObject);
 begin
   TPrognosePI_ListForm.StaticExecute;
+end;
+
+procedure TMain.Prognosereparieren1Click(Sender: TObject);
+begin
+  OpenDialog.InitialDir := NormDirVz;
+  OpenDialog.FileName := 'Prognose-neu-berechnen.txt';
+  if OpenDialog.Execute
+  then begin
+    try
+      Screen.Cursor := crHourGlass;
+      TPrognose.StaticDoRepairFromFile(OpenDialog.FileName,
+                                       Zugriff.Nummer,
+                                       true  // MitProtokoll
+                                       );
+    finally
+      Screen.Cursor := crDefault;
+    end;
+    LadisMessage('Prognose-Reparatur abgeschlossen!', TMsgDlgType.mtInformation);
+  end;
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);
