@@ -84,11 +84,7 @@ begin
                                              ,mWIP_Zeile.Values[cAnalysename]
                                              ,ValR(mWIP_Zeile.Values[cEinzelpreis]) // VK_Preis
                                              ,ValR(mWIP_Zeile.Values[cRabattBetrag]) // Rabattbetrag
-<<<<<<< HEAD
-                                             ,ValR(mWIP_Zeile.Values[cGesamtNetto]) // - ValR(mWIP_Zeile.Values[cRabattBetrag]) //  TempPreis / 100 - mRabatt // Endpreis
-=======
                                              ,ValR(mWIP_Zeile.Values[cGesamtNetto])
->>>>>>> Arbeit
                                              ,mWIP_Zeile.Values[cKonto]
                                              ,TPruefStatus(ValI(mWIP_Zeile.Values[cPruefStatus]))
                                              ,TPA_Status(ValI(mWIP_Zeile.Values[cPA_Status]))
