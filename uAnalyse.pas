@@ -29,7 +29,7 @@ type
   end;
 
   TAnalysenListe = class(TBasisList<TAnalyse>)
-  public
+  private
     type
       TSortAnalyseNr = class(TComparer<TAnalyse>)
       public
@@ -40,15 +40,19 @@ type
       public
         function Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer; override;
       end;
-
+  public
+    procedure SortByAnalyseNr();
     function FindByAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TAnalyse;
-    procedure FuelleAusLadis; overload;
+    procedure FuelleAusLadis(aNurAktivePara: Boolean = true); overload;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aAnSatz: AnalyseType): Boolean;
     function FindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+    function GetAnzRecords(aFileStream: TFileStream): Integer;
     class function StaticFindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; static;
     procedure SortErgebnisDarstellung;
   end;
+
+var
+  gAnalysenListe:TAnalysenListe;
 
 implementation
 
@@ -56,7 +60,7 @@ uses
   Sonstig, Calls, System.IOUtils, NetzIO;
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TAnalyse *****************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TAnalyse ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TAnalyse.Create(aAnalyse: AnalyseType; aSatzNr: Integer = 0);
 begin
@@ -174,7 +178,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TAnalysenListe **************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TAnalysenListe ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TAnalysenListe.FindByAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TAnalyse;
 var
@@ -207,7 +211,7 @@ begin
   result := Find(TAnalyse.Create(mLadisAnalyse), aFindList, TComparer<TAnalyse>(TSortErgebnisDarstellung.Create), false, aStartIndex);
 end;
 
-procedure TAnalysenListe.FuelleAusLadis;
+procedure TAnalysenListe.FuelleAusLadis(aNurAktivePara: Boolean = true);
 var
   mSatzNr: Integer;
   mAnzahlRecords: Integer;
@@ -215,6 +219,7 @@ var
   mFileStream: TFileStream;
   mLadisAnalyse: AnalyseType;
 begin
+  Clear;
   mFileStream := TFileStream.Create(NormDirVz + 'Defanaly.des', fmOpenReadWrite or fmShareDenyNone);
   try
     mAnzahlRecords := GetAnzRecords(mFileStream);
@@ -224,15 +229,18 @@ begin
     while (mSatzNr < mAnzahlRecords)
     do begin
       if LadisLoad(mSatzNr, mFileStream, mLadisAnalyse)
+      and (not aNurAktivePara or (mLadisAnalyse.Deaktiviert = 0))
       then Add(TAnalyse.Create(mLadisAnalyse, mSatzNr));
       Inc(mSatzNr);
     end; //while
   finally
     mFileStream.Free;
   end;
+  // Default sort
+  SortByAnalyseNr();
 end;
 
-function TAnalysenListe.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+function TAnalysenListe.GetAnzRecords(aFileStream: TFileStream): Integer;
 begin
   if not Assigned(aFileStream)
   then raise Exception.Create('TAnalysenListe.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
@@ -254,9 +262,28 @@ begin
   result := (aAnsatz.Nummer > 0);
 end;
 
-procedure TAnalysenListe.SortErgebnisDarstellung;
+procedure TAnalysenListe.SortByAnalyseNr;
+var
+  mSortAnalyseNr: TSortAnalyseNr;
 begin
-  Sort(TSortErgebnisDarstellung.Create);
+  mSortAnalyseNr:= TSortAnalyseNr.Create;
+  try
+    Sort(mSortAnalyseNr);
+  finally
+    mSortAnalyseNr.Free;
+  end;
+end;
+
+procedure TAnalysenListe.SortErgebnisDarstellung;
+var
+  mSortErgebnisDarstellung: TSortErgebnisDarstellung;
+begin
+  mSortErgebnisDarstellung := TSortErgebnisDarstellung.Create;
+  try
+    Sort(mSortErgebnisDarstellung);
+  finally
+    mSortErgebnisDarstellung.Free;
+  end;
 end;
 
 class function TAnalysenListe.StaticFindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -272,7 +299,7 @@ begin
 end;
 
 {
-****************************************************************************************************************************************************************************************************************************************** TAnalysenListe.TSortAnalyseNr *******************************************************************************************************************************************************************************************************************************************
+**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TAnalysenListe.TSortAnalyseNr *****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TAnalysenListe.TSortAnalyseNr.Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer;
 begin
@@ -280,13 +307,17 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************* TAnalysenListe.TSortErgebnisDarstellung **************************************************************************************************************************************************************************************************************************************
+*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TAnalysenListe.TSortErgebnisDarstellung ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TAnalysenListe.TSortErgebnisDarstellung.Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer;
 begin
   result := aAnalyse1.LadisAnalyse.ErgebnisDarstellung - aAnalyse2.LadisAnalyse.ErgebnisDarstellung;
 end;
 
+initialization
+  gAnalysenListe:= TAnalysenListe.Create;
 
+finalization
+  gAnalysenListe.Free;
 
 end.
