@@ -4,7 +4,7 @@ interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx,
-     dKonfig, Messages, dCheck, uProtokollSharedTypes, Data.DB;
+     dKonfig, Messages, dCheck, uProtokollSharedTypes, Data.DB, uFixParaManager, uFixPara;
 
 type
   TLadisActionContext = (lacOhne,
@@ -51,8 +51,6 @@ type
       fLaufendeProbenListe: TProbenListe;
       fProbenListe: TProbenListe;
       fPruefsatzListe: TPruefsatzListe;
-      fKundenListe: TKundenListe;
-      fAnalysenListe: TAnalysenListe;
       fMsgWin: THandle;
       fAbbruch: Boolean;
       fInfoForm: TFehlerForm;
@@ -78,6 +76,10 @@ type
       fCheckData: TCheckData;
       fFehlerInfo: TStringlist;
     procedure SetAbbruch(Value: Boolean);
+    {{
+    Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+    Die Listen müssen vor Aufruf der Routine sortiert werden!
+    }
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
     procedure DupProbeInfo(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
@@ -107,6 +109,9 @@ type
     Erstellt fehlende Proben aus DB-Daten
     }
     procedure ErstelleProbenAusDB_Prim(aDataset: TDataset; aLadisProgressForm: TLadisProgressForm = nil);
+    function GetKundenliste: TKundenListe;
+    function GetAnalysenListe: TAnalysenListe;
+    function GetFixParaListe: TFixParaList;
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
@@ -131,6 +136,10 @@ type
     procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aProbenAnalyseFields: array of TProbenAnalyseFields);
     function HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
     procedure LadeProbenAnalysen(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive);
+    {{
+    Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+    Eventuell müssen diese Listen aufgefrischt werden!
+    }
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
@@ -155,6 +164,9 @@ type
     class procedure StaticErstelleProbenAusDB_Daten; static;
     procedure RepairProben(aNurPruefen: Boolean);
     procedure DelProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
+    {{
+    Speichert PA-Daten in die SafePA-DB-Tabellen
+    }
     procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
     procedure CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
@@ -259,8 +271,10 @@ type
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
-    property KundenListe: TKundenListe read fKundenListe;
-    property AnalysenListe: TAnalysenListe read fAnalysenListe;
+    {{
+    Zeiger auf globale Analysenliste
+    }
+    property AnalysenListe: TAnalysenListe read GetAnalysenListe;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property Abbruch: Boolean read fAbbruch write SetAbbruch;
     property FehlerForm: TFehlerForm read fInfoForm;
@@ -272,6 +286,14 @@ type
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
     property KonfigData: TKonfigData read fKonfigData;
     property CheckData: TCheckData read fCheckData;
+    {{
+    Zeiger auf globale Kundenliste
+    }
+    property Kundenliste: TKundenListe read GetKundenliste;
+    {{
+    Zeiger auf globale FixPara-Liste
+    }
+    property FixParaListe: TFixParaList read GetFixParaListe;
   end;
 
 implementation
@@ -329,8 +351,6 @@ begin
 
   fProbenListe := TProbenListe.Create();
   fPruefsatzListe := TPruefsatzListe.Create();
-  fKundenListe := TKundenListe.Create();
-  fAnalysenListe := TAnalysenListe.Create();
   fProbeManagerInfo := TProbeManagerInfo.Create();
   fLaufendeProbenListe := TProbenListe.Create();
   fProbeData := TProbeData.Create(nil);
@@ -370,8 +390,6 @@ begin
   fProbeManagerInfo := nil;
   if Assigned(fInfoForm)
   then fInfoForm.Free;
-  FreeAndNil(fAnalysenListe);
-  FreeAndNil(fKundenListe);
   FreeAndNil(fPruefsatzListe);
   FreeAndNil(fProbenListe);
   FreeAndNil(fLadisDB);
@@ -1882,21 +1900,26 @@ begin
   mPA_NachtragenForm.ShowModal;
 end;
 
+{{
+Speichert PA-Daten in die SafePA-DB-Tabellen
+}
 procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
 var
-  mMasterID,I: Integer;
+  mMasterID, mDetailID, I: Integer;
   mCmpPI: int64;
   mDruckPI: int64;
   mProbenAnalysePA: TProbenAnalysePA;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
-  mPaNr,mAnalyseNr, mKundeNr : integer;
+  mPaNr,mKundeNr : integer;
   mPA_Bemerkung,mPiNr: string;
   mPA_FindList: TProbenAnalysenListe;
   mExtraPA_List: TProbenAnalysenListe;
   mPA_Kunde_Liste: TStringList;
   mSchonErledigtListe: TStringList;
   mPA_Version: integer;
-  j: Integer;
+  j,k: Integer;
+  mAnalysePtr: TAnalyse;
+  mLadisPruefSatz: PruefType;
   //----
   procedure ExtractKundeNrUndPA(const aPaKundeNrStr: string ; var aPaNr, aKundeNr: integer);
   var
@@ -1926,6 +1949,11 @@ begin
   mPA_Kunde_Liste:= TStringList.Create;
   mPA_FindList := TProbenAnalysenListe.Create();
   mExtraPA_List := TProbenAnalysenListe.Create();
+
+  if(AnalysenListe.Count <= 0)
+  then AnalysenListe.FuelleAusLadis();
+
+  AnalysenListe.SortByAnalyseNr();
   try
     // PA-und Kunden-Nummern nur einmal in die Liste aufnehmen.
     mPA_Kunde_Liste.Sorted := true;
@@ -2059,6 +2087,7 @@ begin
         for j := 0 to mPA_FindList.Count - 1
         do begin
           mProbenAnalysePA_Ptr := TProbenAnalysePA(mPA_FindList[j]);
+
           if(mCmpPI <> mProbenAnalysePA_Ptr.PI)
           then begin
             // Lade alle Daten aus der Tabelle ProbenAnalyse mit der PI -> mProbenAnalysePA_Ptr.PI
@@ -2077,13 +2106,28 @@ begin
           then mPA_Bemerkung := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
           else mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
 
-          TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
           // Detail anlegen
-          fProbeData.SpeicherPA_PI_Analyse(mMasterID,
-                                           IntToStr(mProbenAnalysePA_Ptr.PI),
-                                           mPA_Bemerkung,
-                                           mProbenAnalysePA_Ptr.ULfd,
-                                           mAnalyseNr);
+          mDetailID := fProbeData.SpeicherPA_PI_Analyse(mMasterID,
+                                                        IntToStr(mProbenAnalysePA_Ptr.PI),
+                                                        mPA_Bemerkung,
+                                                        mProbenAnalysePA_Ptr.ULfd,
+                                                        mProbenAnalysePA_Ptr.AnalyseAsInt);
+
+          // Liste muss nach Analysen-Nr sortiert sein!
+          mAnalysePtr := AnalysenListe.FindByAnalyseNr(mProbenAnalysePA_Ptr.AnalyseAsInt);
+          if Assigned(mAnalysePtr)
+          then begin
+            for k := 1 to Length(mAnalysePtr.LadisAnalyse.Teil)
+            do begin
+              if ((mAnalysePtr.LadisAnalyse.Teil[k].FixListeNr <= 0)
+              or  (mProbenAnalysePA_Ptr.LadisPruef.Messwert[k].FixListItem <= 0))
+              then continue;
+
+              fProbeData.IU_SafePAFixPara(mDetailID,
+                                          mProbenAnalysePA_Ptr.LadisPruef.Messwert[k].FixListItem,
+                                          mAnalysePtr.LadisAnalyse.Teil[k].FixListeNr)
+            end;//for
+          end;//if
         end;//for
       end;//if
     end;//for
@@ -2797,6 +2841,21 @@ begin
   aProbenAnalyse.ZusatzPB4KundNr := aZusatzPB4KundNr;
 end;
 
+function TProbeManager.GetAnalysenListe: TAnalysenListe;
+begin
+  result := uAnalyse.gAnalysenListe;
+end;
+
+function TProbeManager.GetFixParaListe: TFixParaList;
+begin
+  result := uFixParaManager.gFixParaManager.FixParaList;
+end;
+
+function TProbeManager.GetKundenliste: TKundenListe;
+begin
+  result := uKunde.gKundenListe;
+end;
+
 {{
 Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
 }
@@ -3412,13 +3471,6 @@ var
   mPtrProbe: TProbe;
   I: Integer;
 begin
-  KundenListe.Clear;
-  KundenListe.FuelleAusLadis;
-  KundenListe.Sort(TKundenListe.TSortKundeNr.Create);
-  AnalysenListe.Clear;
-  AnalysenListe.FuelleAusLadis;
-  AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
-
   if not ProbenListe.FindFirst(aPI, mPtrProbe)
   then begin
     if not ProbenListe.AddEineProbe(aPI)
@@ -3736,6 +3788,10 @@ begin
                                  );
 end;
 
+{{
+Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+Eventuell müssen diese Listen aufgefrischt werden!
+}
 procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
 var
   i : integer;
@@ -3752,7 +3808,6 @@ begin
   ProbenListe.Abbruch := false;
   ProbenListe.onAbbruch := aAbbruchFn;
   ProbenListe.NurLaufende := aNurLaufende;
-
   ProbenListe.Clear;
   ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum);
 
@@ -3777,11 +3832,6 @@ begin
     exit;
   end;
 
-  KundenListe.Clear;
-  KundenListe.FuelleAusLadis;
-  AnalysenListe.Clear;
-  AnalysenListe.FuelleAusLadis;
-
   mProgressbarData:= TProgressbarHelper.Create(Integer(self), aAbbruchFn);
   try
     mProgressbarData.Info := 'Lade Prüf-Aufträge';
@@ -3793,9 +3843,7 @@ begin
     LadisDB.mtPruef.DisableControls;
     LadisDB.mtPruef.Filtered := False;
 
-    AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
     ProbenListe.Sort(TProbenListe.TSortPi.Create);
-    KundenListe.Sort(TKundenListe.TSortKundeNr.Create);
     mModuloWert := Max(1, (PruefsatzListe.count-1) div 100);
     mProgressbarData.StepCount := mModuloWert;
 
@@ -4073,7 +4121,6 @@ begin
   mInfo:= TStringlist.Create;
   try
     PruefsatzListe.Sort(TPruefsatzListe.TSortUlfd.Create);
-    AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
     ProbenListe.Sort(TProbenListe.TSortPi.Create);
     mAltIndex := LadisDB.mtPruefID.AsInteger;
     fProbeManagerInfo.FehlerMemData.mtFehler.DisableControls;
@@ -4315,6 +4362,10 @@ begin
   fICheckProtokoll.ProtokollEnde;
 end;
 
+{{
+Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+Die Listen müssen vor Aufruf der Routine sortiert werden!
+}
 procedure TProbeManager.PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
 var
   mKundeNr: Integer;
@@ -4329,13 +4380,22 @@ begin
   mFirma := '';
   mAnalysenName := '';
 
+  if(AnalysenListe.Count <= 0)
+  then raise ELadisException.Create('TProbeManager.PruefsatzToMemTable'+#13#10+'Analysenliste ist leer!');
+
+  // Die Liste muss vor Aufruf der Routine sortiert werden!
   mPtrAnalyse := AnalysenListe.FindByAnalyseNr(aPruefsatz.LadisPruefsatz.Analyseart, true);
   if Assigned(mPtrAnalyse)
   then mAnalysenName := Strip(mPtrAnalyse.LadisAnalyse.Oberbegriff);
-  //
+
   if(ProbenListe.FindFirst(aPruefsatz.GetPI,mPtrProbe, true))
   then begin
     mLadisProbe := mPtrProbe.LadisProbe;
+
+    if(KundenListe.Count <= 0)
+    then raise ELadisException.Create('TProbeManager.PruefsatzToMemTable'+#13#10+'Kundenliste ist leer!');
+
+    // Die Liste muss vor Aufruf der Routine sortiert werden!
     mPrtKunde := KundenListe.FindByKundeNr(GetKuNrFuerAuftrag(aPruefsatz.LadisPruefsatz.ULfd, mLadisProbe), true);
     if Assigned(mPrtKunde)
     then begin
