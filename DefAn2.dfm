@@ -12,7 +12,6 @@ object AnalyseDef: TAnalyseDef
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
-  OldCreateOrder = True
   ShowHint = True
   OnActivate = FormActivate
   OnClose = JobAustragen
@@ -21,7 +20,6 @@ object AnalyseDef: TAnalyseDef
   OnDeactivate = FormDeactivate
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput
-  PixelsPerInch = 96
   TextHeight = 13
   object DrButton: TSpeedButton
     Left = 839
@@ -495,6 +493,7 @@ object AnalyseDef: TAnalyseDef
           Hint = 'Max.-L'#228'nge: 10 Zeichen'
           MaxLength = 10
           TabOrder = 12
+          Text = ''
           DataConnector.DataSource = srcAnalyse
           DataConnector.DataField = 'MaxLevelTitelDE'
         end
@@ -505,6 +504,7 @@ object AnalyseDef: TAnalyseDef
           Height = 21
           EmptyValue = 'Wirkstoff'
           TabOrder = 13
+          Text = ''
           OnExit = edWirkstoffExit
         end
         object EinwaageButton: TButton
@@ -574,6 +574,7 @@ object AnalyseDef: TAnalyseDef
           Hint = 'Max.-L'#228'nge: 10 Zeichen'
           MaxLength = 10
           TabOrder = 19
+          Text = ''
           DataConnector.DataSource = srcAnalyse
           DataConnector.DataField = 'MaxLevelTitelEN'
         end
