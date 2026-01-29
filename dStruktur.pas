@@ -3,7 +3,7 @@ unit dStruktur;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.Win.ADODB, Data.DB;
+  System.SysUtils, System.Classes, Data.Win.ADODB, Data.DB, uFixParaManager;
 
 type
   TStrukturData = class(TDataModule)
@@ -13,6 +13,7 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure qrStrukturExNewRecord(DataSet: TDataSet);
+    procedure ConnBeforeConnect(Sender: TObject);
   private
     fStrukturWhere: TStringlist;
     procedure PrepStrukturNr;
@@ -36,10 +37,14 @@ uses Funktion, uException;
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TStrukturData *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TStrukturData.ConnBeforeConnect(Sender: TObject);
+begin
+  Conn.ConnectionString := Main.CurrentConString;
+end;
+
 procedure TStrukturData.DataModuleCreate(Sender: TObject);
 begin
   fStrukturWhere := TStringlist.Create;
-  Conn.ConnectionString := Main.CurrentConString;
 end;
 
 procedure TStrukturData.DataModuleDestroy(Sender: TObject);

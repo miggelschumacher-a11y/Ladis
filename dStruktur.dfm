@@ -5,6 +5,7 @@ object StrukturData: TStrukturData
   Width = 486
   object Conn: TADOConnection
     LoginPrompt = False
+    BeforeConnect = ConnBeforeConnect
     Left = 112
     Top = 16
   end
