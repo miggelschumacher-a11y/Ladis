@@ -504,7 +504,6 @@ type
       fProbeManager: TProbeManager;
       fKundeEx: TKundeEx;
       fMerkPA: Integer;
-      fProbeData: TProbeData;
       fNoInfoForm: Boolean;
     class var
       fStaticNeuPI_List: TStringlist;
@@ -1446,7 +1445,7 @@ begin
 //                    cDelProbenAnalysePA,
 //                    integer(mProbenAnalysePA_ThreadData), 0);
 
-      fProbeData.LoescheSafePAPIAnalyse_PI_Ulfd(IntToStr(fPI64),i);
+      fProbeManager.ProbeData.LoescheSafePAPIAnalyse_PI_Ulfd(IntToStr(fPI64),i);
       Clear(Data.PruefAuftrag[i], Sizeof(Data.PruefAuftrag[i]));
       mPruefKey := GetPruefKey(Data.PiDat, Data.PiLfd, i);
       sn := PruefVZ.ReadStr(mPruefKey);
@@ -4983,7 +4982,7 @@ begin
       mProbeData.Free;
     end;
 
-    fProbeData.LadeProbeExPI(getPI_Nr, ltBatchOptimistic);
+    fProbeManager.ProbeData.LadeProbeExPI(getPI_Nr, ltBatchOptimistic);
     srcProbeEx.DataSetEdit;
   finally
     TProbeDelThread.StaticExecuteLock.Release;
@@ -6513,15 +6512,14 @@ begin
   fInfoForm.Top:= 20;
   fC13Data := TC13data.create(self);
   fNMRdata := TNMR_Data.create(self);
-  fProbeData := TProbeData.Create(nil);
-  srcProbeEx.DataSet := fProbeData.qrProbeEx;
+  fProbeManager := TProbeManager.create;
+  srcProbeEx.DataSet := fProbeManager.ProbeData.qrProbeEx;
   srcProbeEx.DataSet.OnNewRecord := onNewRecordProbeEx;
   srcProbeEx.DataSet.BeforePost := onBeforePostProbeEx;
   fHoneytraceSammelList := TProbenAnalysenListe.Create;
   fKundenToCsvPB := TStringListEx.create;
   fKundenToPolleCsv := TStringListEx.create;
   fSyncData := TSyncData.create(self);
-  fProbeManager := TProbeManager.create;
   fKundeEx := TKundeEx.create(Main.CurrentConString);
   fProbenAnalysenListe := TProbenAnalysenListe.create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.create;
@@ -8547,11 +8545,11 @@ begin
 
   TProbeDelThread.StaticExecuteLock.Acquire;
   try
-    if(fProbeData.qrProbeEx.IsEmpty)
+    if(fProbeManager.ProbeData.qrProbeEx.IsEmpty)
     then begin
-      fProbeData.qrProbeEx.Insert;
-      fProbeData.qrProbeEx.Post;
-      fProbeData.qrProbeEx.Edit;
+      fProbeManager.ProbeData.qrProbeEx.Insert;
+      fProbeManager.ProbeData.qrProbeEx.Post;
+      fProbeManager.ProbeData.qrProbeEx.Edit;
     end;
   finally
     TProbeDelThread.StaticExecuteLock.Release;
@@ -10970,6 +10968,7 @@ var
   mProbenAnalysePtr: TProbenAnalyse;
   j, mIndex: Integer;
   mBeachten: integer;
+  mPruefSatz: TPruefsatz;
 begin
   if CheckZugriffT(110) = false
   then begin
@@ -11056,6 +11055,8 @@ begin
           else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
         end; // for
 
+        fPA_ProbenAnalyseListe.SortPI_Ulfd();
+        fPA_ProbenAnalyseListe.AddPruefSaetze(Data);
         // Gesammelte Daten in Datenbank schreiben.
         fProbeManager.DoProbenAnalysenPA(fPA_ProbenAnalyseListe,
                                          Zugriff.Nummer,
@@ -12073,7 +12074,7 @@ begin
 
     TProbeDelThread.StaticExecuteLock.Acquire;
     try
-      fProbeData.LadeProbeExPI(getPI_Nr, ltBatchOptimistic);
+      fProbeManager.ProbeData.LadeProbeExPI(getPI_Nr, ltBatchOptimistic);
 
       if srcProbeEx.DataSet.IsEmpty
       then begin
