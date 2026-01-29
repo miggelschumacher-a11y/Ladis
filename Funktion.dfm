@@ -678,6 +678,10 @@ object Main: TMain
             Caption = 'Zeitraum'
             OnClick = Zeitraum1Click
           end
+          object Prognosereparieren1: TMenuItem
+            Caption = 'Prognose reparieren'
+            OnClick = Prognosereparieren1Click
+          end
         end
         object DatenCheck1: TMenuItem
           Caption = 'Daten-Check'
@@ -698,10 +702,6 @@ object Main: TMain
         object ErstellefehlendeProbenausDBDaten1: TMenuItem
           Caption = 'Erstelle fehlende Proben aus DB-Daten'
           OnClick = ErstellefehlendeProbenausDBDaten1Click
-        end
-        object Prognosereparieren1: TMenuItem
-          Caption = 'Prognose reparieren'
-          OnClick = Prognosereparieren1Click
         end
       end
       object PIInAusLabImport1: TMenuItem

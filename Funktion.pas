@@ -4485,21 +4485,26 @@ begin
 end;
 
 procedure TMain.Prognosereparieren1Click(Sender: TObject);
+var
+  mOrgInitialDir,
+  mOrgFileName: string;
 begin
-  OpenDialog.InitialDir := NormDirVz;
-  OpenDialog.FileName := 'Prognose-neu-berechnen.txt';
-  if OpenDialog.Execute
-  then begin
-    try
+  try
+    OpenDialog.InitialDir := NormDirVz;
+    OpenDialog.FileName := 'Prognose-neu-berechnen.txt';
+    if OpenDialog.Execute
+    then begin
       Screen.Cursor := crHourGlass;
       TPrognose.StaticDoRepairFromFile(OpenDialog.FileName,
                                        Zugriff.Nummer,
                                        true  // MitProtokoll
                                        );
-    finally
-      Screen.Cursor := crDefault;
+      LadisMessage('Prognose-Reparatur abgeschlossen!', TMsgDlgType.mtInformation);
     end;
-    LadisMessage('Prognose-Reparatur abgeschlossen!', TMsgDlgType.mtInformation);
+  finally
+    Screen.Cursor := crDefault;
+    OpenDialog.InitialDir := mOrgInitialDir;
+    OpenDialog.FileName := mOrgFileName;
   end;
 end;
 
