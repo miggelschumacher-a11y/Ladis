@@ -197,7 +197,7 @@ implementation
 
 uses
   Druck1, Funktion, InText, Match, uWirkstoffAnalyse, uWirkstoffDocManager, uWirkstoffForm , uWirkstoff,
-  Vcl.Imaging.pngimage , uVorblattManager, uVorblattForm, dDB;
+  Vcl.Imaging.pngimage , uVorblattManager, uVorblattForm, dDB, uAnalyse;
 
 {$R *.DFM}
 
@@ -1553,6 +1553,8 @@ begin
   Application.OnHint:=MerkHint;
   DelJob(NetJobNr);
   Action:=caFree;
+  // Refresh der Analysenliste
+  gAnalysenListe.FuelleAusLadis();
 end;
 
 procedure TAnalyseDef.JobEintragen(Sender: TObject);

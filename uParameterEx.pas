@@ -259,9 +259,11 @@ begin
   mSuchListe:= TParaListe.Create;
   mSortByListNr:= TSortByListNrSatzNr.Create;
   try
-     Find(mSuchPara,mSuchListe, TComparer<IParameter>(mSortByListNr),aIsSorted,0);
-     if(mSuchListe.count > 0)
-     then result := mSuchListe.First();
+    if aIsSorted
+    then Find(mSuchPara,mSuchListe, mSortByListNr,aIsSorted,0);
+
+    if(mSuchListe.count > 0)
+    then result := mSuchListe.First();
   finally
     mSortByListNr.Free;
     mSuchListe.Free;

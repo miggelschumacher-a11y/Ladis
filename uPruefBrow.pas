@@ -12,7 +12,7 @@ uses
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
   JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
   Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvDateTimePicker,
-  Vcl.Menus, JvMenus, JvCheckBox, Vcl.Mask, JvEdit, JvRollOut;
+  Vcl.Menus, JvMenus, JvCheckBox, Vcl.Mask, JvEdit, JvRollOut, Vcl.Buttons;
 
 type
   TPruefBrowExtraSortFn = procedure(aItemListe: TStringlist) of object;
@@ -158,7 +158,7 @@ implementation
 {$R *.dfm}
 
 uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste, Calls, TypInfo,
-  uPruefsatz, uScan, dSyncDB, uProbe;
+  uPruefsatz, uScan, dSyncDB, uProbe, uKunde, uAnalyse;
 
 { TPruefBrow }
 
@@ -852,6 +852,13 @@ end;
 
 procedure TPruefBrow.OnAftershow(var Msg: TMessage);
 begin
+  // Refresh der globalen Kundenliste
+  gKundenListe.FuelleAusLadis();
+  gKundenListe.SortByKundeNr();
+  // Refresh der globalen Analysenliste
+  gAnalysenListe.FuelleAusLadis();
+  gAnalysenListe.SortByAnalyseNr();
+
   Refresh;
 end;
 

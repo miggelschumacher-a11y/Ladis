@@ -194,16 +194,16 @@ begin
   mBookmark := mtAnalysePreis.GetBookmark;
   mtFixParaPreis.DisableControls;
   try
-    fPreisManager.FixParaList.SortByListNr;
+    fPreisManager.FixParaManager.FixParaList.SortByListNr;
     mtFixParaPreis.First;
     while (not mtFixParaPreis.Eof)
     do begin
       if(mtFixParaPreis.FieldByName('AktivVkPreis').AsBoolean)
       or(mtFixParaPreis.FieldByName('AktivVkPreis2').AsBoolean) then begin
-        mFixPara := fPreisManager.FixParaList.FindByFixListAndSatzNr(mtFixParaPreis.FieldByName('ListenNr').AsInteger,
-                                                                     mtFixParaPreis.FieldByName('SatzNr').AsInteger,
-                                                                     true // Ist sortiert
-                                                                     ) as TFixPara;
+        mFixPara := fPreisManager.FixParaManager.FixParaList.FindByFixListAndSatzNr(mtFixParaPreis.FieldByName('ListenNr').AsInteger,
+                                                                                    mtFixParaPreis.FieldByName('SatzNr').AsInteger,
+                                                                                    true // Ist sortiert
+                                                                                    ) as TFixPara;
         if Assigned(mFixPara)then begin
           mLadisParaFix := mFixPara.LadisParaFix;
 

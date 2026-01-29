@@ -7,8 +7,6 @@ uses
 
 
 type
-
-
   TWorkInProgressData = class(TDataModule)
     Conn: TADOConnection;
     qrWIP: TADOQuery;

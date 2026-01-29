@@ -169,6 +169,8 @@ type
     procedure SetPbVersion(const Value: string); stdcall;
     function GetFixListe: TStringlist; stdcall;
     procedure SetFixListe(Value: TStringlist); stdcall;
+    function GetLadisPruef: PruefType; stdcall;
+    procedure SetLadisPruef(Value: PruefType); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -247,6 +249,7 @@ type
     property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
     property PbVersion: string read GetPbVersion write SetPbVersion;
     property FixListe: TStringlist read GetFixListe write SetFixListe;
+    property LadisPruef: PruefType read GetLadisPruef write SetLadisPruef;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -264,89 +267,90 @@ type
 
   TProbenAnalyse = class(TInterfacedObject, IProbenAnalyse)
   private
-    fAnalyse: string;
-    fPB: Int64;
-    fPI: Int64;
-    fAnalyseName: string;
-    fAltPA: Integer;
-    fDataRowID: Integer;
-    fKundeName: string;
-    fAltKundeNr: Integer;
-    fKundeNr: Integer;
-    fID: Integer;
-    fULfd: Integer;
-    fFehlerInfo: string;
-    fGenehmigt: Integer;
-    fPA: Integer;
-    fPortalNotizen: string;
-    fPA_Bemerkung: string;
-    fPA_Version: Integer;
-    fHoneytraceModus: THoneytraceModus;
-    fPIPABemerkung: string;
-    fAngelegtVon: string;
-    fHoneytraceID: string;
-    fHoneytraceJsonName: string;
-    fPB_PDF: TStream;
-    fPB_PDF_Name: string;
-    fHontraceJsonData: string;
-    fJsonPfad: string;
-    fHoneytraceBatch: string;
-    fPDF_DB_ID: Integer;
-    fPA_Datum: TDateTime;
-    fAbgesendet: Integer;
-    fABSent: Integer;
-    fFibuAusgegeben: Integer;
-    fFuerKunde: Integer;
-    fFuerKundeZ1: Integer;
-    fFuerKundeZ2: Integer;
-    fGenehmigt1: Integer;
-    fGesamtergebnis: Integer;
-    fisActive: Integer;
-    fNachuntersuchNr: Integer;
-    fProdukt: string;
-    fStatusLabor: Integer;
-    fTempSnr: Integer;
-    fTerminDatum: TDateTime;
-    fTerminZeit: string;
-    fWennDannTabNr: Integer;
-    fZusatzPB4KundNr: Integer;
-    fPruefErgebnis: Integer;
-    fStatus: Integer;
-    fAbschlussDatum: TDateTime;
-    fAkkreditiert: Integer;
-    fBeginnDatum: TDateTime;
-    fBeginnWer: Integer;
-    fBeurteilung: string;
-    fEndeDatum: TDateTime;
-    fEndeWer: Integer;
-    fEnde_Zeit: string;
-    fErfassKz: Integer;
-    fErgebnisTextNummern: array[1..5] of integer;
-    fHistorie: string;
-    fKundenAuftrag: string;
-    fPBGenehmigung_Datum: TDateTime;
-    fPBGenehmigung_Genehmigt: Integer;
-    fPBGenehmigung_Wer: Integer;
-    fPBGenehmigung_Zeit: string;
-    fPbMitVersion: string;
-    fPiInLabor_DatumAus: TDateTime;
-    fPiInLabor_DatumIn: TDateTime;
-    fPiInLabor_Status: Integer;
-    fPiInLabor_WerAus: Integer;
-    fPiInLabor_WerIn: Integer;
-    fPiInLabor_ZeitAus: string;
-    fPiInLabor_ZeitIn: string;
-    fPI_Lfd: Integer;
-    fPOA: Int64;
-    fPruefauftragKategorie: Integer;
-    fStandardTextVerwenden: Integer;
-    fUnterauftrag: Integer;
-    fUnterauftragWer: Integer;
-    fUnterschriftNr: Integer;
-    fVersandDatum: TDateTime;
-    fBeginnZeit: string;
-    fPbVersionObject: TVersion;
-    fFixListe: TStringlist;
+      fAnalyse: string;
+      fPB: Int64;
+      fPI: Int64;
+      fAnalyseName: string;
+      fAltPA: Integer;
+      fDataRowID: Integer;
+      fKundeName: string;
+      fAltKundeNr: Integer;
+      fKundeNr: Integer;
+      fID: Integer;
+      fULfd: Integer;
+      fFehlerInfo: string;
+      fGenehmigt: Integer;
+      fPA: Integer;
+      fPortalNotizen: string;
+      fPA_Bemerkung: string;
+      fPA_Version: Integer;
+      fHoneytraceModus: THoneytraceModus;
+      fPIPABemerkung: string;
+      fAngelegtVon: string;
+      fHoneytraceID: string;
+      fHoneytraceJsonName: string;
+      fPB_PDF: TStream;
+      fPB_PDF_Name: string;
+      fHontraceJsonData: string;
+      fJsonPfad: string;
+      fHoneytraceBatch: string;
+      fPDF_DB_ID: Integer;
+      fPA_Datum: TDateTime;
+      fAbgesendet: Integer;
+      fABSent: Integer;
+      fFibuAusgegeben: Integer;
+      fFuerKunde: Integer;
+      fFuerKundeZ1: Integer;
+      fFuerKundeZ2: Integer;
+      fGenehmigt1: Integer;
+      fGesamtergebnis: Integer;
+      fisActive: Integer;
+      fNachuntersuchNr: Integer;
+      fProdukt: string;
+      fStatusLabor: Integer;
+      fTempSnr: Integer;
+      fTerminDatum: TDateTime;
+      fTerminZeit: string;
+      fWennDannTabNr: Integer;
+      fZusatzPB4KundNr: Integer;
+      fPruefErgebnis: Integer;
+      fStatus: Integer;
+      fAbschlussDatum: TDateTime;
+      fAkkreditiert: Integer;
+      fBeginnDatum: TDateTime;
+      fBeginnWer: Integer;
+      fBeurteilung: string;
+      fEndeDatum: TDateTime;
+      fEndeWer: Integer;
+      fEnde_Zeit: string;
+      fErfassKz: Integer;
+      fErgebnisTextNummern: array[1..5] of integer;
+      fHistorie: string;
+      fKundenAuftrag: string;
+      fPBGenehmigung_Datum: TDateTime;
+      fPBGenehmigung_Genehmigt: Integer;
+      fPBGenehmigung_Wer: Integer;
+      fPBGenehmigung_Zeit: string;
+      fPbMitVersion: string;
+      fPiInLabor_DatumAus: TDateTime;
+      fPiInLabor_DatumIn: TDateTime;
+      fPiInLabor_Status: Integer;
+      fPiInLabor_WerAus: Integer;
+      fPiInLabor_WerIn: Integer;
+      fPiInLabor_ZeitAus: string;
+      fPiInLabor_ZeitIn: string;
+      fPI_Lfd: Integer;
+      fPOA: Int64;
+      fPruefauftragKategorie: Integer;
+      fStandardTextVerwenden: Integer;
+      fUnterauftrag: Integer;
+      fUnterauftragWer: Integer;
+      fUnterschriftNr: Integer;
+      fVersandDatum: TDateTime;
+      fBeginnZeit: string;
+      fPbVersionObject: TVersion;
+      fFixListe: TStringlist;
+      fLadisPruef: PruefType;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -507,6 +511,8 @@ type
     procedure SetBeginnZeit(const Value: string); stdcall;
     function GetPbVersionAsInt: Integer;
     procedure SetPbVersionAsInt(Value: Integer);
+    function GetLadisPruef: PruefType; stdcall;
+    procedure SetLadisPruef(Value: PruefType); stdcall;
   public
     const
       cFixBezeichnung = 'Bezeichnung';
@@ -608,11 +614,12 @@ type
     property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
     property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
     property FixListe: TStringlist read GetFixListe write SetFixListe;
+    property LadisPruef: PruefType read GetLadisPruef write SetLadisPruef;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
   private
-    procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean);
+    procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean); overload;
   public
     type
       TSortPB_MitVersion = class(TComparer<IProbenAnalyse>)
@@ -697,6 +704,7 @@ type
     procedure Loesche(aPI: int64; aUlfd: Integer);
     procedure SetzeAltKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    procedure SetzePruefSatz(aPI: int64; aUlfd: Integer; aLadisPruefSatz: PruefType; aIsSorted: Boolean = false);
     procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aHoneytraceModus: THoneytraceModus; aForce: Boolean; aIsSorted: Boolean = false);
     procedure SetzeKunde0(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
     procedure SetzeKunde1(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
@@ -724,6 +732,10 @@ type
     mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     }
     function CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean; overload;
+    {{
+    Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
+    }
+    procedure AddPruefSaetze(aLadisProbe: ProbenType);
   end;
 
 
@@ -1001,6 +1013,11 @@ end;
 function TProbenAnalyse.GetKundeNr: Integer;
 begin
   result := fKundeNr;
+end;
+
+function TProbenAnalyse.GetLadisPruef: PruefType;
+begin
+  result := fLadisPruef;
 end;
 
 function TProbenAnalyse.GetNachuntersuchNr: Integer;
@@ -1408,6 +1425,11 @@ begin
   fKundeNr := Value;
 end;
 
+procedure TProbenAnalyse.SetLadisPruef(Value: PruefType);
+begin
+  fLadisPruef := Value;
+end;
+
 procedure TProbenAnalyse.SetNachuntersuchNr(Value: Integer);
 begin
   fNachuntersuchNr := value;
@@ -1682,6 +1704,36 @@ begin
                                          );
 
   result := Add(mProbenAnalyse);
+end;
+
+{{
+Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
+}
+procedure TProbenAnalysenListe.AddPruefSaetze(aLadisProbe: ProbenType);
+var
+  i: integer;
+  mPruefSatz: TPruefSatz;
+  mPI64: int64;
+begin
+  mPruefSatz:= TPruefSatz.CreateSimple;
+  try
+    TryStrToInt64(TProbe.Static_GetPI(aLadisProbe), mPI64);
+
+    for i := 1 to Length(aLadisProbe.PruefAuftrag)
+    do begin
+      if (aLadisProbe.PruefAuftrag[i].Art <= 0)
+      then continue;
+
+      if mPruefSatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(aLadisProbe.PIDat, aLadisProbe.PILfd, i))
+      then begin
+        SetzePruefSatz(mPI64,
+                      i,
+                      mPruefSatz.LadisPruefsatz)
+      end;//if
+    end;//for
+  finally
+    mPruefSatz.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
@@ -2318,6 +2370,27 @@ begin
 
      if (mIndex > -1)
      then aSetzeWertPrim(Items[mIndex], aWert);
+   end;//if
+  finally
+    mFindList.Free;
+  end;
+end;
+
+procedure TProbenAnalysenListe.SetzePruefSatz(aPI: int64; aUlfd: Integer; aLadisPruefSatz: PruefType; aIsSorted: Boolean = false);
+var
+  mFindList: TProbenAnalysenListe;
+  mIndex: integer;
+begin
+  mFindList:= TProbenAnalysenListe.Create;
+  try
+    if FindPI_Ulfd(aPI,
+                   aUlfd,
+                   mFindList,
+                   aIsSorted)
+   then begin
+     mIndex := IndexOf(mFindList[0]);
+
+     Items[mIndex].LadisPruef := aLadisPruefSatz;
    end;//if
   finally
     mFindList.Free;

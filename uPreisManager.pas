@@ -11,15 +11,14 @@ uses
 type
   TPreisManager = class(TInterfacedObject)
   private
-    fAnalysenManager: TAnalysenManager;
-    fFixParaManager: TFixParaManager;
-    fPaketManager: TPaketManager;
-    fPreisListe: TPreisListe;
-    fProgressbarData: TProgressbarHelper;
+      fAnalysenManager: TAnalysenManager;
+      fPaketManager: TPaketManager;
+      fPreisListe: TPreisListe;
+      fProgressbarData: TProgressbarHelper;
     function GetAnalysenListe: TAnalysenListe;
-    function GetFixParaList: TFixParaList;
     function GetPaketList: TPaketExList;
     function GetPreisOrdnerDASI: string;
+    function GetFixParaManager: TFixParaManager;
   public
     type
       TPreisSpaltenCSV = (  Kategorie,
@@ -31,11 +30,10 @@ type
                             PreisKat4,
                             VkPreis2,
                             SatzNr);
-
+  public
     const
       cDelimiterCSV = ';';
-
-    constructor Create();
+    constructor Create;
     destructor Destroy; override;
     {{
     Erzeugt eine CSV-Datei der Preise und gibt den Dateinamen zurueck.
@@ -57,13 +55,13 @@ type
     Fordert keinen Speicher an, sondern zeigt nur auf Liste aus TAnalysenManager
     }
     property AnalysenListe: TAnalysenListe read GetAnalysenListe;
-    property FixParaList: TFixParaList read GetFixParaList;
     {{
     Fordert keinen Speicher an, sondern zeigt nur auf Liste aus TPaketManager
     }
     property PaketList: TPaketExList read GetPaketList;
-    property PreisListe: TPreisListe read FPreisListe write FPreisListe;
+    property PreisListe: TPreisListe read fPreisListe write fPreisListe;
     property PreisOrdnerDASI: string read GetPreisOrdnerDASI;
+    property FixParaManager: TFixParaManager read GetFixParaManager;
   end;
 
 
@@ -72,22 +70,20 @@ implementation
 uses Math, Calls, Sonstig, TypInfo, JclStrings, uDatei;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TPreisManager ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPreisManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPreisManager.Create();
+constructor TPreisManager.Create;
 begin
   inherited Create;
   fPreisListe := TPreisListe.Create();
   fAnalysenManager := TAnalysenManager.Create();
   fPaketManager := TPaketManager.Create();
-  fFixParaManager := TFixParaManager.Create();
   fProgressbarData := TProgressbarHelper.Create(Integer(self));
 end;
 
 destructor TPreisManager.Destroy;
 begin
   FreeAndNil(fProgressbarData);
-  FreeAndNil(fFixParaManager);
   FreeAndNil(fPaketManager);
   FreeAndNil(fAnalysenManager);
   FreeAndNil(fPreisListe);
@@ -110,7 +106,7 @@ begin
 
   if(AnalysenListe.Count = 0)
   and(PaketList.Count = 0)
-  and(FixParaList.Count= 0)
+  and(FixParaManager.FixParaList.Count= 0)
   then raise Exception.Create('TPreisManager.ErzeugeDASI -> Alle benötigten Listen sind leer!');
 
   mCsvDaten := TStringlistEx.Create;
@@ -190,13 +186,13 @@ begin
                                                                         );
                                                         end; //for
 
-                                                        aLadisProgressForm.ProgressBar1.Max := FixParaList.Count;
+                                                        aLadisProgressForm.ProgressBar1.Max := FixParaManager.FixParaList.Count;
                                                         aLadisProgressForm.ProgressBar1.Position := 0;
                                                         aLadisProgressForm.lbTopPanel1.Caption := 'Erstelle Datensicherung --- Fix-Para-Preis-CSV-Daten';
 
-                                                        for I := 0 to FixParaList.Count-1
+                                                        for I := 0 to FixParaManager.FixParaList.Count-1
                                                         do begin
-                                                          mFixPara := FixParaList[i] as TFixPara;
+                                                          mFixPara := FixParaManager.FixParaList[i] as TFixPara;
 
                                                           aLadisProgressForm.ProgressBar1.StepBy(1);
                                                           aLadisProgressForm.Listbox.Items.Add(Format('Fix-Para %d --- %s',[mFixPara.Nummer,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
@@ -294,14 +290,14 @@ begin
   if aClearPreisListe then
     fPreisListe.Clear;
 
-  fFixParaManager.FuelleFixParaListeAusLadis(false);
+  FixParaManager.FuelleFixParaListeAusLadisMitInfo(false);
 
   fProgressbarData.Info := 'Erstelle Fixpara-Liste';
-  fProgressbarData.Max := fFixParaManager.FixParaList.Count;
+  fProgressbarData.Max := FixParaManager.FixParaList.Count;
   SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(fProgressbarData));
-  for I := 0 to fFixParaManager.FixParaList.Count-1 do
+  for I := 0 to FixParaManager.FixParaList.Count-1 do
   begin
-    mFixPara := fFixParaManager.FixParaList[i] as TFixPara;
+    mFixPara := FixParaManager.FixParaList[i] as TFixPara;
     mFixParaNrStr := IntToStr(mFixPara.LadisParaFix.Nummer);
     // VkPreis
     mPreis := TFixParaPreis.Create();
@@ -380,9 +376,9 @@ begin
   fPreisListe.ExtraktAnalysenPreise(aAnalysenPreise);
 end;
 
-function TPreisManager.GetFixParaList: TFixParaList;
+function TPreisManager.GetFixParaManager: TFixParaManager;
 begin
-  result := fFixParaManager.FixParaList;
+  result := uFixParaManager.gFixParaManager;
 end;
 
 procedure TPreisManager.GetFixParaPreise(aFixParaPreise: TFixParaPreisListe);
@@ -545,7 +541,7 @@ begin
           if not TryStrToInt(s, mSatzNr) then
             raise EPreis.CreateFmt('Satz-Nr %s ist ungültig!', [s]);
 
-          mFixPara := FixParaList.FindByFixListAndSatzNr(mNummer,mSatzNr) as TFixPara;
+          mFixPara := FixParaManager.FixParaList.FindByFixListAndSatzNr(mNummer,mSatzNr) as TFixPara;
           if not Assigned(mFixPara) then
             raise EPreis.CreateFmt('Fix-Para mit Nummer %d und Satz-Nr. %d nicht in Liste gefunden!',[mNummer,mSatzNr]);
 

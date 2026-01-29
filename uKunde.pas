@@ -36,19 +36,23 @@ type
   end;
 
   TKundenListe = class(TBasisList<TKunde>)
-  public
+  private
     type
       TSortKundeNr = class(TComparer<TKunde>)
       public
         function Compare(const aKunde1, aKunde2: TKunde): Integer; override;
       end;
-
+  public
+    procedure SortByKundeNr();
     function FindByKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TKunde; overload;
     function FindByKundeNr(aKundeNr: Integer; aFindList: TKundenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; overload;
     procedure FuelleAusLadis; overload;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aKundenSatz: KundenType): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
   end;
+
+var
+  gKundenListe: TKundenListe;
 
 implementation
 
@@ -208,13 +212,16 @@ var
   mSuchKunde : TKunde;
   mLadisKunde : KundenType;
   mIndex : integer;
+  mSortKundeNr: TSortKundeNr;
 begin
   FillChar(mLadisKunde, SizeOf(mLadisKunde),0);
   mLadisKunde.Nummer := aKundeNr;
   mSuchKunde := TKunde.Create(mLadisKunde);
+  mSortKundeNr:= TSortKundeNr.Create;
   try
-    result := Find(mSuchKunde, aFindList, TSortKundeNr.Create, false, aStartIndex);
+    result := Find(mSuchKunde, aFindList, mSortKundeNr, false, aStartIndex);
   finally
+    mSortKundeNr.Free;
     mSuchKunde.Free;
   end;
 end;
@@ -271,6 +278,18 @@ begin
   result := (aKundenSatz.Nummer > 0);
 end;
 
+procedure TKundenListe.SortByKundeNr;
+var
+  mSortKundeNr: TSortKundeNr;
+begin
+  mSortKundeNr:= TSortKundeNr.Create;
+  try
+    Sort(mSortKundeNr);
+  finally
+    mSortKundeNr.Free;
+  end;
+end;
+
 {
 ******************************************************************************************************************************************************************************************************************************************** TKundenListe.TSortKundeNr *********************************************************************************************************************************************************************************************************************************************
 }
@@ -279,6 +298,12 @@ begin
   result := aKunde1.LadisKunde.Nummer - aKunde2.LadisKunde.Nummer;
 end;
 
+
+initialization
+  gKundenListe:= TKundenListe.Create;
+
+finalization
+  gKundenListe.Free;
 
 
 end.
