@@ -4174,11 +4174,14 @@ begin
                                                                                  mBrukerDateiname)
                                         then begin
                                           aDrucker.BrukerListPDF.Add(TBrukerPBA.create(mBrukerDateiname,
-                                                                     aAnSatz.Nummer,
-                                                                     mPB,
-                                                                     mPi,
-                                                                     TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,
-                                                                     aPruefsatz.PBLfd)), aPruefsatz.ULfd, aKunde.Nummer, aPruefsatz.PaNr));
+                                                                                       aAnSatz.Nummer,
+                                                                                       mPB,
+                                                                                       mPi,
+                                                                                       TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,
+                                                                                       aPruefsatz.PBLfd)),
+                                                                     aPruefsatz.ULfd,
+                                                                     aKunde.Nummer,
+                                                                     aPruefsatz.PaNr));
                                           mVersion := TVersion.create;
                                           try
                                             mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
