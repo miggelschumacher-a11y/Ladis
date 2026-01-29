@@ -85,7 +85,9 @@ type
     prcU_ProbenAnalyseKundeNr: TADOStoredProc;
     qrAllePIs: TADOQuery;
     qrAlleProbenAnalysen: TADOQuery;
-    prcIU_SafePAFixPara: TADOStoredProc;
+    qrSafePA_FixPara: TADOQuery;
+    prcD_SafePA_FixPara: TADOStoredProc;
+    prcIU_SafePA_FixPara: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -103,6 +105,7 @@ type
     fProbeExWhere: TStringlist;
     fProbePruefauftragWhere: TStringlist;
     fProbeWhere: TStringlist;
+    fSafePA_FixParaWhere: TStringlist;
     function LadeProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; aMakeSql: TMakeSql; aLockType: TADOLockType = ltOptimistic): Boolean;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbeExID_WhereSql; overload;
@@ -111,6 +114,7 @@ type
     procedure PrepProbeExPI_WhereSql;
     procedure PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive); overload;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
+    function LadeDatenPA_FixPara(aSafePAFixPara_ID, aSafePAPIAnalyse_ID, aListenNr, aParaNummer: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
     function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
@@ -157,6 +161,7 @@ type
     function MakeSqlProbe: string;
     function MakeSqlProbePruefauftrag: string;
     function IU_Honeytrace: Integer;
+    function MakePA_FixParaSql: string;
   public
     function SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer): Boolean; overload;
     function SpeicherProbePruefauftrag(aProbe: ProbenType): Boolean; overload;
@@ -246,6 +251,7 @@ type
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
     function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer;
         aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
+    procedure D_SafePAFixPara(aSafePAPIAnalyse_ID: Integer);
     function IU_SafePAFixPara(aSafePAPIAnalyse_ID, aParaNummer, aListenNr: Integer; aID: Integer = 0): Integer;
     function U_ProbenAnalysePB_VersionNR(aID: Integer; const aPB_Nr: string; aVersionNr: Integer): Integer;
     function U_ProbenAnalysePB_PDF_ID(aID, aPDF_DB_Ref: Integer): Integer;
@@ -299,7 +305,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, Calls, JclStrings, uConvertDatum, Sonstig;
+uses Funktion, uException, uProbe, Calls, JclStrings, uConvertDatum, Sonstig, Variants;
 
 {$R *.dfm}
 
@@ -374,6 +380,18 @@ begin
   fSafePA_Master_Where.Free;
   fSafePA_Detail_Where.Free;
   fSafePA_MD_Where.Free;
+end;
+
+procedure TProbeData.D_SafePAFixPara(aSafePAPIAnalyse_ID: Integer);
+begin
+  try
+    prcD_SafePA_FixPara.Parameters.Refresh;
+    prcD_SafePA_FixPara.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
+    prcD_SafePA_FixPara.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.D_SafePAFixPara'+#13#10+E.Message);
+  end;
 end;
 
 function TProbeData.GetMaxVersion(aPA: Integer): Integer;
@@ -605,15 +623,17 @@ begin
 end;
 
 function TProbeData.IU_SafePAFixPara(aSafePAPIAnalyse_ID, aParaNummer, aListenNr: Integer; aID: Integer = 0): Integer;
+var
+  mParameter: TParameter;
 begin
   try
-    prcIU_SafePAFixPara.Parameters.Refresh;
-    prcIU_SafePAFixPara.Parameters.ParamByName('@SafePAFixPara_ID').Value := aID;
-    prcIU_SafePAFixPara.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
-    prcIU_SafePAFixPara.Parameters.ParamByName('@ParaNummer').Value := aParaNummer;
-    prcIU_SafePAFixPara.Parameters.ParamByName('@ListenNr').Value := aListenNr;
-    prcIU_SafePAFixPara.ExecProc;
-    result := prcIU_SafePAFixPara.Parameters.ParamByName('@ReturnID').Value;
+    prcIU_SafePA_FixPara.Parameters.Refresh;
+    prcIU_SafePA_FixPara.Parameters.ParamByName('@SafePAFixParaID').Value := aID;
+    prcIU_SafePA_FixPara.Parameters.ParamByName('@SafePAPIAnalyseID').Value := aSafePAPIAnalyse_ID;
+    prcIU_SafePA_FixPara.Parameters.ParamByName('@ParaNummer').Value := aParaNummer;
+    prcIU_SafePA_FixPara.Parameters.ParamByName('@ListenNr').Value := aListenNr;
+    prcIU_SafePA_FixPara.ExecProc;
+    result := prcIU_SafePA_FixPara.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.IU_SafePAFixPara'+#13#10+E.Message);
@@ -700,6 +720,67 @@ begin
   except
     on E : Exception
     do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_Detail'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeDatenPA_FixPara(aSafePAFixPara_ID, aSafePAPIAnalyse_ID, aListenNr, aParaNummer: Integer): Boolean;
+var
+  mPara : TParameter;
+begin
+  result := false;
+  try
+    raise ELadisException.Create('Prep-Routinen fehlen');
+//    qrSafePA_FixPara.Close;
+//    qrSafePA_FixPara.Sql.Clear;
+//    qrSafePA_FixPara.Sql.Text := MakePA_FixParaSql;
+//    qrSafePA_FixPara.Sql.AddStrings(fSafePA_FixParaWhere);
+//    qrSafePA_FixPara.Prepared := true;
+//
+//    mPara := qrSafePA_FixPara.Parameters.FindParam('SafePAFixPara_ID');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := aSafePAFixPara_ID;
+//    end;
+//
+//    mPara := qrSafePA_FixPara.Parameters.FindParam('SafePAPIAnalyse_ID');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := aSafePAPIAnalyse_ID;
+//    end;
+//
+//    mPara := qrSafePA_FixPara.Parameters.FindParam('ListenNr');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := aListenNr;
+//    end;
+//
+//    mPara := qrSafePA_FixPara.Parameters.FindParam('ParaNummer');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := aParaNummer;
+//    end;
+//
+//    mPara := qrSafePA_FixPara.Parameters.FindParam('isActive');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := aIsActive;
+//    end;
+//
+//    qrSafePA_FixPara.Open;
+//    result := not qrSafePA_FixPara.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_FixPara'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -2053,6 +2134,25 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.Loesche_PKPAU'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.MakePA_FixParaSql: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('SafePAFixPara_ID');
+    mSql.Add(',SafePAPIAnalyse_ID');
+    mSql.Add(',ParaNummer');
+    mSql.Add(',ListenNr');
+    mSql.Add('from SafePAFixPara_V');
+    mSql.Add('where 1=1');
+    result := mSql.Text;
+  finally
+    mSql.Free;
   end;
 end;
 

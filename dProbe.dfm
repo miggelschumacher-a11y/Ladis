@@ -1,8 +1,8 @@
 object ProbeData: TProbeData
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 572
-  Width = 1104
+  Height = 671
+  Width = 1267
   object qrArbeit: TADOQuery
     Connection = Connection
     Parameters = <>
@@ -643,10 +643,51 @@ object ProbeData: TProbeData
     Left = 720
     Top = 496
   end
-  object prcIU_SafePAFixPara: TADOStoredProc
+  object qrSafePA_FixPara: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 1168
+    Top = 472
+  end
+  object prcD_SafePA_FixPara: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_SafePA_FixPara_V'
+    Parameters = <>
+    Left = 1056
+    Top = 472
+  end
+  object prcIU_SafePA_FixPara: TADOStoredProc
     Connection = Connection
     ProcedureName = 'IU_SafePAFixPara'
-    Parameters = <>
+    Parameters = <
+      item
+        Name = '@SafePAFixPara_ID'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Value = 0
+      end
+      item
+        Name = '@SafePAPIAnalyseID'
+        DataType = ftInteger
+        Value = 0
+      end
+      item
+        Name = '@ParaNummer'
+        DataType = ftInteger
+        Value = 0
+      end
+      item
+        Name = '@ListenNr'
+        DataType = ftInteger
+        Value = 0
+      end
+      item
+        Name = '@ReturnID'
+        DataType = ftInteger
+        Direction = pdOutput
+        Value = 0
+      end>
+    Prepared = True
     Left = 928
     Top = 472
   end
