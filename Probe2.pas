@@ -4169,16 +4169,20 @@ begin
                                         TryStrToInt64(GetPiKey(aPruefsatz.PiDat, aPruefsatz.PiLfd), mPi);
                                         TryStrToInt64(GetPiKey(aPruefsatz.PBDat, aPruefsatz.PBLfd), mPB);
 
-                                        if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon, mPi,
-                                          mBrukerDateiname) then
-                                        begin
+                                        if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon,
+                                                                                 mPi,
+                                                                                 mBrukerDateiname)
+                                        then begin
                                           aDrucker.BrukerListPDF.Add(TBrukerPBA.create(mBrukerDateiname,
-                                            aAnSatz.Nummer, mPB, mPi,
-                                            TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,
-                                            aPruefsatz.PBLfd)), aPruefsatz.ULfd, aKunde.Nummer, aPruefsatz.PaNr));
+                                                                     aAnSatz.Nummer,
+                                                                     mPB,
+                                                                     mPi,
+                                                                     TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,
+                                                                     aPruefsatz.PBLfd)), aPruefsatz.ULfd, aKunde.Nummer, aPruefsatz.PaNr));
                                           mVersion := TVersion.create;
                                           try
                                             mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
+                                            // mPbVersand wird weiter unten an Liste gehängt, die den Speicher freigibt.
                                             mPbVersand := TPbVersand.create(mBrukerDateiname,
                                                                             IntToStr(mPB) + mVersion.PbVersion, mPi, IntToStr(aAnSatz.Nummer),
                                                                             Strip(aAnSatz.Oberbegriff), 0, // DatasetRowID
