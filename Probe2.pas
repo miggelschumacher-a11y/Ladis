@@ -4189,8 +4189,11 @@ begin
                                             mPbVersand := TPbVersand.create(mBrukerDateiname,
                                                                             IntToStr(mPB) + mVersion.PbVersion, mPi, IntToStr(aAnSatz.Nummer),
                                                                             Strip(aAnSatz.Oberbegriff), 0, // DatasetRowID
-                                                                            aKunde.Nummer, Strip(aKunde.Firma), false, // EigeneMail
-                                                                            TPbVersandStatus.pbvsNeu, true, // aOk,
+                                                                            aKunde.Nummer,
+                                                                            Strip(aKunde.Firma),
+                                                                            false, // EigeneMail
+                                                                            TPbVersandStatus.pbvsNeu,
+                                                                            true, // aOk,
                                                                             aPruefsatz.ULfd, '', // mBemerkungPI.Text,
                                                                             '', // BemerkungFileOpen(mLadisProbe, false)
                                                                             0, // DbID
