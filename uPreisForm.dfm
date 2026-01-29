@@ -10,12 +10,10 @@ object PreisForm: TPreisForm
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
-  OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
   OnResize = FormResize
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
     AlignWithMargins = True
@@ -76,6 +74,7 @@ object PreisForm: TPreisForm
         MaxLength = 8
         ParentFont = False
         TabOrder = 1
+        Text = ''
         OnChange = edFaktorChange
       end
       object btnPreiseBerechnen: TJvBitBtn
@@ -222,8 +221,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivPreisKat4'
               DataSource = srcAnalysenPreise
               TabOrder = 11
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object JvDBCheckBox4: TJvDBCheckBox
               Left = 9
@@ -234,8 +231,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivVkPreis'
               DataSource = srcAnalysenPreise
               TabOrder = 0
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object JvDBCheckBox5: TJvDBCheckBox
               Left = 9
@@ -246,8 +241,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivSonderPreis'
               DataSource = srcAnalysenPreise
               TabOrder = 1
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object JvDBCheckBox6: TJvDBCheckBox
               Left = 9
@@ -258,8 +251,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivPreisKat2'
               DataSource = srcAnalysenPreise
               TabOrder = 2
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object DBEdit7: TDBEdit
               Left = 84
@@ -375,6 +366,7 @@ object PreisForm: TPreisForm
               Width = 121
               Height = 21
               TabOrder = 0
+              Text = ''
               OnChange = edAnalysenBezChange
             end
             object btnAlleAnalyseVkPreisAn: TJvBitBtn
@@ -456,6 +448,7 @@ object PreisForm: TPreisForm
               Height = 21
               MaxLength = 8
               TabOrder = 9
+              Text = ''
               OnChange = edAnalysenBezChange
               NumbersOnly = True
             end
@@ -468,7 +461,6 @@ object PreisForm: TPreisForm
             DataSource = srcAnalysenPreise
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
-            Kind = dbnHorizontal
             TabOrder = 2
           end
         end
@@ -563,8 +555,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivPreisKat4'
               DataSource = srcPaketPreis
               TabOrder = 11
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object JvDBCheckBox1: TJvDBCheckBox
               Left = 9
@@ -575,8 +565,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivVkPreis'
               DataSource = srcPaketPreis
               TabOrder = 0
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object JvDBCheckBox2: TJvDBCheckBox
               Left = 9
@@ -587,8 +575,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivSonderPreis'
               DataSource = srcPaketPreis
               TabOrder = 1
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object JvDBCheckBox3: TJvDBCheckBox
               Left = 9
@@ -599,8 +585,6 @@ object PreisForm: TPreisForm
               DataField = 'AktivPreisKat2'
               DataSource = srcPaketPreis
               TabOrder = 2
-              ValueChecked = 'Wahr'
-              ValueUnchecked = 'Falsch'
             end
             object DBEdit1: TDBEdit
               Left = 84
@@ -709,6 +693,7 @@ object PreisForm: TPreisForm
               Width = 121
               Height = 21
               TabOrder = 0
+              Text = ''
               OnChange = edPaketBezChange
             end
             object btnAllePaketVkPreisAn: TJvBitBtn
@@ -792,7 +777,6 @@ object PreisForm: TPreisForm
             DataSource = srcPaketPreis
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
-            Kind = dbnHorizontal
             TabOrder = 2
           end
         end
@@ -836,6 +820,7 @@ object PreisForm: TPreisForm
               Width = 121
               Height = 21
               TabOrder = 0
+              Text = ''
               OnChange = edFixParaBezChange
             end
             object btnFixParaPreisAllAn: TJvBitBtn
@@ -862,6 +847,7 @@ object PreisForm: TPreisForm
               Width = 121
               Height = 21
               TabOrder = 1
+              Text = ''
               OnChange = edFixParaBezChange
             end
             object JvBitBtn6: TJvBitBtn
@@ -894,8 +880,8 @@ object PreisForm: TPreisForm
             object grdFixParaPreise: TDBCtrlGrid
               Left = 0
               Top = 0
-              Width = 911
-              Height = 528
+              Width = 913
+              Height = 531
               Hint = 'Doppelklick '#246'ffnet Fix-Parameter'
               Align = alClient
               ColCount = 3
@@ -909,8 +895,6 @@ object PreisForm: TPreisForm
               SelectedColor = clSilver
               ShowHint = True
               OnDblClick = grdFixParaPreiseDblClick
-              ExplicitWidth = 913
-              ExplicitHeight = 531
               object DBText5: TDBText
                 Left = 5
                 Top = 6
@@ -950,8 +934,6 @@ object PreisForm: TPreisForm
                 DataField = 'AktivVkPreis2'
                 DataSource = srcFixParaPreise
                 TabOrder = 5
-                ValueChecked = 'Wahr'
-                ValueUnchecked = 'Falsch'
               end
               object DBCheckBox1: TDBCheckBox
                 Left = 11
@@ -962,8 +944,6 @@ object PreisForm: TPreisForm
                 DataField = 'AktivVkPreis'
                 DataSource = srcFixParaPreise
                 TabOrder = 0
-                ValueChecked = 'Wahr'
-                ValueUnchecked = 'Falsch'
               end
               object DBEdit13: TDBEdit
                 Left = 77
@@ -1017,7 +997,6 @@ object PreisForm: TPreisForm
               DataSource = srcFixParaPreise
               VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
               Align = alBottom
-              Kind = dbnHorizontal
               TabOrder = 1
             end
           end
