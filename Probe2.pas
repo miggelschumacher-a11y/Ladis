@@ -4184,7 +4184,7 @@ begin
                                                                      aPruefsatz.ULfd,
                                                                      aKunde.Nummer,
                                                                      aPruefsatz.PaNr));
-                                          // TODO -cBruker-Berichte mit in den OUT-Ordner: TPbVersandManager.StaticCheckBruker
+                                          // DONE -cBruker-Berichte mit in den OUT-Ordner: TPbVersandManager.StaticCheckBruker
                                           // MS 02.02.2026
                                           // Die Bruker-Datei auf Wunsch von Klaus Beckmann in den OUT-Ordner kopieren
                                           Main.PbVersandManager.KopiereInOutOrdner(mBrukerDateiname);
