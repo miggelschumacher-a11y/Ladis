@@ -72,6 +72,8 @@
 // procedure OnExportForNevisExcel eingebaut.
 // Für den Export zur Software mit Name "Nevis"
 // Die Daten werden im Excel-Format gesendet ( *.xls und NICHT als *.csv)!
+// MS 29.01.2026
+// Die Bruker-Datei auf Wunsch von Herrn Beckmann in den OUT-Ordner kopieren
 
 unit Probe2;
 
@@ -4169,22 +4171,40 @@ begin
                                         TryStrToInt64(GetPiKey(aPruefsatz.PiDat, aPruefsatz.PiLfd), mPi);
                                         TryStrToInt64(GetPiKey(aPruefsatz.PBDat, aPruefsatz.PBLfd), mPB);
 
-                                        if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon, mPi,
-                                          mBrukerDateiname) then
-                                        begin
+                                        if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon,
+                                                                                 mPi,
+                                                                                 mBrukerDateiname)
+                                        then begin
                                           aDrucker.BrukerListPDF.Add(TBrukerPBA.create(mBrukerDateiname,
-                                            aAnSatz.Nummer, mPB, mPi,
-                                            TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,
-                                            aPruefsatz.PBLfd)), aPruefsatz.ULfd, aKunde.Nummer, aPruefsatz.PaNr));
+                                                                                       aAnSatz.Nummer,
+                                                                                       mPB,
+                                                                                       mPi,
+                                                                                       TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,
+                                                                                       aPruefsatz.PBLfd)),
+                                                                     aPruefsatz.ULfd,
+                                                                     aKunde.Nummer,
+                                                                     aPruefsatz.PaNr));
+                                          // DONE -cBruker-Berichte mit in den OUT-Ordner: TPbVersandManager.StaticCheckBruker
+                                          // MS 02.02.2026
+                                          // Die Bruker-Datei auf Wunsch von Klaus Beckmann in den OUT-Ordner kopieren
+                                          Main.PbVersandManager.KopiereInOutOrdner(mBrukerDateiname);
                                           mVersion := TVersion.create;
                                           try
                                             mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
+                                            // mPbVersand wird weiter unten an Liste gehängt, die den Speicher freigibt.
                                             mPbVersand := TPbVersand.create(mBrukerDateiname,
-                                                                            IntToStr(mPB) + mVersion.PbVersion, mPi, IntToStr(aAnSatz.Nummer),
-                                                                            Strip(aAnSatz.Oberbegriff), 0, // DatasetRowID
-                                                                            aKunde.Nummer, Strip(aKunde.Firma), false, // EigeneMail
-                                                                            TPbVersandStatus.pbvsNeu, true, // aOk,
-                                                                            aPruefsatz.ULfd, '', // mBemerkungPI.Text,
+                                                                            IntToStr(mPB) + mVersion.PbVersion,
+                                                                            mPi,
+                                                                            IntToStr(aAnSatz.Nummer),
+                                                                            Strip(aAnSatz.Oberbegriff),
+                                                                            0, // DatasetRowID
+                                                                            aKunde.Nummer,
+                                                                            Strip(aKunde.Firma),
+                                                                            false, // EigeneMail
+                                                                            TPbVersandStatus.pbvsNeu,
+                                                                            true, // aOk,
+                                                                            aPruefsatz.ULfd,
+                                                                            '', // mBemerkungPI.Text,
                                                                             '', // BemerkungFileOpen(mLadisProbe, false)
                                                                             0, // DbID
                                                                             FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
@@ -4258,9 +4278,9 @@ begin
   try
     // Bruker-Dateien werden nicht von der Festplatte gelöscht, da sie an keinen Kunden gebunden sind.
     // Die Kundennummer bleibt daher 0
-    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.create;
-    mCheckFileDelete.FormularTyp := TFormularTyp.ftBruker;
-    mCheckFileDeleteListe.Add(mCheckFileDelete);
+//    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.create;
+//    mCheckFileDelete.FormularTyp := TFormularTyp.ftBruker;
+//    mCheckFileDeleteListe.Add(mCheckFileDelete);
 
     // XML-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
     mCheckFileDelete := TPbVersandDB.TCheckFileDelete.create;
@@ -10275,6 +10295,13 @@ begin
                           // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                           mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
 
+                          // Alte Formulare löschen
+                          // Formulare nur beim ersten Sprachen-Durchlauf prüfen
+                          if (sp = 0)
+                          then CheckFormulare(mPSatz,
+                                              mKundeInZeile.Nummer,
+                                              mNeuErstelltePB);
+
                           if (sp = 0) or mWirkstoffeEinbindeninPB
                           then CheckWirkstoff( mEvalData,
                                                mPSatz,
@@ -10418,11 +10445,6 @@ begin
                                                                    i,
                                                                    TMesswertInfoStatus.misInLadisEingetragen,
                                                                    mMesswertPara);
-                          // Formulare nur beim ersten Sprachen-Durchlauf prüfen
-                          if (sp = 0)
-                          then CheckFormulare(mPSatz,
-                                              mKundeInZeile.Nummer,
-                                              mNeuErstelltePB);
 
                           MessageAllForms(cOnRefreshMesswertInfo, []);
                           mExcelDateiname := mDrucker4.Titel;
@@ -10486,16 +10508,21 @@ begin
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                             mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
 
+                            // Alte Formulare löschen
+                            // Formulare nur beim ersten Sprachen-Durchlauf prüfen
+                            if (sp = 0)
+                            then CheckFormulare(mPSatz,
+                                                mKundeInZeile.Nummer,
+                                                mNeuErstelltePB);
+
                             if (sp = 0)
                             or mWirkstoffeEinbindeninPB
-                            then
-                              CheckWirkstoff(mEvalData,
-                                             mPSatz,
-                                             mDrucker4.WirkstoffListPDF,
-                                             // mWirkStoff_PDF_List,
-                                             mKundeInZeile,
-                                             mAnSatz,
-                                             mWirkstoffeEinbindeninPB);
+                            then CheckWirkstoff(mEvalData,
+                                                mPSatz,
+                                                mDrucker4.WirkstoffListPDF, // mWirkStoff_PDF_List,
+                                                mKundeInZeile,
+                                                mAnSatz,
+                                                mWirkstoffeEinbindeninPB);
 
                             // MS 23.11.2021
                             // "sp" ist die Schleifenvariable der Sprachen
@@ -10523,12 +10550,6 @@ begin
                                                 mAktuelleSprache,
                                                 mSeite); // PB-pdf
                             Dr4;
-
-                            // Formulare nur beim ersten Sprachen-Durchlauf prüfen
-                            if (sp = 0)
-                            then CheckFormulare(mPSatz,
-                                                mKundeInZeile.Nummer,
-                                                mNeuErstelltePB);
 
                             for j := 0 to fKundenToExcelPB.Count - 1
                             do begin
@@ -10567,7 +10588,7 @@ begin
                             mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
                                                                                           Vali(getPI_Nr),
                                                                                           i);
-                          end;
+                          end;//if
 
                           TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
                                                                          mPSatz.Analyseart,

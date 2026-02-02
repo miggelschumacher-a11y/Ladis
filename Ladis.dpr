@@ -321,7 +321,8 @@ uses
   uInfoForm in 'uInfoForm.pas' {InfoForm},
   uWorkInProgress in 'uWorkInProgress.pas',
   dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule},
-  dStruktur in 'dStruktur.pas' {StrukturData: TDataModule};
+  dStruktur in 'dStruktur.pas' {StrukturData: TDataModule}
+  ;
 
 {$R *.RES}
 
