@@ -371,7 +371,6 @@ type
     procedure LoescheWaisen;
     function GetMitInfo: Boolean;
     procedure SetMitInfo(Value: Boolean);
-    procedure KopiereInOutOrdner(const aDatei: string);
     procedure CheckBruker(aPbVersandListe: TPbVersandListe; aDateiListe: TStringList); overload;
     {{
     Fuellt "aListe" mit den PB-Nummern aus "aVersandListe".
@@ -381,6 +380,8 @@ type
     procedure EvalNotiz(aNotizListe: TStringlistEx; const aNotiz: string);
     procedure DoHoneytrace(aDateien: TStringList);
     procedure DoPB_PDF(aDateien: TStringList);
+    function KopiereInLokalOutOrdner(const aDatei: string): string;
+    function KopiereInOutOrdnerPrim(const aDatei, aOutOrdner: string): string;
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -392,6 +393,7 @@ type
     First all owned fields are free'd, finally inherited Destroy is called.
     }
     destructor Destroy; override;
+    function KopiereInOutOrdner(const aDatei: string): string;
     {{
     Prueft, ob die Datei in �aDateiname� ein Pruefbericht ist.
     Dann wird versucht die Probe mit der PB-Nummer, die in �aPB� ist, zu laden.
@@ -3280,9 +3282,8 @@ Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 PB wird aus dem Dateinamen extrahiert
 }
 procedure TPbVersandManager.ExtractPBundPIausBruker(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
-
 var
-  s, mNurDatei, mPi, mPB: string;
+  mNurDatei: string;
 begin
   oKundeNr := cDummyKundeNr;
   aAbgebrochen := false;
@@ -4020,23 +4021,34 @@ var
   s: string;
 begin
   s := StrUpper(aDateiname);
-  result := (StrFind(StrUpper(cWirkstoffDateinameTeilEN), s) > 0) or
-    (StrFind(StrUpper(cWirkstoffDateinameTeilDE), s) > 0);
+  result :=   (StrFind(StrUpper(cWirkstoffDateinameTeilEN), s) > 0)
+            or(StrFind(StrUpper(cWirkstoffDateinameTeilDE), s) > 0);
 end;
 
-procedure TPbVersandManager.KopiereInOutOrdner(const aDatei: string);
+function TPbVersandManager.KopiereInLokalOutOrdner(const aDatei: string): string;
+begin
+  result := KopiereInOutOrdnerPrim(aDatei, LokalOut);
+end;
+
+function TPbVersandManager.KopiereInOutOrdner(const aDatei: string): string;
+begin
+  result := KopiereInOutOrdnerPrim(aDatei, OutOrdner);
+end;
+
+function TPbVersandManager.KopiereInOutOrdnerPrim(const aDatei, aOutOrdner: string): string;
 var
   mNurDatei,
   mNurOrdner: string;
 begin
   mNurDatei := TPath.GetFileName(aDatei);
   mNurOrdner := ExtractFilePath(aDatei);
+  result := aOutOrdner + mNurDatei;
 
   if not SameText(mNurOrdner, LokalOut)
-  then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
+  then CopyFile(PChar(aDatei), PChar(result), false);
 
   if not SameText(mNurOrdner, OutOrdner)
-  then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
+  then CopyFile(PChar(aDatei), PChar(result), false);
 end;
 
 function TPbVersandManager.LadeEmailAdressen(aKundeNr: Integer; aEmailAdressen: TStringList): Boolean;
@@ -4445,7 +4457,11 @@ begin
           // Durchsuchen des Ordners �mSuchOrdner� nach Dateien des Typs �PDF�.
           // In �mDateiListe� wird das Gefundene zurueckgegeben.
           // Jede Datei wird nur einmal in die Liste aufgenommen.
-          ErstelleDateiListe(mSuchOrdner, '*', 'PDF', mDateiListe, IgnorBeiSuchePbPDF);
+          ErstelleDateiListe(mSuchOrdner,
+                             '*',
+                             'PDF',
+                             mDateiListe,
+                             IgnorBeiSuchePbPDF);
           ExtractDateien(mSuchOrdner,
                          mDateiListe,
                          ExtractPBundPIausPDF,
@@ -4457,8 +4473,6 @@ begin
           SucheWirkstoffDateien(mSuchOrdner, mInfoListe);
           // AI suchen
           SucheAI_Dateien(mSuchOrdner, mInfoListe);
-          // Jetzt XML- oder Excel-Dateien suchen.
-          // Die Reihenfolge spielt keine Rolle.
           // XML-Dateien suchen
           SucheXmlDateien(mInfoListe);
           // Excel-Dateien suchen
@@ -5799,7 +5813,11 @@ begin
       if fAbbruch then
         raise EPbVersandAbbruch.Create();
 
-      ErstelleDateiListe(aOrdner, '*', 'PDF', mDateiListe, IgnorBeiSucheWirkstofflisten);
+      ErstelleDateiListe(aOrdner,
+                         '*',
+                         'PDF',
+                         mDateiListe,
+                         IgnorBeiSucheWirkstofflisten);
       // Sind Dateien gefunden geworden?
       if (mDateiListe.Count > 0) then
         // Es sind Dateien gefunden geworden
