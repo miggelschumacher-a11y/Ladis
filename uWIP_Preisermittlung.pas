@@ -3,11 +3,11 @@
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPrognose,
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPreisErmittlung,
   uStringlistEx, uProbe, dWorkInProgress;
 
 type
-  TWIP_Preisermittlung = class(TPrognose)
+  TWIP_Preisermittlung = class(TPreisErmittlung)
   private
     fWorkInProgressData: TWorkInProgressData;
   protected
