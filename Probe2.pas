@@ -631,7 +631,7 @@ uses
   uProbenTermin, uMesswertExDB, System.IOUtils,uReturnCheck,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
   uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum,
-  dWorkInProgress, uHoneytraceManager, uProbeDelThread, uPerformanceInfo;
+  dWorkInProgress, uHoneytraceManager, uProbeDelThread, uPerformanceInfo, uKonfig;
 
 {$R *.DFM}
 
@@ -1392,6 +1392,9 @@ var
   mPruefSatz: TPruefsatz;
 //  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
   mProbenAnalysePA: TProbenAnalysePA;
+  mKundeInZeile: KundenType;
+  mNeuErstelltePB: TPBneuErstelltList;
+  mBrukerDateiName: string;
 begin
   if Data.Abgeschlossen = 1
   then exit;
@@ -1476,6 +1479,20 @@ begin
             break;
           end;
         end; // for
+
+
+        // Falls es sich um eine Bruker-Analyse (NMR) handelt, muss die eventuell vorhandene Bruker-Datei aus dem Out-Ordner gelöscht werden.
+        if TAnalyseDB.StaticIsBruker(mPruefSatz.LadisPruefsatz.Analyseart)
+        then begin
+          if Main.PbVersandManager.FindBrukerPDF(fPI64,
+                                                 TKonfig.StaticHoleBrukerOrdner(),
+                                                 mBrukerDateiName)
+          then begin
+            mBrukerDateiName := TPath.Combine(Main.PbVersandManager.OutOrdner, TPath.GetFileName(mBrukerDateiName));
+            if FileExist(mBrukerDateiName)
+            then DeleteFile(mBrukerDateiName);
+          end;
+        end;//if
 
         DeleteDatenSatz(fPruef, sn);
         ProbenAnalysenListe.Loesche(fPI64, mLadisPruefSatz.ULfd);
