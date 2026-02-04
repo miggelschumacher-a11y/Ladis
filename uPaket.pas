@@ -7,7 +7,7 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
-  TPaketEx = class(TObject)
+  TPaketEx = class(TInterfacedObject)
   private
     fLadisPaket: PaketType;
     fSatzNr: Integer;
@@ -153,7 +153,5 @@ function TPaketExList.TSortByPaketNr.Compare(const aPaket1, aPaket2: TPaketEx): 
 begin
   result := aPaket1.LadisPaket.Nummer - aPaket2.LadisPaket.Nummer;
 end;
-
-
 
 end.
