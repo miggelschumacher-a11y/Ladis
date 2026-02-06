@@ -525,9 +525,8 @@ begin
         end //if
         // Paket-Zeile?
         else if(mKategorieText = cPreisKategorie01[TPreisKategorie01.pkago01Paket])then begin
-          mPaket := PaketList.FindByPaketNr(mNummer);
-          if not Assigned(mPaket) then
-            raise EPreis.CreateFmt('Paket mit Nummer %d nicht in Liste gefunden!',[mNummer]);
+          if not PaketList.FindByPaketNr(mNummer,mPaket)
+          then raise EPreis.CreateFmt('Paket mit Nummer %d nicht in Liste gefunden!',[mNummer]);
 
           mLadisPaket := mPaket.LadisPaket;
           SetzePaketPreisAusDASI(mLadisPaket, mCsvReader, i);

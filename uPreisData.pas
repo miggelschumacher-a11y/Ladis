@@ -402,8 +402,8 @@ begin
       or (mtPaketPreis.FieldByName('AktivPreisKat2').AsBoolean)
       or (mtPaketPreis.FieldByName('AktivPreisKat4').AsBoolean)
       or (mtPaketPreis.FieldByName('AktivSonderPreis').AsBoolean))then begin
-        mPaket := fPreisManager.PaketList.FindByPaketNr(mtPaketPreis.FieldByName('PaketNr').AsInteger);
-        if Assigned(mPaket)then begin
+        if fPreisManager.PaketList.FindByPaketNr(mtPaketPreis.FieldByName('PaketNr').AsInteger,mPaket)
+        then begin
           mLadisPaket := mPaket.LadisPaket;
 
           if(mtPaketPreis.FieldByName('AktivPreisKat4').AsBoolean)then begin
