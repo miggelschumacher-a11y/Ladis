@@ -12,7 +12,8 @@ type
     fLadisPaket: PaketType;
     fSatzNr: Integer;
   public
-    constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
+    constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0); overload;
+    function Copy: TPaketEx; virtual;
     function LoadPaket(aPaketNr: Integer): Boolean;
     function PaketExists(aPaketNr: Integer): Boolean; overload;
     procedure SavePaket;
@@ -20,7 +21,7 @@ type
     property SatzNr: Integer read fSatzNr;
   end;
 
-  TPaketExList = class(TBasisList<TPaketEx>)
+  TPaketExList<TAnyObject> = class(TBasisList<TPaketEx>)
   public
     type
       TSortByPaketKuerzel = class(TComparer<TPaketEx>)
@@ -33,7 +34,8 @@ type
         function Compare(const aPaket1, aPaket2: TPaketEx): Integer; override;
       end;
 
-    function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
+    function FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean; overload;
+    function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean; overload;
     procedure SortByPaketKuerzel;
     procedure SortByPaketNr;
     procedure AddPaket(aPaket: TPaketEx); virtual;
@@ -52,6 +54,11 @@ begin
   inherited Create;
   fLadisPaket := aLadisPaket;
   fSatzNr := aSatzNr;
+end;
+
+function TPaketEx.Copy: TPaketEx;
+begin
+  result := TPaketEx.CreatePaket(fLadisPaket,fSatzNr);
 end;
 
 function TPaketEx.LoadPaket(aPaketNr: Integer): Boolean;
@@ -82,31 +89,47 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TPaketExList.AddPaket(aPaket: TPaketEx);
+procedure TPaketExList<TAnyObject>.AddPaket(aPaket: TPaketEx);
 begin
   Add(aPaket);
 end;
 
-function TPaketExList.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
+function TPaketExList<TAnyObject>.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean;
+var
+  mDummy: TPaketEx;
+begin
+  mDummy:= TPaketEx.Create;
+  try
+    result := FindByPaketNr(aNummer,mDummy, aIsSorted);
+  finally
+    mDummy.Free;
+  end;
+end;
+
+function TPaketExList<TAnyObject>.FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean;
 var
   mPaket: TPaketEx;
   mLadisPaket : PaketType;
   mIndex : Integer;
   mSortByPaketNr: TSortByPaketNr;
-  mFindList: TPaketExList;
+  mFindList: TPaketExList<TAnyObject>;
 begin
-  result := nil;
+  result := false;
+  aPaketEx := nil;
   FillChar(mLadisPaket, SizeOf(mLadisPaket),0);
   mLadisPaket.Nummer := aNummer;
   mPaket := TPaketEx.CreatePaket(mLadisPaket);
   mSortByPaketNr := TSortByPaketNr.Create;
-  mFindList:= TPaketExList.Create;
+  mFindList:= TPaketExList<TAnyObject>.Create;
   try
     if Find( mPaket,
              mFindList,
              mSortByPaketNr,
              aIsSorted)
-     then result := mFindList.First;
+     then begin
+       result := true;
+       aPaketEx := mFindList.First.Copy;
+     end;//if
   finally
     mFindList.Free;
     mSortByPaketNr.Free;
@@ -114,7 +137,7 @@ begin
   end;
 end;
 
-procedure TPaketExList.SortByPaketKuerzel;
+procedure TPaketExList<TAnyObject>.SortByPaketKuerzel;
 var
   mSorter: TSortByPaketKuerzel;
 begin
@@ -126,7 +149,7 @@ begin
   end;
 end;
 
-procedure TPaketExList.SortByPaketNr;
+procedure TPaketExList<TAnyObject>.SortByPaketNr;
 var
   mSorter: TSortByPaketNr;
 begin
@@ -141,7 +164,7 @@ end;
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketExList.TSortByPaketKuerzel ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPaketExList.TSortByPaketKuerzel.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
+function TPaketExList<TAnyObject>.TSortByPaketKuerzel.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
 begin
   result := CompareStr(Strip(aPaket1.LadisPaket.Kuerzel),Strip(aPaket2.LadisPaket.Kuerzel));
 end;
@@ -149,7 +172,7 @@ end;
 {
 ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketExList.TSortByPaketNr ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPaketExList.TSortByPaketNr.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
+function TPaketExList<TAnyObject>.TSortByPaketNr.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
 begin
   result := aPaket1.LadisPaket.Nummer - aPaket2.LadisPaket.Nummer;
 end;
