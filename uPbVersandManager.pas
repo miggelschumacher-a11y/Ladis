@@ -4341,12 +4341,49 @@ begin
       mMailItem := TMailItem(Sender);
       // Handler abschalten!
       mMailItem.OnWrite := nil;
-      Application.ProcessMessages;
+//      Application.ProcessMessages;
+      try
+        try
+          SetzeStatusAfterSent(TStringList(mMailItem.Tag));
+        except
+          on E:  SysUtils.Exception
+          do begin
+           LadisMessage('TPbVersandManager.OnMailSend -> SetzeStatusAfterSent'+ #13#10 + E.Message);
+          end;
+        end;
 
-      SetzeStatusAfterSent(TStringList(mMailItem.Tag));
-      SetzeVersandStatus(TStringList(mMailItem.Tag),TPbVersandStatus.pbvsVersendet);
-      DoPB_PDF(TStringList(mMailItem.Tag));
-      DoHoneytrace(TStringList(mMailItem.Tag));
+        try
+          SetzeVersandStatus(TStringList(mMailItem.Tag),TPbVersandStatus.pbvsVersendet);
+        except
+          on E:  SysUtils.Exception
+          do begin
+           LadisMessage('TPbVersandManager.OnMailSend -> SetzeVersandStatus'+ #13#10 + E.Message);
+          end;
+        end;
+
+        try
+          DoPB_PDF(TStringList(mMailItem.Tag));
+        except
+          on E:  SysUtils.Exception
+          do begin
+           LadisMessage('TPbVersandManager.OnMailSend -> DoPB_PDF'+ #13#10 + E.Message);
+          end;
+        end;
+
+        try
+          DoHoneytrace(TStringList(mMailItem.Tag));
+        except
+          on E:  SysUtils.Exception
+          do begin
+           LadisMessage('TPbVersandManager.OnMailSend -> DoHoneytrace'+ #13#10 + E.Message);
+          end;
+        end;
+      except
+        on E:  SysUtils.Exception
+        do begin
+         LadisMessage('TPbVersandManager.OnMailSend'+ #13#10 + E.Message + #13#10 + cMeldenBeiIT);
+        end;
+      end;
       //Abschliessen(MsgWin,TStringList(mMailItem.Tag));
     end;
 end;
