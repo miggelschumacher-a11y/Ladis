@@ -76,9 +76,9 @@ type
     Anzeigeart : integer;
     ErneutAnzeigen: boolean;
     MerkSelected : integer;
-    fPaketList : TPaketExList<TPaketEx>;
-    fAktivPaketList : TPaketExList<TPaketEx>;
-    fInAktivPaketList : TPaketExList<TPaketEx>;
+    fPaketList : TPaketExList;
+    fAktivPaketList : TPaketExList;
+    fInAktivPaketList : TPaketExList;
   public
     { Public-Deklarationen }
     Data : PaketType;
@@ -122,8 +122,8 @@ end;
 procedure TPaketAuswahl.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
-  fAktivPaketList := TPaketExList<TPaketEx>.Create;
-  fInAktivPaketList := TPaketExList<TPaketEx>.Create;
+  fAktivPaketList := TPaketExList.Create;
+  fInAktivPaketList := TPaketExList.Create;
   fPaketList := fAktivPaketList;
 
   MerkHint:=Application.OnHint;
