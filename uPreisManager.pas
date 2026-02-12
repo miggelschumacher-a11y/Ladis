@@ -16,7 +16,7 @@ type
       fPreisListe: TPreisListe;
       fProgressbarData: TProgressbarHelper;
     function GetAnalysenListe: TAnalysenListe;
-    function GetPaketList: TPaketExList<TPaketEx>;
+    function GetPaketList: TPaketExList;
     function GetPreisOrdnerDASI: string;
     function GetFixParaManager: TFixParaManager;
   public
@@ -58,7 +58,7 @@ type
     {{
     Fordert keinen Speicher an, sondern zeigt nur auf Liste aus TPaketManager
     }
-    property PaketList: TPaketExList<TPaketEx> read GetPaketList;
+    property PaketList: TPaketExList read GetPaketList;
     property PreisListe: TPreisListe read fPreisListe write fPreisListe;
     property PreisOrdnerDASI: string read GetPreisOrdnerDASI;
     property FixParaManager: TFixParaManager read GetFixParaManager;
@@ -386,7 +386,7 @@ begin
   fPreisListe.ExtraktFixParaPreise(aFixParaPreise);
 end;
 
-function TPreisManager.GetPaketList: TPaketExList<TPaketEx>;
+function TPreisManager.GetPaketList: TPaketExList;
 begin
   result := fPaketManager.PaketList;
 end;

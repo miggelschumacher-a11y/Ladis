@@ -247,7 +247,7 @@ uses
   uProbenTermin in 'uProbenTermin.pas',
   uPrognose in 'uPrognose.pas',
   uPrognoseDB in 'uPrognoseDB.pas',
-  uPruefPara in 'uPruefPara.pas',
+  uPruefPara in 'uPruefPara.pas' {/  uPruefParaConst in 'uPruefParaConst.pas',},
   uPruefParaConst in 'uPruefParaConst.pas',
   uPruefsatz in 'uPruefsatz.pas',
   uPruefsatzListeEx in 'uPruefsatzListeEx.pas',
@@ -321,8 +321,8 @@ uses
   uInfoForm in 'uInfoForm.pas' {InfoForm},
   uWorkInProgress in 'uWorkInProgress.pas',
   dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule},
-  dStruktur in 'dStruktur.pas' {StrukturData: TDataModule}
-  ;
+  dStruktur in 'dStruktur.pas' {StrukturData: TDataModule},
+  uPreisErmittlung in 'uPreisErmittlung.pas';
 
 {$R *.RES}
 
@@ -359,7 +359,6 @@ begin
   Application.CreateForm(TBemerkungTextForm, BemerkungTextForm);
   Application.CreateForm(TdUniLabSql, dUniLabSql);
   Application.CreateForm(TAnalyseArtData, AnalyseArtData);
-
   if Main.VorzeitigerAbbruch=false then
   begin
     Main.Run;

@@ -10,6 +10,8 @@ type
   TPaketEx = class(TInterfacedObject)
   public
     type
+      TKombiArr = array[0..14,0..9] of integer;
+
       TKombination = class(TObject)
       strict private
         fPaketAnalysenList: TList<Integer>;
@@ -29,11 +31,12 @@ type
           public
             function Compare(const aKombination1, aKombination2: TKombination): Integer; override;
           end;
-
       public
         procedure SortiereAnzahlAnalysen;
       end;
 
+  private
+    fKombiArr: TKombiArr;
   public
     fLadisPaket: PaketType;
     fSatzNr: Integer;
@@ -42,19 +45,21 @@ type
     constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0); overload;
     destructor Destroy; override;
     function Copy: TPaketEx; virtual;
-    function CopyKombination(aIndex: integer): TPaketEx.TKombination;
-    function FindKombination(aSuchKombination: TKombination): Boolean;
+    function CopyKombination(aIndex: integer): TKombination;
     {{
-    Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.  
+    Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.
     }
     function FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
+    function FindKombination(aSuchKombination: TKombination): Boolean;
     function LoadPaket(aPaketNr: Integer): Boolean;
     function PaketExists(aPaketNr: Integer): Boolean; overload;
+    procedure InitKombiArr();
     procedure SavePaket;
     property LadisPaket: PaketType read fLadisPaket write fLadisPaket;
     property SatzNr: Integer read fSatzNr;
     property KombinationsList: TPaketEx.TKombinationsList read fKombinationsList write fKombinationsList;
     property BesterKundenPreisAsInt: Integer read fBesterKundenPreisAsInt write fBesterKundenPreisAsInt;
+    property KombiArr: TKombiArr read fKombiArr;
   end;
 
   TPaketExList = class(TBasisList<TPaketEx>)
@@ -92,26 +97,7 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPaketEx.CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
-begin
-  inherited Create;
-  fLadisPaket := aLadisPaket;
-  fSatzNr := aSatzNr;
-  fKombinationsList := TKombinationsList.Create();
-end;
-
-destructor TPaketEx.Destroy;
-begin
-  FreeAndNil(fKombinationsList);
-  inherited Destroy;
-end;
-
-function TPaketEx.Copy: TPaketEx;
-begin
-  result := TPaketEx.CreatePaket(fLadisPaket,fSatzNr);
-end;
-
-function TPaketEx.CopyKombination(aIndex: integer): TPaketEx.TKombination;
+function TPaketEx.CopyKombination(aIndex: integer): TKombination;
 var
   I: Integer;
 begin
@@ -120,8 +106,23 @@ begin
   do result.AddAnalyseNr(fKombinationsList[aIndex].PaketAnalysenList[i]);
 end;
 
+constructor TPaketEx.CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
+begin
+  inherited Create;
+  fLadisPaket := aLadisPaket;
+  fSatzNr := aSatzNr;
+  fKombinationsList := TKombinationsList.Create();
+  InitKombiArr;
+end;
+
+destructor TPaketEx.Destroy;
+begin
+  FreeAndNil(fKombinationsList);
+  inherited Destroy;
+end;
+
 {{
-Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.  
+Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.
 }
 function TPaketEx.FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
 var
@@ -139,7 +140,7 @@ begin
       break;
     end;
   end;//for
-end;
+end
 
 function TPaketEx.FindKombination(aSuchKombination: TKombination): Boolean;
 var
@@ -166,6 +167,16 @@ begin
     if(result)
     then exit;
   end;//for
+end;
+
+procedure TPaketEx.InitKombiArr;
+begin
+  FillChar(fKombiArr,SizeOf(fKombiArr),0);
+end;
+
+function TPaketEx.Copy: TPaketEx;
+begin
+  result := TPaketEx.CreatePaket(fLadisPaket,fSatzNr);
 end;
 
 function TPaketEx.LoadPaket(aPaketNr: Integer): Boolean;
@@ -251,7 +262,7 @@ var
   mValidSpalte: TList<integer>;
   mAnalyseNr,
   mAnalysenSpalte: Integer;
-  mZeile, mMaxAnalysen: Integer;
+  mZeile: Integer;
   k: Integer;
   mAnzKombinationsList: integer;
 begin
@@ -281,7 +292,6 @@ begin
     end;//for
 
     mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
-    mMaxAnalysen := mKombination.PaketAnalysenList.Count;;
     mPaket.KombinationsList.Capacity := mPaket.KombinationsList.Count;
 
     if (mPaket.KombinationsList.Count <= 0)
@@ -290,24 +300,28 @@ begin
     // Weitere Analysen-Kombination suchen
     // Die erste Analysen Kombination ist maßgeblich.
     // Alle weiteren Kombination können nicht mehr Analysen haben als die Erste.
-    // Die erste Analysen Kombination ist erledigt.
-    // Daher mit der zweiten starten
-    for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e) do
+    for mAnalysenSpalte := 0 to mKombination.PaketAnalysenList.Count-1 do
     begin
-      mKombination := nil;
-      for mAnalysenSpalte := 0 to mMaxAnalysen-1 do
+      // Die erste Analysen Kombination ist erledigt.
+      // Daher mit der zweiten starten
+      for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e) do
       begin
-        mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e[mZeile];
-
-        if(mAnalyseNr <= 0)
-        then continue;
         // Eine weitere Analyse wurde gefunden.
-        if not Assigned(mKombination)
-        then mKombination:= TPaketEx.TKombination.Create;
+        mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e[mZeile];
+        if(mAnalyseNr <= 0)
+        then break;
+        // Alle bisher vorhandenen Kombinationen kopieren und die gefundene Analyse an den entsprechenden Element-Index eintragen.
+        mAnzKombinationsList := mPaket.KombinationsList.Count;
+        for k := 0 to mAnzKombinationsList-1 do
+        begin
+          mKombination:= mPaket.CopyKombination(k);
+          mKombination.PaketAnalysenList[mAnalysenSpalte] := mAnalyseNr;
+          mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
 
-        mKombination.PaketAnalysenList.Add(mAnalyseNr);
-        mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
-        mPaket.KombinationsList.Add(mKombination);
+          if mPaket.FindKombination(mKombination)
+          then mKombination.Free
+          else mPaket.KombinationsList.Add(mKombination);
+        end;//for
       end;//for
     end;//for
   finally
@@ -329,6 +343,7 @@ begin
     mDummy.Free;
   end;
 end;
+
 
 function TPaketExList.FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean;
 var
@@ -420,7 +435,6 @@ function TPaketExList.TSortByPaketNr.Compare(const aPaket1, aPaket2: TPaketEx): 
 begin
   result := aPaket1.LadisPaket.Nummer - aPaket2.LadisPaket.Nummer;
 end;
-
 
 
 { TPaketExList.TSortBesterKundenPreis }

@@ -9,14 +9,14 @@ uses
 type
   TPaketManager = class(TObject)
   private
-    fPaketList: TPaketExList<TPaketEx>;
+    fPaketList: TPaketExList;
   public
     constructor Create;
     destructor Destroy; override;
     procedure FuellePaketListeAusLadis(aNurAktivePakete: Boolean = true);
     procedure InitPreisKat4;
     class procedure StaticInitPreisKat4;
-    property PaketList: TPaketExList<TPaketEx> read fPaketList;
+    property PaketList: TPaketExList read fPaketList;
   end;
 
 
@@ -31,7 +31,7 @@ uses Typen, Sonstig, Calls, uPreis, uInfoTextManager;
 constructor TPaketManager.Create;
 begin
   inherited Create;
-  fPaketList := TPaketExList<TPaketEx>.Create();
+  fPaketList := TPaketExList.Create();
 end;
 
 destructor TPaketManager.Destroy;
