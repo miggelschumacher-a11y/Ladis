@@ -140,7 +140,7 @@ begin
       break;
     end;
   end;//for
-end
+end;
 
 function TPaketEx.FindKombination(aSuchKombination: TKombination): Boolean;
 var
@@ -259,7 +259,6 @@ procedure TPaketExList.AddPaket(aLadisPaket: PaketType);
 var
   mPaket: TPaketEx;
   mKombination: TPaketEx.TKombination;
-  mValidSpalte: TList<integer>;
   mAnalyseNr,
   mAnalysenSpalte: Integer;
   mZeile: Integer;
@@ -270,63 +269,57 @@ begin
   then exit;
 
   mPaket:= TPaketEx.CreatePaket(aLadisPaket);
-  mValidSpalte:= TList<integer>.Create;
-  try
-    // In der ersten Zeile muessen gültige Analysen-Nr. sein.
-    // Damit ist auch die erste Analysen-Kombination gefunden.
-    for mAnalysenSpalte := 1 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte].e) do
+  // In der ersten Zeile muessen gültige Analysen-Nr. sein.
+  // Damit ist auch die erste Analysen-Kombination gefunden.
+  for mAnalysenSpalte := 1 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte].e) do
+  begin
+    mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte].e[1];
+    if(mAnalyseNr <= 0)
+    then break;
+
+    if(mAnalysenSpalte = 1)
+    then begin
+      mKombination:= TPaketEx.TKombination.create;
+      mPaket.KombinationsList.Add(mKombination);
+    end;//if
+
+    mKombination.PaketAnalysenList.Add(mAnalyseNr);
+  end;//for
+
+  mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
+  mPaket.KombinationsList.Capacity := mPaket.KombinationsList.Count;
+
+  if (mPaket.KombinationsList.Count <= 0)
+  then exit;
+
+  // Weitere Analysen-Kombination suchen
+  // Die erste Analysen Kombination ist maßgeblich.
+  // Alle weiteren Kombination können nicht mehr Analysen haben als die Erste.
+  for mAnalysenSpalte := 0 to mKombination.PaketAnalysenList.Count-1 do
+  begin
+    // Die erste Analysen Kombination ist erledigt.
+    // Daher mit der zweiten starten
+    for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e) do
     begin
-      mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte].e[1];
+      // Eine weitere Analyse wurde gefunden.
+      mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e[mZeile];
       if(mAnalyseNr <= 0)
       then break;
-
-      if(mAnalysenSpalte = 1)
-      then begin
-        mKombination:= TPaketEx.TKombination.create;
-        mPaket.KombinationsList.Add(mKombination);
-      end;//if
-
-      mKombination.PaketAnalysenList.Add(mAnalyseNr);
-
-      mValidSpalte.Add(mAnalysenSpalte);
-    end;//for
-
-    mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
-    mPaket.KombinationsList.Capacity := mPaket.KombinationsList.Count;
-
-    if (mPaket.KombinationsList.Count <= 0)
-    then exit;
-
-    // Weitere Analysen-Kombination suchen
-    // Die erste Analysen Kombination ist maßgeblich.
-    // Alle weiteren Kombination können nicht mehr Analysen haben als die Erste.
-    for mAnalysenSpalte := 0 to mKombination.PaketAnalysenList.Count-1 do
-    begin
-      // Die erste Analysen Kombination ist erledigt.
-      // Daher mit der zweiten starten
-      for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e) do
+      // Alle bisher vorhandenen Kombinationen kopieren und die gefundene Analyse an den entsprechenden Element-Index eintragen.
+      mAnzKombinationsList := mPaket.KombinationsList.Count;
+      for k := 0 to mAnzKombinationsList-1 do
       begin
-        // Eine weitere Analyse wurde gefunden.
-        mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e[mZeile];
-        if(mAnalyseNr <= 0)
-        then break;
-        // Alle bisher vorhandenen Kombinationen kopieren und die gefundene Analyse an den entsprechenden Element-Index eintragen.
-        mAnzKombinationsList := mPaket.KombinationsList.Count;
-        for k := 0 to mAnzKombinationsList-1 do
-        begin
-          mKombination:= mPaket.CopyKombination(k);
-          mKombination.PaketAnalysenList[mAnalysenSpalte] := mAnalyseNr;
-          mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
-
-          if mPaket.FindKombination(mKombination)
-          then mKombination.Free
-          else mPaket.KombinationsList.Add(mKombination);
-        end;//for
+        mKombination:= mPaket.CopyKombination(k);
+        // Die gefundene Analyse an den entsprechenden Element-Index eintragen.
+        mKombination.PaketAnalysenList[mAnalysenSpalte] := mAnalyseNr;
+        mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
+        // Jede Analysen-Kombination nur einmal in die Liste aufnehmen
+        if mPaket.FindKombination(mKombination)
+        then mKombination.Free
+        else mPaket.KombinationsList.Add(mKombination);
       end;//for
     end;//for
-  finally
-    mValidSpalte.Free;
-  end;
+  end;//for
 
   mPaket.KombinationsList.Capacity := mPaket.KombinationsList.Count;
   Add(mPaket);
