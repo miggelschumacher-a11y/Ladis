@@ -8,21 +8,57 @@ uses
 
 type
   TPaketEx = class(TInterfacedObject)
-  private
+  public
+    type
+      TKombination = class(TObject)
+      strict private
+        fPaketAnalysenList: TList<Integer>;
+        function GetAnzahlAnalysen: Integer;
+      public
+        constructor create; reintroduce;
+        destructor Destroy; override;
+        procedure AddAnalyseNr(aAnalyseNr: integer);
+        property PaketAnalysenList: TList<Integer> read fPaketAnalysenList;
+        property AnzahlAnalysen: Integer read GetAnzahlAnalysen;
+      end;
+
+      TKombinationsList = class(TBasisList<TKombination>)
+      private
+        type
+          TSortAnzahlAnalysenDesc = class(TComparer<TKombination>)
+          public
+            function Compare(const aKombination1, aKombination2: TKombination): Integer; override;
+          end;
+
+      public
+        procedure SortiereAnzahlAnalysen;
+      end;
+
+  public
     fLadisPaket: PaketType;
     fSatzNr: Integer;
-  public
+    fKombinationsList: TPaketEx.TKombinationsList;
+    fBesterKundenPreisAsInt: Integer;
     constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0); overload;
+    destructor Destroy; override;
     function Copy: TPaketEx; virtual;
+    function CopyKombination(aIndex: integer): TPaketEx.TKombination;
+    function FindKombination(aSuchKombination: TKombination): Boolean;
+    {{
+    Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.  
+    }
+    function FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
     function LoadPaket(aPaketNr: Integer): Boolean;
     function PaketExists(aPaketNr: Integer): Boolean; overload;
     procedure SavePaket;
     property LadisPaket: PaketType read fLadisPaket write fLadisPaket;
     property SatzNr: Integer read fSatzNr;
+    property KombinationsList: TPaketEx.TKombinationsList read fKombinationsList write fKombinationsList;
+    property BesterKundenPreisAsInt: Integer read fBesterKundenPreisAsInt write fBesterKundenPreisAsInt;
   end;
 
-  TPaketExList<TAnyObject> = class(TBasisList<TPaketEx>)
-  public
+  TPaketExList = class(TBasisList<TPaketEx>)
+  strict private
     type
       TSortByPaketKuerzel = class(TComparer<TPaketEx>)
       public
@@ -34,11 +70,18 @@ type
         function Compare(const aPaket1, aPaket2: TPaketEx): Integer; override;
       end;
 
+      TSortBesterKundenPreis = class(TComparer<TPaketEx>)
+      public
+        function Compare(const aPaket1, aPaket2: TPaketEx): Integer; override;
+      end;
+
+  public
     function FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean; overload;
     function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean; overload;
     procedure SortByPaketKuerzel;
     procedure SortByPaketNr;
-    procedure AddPaket(aPaket: TPaketEx); virtual;
+    procedure SortBesterKundenPreis;
+    procedure AddPaket(aLadisPaket: PaketType);
   end;
 
 implementation
@@ -54,11 +97,75 @@ begin
   inherited Create;
   fLadisPaket := aLadisPaket;
   fSatzNr := aSatzNr;
+  fKombinationsList := TKombinationsList.Create();
+end;
+
+destructor TPaketEx.Destroy;
+begin
+  FreeAndNil(fKombinationsList);
+  inherited Destroy;
 end;
 
 function TPaketEx.Copy: TPaketEx;
 begin
   result := TPaketEx.CreatePaket(fLadisPaket,fSatzNr);
+end;
+
+function TPaketEx.CopyKombination(aIndex: integer): TPaketEx.TKombination;
+var
+  I: Integer;
+begin
+  result := TKombination.create;
+  for I := 0 to fKombinationsList[aIndex].PaketAnalysenList.Count - 1
+  do result.AddAnalyseNr(fKombinationsList[aIndex].PaketAnalysenList[i]);
+end;
+
+{{
+Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.  
+}
+function TPaketEx.FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
+var
+  I: Integer;
+  mCmpAnalyse: Integer;
+begin
+  result := false;
+  for I := 0 to aPaketAnalysenListe.Count-1 do
+  begin
+    mCmpAnalyse := aPaketAnalysenListe[i];
+
+    if(mCmpAnalyse = aAnalyseNr)
+    then begin
+      result := true;
+      break;
+    end;
+  end;//for
+end;
+
+function TPaketEx.FindKombination(aSuchKombination: TKombination): Boolean;
+var
+  I: Integer;
+  j: Integer;
+begin
+  result := false;
+  for j := 0 to KombinationsList.count-1
+  do begin
+    if (KombinationsList[j].PaketAnalysenList.Count <= 0)
+    then continue;
+
+    result := true;
+    for I := 0 to aSuchKombination.PaketAnalysenList.Count-1
+    do begin
+      if not FindAnalyseInPaketAnalysenListe(aSuchKombination.PaketAnalysenList[i],
+                                             KombinationsList[j].PaketAnalysenList)
+      then begin
+        result := false;
+        break;
+      end;
+    end;//for
+
+    if(result)
+    then exit;
+  end;//for
 end;
 
 function TPaketEx.LoadPaket(aPaketNr: Integer): Boolean;
@@ -87,14 +194,131 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx.TKombination *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TPaketExList<TAnyObject>.AddPaket(aPaket: TPaketEx);
+constructor TPaketEx.TKombination.create;
 begin
-  Add(aPaket);
+  inherited create;
+  fPaketAnalysenList := TList<Integer>.create;
 end;
 
-function TPaketExList<TAnyObject>.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean;
+destructor TPaketEx.TKombination.Destroy;
+begin
+  FreeAndNil(fPaketAnalysenList);
+end;
+
+procedure TPaketEx.TKombination.AddAnalyseNr(aAnalyseNr: integer);
+begin
+  if(aAnalyseNr > 0)
+  then PaketAnalysenList.Add(aAnalyseNr);
+end;
+
+function TPaketEx.TKombination.GetAnzahlAnalysen: Integer;
+begin
+  result := fPaketAnalysenList.Count;
+end;
+
+{
+****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx.TKombinationsList ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+procedure TPaketEx.TKombinationsList.SortiereAnzahlAnalysen;
+var
+  mSortAnzahlAnalysenDesc: TPaketEx.TKombinationsList.TSortAnzahlAnalysenDesc;
+begin
+  mSortAnzahlAnalysenDesc := TPaketEx.TKombinationsList.TSortAnzahlAnalysenDesc.create;
+  try
+    Sort(mSortAnzahlAnalysenDesc);
+  finally
+    mSortAnzahlAnalysenDesc.Free;
+  end;
+end;
+
+{
+****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx.TKombinationsList.TSortAnzahlAnalysenDesc ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TPaketEx.TKombinationsList.TSortAnzahlAnalysenDesc.Compare(const aKombination1, aKombination2: TKombination): Integer;
+begin
+  result := aKombination2.AnzahlAnalysen - aKombination1.AnzahlAnalysen;
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+procedure TPaketExList.AddPaket(aLadisPaket: PaketType);
+var
+  mPaket: TPaketEx;
+  mKombination: TPaketEx.TKombination;
+  mValidSpalte: TList<integer>;
+  mAnalyseNr,
+  mAnalysenSpalte: Integer;
+  mZeile, mMaxAnalysen: Integer;
+  k: Integer;
+  mAnzKombinationsList: integer;
+begin
+  if (aLadisPaket.Nummer <= 0)
+  then exit;
+
+  mPaket:= TPaketEx.CreatePaket(aLadisPaket);
+  mValidSpalte:= TList<integer>.Create;
+  try
+    // In der ersten Zeile muessen gültige Analysen-Nr. sein.
+    // Damit ist auch die erste Analysen-Kombination gefunden.
+    for mAnalysenSpalte := 1 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte].e) do
+    begin
+      mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte].e[1];
+      if(mAnalyseNr <= 0)
+      then break;
+
+      if(mAnalysenSpalte = 1)
+      then begin
+        mKombination:= TPaketEx.TKombination.create;
+        mPaket.KombinationsList.Add(mKombination);
+      end;//if
+
+      mKombination.PaketAnalysenList.Add(mAnalyseNr);
+
+      mValidSpalte.Add(mAnalysenSpalte);
+    end;//for
+
+    mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
+    mMaxAnalysen := mKombination.PaketAnalysenList.Count;;
+    mPaket.KombinationsList.Capacity := mPaket.KombinationsList.Count;
+
+    if (mPaket.KombinationsList.Count <= 0)
+    then exit;
+
+    // Weitere Analysen-Kombination suchen
+    // Die erste Analysen Kombination ist maßgeblich.
+    // Alle weiteren Kombination können nicht mehr Analysen haben als die Erste.
+    // Die erste Analysen Kombination ist erledigt.
+    // Daher mit der zweiten starten
+    for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e) do
+    begin
+      mKombination := nil;
+      for mAnalysenSpalte := 0 to mMaxAnalysen-1 do
+      begin
+        mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e[mZeile];
+
+        if(mAnalyseNr <= 0)
+        then continue;
+        // Eine weitere Analyse wurde gefunden.
+        if not Assigned(mKombination)
+        then mKombination:= TPaketEx.TKombination.Create;
+
+        mKombination.PaketAnalysenList.Add(mAnalyseNr);
+        mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
+        mPaket.KombinationsList.Add(mKombination);
+      end;//for
+    end;//for
+  finally
+    mValidSpalte.Free;
+  end;
+
+  mPaket.KombinationsList.Capacity := mPaket.KombinationsList.Count;
+  Add(mPaket);
+end;
+
+function TPaketExList.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean;
 var
   mDummy: TPaketEx;
 begin
@@ -106,13 +330,13 @@ begin
   end;
 end;
 
-function TPaketExList<TAnyObject>.FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean;
+function TPaketExList.FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean;
 var
   mPaket: TPaketEx;
   mLadisPaket : PaketType;
   mIndex : Integer;
   mSortByPaketNr: TSortByPaketNr;
-  mFindList: TPaketExList<TAnyObject>;
+  mFindList: TPaketExList;
 begin
   result := false;
   aPaketEx := nil;
@@ -120,7 +344,7 @@ begin
   mLadisPaket.Nummer := aNummer;
   mPaket := TPaketEx.CreatePaket(mLadisPaket);
   mSortByPaketNr := TSortByPaketNr.Create;
-  mFindList:= TPaketExList<TAnyObject>.Create;
+  mFindList:= TPaketExList.Create;
   try
     if Find( mPaket,
              mFindList,
@@ -137,7 +361,19 @@ begin
   end;
 end;
 
-procedure TPaketExList<TAnyObject>.SortByPaketKuerzel;
+procedure TPaketExList.SortBesterKundenPreis;
+var
+  mSorter: TSortBesterKundenPreis;
+begin
+  mSorter := TSortBesterKundenPreis.Create;
+  try
+    Sort(mSorter);
+  finally
+    mSorter.Free;
+  end;
+end;
+
+procedure TPaketExList.SortByPaketKuerzel;
 var
   mSorter: TSortByPaketKuerzel;
 begin
@@ -149,7 +385,7 @@ begin
   end;
 end;
 
-procedure TPaketExList<TAnyObject>.SortByPaketNr;
+procedure TPaketExList.SortByPaketNr;
 var
   mSorter: TSortByPaketNr;
 begin
@@ -162,9 +398,17 @@ begin
 end;
 
 {
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList.TSortBesterKundenPreis **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TPaketExList.TSortBesterKundenPreis.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
+begin
+  result := aPaket1.BesterKundenPreisAsInt - aPaket2.BesterKundenPreisAsInt;
+end;
+
+{
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketExList.TSortByPaketKuerzel ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPaketExList<TAnyObject>.TSortByPaketKuerzel.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
+function TPaketExList.TSortByPaketKuerzel.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
 begin
   result := CompareStr(Strip(aPaket1.LadisPaket.Kuerzel),Strip(aPaket2.LadisPaket.Kuerzel));
 end;
@@ -172,9 +416,13 @@ end;
 {
 ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketExList.TSortByPaketNr ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPaketExList<TAnyObject>.TSortByPaketNr.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
+function TPaketExList.TSortByPaketNr.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
 begin
   result := aPaket1.LadisPaket.Nummer - aPaket2.LadisPaket.Nummer;
 end;
+
+
+
+{ TPaketExList.TSortBesterKundenPreis }
 
 end.
