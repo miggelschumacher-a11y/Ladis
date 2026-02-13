@@ -10,8 +10,6 @@ type
   TPaketEx = class(TInterfacedObject)
   public
     type
-      TKombiArr = array[0..14,0..9] of integer;
-
       TKombination = class(TObject)
       strict private
         fPaketAnalysenList: TList<Integer>;
@@ -35,8 +33,7 @@ type
         procedure SortiereAnzahlAnalysen;
       end;
 
-  private
-    fKombiArr: TKombiArr;
+      function GetMaxAnzahlAnalysen:integer;
   public
     fLadisPaket: PaketType;
     fSatzNr: Integer;
@@ -53,13 +50,12 @@ type
     function FindKombination(aSuchKombination: TKombination): Boolean;
     function LoadPaket(aPaketNr: Integer): Boolean;
     function PaketExists(aPaketNr: Integer): Boolean; overload;
-    procedure InitKombiArr();
     procedure SavePaket;
     property LadisPaket: PaketType read fLadisPaket write fLadisPaket;
     property SatzNr: Integer read fSatzNr;
     property KombinationsList: TPaketEx.TKombinationsList read fKombinationsList write fKombinationsList;
     property BesterKundenPreisAsInt: Integer read fBesterKundenPreisAsInt write fBesterKundenPreisAsInt;
-    property KombiArr: TKombiArr read fKombiArr;
+    property MaxAnzahlAnalysen: Integer read GetMaxAnzahlAnalysen;
   end;
 
   TPaketExList = class(TBasisList<TPaketEx>)
@@ -75,7 +71,7 @@ type
         function Compare(const aPaket1, aPaket2: TPaketEx): Integer; override;
       end;
 
-      TSortBesterKundenPreis = class(TComparer<TPaketEx>)
+      TSortAnzahlAnalysenDescBesterPreis = class(TComparer<TPaketEx>)
       public
         function Compare(const aPaket1, aPaket2: TPaketEx): Integer; override;
       end;
@@ -85,7 +81,7 @@ type
     function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean; overload;
     procedure SortByPaketKuerzel;
     procedure SortByPaketNr;
-    procedure SortBesterKundenPreis;
+    procedure SortAnzahlAnalysenDescBesterPreis;
     procedure AddPaket(aLadisPaket: PaketType);
   end;
 
@@ -112,7 +108,6 @@ begin
   fLadisPaket := aLadisPaket;
   fSatzNr := aSatzNr;
   fKombinationsList := TKombinationsList.Create();
-  InitKombiArr;
 end;
 
 destructor TPaketEx.Destroy;
@@ -169,9 +164,13 @@ begin
   end;//for
 end;
 
-procedure TPaketEx.InitKombiArr;
+function TPaketEx.GetMaxAnzahlAnalysen: integer;
+var
+  I: Integer;
 begin
-  FillChar(fKombiArr,SizeOf(fKombiArr),0);
+  result := 0;
+  for I := 0 to self.KombinationsList.Count-1
+  do result := Max(result,KombinationsList[i].AnzahlAnalysen);
 end;
 
 function TPaketEx.Copy: TPaketEx;
@@ -368,11 +367,11 @@ begin
   end;
 end;
 
-procedure TPaketExList.SortBesterKundenPreis;
+procedure TPaketExList.SortAnzahlAnalysenDescBesterPreis;
 var
-  mSorter: TSortBesterKundenPreis;
+  mSorter: TSortAnzahlAnalysenDescBesterPreis;
 begin
-  mSorter := TSortBesterKundenPreis.Create;
+  mSorter := TSortAnzahlAnalysenDescBesterPreis.Create;
   try
     Sort(mSorter);
   finally
@@ -407,9 +406,12 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList.TSortBesterKundenPreis **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPaketExList.TSortBesterKundenPreis.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
+function TPaketExList.TSortAnzahlAnalysenDescBesterPreis.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
 begin
-  result := aPaket1.BesterKundenPreisAsInt - aPaket2.BesterKundenPreisAsInt;
+  result := aPaket2.GetMaxAnzahlAnalysen - aPaket1.GetMaxAnzahlAnalysen;
+
+  if(result = 0)
+  then result := aPaket1.BesterKundenPreisAsInt - aPaket2.BesterKundenPreisAsInt;
 end;
 
 {

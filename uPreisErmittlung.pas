@@ -807,7 +807,7 @@ begin
 
     // DONE -cPreisermittlung: mPaketExList.SortierePreisDesc
     // Paketliste nach bestem Preis für den Kunden sortieren
-    mPaketExList.SortBesterKundenPreis;
+    mPaketExList.SortAnzahlAnalysenDescBesterPreis;
     for k := 0 to mPaketExList.Count-1 do
     begin
       mPaket:= mPaketExList[k];
