@@ -301,10 +301,10 @@ begin
     // Daher mit der zweiten starten
     for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e) do
     begin
-      // Eine weitere Analyse wurde gefunden.
       mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e[mZeile];
       if(mAnalyseNr <= 0)
       then break;
+      // Eine weitere Analyse wurde gefunden.
       // Alle bisher vorhandenen Kombinationen kopieren und die gefundene Analyse an den entsprechenden Element-Index eintragen.
       mAnzKombinationsList := mPaket.KombinationsList.Count;
       for k := 0 to mAnzKombinationsList-1 do
@@ -336,7 +336,6 @@ begin
     mDummy.Free;
   end;
 end;
-
 
 function TPaketExList.FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean;
 var
