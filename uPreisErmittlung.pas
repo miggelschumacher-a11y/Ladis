@@ -34,7 +34,6 @@ type
       strict private
         fPaketNr: Integer;
         function GetAnalyseNr: Integer;
-      private
       public
         fAnalyse: AnalyseType;
         fPaketSubNr: Integer;
@@ -46,21 +45,22 @@ type
       end;
 
       TAuftragAnalysenListe = class(TBasisList<TAuftragAnalyse>)
-        private
-          type
-            TSortZeileNr = class(TComparer<TAuftragAnalyse>)
-            public
-              function Compare(const aAuftragAnalyse1, aAuftragAnalyse2: TAuftragAnalyse): Integer; override;
-            end;
-        public
-          procedure FindPaketAnalysenNr(aPaketNr: integer; aPaketAnalysenNummern: TList<Integer>; aAuftragAnalysenGefundenListe: TAuftragAnalysenListe; aNurMitFreierPaketNr: Boolean = true);
-          function FindAnalysenNr(aAnalysenNr: integer): Boolean;
-          function FindAuftragsAnalysenPerAnalysenNr(aAnalysenNr: integer): TPreisErmittlung.TAuftragAnalyse;overload;
-          procedure FindAuftragsAnalysenPerAnalysenNr(aAnalysenNr: integer;mAuftragAnalysenGefundenListe: TAuftragAnalysenListe; aMitVersionsNrSuchen: Boolean = false);overload;
-          function FindAnalysePerZeilenNr(aZeilenNr: integer): TPreisErmittlung.TAuftragAnalyse;
-          function FindAnalyseIndexPerZeilenNr(aZeilenNr: integer): integer;
-          function GetAnzahlOhnePaketNr:integer;
-          procedure SortZeilenNr();
+      private
+        type
+          TSortZeileNr = class(TComparer<TAuftragAnalyse>)
+          public
+            function Compare(const aAuftragAnalyse1, aAuftragAnalyse2: TAuftragAnalyse): Integer; override;
+          end;
+
+      public
+        procedure FindPaketAnalysenNr(aPaketNr: integer; aPaketAnalysenNummern: TList<Integer>; aAuftragAnalysenGefundenListe: TAuftragAnalysenListe; aNurMitFreierPaketNr: Boolean = true);
+        function FindAnalysenNr(aAnalysenNr: integer): Boolean;
+        function FindAuftragsAnalysenPerAnalysenNr(aAnalysenNr: integer): TPreisErmittlung.TAuftragAnalyse; overload;
+        procedure FindAuftragsAnalysenPerAnalysenNr(aAnalysenNr: integer;mAuftragAnalysenGefundenListe: TAuftragAnalysenListe; aMitVersionsNrSuchen: Boolean = false); overload;
+        function FindAnalysePerZeilenNr(aZeilenNr: integer): TPreisErmittlung.TAuftragAnalyse;
+        function FindAnalyseIndexPerZeilenNr(aZeilenNr: integer): Integer;
+        function GetAnzahlOhnePaketNr: Integer;
+        procedure SortZeilenNr;
       end;
 
       TPA = class(TObject)
@@ -71,7 +71,7 @@ type
         fKundenPaketListe: TPaketExList;
       public
         constructor create; reintroduce;
-        destructor Destroy(); override;
+        destructor Destroy; override;
         property FaktuSatz: FaktuType read fFaktuSatz write fFaktuSatz;
         property AuftragAnalysenListe: TPreisErmittlung.TAuftragAnalysenListe read fAuftragAnalysenListe;
         property Kunde: KundenType read fKunde;
@@ -160,7 +160,7 @@ type
       cPaketname = 'Paketname';
       cPaketAlleKunden = 0;
     constructor create; reintroduce;
-    destructor Destroy(); override;
+    destructor Destroy; override;
     procedure Cancel(Sender: TObject);
     procedure Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
     procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
@@ -190,7 +190,7 @@ begin
   fPaketeAlleKunden := TPaketExList.create();
 end;
 
-destructor TPreisErmittlung.Destroy();
+destructor TPreisErmittlung.Destroy;
 var
   I, mPA_Nr: integer;
   mPA_Array: TArray<integer>;
@@ -472,7 +472,7 @@ var
   mStrukturSatzNr: integer;
   mStrukturSatz: StrukturType;
 begin
-  { TODO -cPreisermittlung : CalcKostenstellen }
+// TODO -cPreisermittlung: CalcKostenstellen
   // if (TempPreis> 0) or (fGefundenePakete[k].PaketNr>0) // PreisArr[k].Belegt   //ist oben schon geprüft worden
   // then begin
   mStrukturSatzNr := StrukturVz.ReadStr(fProbenSatz.StrukturKey);
@@ -710,7 +710,6 @@ var
   mPaketNrVorkommnisse: TPaketNrVorkommnisse;
   mAuftragsZeilenVorkommnisse: TAuftragsZeilenVorkommnisse;
   mEinPaket: TPaketEx.TKombination;
-  Stl: TStringlist;
   mPaketListenIndex: integer;
   mPaketAlleKundenList, mPaketExList: TPaketExList;
   mPaketIstImAuftrag: Boolean;
@@ -721,31 +720,17 @@ var
   mAuftragAnalysenGefundenListe: TAuftragAnalysenListe;
   mAuftragAnalysePtr: TAuftragAnalyse;
   mIndex: Integer;
-  //------
-  procedure ExtractData(const aText: string; out aAnzahl, aPreis, aPaketNr: integer);
-  begin
-    aAnzahl := ValNr(Copy(aText, 1, 2));
-    aPreis := 99999999 - ValNr(Copy(aText, 3, 8));
-    aPaketNr := ValNr(Copy(aText, 11, 8));
-  end;
-  //------
 begin
   mPaketSubNr := 1;
   Clear(fPaketArr, Sizeof(fPaketArr));
   mPaketExList := TPaketExList.Create;
   fPaketListe.Clear;
   mAuftragAnalysenGefundenListe:= TAuftragAnalysenListe.Create;
-  Stl := TStringlist.create;
   try
-    Stl.Sorted := true;
-    Stl.Duplicates := TDuplicates.dupIgnore;
-
     // Die Pakete des PA-Kunden in die lokale Paketliste eintragen
     mPaketExList.AddRange(aPA.fKundenPaketListe);
     // Die Pakete, die für alle Kunden gültig sind, in die lokale Paketliste eintragen
     mPaketExList.AddRange(fPaketeAlleKunden);
-    //mPaketExList.SortAnzahlDesc;
-
     // Preis in Pakete setzen
     for p := 0 to mPaketExList.Count - 1 do
     begin
@@ -778,35 +763,9 @@ begin
       mPreisAsInt := ValI(sh);
       // Preis in Paket setzen
       mPaket.BesterKundenPreisAsInt := mPreisAsInt;
-      I := 99999999 - mPreisAsInt;
-
-      // bedingt, dass max. 999999.99 EUR pro Paket berechnet werden dürfen
-      sh := Rights('00000000' + Stri(I), 8);
-      // der niedrigste Preis steht nach dem Sort oben!
-//      if b // evtl. nicht nehmen
-//      then b := not(aPA.fKundenPaketListe.FindByPaketNr(mPaketNr) <> nil);
-      // for I := 1 to 10 do
-      // if fPaketSatz.NurKunde[I] = fKuSatz.Nummer then
-      // b := false;
-
-//      if b = false
-//      then
-      begin
-        // 15.02.2011 eingeschränkt um Kundennummer, false=ohne Einschränkung
-        Stl.Add(Rights('0' + Stri(mAnzahlAnalysen), 2) + sh + Rights('00000000' + Stri(mPaketNr), 8));
-//        mRelevantesPaket := TPreisfindungsPaket(aPA.RelevantePaketListe.FindByPaketNr(fPaketSatz.Nummer));
-//        if (mRelevantesPaket = nil)
-//        then begin
-//          mRelevantesPaket := TPreisfindungsPaket.CreatePaket(fPaketSatz);
-//          mRelevantesPaket.BesterKundenPreisAsInt := mPreisAsInt;
-//          aPA.RelevantePaketListe.Add(mRelevantesPaket);
-//        end; // if
-      end;//if
-      // 08.06.2019 sh erweitert um Rückwärts-Preis
     end; // for
 
-    // DONE -cPreisermittlung: mPaketExList.SortierePreisDesc
-    // Paketliste nach bestem Preis für den Kunden sortieren
+    // Paketliste absteigend nach der Anzahl der Analysen und aufsteigend nach dem bestem Preis für den Kunden sortieren
     mPaketExList.SortAnzahlAnalysenDescBesterPreis;
     for k := 0 to mPaketExList.Count-1 do
     begin
@@ -857,7 +816,6 @@ begin
   finally
     mAuftragAnalysenGefundenListe.Free;
     mPaketExList.Free;
-    Stl.Free;
   end;
 end;
 
@@ -1408,6 +1366,7 @@ begin
 
   result := r;
 end;
+
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPreisErmittlung.TAuftragAnalyse ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -1425,7 +1384,11 @@ function TPreisErmittlung.TAuftragAnalyse.GetAnalyseNr: Integer;
 begin
   result := fAnalyse.Nummer;
 end;
-function TPreisErmittlung.TAuftragAnalysenListe.FindAnalyseIndexPerZeilenNr(aZeilenNr: integer): integer;
+
+{
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPreisErmittlung.TAuftragAnalysenListe ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TPreisErmittlung.TAuftragAnalysenListe.FindAnalyseIndexPerZeilenNr(aZeilenNr: integer): Integer;
 var
   I: integer;
 begin
@@ -1440,9 +1403,6 @@ begin
   end;
 end;
 
-{
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPreisErmittlung.TAuftragAnalysenListe ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
 function TPreisErmittlung.TAuftragAnalysenListe.FindAnalysenNr(aAnalysenNr: integer): Boolean;
 var
   I: integer;
@@ -1456,6 +1416,21 @@ begin
       exit;
     end;
   end;
+end;
+
+function TPreisErmittlung.TAuftragAnalysenListe.FindAnalysePerZeilenNr(aZeilenNr: integer): TPreisErmittlung.TAuftragAnalyse;
+var
+  I: integer;
+begin
+  result := nil;
+  for I := 0 to Count - 1 do
+  begin
+    if (items[I].fZeile = aZeilenNr) then
+    begin
+      result := items[I];
+      exit;
+    end;
+  end;//for
 end;
 
 function TPreisErmittlung.TAuftragAnalysenListe.FindAuftragsAnalysenPerAnalysenNr(aAnalysenNr: integer): TPreisErmittlung.TAuftragAnalyse;
@@ -1473,23 +1448,7 @@ begin
   end;
 end;
 
-
-function TPreisErmittlung.TAuftragAnalysenListe.FindAnalysePerZeilenNr(aZeilenNr: integer): TPreisErmittlung.TAuftragAnalyse;
-var
-  I: integer;
-begin
-  result := nil;
-  for I := 0 to Count - 1 do
-  begin
-    if (items[I].fZeile = aZeilenNr) then
-    begin
-      result := items[I];
-      exit;
-    end;
-  end;//for
-end;
-
-procedure TPreisErmittlung.TAuftragAnalysenListe.FindAuftragsAnalysenPerAnalysenNr(aAnalysenNr: integer; mAuftragAnalysenGefundenListe: TAuftragAnalysenListe; aMitVersionsNrSuchen: Boolean = false);
+procedure TPreisErmittlung.TAuftragAnalysenListe.FindAuftragsAnalysenPerAnalysenNr(aAnalysenNr: integer;mAuftragAnalysenGefundenListe: TAuftragAnalysenListe; aMitVersionsNrSuchen: Boolean = false);
 var
   I: integer;
 begin
@@ -1534,7 +1493,7 @@ begin
   end;
 end;
 
-function TPreisErmittlung.TAuftragAnalysenListe.GetAnzahlOhnePaketNr: integer;
+function TPreisErmittlung.TAuftragAnalysenListe.GetAnzahlOhnePaketNr: Integer;
 var
   I: Integer;
 begin
@@ -1558,6 +1517,13 @@ begin
   end;
 end;
 
+{
+***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPreisErmittlung.TAuftragAnalysenListe.TSortZeileNr ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TPreisErmittlung.TAuftragAnalysenListe.TSortZeileNr.Compare(const aAuftragAnalyse1, aAuftragAnalyse2: TAuftragAnalyse): Integer;
+begin
+  result := aAuftragAnalyse1.fZeile - aAuftragAnalyse2.fZeile;
+end;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPreisErmittlung.TPA *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -1569,16 +1535,13 @@ begin
   fKundenPaketListe := TPaketExList.create();
 end;
 
-destructor TPreisErmittlung.TPA.Destroy();
+destructor TPreisErmittlung.TPA.Destroy;
 begin
   FreeAndNil(fKundenPaketListe);
   FreeAndNil(fAuftragAnalysenListe);
   inherited;
 end;
 
-function TPreisErmittlung.TAuftragAnalysenListe.TSortZeileNr.Compare(const aAuftragAnalyse1, aAuftragAnalyse2: TAuftragAnalyse): Integer;
-begin
-  result := aAuftragAnalyse1.fZeile - aAuftragAnalyse2.fZeile;
-end;
+
 
 end.
