@@ -8,6 +8,15 @@ uses
 
 type
   TPaketEx = class(TInterfacedObject)
+  private
+    type
+      TRichtung = (Start, Rechts, Links, Oben, Unten);
+      TDirection = (Vorwaerts, Rueckwaerts);
+    var
+      fLastValidMatrixColumn: Integer;
+      fLastValidMatrixRow: Integer;
+    procedure EvalBoundaries;
+    procedure SetLadisPaket(Value: PaketType);
   public
     type
       TKombination = class(TObject)
@@ -18,6 +27,7 @@ type
         constructor create; reintroduce;
         destructor Destroy; override;
         procedure AddAnalyseNr(aAnalyseNr: integer);
+        function Copy: TPaketEx.TKombination;
         property PaketAnalysenList: TList<Integer> read fPaketAnalysenList;
         property AnzahlAnalysen: Integer read GetAnzahlAnalysen;
       end;
@@ -29,11 +39,11 @@ type
           public
             function Compare(const aKombination1, aKombination2: TKombination): Integer; override;
           end;
+
       public
         procedure SortiereAnzahlAnalysen;
       end;
 
-      function GetMaxAnzahlAnalysen:integer;
   public
     fLadisPaket: PaketType;
     fSatzNr: Integer;
@@ -41,8 +51,10 @@ type
     fBesterKundenPreisAsInt: Integer;
     constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0); overload;
     destructor Destroy; override;
+    function GetMaxAnzahlAnalysen: Integer;
     function Copy: TPaketEx; virtual;
-    function CopyKombination(aIndex: integer): TKombination;
+    function FindValidAnalyseInMatrix(aRow, aColumn: Integer; aDummyKombination: TKombination; aGekommenVon:TRichtung; var aRichtung: TDirection): Boolean;
+    function CopyKombination(aIndex: integer): TPaketEx.TKombination;
     {{
     Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.
     }
@@ -51,11 +63,13 @@ type
     function LoadPaket(aPaketNr: Integer): Boolean;
     function PaketExists(aPaketNr: Integer): Boolean; overload;
     procedure SavePaket;
-    property LadisPaket: PaketType read fLadisPaket write fLadisPaket;
+    property LadisPaket: PaketType read fLadisPaket write SetLadisPaket;
     property SatzNr: Integer read fSatzNr;
     property KombinationsList: TPaketEx.TKombinationsList read fKombinationsList write fKombinationsList;
     property BesterKundenPreisAsInt: Integer read fBesterKundenPreisAsInt write fBesterKundenPreisAsInt;
     property MaxAnzahlAnalysen: Integer read GetMaxAnzahlAnalysen;
+    property LastValidMatrixColmun: Integer read fLastValidMatrixColumn;
+    property LastValidMatrixRow: Integer read fLastValidMatrixRow;
   end;
 
   TPaketExList = class(TBasisList<TPaketEx>)
@@ -88,24 +102,15 @@ type
 implementation
 
 uses
-  Calls, Sonstig;
+  Calls, Sonstig, Math;
 
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPaketEx.CopyKombination(aIndex: integer): TKombination;
-var
-  I: Integer;
-begin
-  result := TKombination.create;
-  for I := 0 to fKombinationsList[aIndex].PaketAnalysenList.Count - 1
-  do result.AddAnalyseNr(fKombinationsList[aIndex].PaketAnalysenList[i]);
-end;
-
 constructor TPaketEx.CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
 begin
   inherited Create;
-  fLadisPaket := aLadisPaket;
+  LadisPaket := aLadisPaket;
   fSatzNr := aSatzNr;
   fKombinationsList := TKombinationsList.Create();
 end;
@@ -114,6 +119,45 @@ destructor TPaketEx.Destroy;
 begin
   FreeAndNil(fKombinationsList);
   inherited Destroy;
+end;
+
+function TPaketEx.Copy: TPaketEx;
+begin
+  result := TPaketEx.CreatePaket(fLadisPaket,fSatzNr);
+end;
+
+function TPaketEx.CopyKombination(aIndex: integer): TPaketEx.TKombination;
+var
+  I: Integer;
+begin
+  result := TKombination.create;
+  for I := 0 to fKombinationsList[aIndex].PaketAnalysenList.Count - 1
+  do result.AddAnalyseNr(fKombinationsList[aIndex].PaketAnalysenList[i]);
+end;
+
+procedure TPaketEx.EvalBoundaries;
+var
+  mSpalte,mZeile: Integer;
+  I: Integer;
+begin
+  fLastValidMatrixColumn := 0;
+  for mSpalte := 1 to Length(LadisPaket.AnalyseArr15) do
+  begin
+    if(LadisPaket.AnalyseArr15[mSpalte].e[1] <= 0)
+    then break;
+
+    fLastValidMatrixColumn := mSpalte;
+  end;//for
+
+  fLastValidMatrixRow := 0;
+  for mSpalte := 1 to fLastValidMatrixColumn do
+  begin
+    for mZeile := 1 to Length(LadisPaket.AnalyseArr15[mSpalte].e) do
+    begin
+      if(LadisPaket.AnalyseArr15[mSpalte].e[mZeile] > 0)
+      then fLastValidMatrixRow := Max(fLastValidMatrixRow,mZeile);
+    end;//for
+  end;//for
 end;
 
 {{
@@ -164,18 +208,122 @@ begin
   end;//for
 end;
 
-function TPaketEx.GetMaxAnzahlAnalysen: integer;
+function TPaketEx.FindValidAnalyseInMatrix(aRow, aColumn: Integer; aDummyKombination: TKombination; aGekommenVon:TRichtung; var aRichtung: TDirection): Boolean;
+var
+  mAnalyseNr: Integer;
+  mKombinationBisHier: TKombination;
+  mGegangenNach:TRichtung;
+  //-----------
+  procedure RemoveLastKombination;
+  begin
+    if(mAnalyseNr > 0)
+    then // Die letzte Analysen-Nr aus der Dummy-Kombination nur entfernen
+         aDummyKombination.PaketAnalysenList.Remove(aDummyKombination.PaketAnalysenList.Count-1);
+  end;
+  //-----------
+begin
+  result := false;
+
+  if ((aRow < 1) or (aRow > fLastValidMatrixRow) or (aColumn < 1) or (aColumn > fLastValidMatrixColumn))
+  then exit;
+
+  mAnalyseNr := LadisPaket.AnalyseArr15[aColumn].e[aRow];
+
+  if(mAnalyseNr > 0)
+  then begin
+    if(fLastValidMatrixColumn = aDummyKombination.PaketAnalysenList.Count)
+    then aDummyKombination.PaketAnalysenList[aColumn-1] := mAnalyseNr
+    else aDummyKombination.AddAnalyseNr(mAnalyseNr);
+
+    mKombinationBisHier := aDummyKombination.Copy;
+  end;//if
+
+  try
+    // Ist die letzte Spalte ist erreicht?
+    if(aColumn = fLastValidMatrixColumn)
+    then begin
+      // Die letzte Spalte ist erreicht
+      // Jetzt eine Kopie der Dummy-Kombination an die KombinationsListe hängen
+      if(mAnalyseNr > 0)
+      then KombinationsList.Add(aDummyKombination.Copy);
+
+      // Befinden wir uns in der letzten Zeile?
+      if(aRow < fLastValidMatrixRow)
+      then begin
+        // Wir befinden wir uns NICHT in letzten Zeile
+        // In die nächste Zeile gehen
+        mGegangenNach := TRichtung.Oben;
+        FindValidAnalyseInMatrix(aRow + 1,
+                                 aColumn,
+                                 aDummyKombination,
+                                 mGegangenNach,
+                                 aRichtung);
+        exit;
+//        if(mKombinationBisHier.PaketAnalysenList.Count = fLastValidMatrixColumn)
+//        then exit;
+//
+//        aRichtung := TDirection.Vorwaerts;
+//        FindValidAnalyseInMatrix(aRow + 1,
+//                                 aColumn,
+//                                 aDummyKombination,
+//                                 TGekommenVon.VonRechts,
+//                                 aRichtung);
+      end;//if
+      // Wir befinden wir uns in letzten Zeile
+      aRichtung := TDirection.Rueckwaerts;
+      exit;
+    end;// if
+
+    // Die letzte Spalte ist NICHT erreicht
+    if(aGekommenVon in [TRichtung.Start, TRichtung.Oben, TRichtung.Links])
+    then begin
+      // Wir sind von oben oder von links gekommem
+      // Zur nächsten Spalte gehen
+      mGegangenNach := TRichtung.Links;
+      FindValidAnalyseInMatrix(aRow,
+                               aColumn + 1,
+                               aDummyKombination,
+                               mGegangenNach,
+                               aRichtung);
+      exit;
+    end;//if
+
+
+    // Die letzte Spalte ist noch nicht erreicht
+    // Wohin sind wir gegangen?
+    if(mGegangenNach = TRichtung.Rechts)
+    then begin
+      if(aRow = 1)
+      then begin
+        // Befinden wir uns in der ersten Zeile?
+        // In die nächste Spalte gehen
+        aRichtung := TDirection.Vorwaerts;
+        mGegangenNach := TRichtung.Unten;
+        FindValidAnalyseInMatrix(aRow,
+                                 aColumn,
+                                 aDummyKombination,
+                                 TRichtung.Unten,
+                                 aRichtung);
+      end;
+    end;
+    exit;
+
+//    if(aRichtung = TDirection.Rueckwaerts)
+//    then begin
+//      aDummyKombination := mKombinationBisHier.Copy;
+//
+//    end;
+  finally
+  end;
+end;
+
+function TPaketEx.GetMaxAnzahlAnalysen: Integer;
 var
   I: Integer;
 begin
   result := 0;
   for I := 0 to self.KombinationsList.Count-1
   do result := Max(result,KombinationsList[i].AnzahlAnalysen);
-end;
-
-function TPaketEx.Copy: TPaketEx;
-begin
-  result := TPaketEx.CreatePaket(fLadisPaket,fSatzNr);
 end;
 
 function TPaketEx.LoadPaket(aPaketNr: Integer): Boolean;
@@ -203,6 +351,12 @@ begin
   Calls.SavePaket(fSatzNr, fLadisPaket);
 end;
 
+procedure TPaketEx.SetLadisPaket(Value: PaketType);
+begin
+  fLadisPaket := Value;
+  EvalBoundaries();
+end;
+
 {
 ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx.TKombination *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -221,6 +375,15 @@ procedure TPaketEx.TKombination.AddAnalyseNr(aAnalyseNr: integer);
 begin
   if(aAnalyseNr > 0)
   then PaketAnalysenList.Add(aAnalyseNr);
+end;
+
+function TPaketEx.TKombination.Copy: TPaketEx.TKombination;
+var
+  i: integer;
+begin
+  result := TKombination.Create;
+  for I := 0 to PaketAnalysenList.Count - 1
+  do result.PaketAnalysenList.Add(PaketAnalysenList[i]);
 end;
 
 function TPaketEx.TKombination.GetAnzahlAnalysen: Integer;
@@ -257,35 +420,63 @@ end;
 procedure TPaketExList.AddPaket(aLadisPaket: PaketType);
 var
   mPaket: TPaketEx;
-  mKombination: TPaketEx.TKombination;
+  mDummyKombination: TPaketEx.TKombination;
   mAnalyseNr,
-  mAnalysenSpalte: Integer;
+  mMatrixColumn,
+  mMatrixRow: Integer;
   mZeile: Integer;
   k: Integer;
   mAnzKombinationsList: integer;
+  mRichtung: TPaketEx.TDirection;
 begin
   if (aLadisPaket.Nummer <= 0)
   then exit;
 
   mPaket:= TPaketEx.CreatePaket(aLadisPaket);
+  Add(mPaket);
+  mDummyKombination := TPaketEx.TKombination.create;
+  try
+    mRichtung := TPaketEx.TDirection.Vorwaerts;
+
+      mPaket.FindValidAnalyseInMatrix(1,1,
+                                      mDummyKombination,
+                                      TPaketEx.TRichtung.Start,
+                                      mRichtung);
+
+
+//    for mMatrixRow := 1 to Length(aLadisPaket.AnalyseArr15[1].e)
+//    do begin
+//
+//      mPaket.FindValidAnalyseInMatrix(mMatrixRow,
+//                                      1,
+//                                      mDummyKombination,
+//                                      TPaketEx.TGekommenVon.Start,
+//                                      mRichtung);
+//    end;//for
+  finally
+    mDummyKombination.Free
+  end;
+
+exit;
+
   // In der ersten Zeile muessen gültige Analysen-Nr. sein.
   // Damit ist auch die erste Analysen-Kombination gefunden.
-  for mAnalysenSpalte := 1 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte].e) do
+  for mMatrixColumn := 1 to Length(aLadisPaket.AnalyseArr15[mMatrixColumn].e) do
   begin
-    mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte].e[1];
+    mAnalyseNr := aLadisPaket.AnalyseArr15[mMatrixColumn].e[1];
     if(mAnalyseNr <= 0)
     then break;
 
-    if(mAnalysenSpalte = 1)
+    if(mMatrixColumn = 1)
     then begin
-      mKombination:= TPaketEx.TKombination.create;
-      mPaket.KombinationsList.Add(mKombination);
+      mDummyKombination:= TPaketEx.TKombination.create;
+      mPaket.KombinationsList.Add(mDummyKombination);
     end;//if
 
-    mKombination.PaketAnalysenList.Add(mAnalyseNr);
+    mDummyKombination.PaketAnalysenList.Add(mAnalyseNr);
   end;//for
 
-  mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
+  mDummyKombination.PaketAnalysenList.Capacity := mDummyKombination.PaketAnalysenList.Count;
   mPaket.KombinationsList.Capacity := mPaket.KombinationsList.Count;
 
   if (mPaket.KombinationsList.Count <= 0)
@@ -294,13 +485,13 @@ begin
   // Weitere Analysen-Kombination suchen
   // Die erste Analysen Kombination ist maßgeblich.
   // Alle weiteren Kombination können nicht mehr Analysen haben als die Erste.
-  for mAnalysenSpalte := 0 to mKombination.PaketAnalysenList.Count-1 do
+  for mMatrixColumn := 0 to mDummyKombination.PaketAnalysenList.Count-1 do
   begin
     // Die erste Analysen Kombination ist erledigt.
     // Daher mit der zweiten starten
-    for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e) do
+    for mZeile := 2 to Length(aLadisPaket.AnalyseArr15[mMatrixColumn + 1].e) do
     begin
-      mAnalyseNr := aLadisPaket.AnalyseArr15[mAnalysenSpalte + 1].e[mZeile];
+      mAnalyseNr := aLadisPaket.AnalyseArr15[mMatrixColumn + 1].e[mZeile];
       if(mAnalyseNr <= 0)
       then break;
       // Eine weitere Analyse wurde gefunden.
@@ -308,14 +499,14 @@ begin
       mAnzKombinationsList := mPaket.KombinationsList.Count;
       for k := 0 to mAnzKombinationsList-1 do
       begin
-        mKombination:= mPaket.CopyKombination(k);
+        mDummyKombination:= mPaket.CopyKombination(k);
         // Die gefundene Analyse an den entsprechenden Element-Index eintragen.
-        mKombination.PaketAnalysenList[mAnalysenSpalte] := mAnalyseNr;
-        mKombination.PaketAnalysenList.Capacity := mKombination.PaketAnalysenList.Count;
+        mDummyKombination.PaketAnalysenList[mMatrixColumn] := mAnalyseNr;
+        mDummyKombination.PaketAnalysenList.Capacity := mDummyKombination.PaketAnalysenList.Count;
         // Jede Analysen-Kombination nur einmal in die Liste aufnehmen
-        if mPaket.FindKombination(mKombination)
-        then mKombination.Free
-        else mPaket.KombinationsList.Add(mKombination);
+        if mPaket.FindKombination(mDummyKombination)
+        then mDummyKombination.Free
+        else mPaket.KombinationsList.Add(mDummyKombination);
       end;//for
     end;//for
   end;//for
@@ -404,7 +595,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList.TSortBesterKundenPreis **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList.TSortAnzahlAnalysenDescBesterPreis ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPaketExList.TSortAnzahlAnalysenDescBesterPreis.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
 begin
