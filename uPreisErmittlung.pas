@@ -96,7 +96,6 @@ type
     function Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
     procedure Paketedurchsuchen(aPA: TPA);
     procedure AddInfo(const aText: string);
-    procedure BestimmePaketeFuerAuftragszeilen(aPA: TPA);
     function HoleAnalyseAuftragIndex(aAnalyseNr: integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
     function IsPaketZeile(aZeile, aAnalyseNr, aPaNr: integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
     procedure AddZeile(aPaketNr, aPaketSubNr, aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aKost1, aKost2, aKost3, aKost4, aKost5: integer; aKost1Betrag, aKost2Betrag, aKost3Betrag, aKost4Betrag, aKost5Betrag: Extended; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
@@ -337,133 +336,6 @@ begin
   mBuchzeile.Values[cAnalysename] := Strip(mAuftragsSatz.Bezeichnung);
   mBuchzeile.Values[cKundeNr] := IntToStr(aKundenSatz.Nummer);
   fBuchStlPtr.AddObject(GetPiKey(fProbenSatz.PiDat, fProbenSatz.PiLfd),mBuchzeile);
-end;
-
-procedure TPreisErmittlung.BestimmePaketeFuerAuftragszeilen(aPA: TPA);
-var
-//  mPaket: TPreisfindungsPaket;
-  mPaketArrItem: TPaketArrItem;
-  mAuftragAnalyse: TAuftragAnalyse;
-  mAuftragsZeile: integer;
-  j: integer;
-  m: integer;
-  n: integer;
-  k: Integer;
-  p: integer;
-  // mPaketZeile : TPaketZeile;
-  // Eine Kopie für jede gefundene Auftrags-Analyse wird in dieser Liste verwaltet.
-  mGefundeneAnalysenListe: TAuftragAnalysenListe;
-  mPaketGefunden: Boolean;
-  // Falls ein Paket in einem Auftrag vorkommt, werden die entsprechenden
-  // Auftragzeilen mit der Paket-Nr und der Paket-Sub-Nr versehen.
-  // Sollte mehrere Pakete in einem Auftrag mehrfach vorkommen, ist die Paket-Sub-Nr
-  // im ersten Paket 1 im zweiten 2 usw.
-  mPaketSubNr: integer;
-begin
-exit;
-//  // Die Liste erzeugt keinen Speicher für ihre Elemente, sondern führt lediglich Pointer aus aPA.AuftragAnalysenListe
-//  mGefundeneAnalysenListe := TAuftragAnalysenListe.Create((* Keine eigenen Objekte*) );
-//  try
-//    // Bei Start der Paket-Pruefung ist mPaketSubNr 1
-//    mPaketSubNr := 1;
-//    // Alle in Frage kommenden Pakete sind in "fPaketArr".
-//    // Sie sind aber noch nicht den einzelnen Auftrags-Analysen zugeordnet.
-//    for j := 1 to Length(fPaketArr) do
-//    begin
-//      mPaketArrItem := fPaketArr[j];
-//
-//      if(mPaketArrItem.PaketNr <= 0)
-//      then continue;
-//
-//      if not TPreisfindungsPaket(aPA.fRelevantePaketListe.FindByPaketNr(mPaketArrItem.PaketNr,mPaket)
-//      then continue;
-//
-//      // Nach dem Finden eines Paketes in den Auftragszeilen, werden diese nochmal geprueft,
-//      // denn es ist kann sein, dass das gleiche Paket mehrfach im Auftrag vorhanden ist.
-//      repeat
-//        // Hier ist der Startpunkt des Pruefens der Paketzeilen.
-//        // Daher die Liste fuer die gefundenen Analysen leeren.
-//        mGefundeneAnalysenListe.Clear;
-//        // Jetzt alle Paketzeilen pruefen.
-//        for k := 0 to aPA.fRelevantePaketListe.Count-1 do
-//        begin
-//          // Alle Auftrags-Analysen mit allen Paket-Analysen vergleichen.
-//          for mAuftragsZeile := 0 to aPA.AuftragAnalysenListe.Count - 1 do
-//          begin
-//            mPaketGefunden := false;
-//            mAuftragAnalyse := aPA.AuftragAnalysenListe[mAuftragsZeile];
-//            // Ist schon eine Paket-Nr. zugeordnet?
-//            if (mAuftragAnalyse.PaketNr > 0)
-//            // oder ist die PaNr ungleich Parameter-PaNr? (Pakete werden nur bei gleicher PaNr zugeordnet!)
-//            // or(mAuftragAnalyse.fPaNr <> aPaNr)
-//            // ...oder ist die Analysen-Nr schon in "mGefundeneAnalysenListe"?
-//            or (mGefundeneAnalysenListe.FindAnalysenNr(mAuftragAnalyse.AnalyseNr))
-//            //or (not CheckKundeGegenPaket(mPaket.LadisPaket,mAuftragAnalyse.fKundenSatz.Nummer))
-//            then continue;
-//
-//            // Die aktuelle Auftragszeile "mAuftragAnalyse" mit den Paketspalten vergleichen
-//            for m := 1 to Length(mPaket.LadisPaket.AnalyseArr15) do
-//            begin
-//              for n := 1 to Length(mPaket.LadisPaket.AnalyseArr15[m].e) do
-//              begin
-//                if(mPaket.LadisPaket.AnalyseArr15[m].e[n] <= 0)
-//                then continue;
-//
-//                // Ist Analysen-Nr der Paketspalte gleich der Auftrags-Analyse?
-//                if ((mPaket.LadisPaket.AnalyseArr15[m].e[n] div 10) = (mAuftragAnalyse.fAnalyse.Nummer div 10)) then
-//                begin
-//                  // Die Auftrag-Analysen-Nummer entspricht der Paket-Spalten-Analyse-Nummer
-//                  // Die Auftrags-Analyse in die Liste der fuer das aktuelle Paket gefundenen Auftrags-Analysen kopieren.
-//                  mGefundeneAnalysenListe.Add(mAuftragAnalyse);
-//                  // Ist das Paket vollstaendig vorhanden?
-//                  if mPaket.PaketGefunden(mGefundeneAnalysenListe) then
-//                  begin
-//                    // Das Paket ist vollstaendig vorhanden.
-//                    // Jetzt alle fuer das aktuelle Paket gefundenen Auftrags-Analysen durchlaufen.
-//                    for p := 0 to mGefundeneAnalysenListe.Count - 1 do
-//                    begin
-//                      // Paket-Nr setzen.
-//                      mAuftragAnalyse.PaketNr := mPaket.LadisPaket.Nummer;
-//                      mAuftragAnalyse.fIsZuerstGefundenePaketZeile := (m = 1);
-//                      // Paket-Sub-Nr setzen.
-//                      mAuftragAnalyse.fPaketSubNr := mPaketSubNr;
-//                    end;
-//                    // Das Paket ist gefunden worden.
-//                    // Daher die temporaere Auftrags-Analysen-Liste leeren.
-//                    mGefundeneAnalysenListe.Clear;
-//                    // Flag setzen.
-//                    mPaketGefunden := true;
-//                    // Paket-Sub-Nr erhoehen
-//                    Inc(mPaketSubNr);
-//                  end;
-//                end;//if
-//
-//                if mPaketGefunden
-//                // Das Paket ist gefunden worden.
-//                // Die Paket-Spalten muessen nicht mehr weiter geprueft werden.
-//                then break;
-//              end; // for
-//            end; // for
-//
-//            if mPaketGefunden
-//            // Das Paket ist gefunden worden
-//            // Die Auftrags-Analysen muessen nicht mehr weiter geprueft werden.
-//            then break;
-//          end; // for
-//
-//          if mPaketGefunden
-//          // Das Paket ist gefunden worden
-//          // Die Paket-Zeilen muessen nicht mehr weiter geprueft werden.
-//          then break;
-//        end; // for
-//        // Wenn das Paket gefunden worden ist, pruefen, ob es nochmal vorhanden ist.
-//        // Ist das Paket gefunden worden?
-//      until (not mPaketGefunden);
-//      // Naechstes Paket holen.
-//    end; // for
-//  finally
-//    mGefundeneAnalysenListe.Free;
-//  end;
 end;
 
 procedure TPreisErmittlung.CalcKostenstellen(aAnsatz: AnalyseType);
@@ -751,7 +623,7 @@ begin
       then jp := aPA.fKunde.PreisKategorie;
 
       sh := Rdms(fPaketSatz.VkPreis[jp]);
-      // Preis 1, 2 oder 3 nehmen, 12.06.2019 zum Sortieren verwenden
+      // Preis 1, 2 oder 3 nehmen, 12.06.2019
       I := Pos('.', sh);
       if I > 0
       then Delete(sh, I, 1);
@@ -784,34 +656,31 @@ begin
         or (mKombinationsAnalysen.Count <= 0)
         then continue;
 
-        try
-          aPA.AuftragAnalysenListe.FindPaketAnalysenNr(fPaketSatz.Nummer,
-                                                       mKombinationsAnalysen,
-                                                       mAuftragAnalysenGefundenListe);
-          // Wenn die Anzahl der Elemente in mAuftragAnalysenGefundenListe gleich der Anzahl der Elemente in mKombinationsAnalysen ist,
-          // wurden alle Analysen der Kombination gefunden und das Paket kann für die Auftrags-Analysen eingetragen werden.
-          if(mKombinationsAnalysen.Count = mAuftragAnalysenGefundenListe.Count)
-          then begin
-            mAuftragAnalysenGefundenListe.SortZeilenNr;
-            for i := 0 to mAuftragAnalysenGefundenListe.Count-1 do
+        aPA.AuftragAnalysenListe.FindPaketAnalysenNr(fPaketSatz.Nummer,
+                                                     mKombinationsAnalysen,
+                                                     mAuftragAnalysenGefundenListe);
+        // Wenn die Anzahl der Elemente in mAuftragAnalysenGefundenListe gleich der Anzahl der Elemente in mKombinationsAnalysen ist,
+        // wurden alle Analysen der Kombination gefunden und das Paket kann für die Auftrags-Analysen eingetragen werden.
+        if(mKombinationsAnalysen.Count = mAuftragAnalysenGefundenListe.Count)
+        then begin
+          mAuftragAnalysenGefundenListe.SortZeilenNr;
+          for i := 0 to mAuftragAnalysenGefundenListe.Count-1 do
+          begin
+            mIndex := aPA.AuftragAnalysenListe.FindAnalyseIndexPerZeilenNr(mAuftragAnalysenGefundenListe[i].fZeile);
+            if (mIndex > -1) then
             begin
-              mIndex := aPA.AuftragAnalysenListe.FindAnalyseIndexPerZeilenNr(mAuftragAnalysenGefundenListe[i].fZeile);
-              if (mIndex > -1) then
+              mAuftragAnalysePtr := aPA.AuftragAnalysenListe[mIndex];
+              if Assigned(mAuftragAnalysePtr) then
               begin
-                mAuftragAnalysePtr := aPA.AuftragAnalysenListe[mIndex];
-                if Assigned(mAuftragAnalysePtr) then
-                begin
-                  mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
-                  mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := (k=0);
-                  mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
-                  Inc(mPaketSubNr);
-                end;//if
+                mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
+                mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := (k=0);
+                mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
+                Inc(mPaketSubNr);
               end;//if
-            end;//for
-          end; // if
-        finally
-        end;
-      end; // for
+            end;//if
+          end;//for
+        end; //if
+      end; //for
     end;
   finally
     mAuftragAnalysenGefundenListe.Free;
@@ -940,7 +809,6 @@ begin
       z := 0;
 
       Paketedurchsuchen(mPA_Ptr);
-//      BestimmePaketeFuerAuftragszeilen(mPA_Ptr);
       mPA_Ptr.fKundenPaketListe.SortByPaketNr();
 
       for I := 0 to mPA_Ptr.AuftragAnalysenListe.Count - 1 do
