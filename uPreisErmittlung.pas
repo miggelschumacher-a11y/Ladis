@@ -99,7 +99,7 @@ type
     function HoleAnalyseAuftragIndex(aAnalyseNr: integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
     function IsPaketZeile(aZeile, aAnalyseNr, aPaNr: integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
     procedure AddZeile(aPaketNr, aPaketSubNr, aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aKost1, aKost2, aKost3, aKost4, aKost5: integer; aKost1Betrag, aKost2Betrag, aKost3Betrag, aKost4Betrag, aKost5Betrag: Extended; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
-    procedure CalcKostenstellen(aAnsatz: AnalyseType);
+    procedure DoKostenstellen(aAnsatz: AnalyseType);
     {{
     Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
     Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
@@ -338,7 +338,7 @@ begin
   fBuchStlPtr.AddObject(GetPiKey(fProbenSatz.PiDat, fProbenSatz.PiLfd),mBuchzeile);
 end;
 
-procedure TPreisErmittlung.CalcKostenstellen(aAnsatz: AnalyseType);
+procedure TPreisErmittlung.DoKostenstellen(aAnsatz: AnalyseType);
 var
   k: integer;
   mStrukturSatzNr: integer;
@@ -836,7 +836,7 @@ begin
             if (fProbenSatz.PruefAuftrag[ze].PaNr = mPA_Nr) then
             begin
               mPB_Nummer := GetPiKey(fPruefSatz.PBDat, fPruefSatz.PBLfd);
-              CalcKostenstellen(fAnSatz);
+              DoKostenstellen(fAnSatz);
 
               if fAnSatz.Nummer <> fProbenSatz.PruefAuftrag[ze].Art
               then AddInfo('Fehler bei Analysenart: gesucht=' +

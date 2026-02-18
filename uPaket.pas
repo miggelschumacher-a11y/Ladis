@@ -171,27 +171,27 @@ begin
      end;
   end;//for
 
-  KombinationsList.SortByFirstAnalyse;
+//  KombinationsList.SortByFirstAnalyse;
 //  if((LadisPaket.Nummer = 10101)or(LadisPaket.Nummer = 10118))
-  if(LadisPaket.Nummer = 10104)
-  then begin
-    mAnalysen:= Tstringlist.Create;
-    try
-      for I := 0 to KombinationsList.Count-1 do
-      begin
-        s := '';
-
-        for j := 0 to KombinationsList[i].PaketAnalysenList.Count-1
-        do s := s + ';' + IntToStr(KombinationsList[i].PaketAnalysenList[j]);
-
-        mAnalysen.Add(s);
-      end;
-
-      mAnalysen.SaveToFile(NormDirVz + 'P-Kombi-'+ IntToStr(LadisPaket.Nummer)+ '.csv');
-    finally
-      mAnalysen.Free;
-    end;
-  end;//if
+//  if(LadisPaket.Nummer = 10104)
+//  then begin
+//    mAnalysen:= Tstringlist.Create;
+//    try
+//      for I := 0 to KombinationsList.Count-1 do
+//      begin
+//        s := '';
+//
+//        for j := 0 to KombinationsList[i].PaketAnalysenList.Count-1
+//        do s := s + ';' + IntToStr(KombinationsList[i].PaketAnalysenList[j]);
+//
+//        mAnalysen.Add(s);
+//      end;
+//
+//      mAnalysen.SaveToFile(NormDirVz + 'P-Kombi-'+ IntToStr(LadisPaket.Nummer)+ '.csv');
+//    finally
+//      mAnalysen.Free;
+//    end;
+//  end;//if
 end;
 
 procedure TPaketEx.ErmittleKombinationenFuerEineAnalyse(aColumn: Integer; aAnalysen: Array of Integer);
