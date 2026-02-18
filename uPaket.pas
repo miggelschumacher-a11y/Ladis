@@ -70,7 +70,7 @@ type
     function PaketExists(aPaketNr: Integer): Boolean; overload;
     procedure SavePaket;
     procedure ErmittleKombinationen;
-    procedure ErmittleKombinationenFuerEineAnalyse(aRow, aColumn: Integer);
+    procedure ErmittleKombinationenFuerEineAnalyse(aColumn: Integer; aAnalysen: Array of Integer);
     property LadisPaket: PaketType read fLadisPaket write SetLadisPaket;
     property SatzNr: Integer read fSatzNr;
     property KombinationsList: TPaketEx.TKombinationsList read fKombinationsList write fKombinationsList;
@@ -145,21 +145,40 @@ end;
 
 procedure TPaketEx.ErmittleKombinationen;
 var
-  mSpalte,mZeile: Integer;
+  mZeile: Integer;
   mAnalysen: Tstringlist;
+  mAnalysenArr: Array of Integer;
   I,j: Integer;
   s: string;
+  mKombination: TKombination;
 begin
-  for mSpalte := 1 to fLastValidMatrixColumn do
+  SetLength(mAnalysenArr,fLastValidMatrixColumn);
+  for I := 0 to fLastValidMatrixColumn
+  do mAnalysenArr[i] := 0;
+
+  for mZeile := 1 to fLastValidMatrixRow do
   begin
-    for mZeile := 1 to fLastValidMatrixRow do
-    begin
-      if(LadisPaket.AnalyseArr15[mSpalte].e[mZeile] > 0)
-      then ErmittleKombinationenFuerEineAnalyse(mZeile, mSpalte);
-    end;//for
+     if(LadisPaket.AnalyseArr15[1].e[mZeile] > 0)
+     then begin
+       mAnalysenArr[0] := LadisPaket.AnalyseArr15[1].e[mZeile];
+
+       if(fLastValidMatrixColumn > 1)
+       then ErmittleKombinationenFuerEineAnalyse(2, mAnalysenArr)
+       else begin
+         mKombination:= TKombination.create;
+         for I := 0 to fLastValidMatrixColumn-1
+         do mKombination.AddAnalyseNr(mAnalysenArr[i]);
+
+         if not FindKombination(mKombination)
+         then KombinationsList.add(mKombination)
+         else mKombination.Free;
+       end;
+     end;
   end;//for
 
-  if((LadisPaket.Nummer = 10101)or(LadisPaket.Nummer = 10118))
+  KombinationsList.SortByErsterAnalyse;
+//  if((LadisPaket.Nummer = 10101)or(LadisPaket.Nummer = 10118))
+  if(LadisPaket.Nummer = 10104)
   then begin
     mAnalysen:= Tstringlist.Create;
     try
@@ -180,10 +199,9 @@ begin
   end;//if
 end;
 
-procedure TPaketEx.ErmittleKombinationenFuerEineAnalyse(aRow, aColumn: Integer);
+procedure TPaketEx.ErmittleKombinationenFuerEineAnalyse(aColumn: Integer; aAnalysen: Array of Integer);
 var
-  mSpalte,mZeile: Integer;
-  mAnalysen: Array of Integer;
+  mZeile: Integer;
   mKombination: TKombination;
   I: Integer;
   //---------
@@ -194,47 +212,39 @@ var
     result := 0;
     for I := 0 to fLastValidMatrixColumn-1 do
     begin
-      if(mAnalysen[i] > 0)
+      if(aAnalysen[i] > 0)
       then result := result + 1;
     end;
   end;
   //---------
-  procedure Init;
-  var
-    i: integer;
-  begin
-    for i := 0 to fLastValidMatrixColumn-1
-    do mAnalysen[i] := 0;
-  end;
-  //---------
 begin
-  SetLength(mAnalysen,fLastValidMatrixColumn);
   for mZeile := 1 to fLastValidMatrixRow do
   begin
-    Init();
-    mAnalysen[aColumn-1] := LadisPaket.AnalyseArr15[aColumn].e[aRow];
+    if(LadisPaket.AnalyseArr15[aColumn].e[mZeile] <= 0)
+    then begin
+      if(aColumn >= fLastValidMatrixColumn)
+      then exit;
 
-    for mSpalte := 1 to fLastValidMatrixColumn do
-    begin
-      if(mSpalte = aColumn)
-      or(LadisPaket.AnalyseArr15[mSpalte].e[mZeile] <= 0)
-      then continue;
+      ErmittleKombinationenFuerEineAnalyse(aColumn + 1, aAnalysen);
+      exit;
+    end;
 
-      mAnalysen[mSpalte-1] := LadisPaket.AnalyseArr15[mSpalte].e[mZeile];
-    end;//for
+    aAnalysen[aColumn-1] := LadisPaket.AnalyseArr15[aColumn].e[mZeile];
 
     if(AnzAnalysen = fLastValidMatrixColumn)
     then begin
       mKombination:= TKombination.create;
       for I := 0 to fLastValidMatrixColumn-1
-      do mKombination.AddAnalyseNr(mAnalysen[i]);
+      do mKombination.AddAnalyseNr(aAnalysen[i]);
 
       if not FindKombination(mKombination)
       then KombinationsList.add(mKombination)
       else mKombination.Free;
-    end;
+    end;//if
+
+    if(aColumn < fLastValidMatrixColumn)
+    then ErmittleKombinationenFuerEineAnalyse(aColumn + 1, aAnalysen);
   end;//for
-  KombinationsList.SortByErsterAnalyse;
 end;
 
 procedure TPaketEx.EvalBoundaries;
@@ -546,28 +556,7 @@ begin
 
   mPaket:= TPaketEx.CreatePaket(aLadisPaket);
   Add(mPaket);
-  mDummyKombination := TPaketEx.TKombination.create;
-  try
-    mRichtung := TPaketEx.TDirection.Vorwaerts;
-    mPaket.ErmittleKombinationen;
-//      mPaket.FindValidAnalyseInMatrix(1,1,
-//                                      mDummyKombination,
-//                                      TPaketEx.TRichtung.Start,
-//                                      mRichtung);
-
-
-//    for mMatrixRow := 1 to Length(aLadisPaket.AnalyseArr15[1].e)
-//    do begin
-//
-//      mPaket.FindValidAnalyseInMatrix(mMatrixRow,
-//                                      1,
-//                                      mDummyKombination,
-//                                      TPaketEx.TGekommenVon.Start,
-//                                      mRichtung);
-//    end;//for
-  finally
-    mDummyKombination.Free
-  end;
+  mPaket.ErmittleKombinationen;
 
 exit;
 
