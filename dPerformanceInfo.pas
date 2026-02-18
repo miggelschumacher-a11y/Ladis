@@ -180,14 +180,14 @@ begin
   qrSuch.Sql.Clear;
   qrSuch.Sql.AddStrings(fSelectSql);
 
-  fqDelete := TADOQuery.Create(nil);
+  fqDelete := TADOQuery.Create(self);
   fqDelete.Connection := fConnectionPtr;
   fqDelete.SQL.Add('delete PerformanceInfo_V where ID = :ID');
   fqDelete.Parameters.ParamByName('ID').Direction := TParameterDirection.pdInput;
   fqDelete.Parameters.ParamByName('ID').DataType := ftInteger;
   fqDelete.Prepared := true;
 
-  fqHistorie := TADOQuery.Create(nil);
+  fqHistorie := TADOQuery.Create(self);
   fqHistorie.Connection := fConnectionPtr;
   fqHistorie.SQL.Add('insert into Deleted_PerformanceInfo_V(');
   fqHistorie.SQL.Add(' Datum');
@@ -313,8 +313,8 @@ begin
   fOrderSql.Free;
   fWhereSql.Free;
   fSelectSql.Free;
-  fqDelete.Free;
-  fqHistorie.Free;
+//  fqDelete.Free;
+ // fqHistorie.Free;
 end;
 
 {{
