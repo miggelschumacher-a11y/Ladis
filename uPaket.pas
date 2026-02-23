@@ -171,9 +171,10 @@ begin
      end;
   end;//for
 
+
 //  KombinationsList.SortByFirstAnalyse;
 //  if((LadisPaket.Nummer = 10101)or(LadisPaket.Nummer = 10118))
-//  if(LadisPaket.Nummer = 10104)
+//  if(LadisPaket.Nummer = 10125)
 //  then begin
 //    mAnalysen:= Tstringlist.Create;
 //    try

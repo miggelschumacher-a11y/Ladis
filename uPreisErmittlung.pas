@@ -79,7 +79,6 @@ type
 
   private
       fKostArr: array [1 .. 5] of record Kostenstelle: integer; Anteil: integer; Betrag: integer; end;
-      fPaketArr: array [1 .. MaxPruefAuftrag] of TPaketArrItem;
       fPaketListe: TDictionary<integer, PaketType>;
       fLadisMitarbeiterNr: Integer;
       fMitProtokoll: Boolean;
@@ -594,7 +593,6 @@ var
   mIndex: Integer;
 begin
   mPaketSubNr := 1;
-  Clear(fPaketArr, Sizeof(fPaketArr));
   mPaketExList := TPaketExList.Create;
   fPaketListe.Clear;
   mAuftragAnalysenGefundenListe:= TAuftragAnalysenListe.Create;
