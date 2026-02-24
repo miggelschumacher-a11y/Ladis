@@ -671,17 +671,19 @@ begin
   if Length(Strip(Merk.Produkt)) = 0 then
   begin
     WinClr(gx('2767:Leeren Datensatz entfernen?'));
-    WinSet(sx1(gx('2768:Der Datensatz %1 ist leer.'),
-      cxPI + GetPiKey(Merk.PiDat, Merk.PiLfd)));
+    WinSet(sx1(gx('2768:Der Datensatz %1 ist leer.'),cxPI + GetPiKey(Merk.PiDat, Merk.PiLfd)));
     WinSet(gx('2770:Soll er wieder gelöscht werden ?'));
     WinShowIcon(1, 3, Control);
     if Control = 0 then
     begin
       ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer0, Merk.PiDat,Merk.PiLfd), fSatzNr);
-      if Merk.KundenNummer1 > 0 then
-        ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer1, Merk.PiDat,Merk.PiLfd), fSatzNr);
-      if Merk.KundenNummer2 > 0 then
-        ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer2, Merk.PiDat,Merk.PiLfd), fSatzNr);
+
+      if Merk.KundenNummer1 > 0
+      then ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer1, Merk.PiDat,Merk.PiLfd), fSatzNr);
+
+      if Merk.KundenNummer2 > 0
+      then ProbenVz.DeleteStr(GetProbenKey(Merk.KundenNummer2, Merk.PiDat,Merk.PiLfd), fSatzNr);
+
       ProbPiVz.DeleteStr(GetPiKey(Merk.PiDat, Merk.PiLfd), fSatzNr);
       DeleteDatenSatz(fProben, fSatzNr);
       for j := 1 to MaxPruefAuftrag do
@@ -715,21 +717,15 @@ begin
   case k of
     0:
       begin
-        ZurInfo(gx
-          ('2895:Es ist kein Prüfauftrag vorhanden oder es sind alle Prüfaufträge deaktiviert.')
-          );
+        ZurInfo(gx('2895:Es ist kein Prüfauftrag vorhanden oder es sind alle Prüfaufträge deaktiviert.'));
       end;
     1, 2, 3:
       begin
         WinClr(gx('2896:Abschluss möglich'));
         WinSet(gx('2897:Es sind alle Eingaben und Ausgaben erledigt.'));
-        WinSet(gx(
-          '2898:Sie können nun den Abschluss dieser Probe vornehmen, der jedoch nicht')
-          );
+        WinSet(gx('2898:Sie können nun den Abschluss dieser Probe vornehmen, der jedoch nicht'));
         WinSet(gx('2899:wieder rückgängig zu machen ist.'));
-        WinSet(gx(
-          '2900:Soll diese Probe nun endgültig und unwiderruflich abgeschlossen werden ?')
-          );
+        WinSet(gx('2900:Soll diese Probe nun endgültig und unwiderruflich abgeschlossen werden ?'));
         WinShowIcon(1, 3, Control);
         if Control = 0 then
         begin
@@ -743,16 +739,10 @@ begin
         end;
       end;
     4:
-      ZurInfo(gx
-        ('2901:Mindestens ein Prüfauftrag wurde noch nicht eingegeben, als "fertig" eingestuft und gedruckt.')
-        );
+      ZurInfo(gx('2901:Mindestens ein Prüfauftrag wurde noch nicht eingegeben, als "fertig" eingestuft und gedruckt.'));
     5:
-      ZurInfo(gx
-        ('2902:Mindestens ein Prüfauftrag wurde noch nicht ausgedruckt.'));
-    6:
-      ZurInfo(gx
-        ('2903:Mindestens ein Prüfauftrag hat einen Zuordnungsfehler. (Status=fertig, Ergebnis=unbewertet)')
-        );
+      ZurInfo(gx('2902:Mindestens ein Prüfauftrag wurde noch nicht ausgedruckt.'));6:
+      ZurInfo(gx('2903:Mindestens ein Prüfauftrag hat einen Zuordnungsfehler. (Status=fertig, Ergebnis=unbewertet)'));
   end;
 
 end;
@@ -6416,25 +6406,6 @@ var
 begin
   SaveButtonClick(Sender); // speichert und legt Prüfdatensätze an
   Merk := Data;
-  // MS 08.10.2018 Beginn
-  // Herkunftsland muss nicht mehr gesetzt werden.
-  // st:=Herkunftsland.Text;
-  // i:=Pos(' ',st);
-  // if i>0 then Delete(st,i,255);
-  // if Copy(st,1,1)<>'_'
-  // then
-  // if (Length(st)=0) or (Length(st)>3) or (Copy(st,1,1)<'A') or (Copy(st,1,1)>'Z')
-  // then
-  // begin
-  // try
-  // PageControl1.ActivePageIndex:=0;
-  // ActiveControl:=Herkunftsland;
-  // except
-  // end;
-  // exit;
-  // end;
-  // MS 08.10.2018 Ende
-
   k := 0;
   for i := 1 to MaxPruefAuftrag do
     if Data.PruefAuftrag[i].Art > 0 then
@@ -6444,25 +6415,6 @@ begin
   if k > 0 then
     exit;
   Abbruch(nil);
-  // NetUnlock(fProben,snr,NetJobNr);
-  // Close;
-  // MD 15.11.2011 Beginn
-  // MD 16.08.2012 Auskommentiert, weil Aufruf "halbautomatisch erfolgen soll
-  { if Main.NeueProbe
-    then
-    begin
-    AuftragsbestaetigungPDFStill(Self);
-    //        zurinfo('Hier bin ich');
-    Main.NeueProbe := false;
-    end; }
-  // MD 16.08.2012 Ende
-  // MD 15.11.2011 Ende
-  //
-  // XF 04.06.2014 --> Das ist nur ein Test
-  // st := Stri(Data.KundenNummer0);
-  // logXFEmail(st);
-  // XF 04.06.2014 Ende
-  //
   Main.gKundenAuftrag := ''; // MD 24.11.2011
 end;
 
