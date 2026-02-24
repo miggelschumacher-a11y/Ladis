@@ -44,7 +44,7 @@ type
       fWorkInProgressData: TWorkInProgressData;
       fProtokoll: TProtokoll;
       fPreisKategorie: Integer;
-      fNurDieseInPI: TStringlist;
+      fNurDiesePI: TStringlist;
       fDieseKundenNicht: TStringlist;
       fWIP_Preisermittlung: TWIP_Preisermittlung;
       fDatum : TTag;
@@ -91,10 +91,10 @@ constructor TWIP_Manager.Create;
 begin
   inherited Create;
   fProbe:= TProbe.Create;
-  fWIP_Preisermittlung:= TWIP_Preisermittlung.Create;
-  fNurDieseInPI := TStringlist.Create;
+  fNurDiesePI := TStringlist.Create;
   fDieseKundenNicht := TStringlist.Create;
   fWorkInProgressData := TWorkInProgressData.Create(nil);
+  fWIP_Preisermittlung:= TWIP_Preisermittlung.Create(fWorkInProgressData);
   fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'WIP-Protokolle' //Ordner
                                    ,'WIP' // Dateiname,
                                    ,'.prot' // Prot-Datei-Extension
@@ -111,7 +111,7 @@ destructor TWIP_Manager.Destroy;
 begin
   FreeAndNil(fProbe);
   FreeAndNil(fWIP_Preisermittlung);
-  FreeAndNil(fNurDieseInPI);
+  FreeAndNil(fNurDiesePI);
   FreeAndNil(fDieseKundenNicht);
   FreeAndNil(fProtokoll);
   FreeAndNil(fWorkInProgressData);
@@ -686,7 +686,9 @@ exit;
                 mMaxRab:=mPaketSatz.MaxRabatt;
               end
               else begin
-                if AnSatz.MaxRabatt=255 then mMitRabatt:=false; // kein Rabatt
+                if AnSatz.MaxRabatt=255
+                then mMitRabatt:=false; // kein Rabatt
+
                 mMaxRab:=AnSatz.MaxRabatt;
               end;//if
 
@@ -849,7 +851,7 @@ begin
       end;
 
       if FileExist(NormDirVz +  cNurDiesePI)
-      then fNurDieseInPI.LoadFromFile(NormDirVz + cNurDiesePI);
+      then fNurDiesePI.LoadFromFile(NormDirVz + cNurDiesePI);
 
       if FileExist(NormDirVz + cIgnoriereKundenWIP)
       then fDieseKundenNicht.LoadFromFile(NormDirVz + cIgnoriereKundenWIP);
@@ -970,19 +972,19 @@ begin
   // PI in aPI erstmal ignorien
   result := true;
 
-  if(fNurDieseInPI.Count = 0)
+  if(fNurDiesePI.Count = 0)
   then begin
     // PI in aPI nicht ignorien
     result := false;
     exit;
   end;
 
-  for I := 0 to fNurDieseInPI.Count - 1 do
+  for I := 0 to fNurDiesePI.Count - 1 do
   begin
     if not TryStrToInt64(aPI,mPI64)
     then continue;
 
-    if CheckPrim(fNurDieseInPI[I], mPI64)
+    if CheckPrim(fNurDiesePI[I], mPI64)
     then begin
       // PI in aPI nicht ignorien
       result := false;

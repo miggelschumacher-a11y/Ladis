@@ -4,18 +4,21 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPreisErmittlung,
-  uStringlistEx, uProbe, dWorkInProgress;
+  uStringlistEx, uProbe, dWorkInProgress, Typen;
 
 type
   TWIP_Preisermittlung = class(TPreisErmittlung)
   private
     fWorkInProgressData: TWorkInProgressData;
+    fPaketNrCmpList: TStringlist;
   protected
+    procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); override;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
   public
-    constructor Create;
+    constructor Create(aWorkInProgressData: TWorkInProgressData = nil);
     destructor Destroy; override;
     procedure InitProtokoll; override;
+    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); override;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
   end;
 
@@ -28,16 +31,33 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWIP_Preisermittlung *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TWIP_Preisermittlung.Create;
+constructor TWIP_Preisermittlung.Create(aWorkInProgressData: TWorkInProgressData);
 begin
   inherited Create;
-  fWorkInProgressData := TWorkInProgressData.Create(nil);
+  fPaketNrCmpList := TStringlist.Create();
+  fPaketNrCmpList.Sorted := true;
+  fPaketNrCmpList.Duplicates := TDuplicates.dupIgnore;
+  fWorkInProgressData := aWorkInProgressData;
 end;
 
 destructor TWIP_Preisermittlung.Destroy;
 begin
-  FreeAndNil(fWorkInProgressData);
+  FreeAndNil(fPaketNrCmpList);
+//  FreeAndNil(fWorkInProgressData);
   inherited Destroy;
+end;
+
+procedure TWIP_Preisermittlung.DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer);
+var
+  s: string;
+begin
+  s := IntToStr(aPaketNr);
+
+  if((fPaketNrCmpList.IndexOf(s) < 0)or(aPaketNr = 0))
+  then inherited DoKostenstellen(aAnsatz, aPreis, aPaketNr);
+
+  if(aPaketNr > 0)
+  then fPaketNrCmpList.Add(s);
 end;
 
 procedure TWIP_Preisermittlung.InitProtokoll;
@@ -53,6 +73,12 @@ begin
                                    ,' --- WIP-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.WIP
                                    ,'Fehler bei Prüfen von "WIP"');
+end;
+
+procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
+begin
+  fPaketNrCmpList.Clear;
+  inherited PreiseErmitteln(aProbe, aBuchStl, aFilterPreisErmittelnFn);
 end;
 
 procedure TWIP_Preisermittlung.ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean);

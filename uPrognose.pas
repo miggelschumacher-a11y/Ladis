@@ -15,9 +15,15 @@ type
     {{
     Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
     }
-    function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real;override;
+    function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real; override;
   protected
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
+    {{
+    Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+    Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+    Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
+    }
+    procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -51,6 +57,16 @@ destructor TPrognose.Destroy;
 begin
   FreeAndNil(fPrognoseDB);
   inherited Destroy;
+end;
+
+{{
+Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
+procedure TPrognose.DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real);
+begin
+  aPreis := aPreis - aKostBetrag;
 end;
 
 {{
@@ -254,20 +270,25 @@ var
 begin
   mPrognose := TPrognose.Create();
   try
-    mPrognose.MitProtokoll := aMitProtokoll;
+    try
+      mPrognose.MitProtokoll := aMitProtokoll;
 
-    if aMitProtokoll
-    then mPrognose.Protokoll.ProtokollStart;
+      if aMitProtokoll
+      then mPrognose.Protokoll.ProtokollStart;
 
-    aProbe.AlleKundenInKundenListe;
+      aProbe.AlleKundenInKundenListe;
 
-    if (aProbe.KundenListe.Count = 0)
-    then exit;
+      if (aProbe.KundenListe.Count = 0)
+      then exit;
 
-    mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
-    mPrognose.Execute(aProbe,
-                      true // aDoProtokoll
-                      );
+      mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
+      mPrognose.Execute(aProbe,
+                        true // aDoProtokoll
+                        );
+    except
+      on E:Exception
+      do raise Exception.Create('TPrognose.StaticDoPrognose -> '+ E.Message);
+    end;
   finally
     if aMitProtokoll
     then mPrognose.Protokoll.ProtokollEnde;

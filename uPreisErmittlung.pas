@@ -97,8 +97,8 @@ type
     procedure AddInfo(const aText: string);
     function HoleAnalyseAuftragIndex(aAnalyseNr: integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
     function IsPaketZeile(aZeile, aAnalyseNr, aPaNr: integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
-    procedure AddZeile(aPaketNr, aPaketSubNr, aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aKost1, aKost2, aKost3, aKost4, aKost5: integer; aKost1Betrag, aKost2Betrag, aKost3Betrag, aKost4Betrag, aKost5Betrag: Extended; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
-    procedure DoKostenstellen(aAnsatz: AnalyseType);
+    procedure AddZeile(aPaketNr: integer; aAuftragAnalyse: TAuftragAnalyse; aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
+    procedure DoKonten(aAnsatz: AnalyseType);
     {{
     Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
     Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
@@ -111,8 +111,15 @@ type
   protected
       fProtokoll: TProtokoll;
       fCancel: Boolean;
+    procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); virtual;
     {{
-    Standardmäßig werden die Paketpreise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+    Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+    Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+    Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
+    }
+    procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
+    {{
+    Standardmäßig werden die Paket-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
     Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
     Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
     }
@@ -161,7 +168,7 @@ type
     destructor Destroy; override;
     procedure Cancel(Sender: TObject);
     procedure Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
-    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
+    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); virtual;
     procedure InitProtokoll; virtual;
     function CheckKundeGegenPaket(aPaketSatz: PaketType; aKundeNr: integer): Boolean;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
@@ -214,15 +221,17 @@ procedure TPreisErmittlung.AddInfo(const aText: string);
 begin
 end;
 
-procedure TPreisErmittlung.AddZeile(aPaketNr, aPaketSubNr, aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aKost1, aKost2, aKost3, aKost4, aKost5: integer; aKost1Betrag, aKost2Betrag, aKost3Betrag, aKost4Betrag, aKost5Betrag: Extended; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
+procedure TPreisErmittlung.AddZeile(aPaketNr: integer; aAuftragAnalyse: TAuftragAnalyse; aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
 var
   mMaxRabatt: integer;
   mPbDat: TTag;
   mBuchzeile: TStringlistEx;
   mRabattBetrag: Real;
   mAuftragsSatz: AuftragPostenType_Lafaktu;
+  mPaketNrList: TStringList;
 begin
   Clear(mAuftragsSatz, Sizeof(mAuftragsSatz));
+  Clear(fKostArr,Sizeof(fKostArr));
   SetStr('', mAuftragsSatz.Einheit, Sizeof(mAuftragsSatz.Einheit));
   SetStr(st, mAuftragsSatz.Bezeichnung, Sizeof(mAuftragsSatz.Bezeichnung));
   mAuftragsSatz.StrukturKey := fProbenSatz.StrukturKey;
@@ -233,71 +242,73 @@ begin
   // MS 06.07.2020
   // Hier muss PB-Datum und nicht PbLfd genommen werden.
   mPbDat := fProbenSatz.PruefAuftrag[aZeile].PBDat; // .PbLfd;
-  if aPaketFlag then
-    if (aArtNr <> 0) or (aPreis <> 0) then
-      mAuftragsSatz.PaketFlag := 1; // 26.03.2010
+  if aPaketFlag
+  then if (aArtNr <> 0) or (aPreis <> 0)
+    then mAuftragsSatz.PaketFlag := 1; // 26.03.2010
 
-  if aPreis <> 0 then
-  begin
+  if (aPreis <> 0)
+  then begin
     mAuftragsSatz.Menge := 1;
     mAuftragsSatz.RabattProzentAlt := 0; // unbenutzt
     mAuftragsSatz.RabattProzentNeu := 0;
     // 15.03.2018 statt KuSatz.RabattProzent_alt;
-    if aKundenSatz.RabattProzent_Neu <> 0 then
-      mAuftragsSatz.RabattProzentNeu := aKundenSatz.RabattProzent_Neu;
+    if (aKundenSatz.RabattProzent_Neu <> 0)
+    then mAuftragsSatz.RabattProzentNeu := aKundenSatz.RabattProzent_Neu;
 
-    if aPaketFlag then
-      mMaxRabatt := fPaketSatz.MaxRabatt // neu ab 02.03.2013
-    else
-      mMaxRabatt := fAnSatz.MaxRabatt;
+    if aPaketFlag
+    then mMaxRabatt := fPaketSatz.MaxRabatt // neu ab 02.03.2013
+    else mMaxRabatt := fAnSatz.MaxRabatt;
 
-    if mMaxRabatt = 255 then
-      mAuftragsSatz.RabattProzentNeu := 0
-    else if mMaxRabatt > 0 then
-      if mAuftragsSatz.RabattProzentNeu > mMaxRabatt then
-        mAuftragsSatz.RabattProzentNeu := mMaxRabatt;
+    if mMaxRabatt = 255
+    then mAuftragsSatz.RabattProzentNeu := 0
+    else if (mMaxRabatt > 0)
+    then if (mAuftragsSatz.RabattProzentNeu > mMaxRabatt)
+      then mAuftragsSatz.RabattProzentNeu := mMaxRabatt;
 
     mAuftragsSatz.MwstKz := aKundenSatz.MwstKz; // 0 oder 1
 
-    if mAuftragsSatz.MwstKz > 1 then
-      mAuftragsSatz.MwstKz := 1; // nichts anderes zulassen
+    if (mAuftragsSatz.MwstKz > 1)
+    then mAuftragsSatz.MwstKz := 1; // nichts anderes zulassen
 
     // 20.06.2020 Steuer umsetzen!! 1->3 19 / 16
-    if (mAuftragsSatz.MwstKz = 1) and (mPbDat >= DatumGeti(1, 7, 2020)) and
-      (mPbDat <= DatumGeti(31, 12, 2020)) then
-      mAuftragsSatz.MwstKz := 3; // aus 19% mache 16%
+    if (mAuftragsSatz.MwstKz = 1)
+    and (mPbDat >= DatumGeti(1, 7, 2020))
+    and (mPbDat <= DatumGeti(31, 12, 2020))
+    then mAuftragsSatz.MwstKz := 3; // aus 19% mache 16%
 
     // prüfen, welches MWStKz diesmal genommen werden muss
-    if aPaketFlag and (mAuftragsSatz.MwstKz > 0) then
-    begin
+    if aPaketFlag
+    and (mAuftragsSatz.MwstKz > 0)
+    then begin
       mAuftragsSatz.MwstKz := 1;
-      if fPaketMwst16 then
-        mAuftragsSatz.MwstKz := 3;
+
+      if fPaketMwst16
+      then mAuftragsSatz.MwstKz := 3;
       // statt der üblichen 19% wird auf 16% umgeschaltet
     end;
 
     mRabattBetrag := 0;
-    if mAuftragsSatz.RabattProzentNeu <> 0 then
-      mRabattBetrag := aPreis * (0 + mAuftragsSatz.RabattProzentNeu / 100);
+    if mAuftragsSatz.RabattProzentNeu <> 0
+    then mRabattBetrag := aPreis * (0 + mAuftragsSatz.RabattProzentNeu / 100);
+
     aPreis := Round(aPreis - mRabattBetrag);
-
     mAuftragsSatz.GesamtNetto := Val64(Rdm(aPreis));
+    DoKostenstellen(fAnsatz,
+                    aPreis,
+                    aPaketNr);
 
-    if mAuftragsSatz.MwstKz = 0 then
-      mAuftragsSatz.GesamtBrutto := mAuftragsSatz.GesamtNetto
-    else
-      mAuftragsSatz.GesamtBrutto :=
-        Val64(Rdm(aPreis * (100 + Fix.FixData.MwStSatz
-        [mAuftragsSatz.MwstKz]) / 100));
+    if mAuftragsSatz.MwstKz = 0
+    then mAuftragsSatz.GesamtBrutto := mAuftragsSatz.GesamtNetto
+    else mAuftragsSatz.GesamtBrutto := Val64(Rdm(aPreis * (100 + Fix.FixData.MwStSatz[mAuftragsSatz.MwstKz]) / 100));
 
     fAnzahlPos := fAnzahlPos + 1;
-  end;
-  st := Stri(mAuftragsSatz.LaNummer) + ';';
+  end;//if
 
+  st := Stri(mAuftragsSatz.LaNummer) + ';';
   // Freigabe erfolgt bei Aufruf des Destruktors von "BuchStl"
   mBuchzeile := TStringlistEx.create;
   mBuchzeile.Values[cPaketNr] := IntToStr(aPaketNr);
-  mBuchzeile.Values[cPaketSubNr] := IntToStr(aPaketSubNr);
+  mBuchzeile.Values[cPaketSubNr] := IntToStr(aAuftragAnalyse.fPaketSubNr);
   mBuchzeile.Values[cPaketname] := Strip(aPaketSatz.LangtextD);
   mBuchzeile.Values[cAnalyseNr] := IntToStr(aArtNr);
   mBuchzeile.Values[cULfd] := IntToStr(aZeile);
@@ -313,16 +324,16 @@ begin
   mBuchzeile.Values[cKonto] := IntToStr(aKonto);
   mBuchzeile.Values[cPA_Status] := IntToStr(integer(aPA_Status));
   mBuchzeile.Values[cPruefStatus] := IntToStr(integer(aPruefStatus));
-  mBuchzeile.Values[cKost1] := IntToStr(aKost1);
-  mBuchzeile.Values[cKost2] := IntToStr(aKost2);
-  mBuchzeile.Values[cKost3] := IntToStr(aKost3);
-  mBuchzeile.Values[cKost4] := IntToStr(aKost4);
-  mBuchzeile.Values[cKost5] := IntToStr(aKost5);
-  mBuchzeile.Values[cKost1Betrag] := Rdms(aKost1Betrag);
-  mBuchzeile.Values[cKost2Betrag] := Rdms(aKost2Betrag);
-  mBuchzeile.Values[cKost3Betrag] := Rdms(aKost3Betrag);
-  mBuchzeile.Values[cKost4Betrag] := Rdms(aKost4Betrag);
-  mBuchzeile.Values[cKost5Betrag] := Rdms(aKost5Betrag);
+  mBuchzeile.Values[cKost1] := IntToStr(fKostArr[1].Kostenstelle);
+  mBuchzeile.Values[cKost2] := IntToStr(fKostArr[2].Kostenstelle);
+  mBuchzeile.Values[cKost3] := IntToStr(fKostArr[3].Kostenstelle);
+  mBuchzeile.Values[cKost4] := IntToStr(fKostArr[4].Kostenstelle);
+  mBuchzeile.Values[cKost5] := IntToStr(fKostArr[5].Kostenstelle);
+  mBuchzeile.Values[cKost1Betrag] := Rdms(fKostArr[1].Betrag / 100);
+  mBuchzeile.Values[cKost2Betrag] := Rdms(fKostArr[2].Betrag / 100);
+  mBuchzeile.Values[cKost3Betrag] := Rdms(fKostArr[3].Betrag / 100);
+  mBuchzeile.Values[cKost4Betrag] := Rdms(fKostArr[4].Betrag / 100);
+  mBuchzeile.Values[cKost5Betrag] := Rdms(fKostArr[5].Betrag / 100);
   mBuchzeile.Values[cFakturDatum] := DateTimeToStr(aFaktuDatum);
 
   if mAuftragsSatz.MwstKz in [1 .. 3] then
@@ -337,7 +348,25 @@ begin
   fBuchStlPtr.AddObject(GetPiKey(fProbenSatz.PiDat, fProbenSatz.PiLfd),mBuchzeile);
 end;
 
-procedure TPreisErmittlung.DoKostenstellen(aAnsatz: AnalyseType);
+procedure TPreisErmittlung.Cancel(Sender: TObject);
+begin
+  fCancel := true;
+end;
+
+function TPreisErmittlung.CheckKundeGegenPaket(aPaketSatz: PaketType; aKundeNr: integer): Boolean;
+var
+  I: integer;
+begin
+  result := true;
+  for I := 1 to Length(aPaketSatz.NurKunde) do
+  begin
+    if aPaketSatz.NurKunde[I] = aKundeNr
+    then exit;
+  end;
+  result := false;
+end;
+
+procedure TPreisErmittlung.DoKonten(aAnsatz: AnalyseType);
 var
   k: integer;
   mStrukturSatzNr: integer;
@@ -400,26 +429,70 @@ begin
   // end;
 end;
 
-procedure TPreisErmittlung.Cancel(Sender: TObject);
-begin
-  fCancel := true;
-end;
-
-function TPreisErmittlung.CheckKundeGegenPaket(aPaketSatz: PaketType; aKundeNr: integer): Boolean;
+procedure TPreisErmittlung.DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer);
 var
-  I: integer;
+  i: integer;
+  mAnzKostenstellen, mAnteilSum: Integer;
+  mKostSum: real;
 begin
-  result := true;
-  for I := 1 to Length(aPaketSatz.NurKunde) do
+// TODO -cPreisermittlung: CalcKostenstellen
+  Clear(fKostArr,Sizeof(fKostArr));
+  mAnzKostenstellen := 0;
+  mAnteilSum := 0;
+
+  for i:=1 to 5 do
   begin
-    if aPaketSatz.NurKunde[I] = aKundeNr
-    then exit;
-  end;
-  result := false;
+    if (aAnSatz.Kostenstellen5[i].Kostenstelle>0)
+    and (aAnSatz.Kostenstellen5[i].Anteil>0)
+    then begin
+      mAnzKostenstellen := mAnzKostenstellen + 1;
+      fKostArr[mAnzKostenstellen].Kostenstelle := aAnSatz.Kostenstellen5[i].Kostenstelle;
+      fKostArr[mAnzKostenstellen].Anteil:= aAnSatz.Kostenstellen5[i].Anteil;
+      mAnteilSum := mAnteilSum + fKostArr[mAnzKostenstellen].Anteil;
+    end;
+  end;//for
+
+  if mAnzKostenstellen=0
+  then mAnzKostenstellen:=1; // Kst=Null übergeben
+
+  if mAnteilSum=0
+  then begin
+    mAnteilSum:=1;
+    fKostArr[mAnzKostenstellen].Anteil:=1;
+  end; // Faktor 1 vorgeben
+
+  mKostSum := aPreis;
+  for i:=1 to mAnzKostenstellen do
+  begin
+    fKostArr[i].Betrag:=Val64(Rdms(Round(mKostSum/100*fKostArr[i].Anteil/mAnteilSum)));
+    mAnteilSum:=mAnteilSum-fKostArr[i].Anteil;
+    mKostSum := mKostSum - fKostArr[i].Betrag;
+  end;//for
 end;
 
 {{
-Standardmäßig werden die Paketpreise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
+procedure TPreisErmittlung.DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real);
+var
+  mPaketNrTxt: string;
+begin
+  if(aPaketNr > 0)
+  then begin
+    mPaketNrTxt := IntToStr(aPaketNr);
+
+    if(aPaketCmpList.IndexOf(mPaketNrTxt) < 0)
+    then aPaketCmpList.Add(mPaketNrTxt);
+
+    aPreis := 0;
+  end
+  else aPreis := aPreis - aKostBetrag;
+end;
+
+{{
+Standardmäßig werden die Paket-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
 Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
 Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
 }
@@ -440,10 +513,13 @@ begin
 
     if Application.Terminated then
       exit;
-
-    PreiseErmitteln(aProbe.LadisProbe, mBuchStl, aFilterPreisErmittelnFn);
-
-    ResultsToDB(mBuchStl, aDoProtokoll);
+    try
+      PreiseErmitteln(aProbe.LadisProbe, mBuchStl, aFilterPreisErmittelnFn);
+      ResultsToDB(mBuchStl, aDoProtokoll);
+    except
+      on E:Exception
+      do raise Exception.Create('TPreisErmittlung.Execute -> '+E.Message);
+    end;
   finally
     mBuchStl.Free;
   end;
@@ -591,6 +667,7 @@ var
   mAuftragAnalysenGefundenListe: TAuftragAnalysenListe;
   mAuftragAnalysePtr: TAuftragAnalyse;
   mIndex: Integer;
+  mZuerstGefunden: Boolean;
 begin
   mPaketSubNr := 1;
   mPaketExList := TPaketExList.Create;
@@ -647,6 +724,7 @@ begin
       mPaket.KombinationsList.SortiereAnzahlAnalysen;
       for j := 0 to mPaket.KombinationsList.Count-1 do
       begin
+        mZuerstGefunden := true;
         mKombinationsAnalysen := mPaket.KombinationsList[j].PaketAnalysenList;
         // Wenn die Anzahl der Auftragsanalysen, die noch keine Paketnummer haben,
         // kleiner ist als die Anzahl der Kombinationsanalysen, braucht gar nicht erst geprüft werden.
@@ -671,7 +749,8 @@ begin
               if Assigned(mAuftragAnalysePtr) then
               begin
                 mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
-                mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := (k=0);
+                mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := mZuerstGefunden;
+                mZuerstGefunden := false;
                 mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
                 Inc(mPaketSubNr);
               end;//if
@@ -729,6 +808,11 @@ var
   mPA_Array: TArray<integer>;
   mPA_Ptr: TPA;
   mPaketEx: TPaketEx;
+  mAnzKs: Integer;
+  mAnteilSum: Integer;
+  mRabatt: Integer;
+  mMitRabatt: Boolean;
+  mMaxRab: real;
 begin
   mPiStr := GetPiKey(aProbe.PiDat, aProbe.PiLfd);
   // diese Stringliste liefert alle Buchungen, die auftreten werden, mit Labcode/Paketnr,Preis usw.
@@ -834,21 +918,31 @@ begin
             if (fProbenSatz.PruefAuftrag[ze].PaNr = mPA_Nr) then
             begin
               mPB_Nummer := GetPiKey(fPruefSatz.PBDat, fPruefSatz.PBLfd);
-              DoKostenstellen(fAnSatz);
 
               if fAnSatz.Nummer <> fProbenSatz.PruefAuftrag[ze].Art
               then AddInfo('Fehler bei Analysenart: gesucht=' +
                            Stri(fProbenSatz.PruefAuftrag[ze].Art) + '  gefunden=' +
                            Stri(fAnSatz.Nummer));
 
+              // Kostenstellen
               if (mAuftragAnalyse.PaketNr > 0)
               then begin
-                if  not fPaketeAlleKunden.FindByPaketNr(mAuftragAnalyse.PaketNr, mPaketEx, true(* sortiert *) )
-                and not mPA_Ptr.fKundenPaketListe.FindByPaketNr(mAuftragAnalyse.PaketNr, mPaketEx, true(* sortiert *) )
-                then continue;
+                if fPaketeAlleKunden.FindByPaketNr(mAuftragAnalyse.PaketNr, mPaketEx, true(* sortiert *) )
+                or mPA_Ptr.fKundenPaketListe.FindByPaketNr(mAuftragAnalyse.PaketNr, mPaketEx, true(* sortiert *) )
+                then begin
+                  for j:=1 to 5 do  // Die Analyse-Kostenstellen temporär durch Paket-Kostenstellen ersetzen
+                  begin
+                    fAnSatz.Kostenstellen5[j].Kostenstelle := fPaketSatz.Kostenstellen[j].Kostenstelle;
+                    fAnSatz.Kostenstellen5[j].Anteil := fPaketSatz.Kostenstellen[j].Anteil;
+                  end;
+                end
+                else continue;
+              end;//if
 
+              // Paket in Auftrags-Analyse gefunden?
+              if (mAuftragAnalyse.PaketNr > 0)
+              then begin
                 fPaketSatz := mPaketEx.LadisPaket;
-          //      GetPaket(mAuftragAnalyse.PaketNr,fPaketSatz);
 
                 if (mAuftragAnalyse.PaketNr <> fPaketSatz.Nummer)
                 then AddInfo('Fehler bei Paketen: gesucht=' +
@@ -874,10 +968,11 @@ begin
 
                 fPaketMwst16 := false;
                 AddZeile( fPaketSatz.Nummer
-                         ,mAuftragAnalyse.fPaketSubNr
+                         ,mAuftragAnalyse
                          ,fProbenSatz.PruefAuftrag[ze].Art
                          ,Strip(fPaketSatz.Kuerzel)
-                         ,mPreis, false // notusedFlag
+                         ,mPreis
+                         ,false // notusedFlag
                          ,true // PaketFlag
                          ,ze
                          ,fPaketSatz
@@ -886,16 +981,6 @@ begin
                          ,mPA_Datum
                          ,mKonto
                          ,mPA_Status, mPruefStatus
-                         ,fKostArr[1].Kostenstelle
-                         ,fKostArr[2].Kostenstelle
-                         ,fKostArr[3].Kostenstelle
-                         ,fKostArr[4].Kostenstelle
-                         ,fKostArr[5].Kostenstelle
-                         ,fKostArr[1].Betrag / 100
-                         ,fKostArr[2].Betrag / 100
-                         ,fKostArr[3].Betrag / 100
-                         ,fKostArr[4].Betrag / 100
-                         ,fKostArr[5].Betrag / 100
                          ,mFaktuDatum
                          ,mPA_Ptr.fKunde);
                 // Rest einfügen und Preis
@@ -922,8 +1007,7 @@ begin
                 then
                   j := 1; // grundsätzlich hier den ersten Preis nehmen. wg. Max s.u.
                 mPreis := fAnSatz.VkPreis[j]; // Preis 1, 2 oder 3 nehmen
-                mPreis := mPreis + SucheMetallpreis(fAnSatz, fPruefSatz,
-                  mPA_Ptr.fKunde.FixParaPreisNr);
+                mPreis := mPreis + SucheMetallpreis(fAnSatz, fPruefSatz, mPA_Ptr.fKunde.FixParaPreisNr);
                 // 25.07.2015 incl. Paketsuche
                 if b // eigentlich nur bei Mineralien
                 // hier Kennzeichen für nach-oben-begrenzen-auf-VK3 einbauen
@@ -935,7 +1019,7 @@ begin
                   end;
 
                 AddZeile( 0 // Keine Paket-Nr
-                         ,0 // Keine Paket-Sub-Nr
+                         ,mAuftragAnalyse
                          ,fProbenSatz.PruefAuftrag[ze].Art
                          ,Strip(fAnSatz.LangtextD)
                          ,mPreis
@@ -949,16 +1033,6 @@ begin
                          ,mKonto
                          ,mPA_Status
                          ,mPruefStatus
-                         ,fKostArr[1].Kostenstelle
-                         ,fKostArr[2].Kostenstelle
-                         ,fKostArr[3].Kostenstelle
-                         ,fKostArr[4].Kostenstelle
-                         ,fKostArr[5].Kostenstelle
-                         ,fKostArr[1].Betrag / 100
-                         ,fKostArr[2].Betrag / 100
-                         ,fKostArr[3].Betrag / 100
-                         ,fKostArr[4].Betrag / 100
-                         ,fKostArr[5].Betrag / 100
                          ,mFaktuDatum, mPA_Ptr.fKunde);
                 // Rest einfügen vom Text, evtl. Preis
                 n64 := n64 + Val64(Rdm(mPreis));
