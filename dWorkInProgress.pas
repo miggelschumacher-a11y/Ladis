@@ -21,6 +21,7 @@ type
     prcU_WIP_FakturDatum: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure ConnBeforeConnect(Sender: TObject);
   private
     fWhereSQL: TStringlist;
     function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
@@ -63,15 +64,20 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWorkInProgressData **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TWorkInProgressData.DataModuleCreate(Sender: TObject);
+procedure TWorkInProgressData.ConnBeforeConnect(Sender: TObject);
 begin
   Conn.ConnectionString := Main.CurrentConString;
+end;
+
+procedure TWorkInProgressData.DataModuleCreate(Sender: TObject);
+begin
   fWhereSQL := TStringList.Create;
 end;
 
 procedure TWorkInProgressData.DataModuleDestroy(Sender: TObject);
 begin
-  fWhereSQL.Free;
+  if(Assigned(fWhereSQL))
+  then FreeAndNil(fWhereSQL);
 end;
 
 procedure TWorkInProgressData.D_WorkInProgess(aID: Integer);

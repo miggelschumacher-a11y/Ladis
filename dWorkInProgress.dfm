@@ -5,6 +5,7 @@ object WorkInProgressData: TWorkInProgressData
   Width = 435
   object Conn: TADOConnection
     LoginPrompt = False
+    BeforeConnect = ConnBeforeConnect
     Left = 96
     Top = 48
   end

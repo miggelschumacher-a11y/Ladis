@@ -36,23 +36,27 @@ begin
 //  Status := TThreadStatus.thrAngehalten;
   fPerformanceInfoZeilen := TPerformanceInfoList.Create;
 
-  fConnection := TAdoConnection.Create(Application);
-  fConnection.ConnectionString := DataDB.MainCon.ConnectionString;
-  fConnection.LoginPrompt := false;
-
   if Assigned(aConnection)
   then fConnectionPtr := aConnection
-  else fConnectionPtr := fConnection;
+  else begin
+    fConnection := TAdoConnection.Create(nil);
+    fConnection.ConnectionString := DataDB.MainCon.ConnectionString;
+    fConnection.LoginPrompt := false;
+    fConnectionPtr := fConnection;
+  end;
 
   if not fConnectionPtr.Connected
   then fConnectionPtr.Open;
 
-  fPerformanceInfoData := TPerformanceInfoData.Create(fConnectionPtr);
+  fPerformanceInfoData := TPerformanceInfoData.CreatePerf(fConnectionPtr);
 end;
 
 destructor TPrognoseDB.Destroy;
 begin
-  FreeAndNil(fPerformanceInfoData);
+  if(Assigned(fConnection))
+  then fConnection.Free;
+
+  fPerformanceInfoData.Free;
   fPerformanceInfoZeilen.Free;
   inherited Destroy;
 end;

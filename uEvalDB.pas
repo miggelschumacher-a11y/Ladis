@@ -397,7 +397,7 @@ begin
     do raise EEvalDB.Create('TEvalDB.CreateEvalDB'+#13#10+E.Message);
   end;
 
-  fPerformanceInfoData := TPerformanceInfoData.Create(fConnection);
+  fPerformanceInfoData := TPerformanceInfoData.CreatePerf(fConnection);
 
   fBenutzer := aBenutzer;
   fBenutzerNr := aBenutzerNr;
@@ -687,20 +687,21 @@ begin
   fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
-fProbeData := TProbeData.Create(nil);
+  fProbeData := TProbeData.Create(nil);
 end;
 
 destructor TEvalDB.Destroy;
 begin
-FreeAndNil(fProbeData);
+  FreeAndNil(fProbeData);
   FreeAndNil(fPA_ProbenAnalyseListe);
   fPerformanceInfoData.Free;
   FreeAndNil(fprcD_Pruef);
   FreeAndNil(fprcD_Probe);
   FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatzListeEx);
-  if Assigned(fPbVersandManager)then
-    fPbVersandManager.Free;
+
+  if Assigned(fPbVersandManager)
+  then fPbVersandManager.Free;
 
   fPbVersandDB.Free;
 //  ClearListe(fProbenliste);
@@ -2416,24 +2417,29 @@ procedure TEvalDB.SyncDB(aEvalData: TEvalData);
 var
   mPruefsatz : PruefType;
 begin
-  // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
-  // Damit keine Probleme auftreten, unbedingt sperren!
-  // Siehe Methode "ExecutePrim"
-  StaticLock.Acquire;
   try
-    // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
-    AddProbeZuBearbeitungsListe(aEvalData);
-    // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
-    FuellePruefsatzliste(aEvalData.PruefListe);
-    FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
-    FuelleVersandListe(aEvalData.PbVersandListe);
-    FuelleBarcode(aEvalData.Barcode);
-  finally
-    StaticLock.Release;
-  end;
+    // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
+    // Damit keine Probleme auftreten, unbedingt sperren!
+    // Siehe Methode "ExecutePrim"
+    StaticLock.Acquire;
+    try
+      // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
+      AddProbeZuBearbeitungsListe(aEvalData);
+      // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
+      FuellePruefsatzliste(aEvalData.PruefListe);
+      FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
+      FuelleVersandListe(aEvalData.PbVersandListe);
+      FuelleBarcode(aEvalData.Barcode);
+    finally
+      StaticLock.Release;
+    end;
 
-  if (Status = TThreadStatus.thrAngehalten)
-  then ContinueWork;
+    if (Status = TThreadStatus.thrAngehalten)
+    then ContinueWork;
+  except
+    on E: Exception
+    do raise Exception.Create('TEvalDB.SyncDB ->'+E.Message);
+  end;
 end;
 
 function TEvalDB.WertGeaendert(const aWert1, aWert2: variant): Boolean;

@@ -1,7 +1,6 @@
 object PerformanceInfoData: TPerformanceInfoData
-  OnDestroy = DataModuleDestroy
-  Height = 347
-  Width = 586
+  Height = 458
+  Width = 665
   object qrArbeit: TADOQuery
     Connection = Connection
     Parameters = <>
@@ -124,5 +123,17 @@ object PerformanceInfoData: TPerformanceInfoData
     Parameters = <>
     Left = 368
     Top = 160
+  end
+  object qrHistory: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 96
+    Top = 280
+  end
+  object qrDelete: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 96
+    Top = 344
   end
 end

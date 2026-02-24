@@ -3877,6 +3877,8 @@ begin
     fPbVersandManager.DurchsuchenAbbrechen(nil);
     fLogUserData.UnlogUser();
 
+    Sleep(100);
+
     if Assigned(fPbVersandOrdner)
     then ThreadBeenden(fPbVersandOrdner);
 
