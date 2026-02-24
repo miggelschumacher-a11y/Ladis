@@ -9591,9 +9591,10 @@ begin
   bis := ErgebnisGrid.Selection.Bottom;
 
   KuNr := ValNr(InputBox(gx('2524:Prüfbericht an anderen Kunden'),
-    sx1(gx('2525:An welche Kundennummer geht der %1 ?'), cxPB), ''));
-  if (KuNr = 0) then
-    exit;
+                sx1(gx('2525:An welche Kundennummer geht der %1 ?'), cxPB), ''));
+
+  if (KuNr = 0)
+  then exit;
 
   GetKunde(KuNr, mAndererKunde);
   if (mAndererKunde.Nummer = 0) then
