@@ -10,7 +10,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,
-  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus;
+  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, dStruktur;
 
 type
   TStrukturAuswahl = class(TForm)
@@ -249,6 +249,7 @@ begin
     then
       begin
         StrukturVz.DeleteStr(Data.Kennung,snr);
+        TStrukturData.StaticLoescheStruktur(Data.Nummer);
         DeleteDatenSatz(fStruktur,snr);
       end;
   NetUnlock(fStruktur,snr,NetJobNr);

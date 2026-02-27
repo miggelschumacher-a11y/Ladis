@@ -37,4 +37,11 @@ object StrukturData: TStrukturData
     Left = 224
     Top = 88
   end
+  object prcDeleteStrukur: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'D_Struktur'
+    Parameters = <>
+    Left = 224
+    Top = 160
+  end
 end

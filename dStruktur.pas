@@ -12,6 +12,7 @@ type
     prcIU_StrukturEx: TADOStoredProc;
     prcIU_Struktur: TADOStoredProc;
     qrStrukturV: TADOQuery;
+    prcDeleteStrukur: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure qrStrukturExNewRecord(DataSet: TDataSet);
@@ -28,6 +29,14 @@ type
     function SpeicherLadisStruktur(aNummer, aStufe: Integer; const aKuerzel: string; aKontoInland, aKontoEgAusland, aKontoSoAusland, aAutoAuswert, aIP1, aIP2, aIP3, aIP4, aIP5, aPunkt: Integer; aREC_ID: Integer = 0): Integer;
     function SpeicherStruktur(aNummer, aStufe: Integer; const aKuerzel: string; aKontoInland, aIncoKontoInland, aKontoEgAusland, aIncoKontoEgAusland, aKontoSoAusland, aIncoKontoSoAusland: Integer; aAngelegtAm: TDateTime; aIP1, aIP2, aIP3, aIP4, aIP5, aPunkt, aAutoAuswert, aIncoID: Integer; aREC_ID: Integer = 0): Integer;
     function SpeicherStrukturEx(aStrukturNr, aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
+    {{
+    Löscht die Daten mit der Nummer = aNummer aus den Tabellen Struktur und StrukturEx
+    }
+    procedure LoescheStruktur(aNummer: integer);
+    {{
+    Löscht die Daten mit der Nummer = aNummer aus den Tabellen Struktur und StrukturEx
+    }
+    class procedure StaticLoescheStruktur(aNummer: integer); static;
   end;
 
 
@@ -101,6 +110,21 @@ begin
   result := LadeStruktur( aNummer
                          ,''// aKennung
                          );
+end;
+
+{{
+Löscht die Daten mit der Nummer = aNummer aus den Tabellen Struktur und StrukturEx
+}
+procedure TStrukturData.LoescheStruktur(aNummer: integer);
+begin
+  try
+    prcDeleteStrukur.Parameters.Refresh;
+    prcDeleteStrukur.Parameters.ParamByName('@Nummer').Value := aNummer;
+    prcDeleteStrukur.ExecProc;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TStrukturData.LoescheStruktur'+#13#10+'%s',[E.Message]);
+  end;
 end;
 
 function TStrukturData.MakeSqlStruktur: string;
@@ -217,6 +241,21 @@ begin
     result := prcIU_StrukturEx.Parameters.ParamByName('@ReturnID').Value;
   except on E: Exception
     do raise ELadisException.CreateFmt('TStrukturData.SpeicherStrukturEx'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+{{
+Löscht die Daten mit der Nummer = aNummer aus den Tabellen Struktur und StrukturEx
+}
+class procedure TStrukturData.StaticLoescheStruktur(aNummer: integer);
+var
+  mStrukturData: TStrukturData;
+begin
+  mStrukturData := TStrukturData.Create();
+  try
+    mStrukturData.LoescheStruktur(aNummer);
+  finally
+    mStrukturData.Free;
   end;
 end;
 
