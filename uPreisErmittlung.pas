@@ -181,7 +181,7 @@ implementation
 uses
   Calls, Sonstig, NetzIO, dPerformanceInfo, uEmail, JclAnsiStrings, DateUtils,
   uKunde, JclStrings,
-  JvProgressDialog, uEvalDB, Bemerkung, uDatei, Inifiles, dDB, uConvertDatum;
+  JvProgressDialog, uEvalDB, Bemerkung, uDatei, Inifiles, dDB, uConvertDatum, uException;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPreisErmittlung ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -463,18 +463,19 @@ procedure TPreisErmittlung.Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilte
 var
   mBuchStl: TStringlistEx;
 begin
-  mBuchStl := TStringlistEx.create;
+  mBuchStl:= TStringlistEx.Create;
   try
     mBuchStl.Clear;
 
-    if Application.Terminated then
-      exit;
+    if Application.Terminated
+    then exit;
+
+    PreiseErmitteln(aProbe.LadisProbe, mBuchStl, aFilterPreisErmittelnFn);
     try
-      PreiseErmitteln(aProbe.LadisProbe, mBuchStl, aFilterPreisErmittelnFn);
       ResultsToDB(mBuchStl, aDoProtokoll);
     except
       on E:Exception
-      do raise Exception.Create('TPreisErmittlung.Execute -> '+E.Message);
+      do raise ELadisException.Create('TPreisErmittlung.Execute -> ResultsToDB '+E.Message);
     end;
   finally
     mBuchStl.Free;
@@ -501,8 +502,8 @@ begin
       try
         mPaketNrText := IntToStr(mPaketNr);
         // Wenn das Paket schon in einer der Listen ist, kann es ignoriert werden.
-        if fPaketeAlleKunden.FindByPaketNr(mPaketNr)
-        or aPA.fKundenPaketListe.FindByPaketNr(mPaketNr)
+        if Assigned(fPaketeAlleKunden.FindByPaketNr(mPaketNr))
+        or Assigned(aPA.fKundenPaketListe.FindByPaketNr(mPaketNr))
         then continue;
 
         LoadPaket(mSatzNr, fPaketSatz);
@@ -510,9 +511,11 @@ begin
         if(fPaketSatz.Nummer <= 0)
         then continue;
 
+        try
         if fPaketSatz.Aktiv then
         begin
-          // Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
+          mKundenListe.Clear;
+          // Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in die Liste zurück.
           // Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
           PruefePaketZuordnung(fPaketSatz, mKundenListe);
           if (mKundenListe.Count > 0) then
@@ -526,17 +529,21 @@ begin
               begin
                 // Der Paket-Kunde ist für den PA gültig.
                 // Jetzt prüfen, ob es schon einen Eintrag für den Kunden in der Kunden-Paketliste des PAs gibt.
-                if not aPA.fKundenPaketListe.FindByPaketNr(fPaketSatz.Nummer)
+                if not Assigned(aPA.fKundenPaketListe.FindByPaketNr(fPaketSatz.Nummer))
                 then aPA.fKundenPaketListe.AddPaket(fPaketSatz);
               end; // if
             end; // for
           end
           // Es gibt keine spezielle Zuordnung.
           else begin
-            if not fPaketeAlleKunden.FindByPaketNr(fPaketSatz.Nummer)
+            if not Assigned(fPaketeAlleKunden.FindByPaketNr(fPaketSatz.Nummer))
             then fPaketeAlleKunden.AddPaket(fPaketSatz);
           end; // if
         end; // if
+        except
+          on E:Exception
+          do raise Exception.Create(IntToStr(fPaketSatz.Nummer) + ' ' + E.Message );
+        end;
       finally
         PaketVz.NextInt(mPaketNr, mSatzNr, mFound);
       end;
@@ -882,8 +889,12 @@ begin
               // Kostenstellen
               if (mAuftragAnalyse.PaketNr > 0)
               then begin
-                if fPaketeAlleKunden.FindByPaketNr(mAuftragAnalyse.PaketNr, mPaketEx, true(* sortiert *) )
-                or mPA_Ptr.fKundenPaketListe.FindByPaketNr(mAuftragAnalyse.PaketNr, mPaketEx, true(* sortiert *) )
+                mPaketEx := fPaketeAlleKunden.FindByPaketNr(mAuftragAnalyse.PaketNr, true(* sortiert *));
+
+                if(not Assigned(mPaketEx))
+                then mPaketEx := mPA_Ptr.fKundenPaketListe.FindByPaketNr(mAuftragAnalyse.PaketNr, true(* sortiert *));
+
+                if Assigned(mPaketEx)
                 then begin
                   for j:=1 to 5 do  // Die Analyse-Kostenstellen temporär durch Paket-Kostenstellen ersetzen
                   begin
@@ -1012,8 +1023,8 @@ begin
                                                             );
     end; // for
   except
-    on e: Exception do
-      Protokoll.AddFehlerEintrag('PI' + TProbe.Static_GetPI(aProbe) + ' -> ' + e.Message);
+    on e: Exception
+    do Protokoll.AddFehlerEintrag('PI' + TProbe.Static_GetPI(aProbe) + ' -> ' + e.Message);
   end; // except
 end;
 
@@ -1025,11 +1036,10 @@ procedure TPreisErmittlung.PruefePaketZuordnung(aPaketSatz: PaketType; aKundenLi
 var
   I: integer;
 begin
-  aKundenListe.Clear;
   for I := 1 to Length(aPaketSatz.NurKunde) do
   begin
-    if (aPaketSatz.NurKunde[I] > 0) then
-      aKundenListe.Add(IntToStr(aPaketSatz.NurKunde[I]));
+    if (aPaketSatz.NurKunde[I] > 0)
+    then aKundenListe.Add(IntToStr(aPaketSatz.NurKunde[I]));
   end;
 end;
 
@@ -1438,6 +1448,8 @@ begin
   inherited;
 end;
 
+/// <summary>Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
+/// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.</summary>
 
 
 end.
