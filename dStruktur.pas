@@ -10,6 +10,8 @@ type
     Conn: TADOConnection;
     qrStrukturEx: TADOQuery;
     prcIU_StrukturEx: TADOStoredProc;
+    prcIU_Struktur: TADOStoredProc;
+    qrStrukturV: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure qrStrukturExNewRecord(DataSet: TDataSet);
@@ -20,9 +22,12 @@ type
     procedure PrepStrukturKennung;
     function LadeStruktur(aNummer: Integer; const aKennung: string): Boolean;
   public
-    function LadeStruktur_Nr_Kennung(aNummer: Integer; const aKennung: string): Boolean;
+    class function StaticMakeKennung(aIP: array of byte): string; static;
+    function LadeStrukturNr(aNummer: Integer): Boolean;
     function MakeSqlStruktur: string;
-    function SpeicherStruktur(aStrukturNr: Integer; const aKennung: string; aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
+    function SpeicherLadisStruktur(aNummer, aStufe: Integer; const aKuerzel: string; aKontoInland, aKontoEgAusland, aKontoSoAusland, aAutoAuswert, aIP1, aIP2, aIP3, aIP4, aIP5, aPunkt: Integer; aREC_ID: Integer = 0): Integer;
+    function SpeicherStruktur(aNummer, aStufe: Integer; const aKuerzel: string; aKontoInland, aIncoKontoInland, aKontoEgAusland, aIncoKontoEgAusland, aKontoSoAusland, aIncoKontoSoAusland: Integer; aAngelegtAm: TDateTime; aIP1, aIP2, aIP3, aIP4, aIP5, aPunkt, aAutoAuswert, aIncoID: Integer; aREC_ID: Integer = 0): Integer;
+    function SpeicherStrukturEx(aStrukturNr, aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
   end;
 
 
@@ -30,7 +35,7 @@ implementation
 
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
-uses Funktion, uException;
+uses Funktion, uException, Calls;
 
 {$R *.dfm}
 
@@ -64,7 +69,7 @@ begin
     qrStrukturEx.Sql.AddStrings(fStrukturWhere);
     qrStrukturEx.Prepared := true;
 
-    mPara := qrStrukturEx.Parameters.FindParam('StrukturNr');
+    mPara := qrStrukturEx.Parameters.FindParam('Nummer');
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
@@ -80,6 +85,7 @@ begin
       mPara.Value := aKennung;
     end;
 
+//    Calls.LadisSaveToFile(qrStrukturEx.sql);
     qrStrukturEx.Open;
     result := not qrStrukturEx.IsEmpty;
   except
@@ -88,11 +94,13 @@ begin
   end;
 end;
 
-function TStrukturData.LadeStruktur_Nr_Kennung(aNummer: Integer; const aKennung: string): Boolean;
+function TStrukturData.LadeStrukturNr(aNummer: Integer): Boolean;
 begin
+  fStrukturWhere.Clear;
   PrepStrukturNr;
-  PrepStrukturKennung;
-  result := LadeStruktur(aNummer, aKennung);
+  result := LadeStruktur( aNummer
+                         ,''// aKennung
+                         );
 end;
 
 function TStrukturData.MakeSqlStruktur: string;
@@ -102,14 +110,27 @@ begin
   mSql := TStringList.Create();
   try
     mSql.Add('SELECT');
-    mSql.Add('ID');
-    mSql.Add(',StrukturNr');
+    mSql.Add('REC_ID');
+    mSql.Add(',IncoID');
+    mSql.Add(',Nummer');
     mSql.Add(',Kennung');
-    mSql.Add(',AngelegtAm');
+    mSql.Add(',IncoAngelegtAm');
     mSql.Add(',KontoInland');
     mSql.Add(',KontoEgAusland');
     mSql.Add(',KontoSoAusland');
-    mSql.Add('from StrukturEx');
+    mSql.Add(',IncoKontoInland');
+    mSql.Add(',IncoKontoEgAusland');
+    mSql.Add(',IncoKontoSoAusland');
+    mSql.Add(',Stufe');
+    mSql.Add(',AutoAuswert');
+    mSql.Add(',Kuerzel');
+    mSql.Add(',Punkt');
+    mSql.Add(',IP1');
+    mSql.Add(',IP2');
+    mSql.Add(',IP3');
+    mSql.Add(',IP4');
+    mSql.Add(',IP5');
+    mSql.Add('from Struktur_V');
     mSql.Add('where 1=1');
     result := mSql.Text;
   finally
@@ -124,21 +145,70 @@ end;
 
 procedure TStrukturData.PrepStrukturNr;
 begin
-  fStrukturWhere.Add('and StrukturNr = :StrukturNr');
+  fStrukturWhere.Add('and Nummer = :Nummer');
 end;
 
 procedure TStrukturData.qrStrukturExNewRecord(DataSet: TDataSet);
 begin
-  Dataset['AngelegtAm'] := now;
+  Dataset['IncoAngelegtAm'] := now;
 end;
 
-function TStrukturData.SpeicherStruktur(aStrukturNr: Integer; const aKennung: string; aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
+function TStrukturData.SpeicherLadisStruktur(aNummer, aStufe: Integer; const aKuerzel: string; aKontoInland, aKontoEgAusland, aKontoSoAusland, aAutoAuswert, aIP1, aIP2, aIP3, aIP4, aIP5, aPunkt: Integer; aREC_ID: Integer = 0): Integer;
+begin
+  try
+    prcIU_Struktur.Parameters.Refresh;
+    prcIU_Struktur.Parameters.ParamByName('@REC_ID').Value := aREC_ID;
+    prcIU_Struktur.Parameters.ParamByName('@Nummer').Value := aNummer;
+    prcIU_Struktur.Parameters.ParamByName('@Stufe').Value := aStufe;
+    prcIU_Struktur.Parameters.ParamByName('@Kennung').Value := StaticMakeKennung([aIP1, aIP2, aIP3, aIP4, aIP5]);
+    prcIU_Struktur.Parameters.ParamByName('@Kuerzel').Value := aKuerzel;
+    prcIU_Struktur.Parameters.ParamByName('@KontoInland').Value := aKontoInland;
+    prcIU_Struktur.Parameters.ParamByName('@KontoEgAusland').Value := aKontoEgAusland;
+    prcIU_Struktur.Parameters.ParamByName('@KontoSoAusland').Value := aKontoSoAusland;
+    prcIU_Struktur.Parameters.ParamByName('@AutoAuswert').Value := aAutoAuswert;
+    prcIU_Struktur.Parameters.ParamByName('@IP1').Value := aIP1;
+    prcIU_Struktur.Parameters.ParamByName('@IP2').Value := aIP2;
+    prcIU_Struktur.Parameters.ParamByName('@IP3').Value := aIP3;
+    prcIU_Struktur.Parameters.ParamByName('@IP4').Value := aIP4;
+    prcIU_Struktur.Parameters.ParamByName('@IP5').Value := aIP5;
+    prcIU_Struktur.Parameters.ParamByName('@Punkt').Value := aPunkt;
+    prcIU_Struktur.ExecProc;
+    result := prcIU_Struktur.Parameters.ParamByName('@ReturnID').Value;
+  except on E: Exception
+    do raise ELadisException.CreateFmt('TStrukturData.SpeicherLadisStruktur'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TStrukturData.SpeicherStruktur(aNummer, aStufe: Integer; const aKuerzel: string; aKontoInland, aIncoKontoInland, aKontoEgAusland, aIncoKontoEgAusland, aKontoSoAusland, aIncoKontoSoAusland: Integer; aAngelegtAm: TDateTime; aIP1, aIP2, aIP3, aIP4, aIP5, aPunkt, aAutoAuswert, aIncoID: Integer; aREC_ID: Integer = 0): Integer;
+begin
+  result := SpeicherLadisStruktur(aNummer,
+                                  aStufe,
+                                  aKuerzel,
+                                  aKontoInland,
+                                  aKontoEgAusland,
+                                  aKontoSoAusland,
+                                  aAutoAuswert,
+                                  aIP1,
+                                  aIP2,
+                                  aIP3,
+                                  aIP4,
+                                  aIP5,
+                                  aPunkt,
+                                  aREC_ID);
+  SpeicherStrukturEx(aNummer,
+                     aIncoKontoInland,
+                     aIncoKontoEgAusland,
+                     aIncoKontoSoAusland,
+                     aAngelegtAm,
+                     aIncoID);
+end;
+
+function TStrukturData.SpeicherStrukturEx(aStrukturNr, aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
 begin
   try
     prcIU_StrukturEx.Parameters.Refresh;
     prcIU_StrukturEx.Parameters.ParamByName('@ID').Value := aID;
     prcIU_StrukturEx.Parameters.ParamByName('@StrukturNr').Value := aStrukturNr;
-    prcIU_StrukturEx.Parameters.ParamByName('@Kennung').Value := aKennung;
     prcIU_StrukturEx.Parameters.ParamByName('@KontoInland').Value := aKontoInland;
     prcIU_StrukturEx.Parameters.ParamByName('@KontoEgAusland').Value := aKontoEgAusland;
     prcIU_StrukturEx.Parameters.ParamByName('@KontoSoAusland').Value := aKontoSoAusland;
@@ -146,7 +216,24 @@ begin
     prcIU_StrukturEx.ExecProc;
     result := prcIU_StrukturEx.Parameters.ParamByName('@ReturnID').Value;
   except on E: Exception
-    do raise ELadisException.CreateFmt('TStrukturData.SpeicherStruktur'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TStrukturData.SpeicherStrukturEx'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+class function TStrukturData.StaticMakeKennung(aIP: array of byte): string;
+var
+  I: Integer;
+begin
+  result := '';
+
+  for I := 0 to Length(aIP)-1 do
+  begin
+    if(aIP[i] <= 0)
+    then exit;
+
+    if(result <> '')
+    then result := result + '.' +IntToStr(aIP[i])
+    else result := result + IntToStr(aIP[i]);
   end;
 end;
 

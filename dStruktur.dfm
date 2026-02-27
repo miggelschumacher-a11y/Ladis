@@ -23,4 +23,18 @@ object StrukturData: TStrukturData
     Left = 112
     Top = 160
   end
+  object prcIU_Struktur: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'IU_Struktur'
+    Parameters = <>
+    Left = 109
+    Top = 216
+  end
+  object qrStrukturV: TADOQuery
+    Connection = Conn
+    OnNewRecord = qrStrukturExNewRecord
+    Parameters = <>
+    Left = 224
+    Top = 88
+  end
 end
