@@ -281,7 +281,7 @@ type
 implementation
 
 uses
-  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math, dKonfig;
+  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math, dKonfig, uException;
 
 { TEvalDB }
 
@@ -304,23 +304,28 @@ destructor TEvalData.Destroy;
 var
   I: Integer;
 begin
-  if Assigned(fBarCode)
-  then FreeAndNil(fBarcode);
+  try
+    if Assigned(fBarCode)
+    then FreeAndNil(fBarcode);
 
-  FreeAndNil(fPA_DelProbenAnalyseListe);
-  FreeAndNil(fPA_ProbenAnalyseListe);
-  FreeAndNil(fLoeschPruefsatzListe);
-  FreeAndNil(fPbVersandListe);
-  FreeAndNil(fPruefsatz);
-  for I := 0 to PruefListe.Count-1 do
-  begin
-    if Assigned(PruefListe.Objects[i])
-    then PruefListe.Objects[i].Free;
+    FreeAndNil(fPA_DelProbenAnalyseListe);
+    FreeAndNil(fPA_ProbenAnalyseListe);
+    FreeAndNil(fLoeschPruefsatzListe);
+    FreeAndNil(fPbVersandListe);
+    FreeAndNil(fPruefsatz);
+    for I := 0 to PruefListe.Count-1 do
+    begin
+      if Assigned(PruefListe.Objects[i])
+      then PruefListe.Objects[i].Free;
+    end;
+
+    PruefListe.Free;
+    fProbe.Free;
+    inherited Destroy;
+  except
+     on E:Exception
+     do raise ELadisException.Create('TEvalData.Destroy');
   end;
-
-  PruefListe.Free;
-  fProbe.Free;
-  inherited Destroy;
 end;
 
 function TEvalData.Copy: TEvalData;
