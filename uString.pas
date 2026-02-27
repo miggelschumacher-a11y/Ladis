@@ -14,6 +14,7 @@ type
     constructor Create(const aText: string);
     //1 Umlaute durch HTML-Codes ersetzen
     class function StaticUmlautHTML(const aText: string): string; static;
+    class function StaticGetText(var aQuelle; aLaenge: integer): string;
     property Text: string read fText write fText;
   end;
 
@@ -21,7 +22,7 @@ type
 implementation
 
 uses
-  JclStrings;
+  Sonstig,JclStrings, Typen;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TString ******************************************************************************************************************************************************************************************************************************************************
@@ -31,6 +32,15 @@ begin
   inherited Create;
   fText := aText;
 end;
+
+class function TString.StaticGetText(var aQuelle; aLaenge: integer): string;
+var
+  s: astring;
+begin
+  Sonstig.GetStr(s, aQuelle, aLaenge);
+  result := s;
+end;
+
 
 //1 Umlaute durch HTML-Codes ersetzen
 class function TString.StaticUmlautHTML(const aText: string): string;
