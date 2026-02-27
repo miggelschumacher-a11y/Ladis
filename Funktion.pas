@@ -602,7 +602,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur;
 
 
 {$R *.DFM}
@@ -10775,6 +10775,9 @@ begin
 end;
 
 procedure TMain.est1Click(Sender: TObject);
+var
+  mStruktur: TStruktur;
+  mStrukturData: TStrukturData;
 begin
   if not CheckZugriff(279)
   then begin
@@ -10782,7 +10785,18 @@ begin
     exit;
   end;
 
-  TLafaktuExportForm.StaticShowForm();
+//  TLafaktuExportForm.StaticShowForm();
+
+  TKundeManager.StaticExport;
+//  mStrukturData:= TStrukturData.Create(nil);
+//  mStruktur:= TStruktur.Create(mStrukturData);
+//  try
+//    mStruktur.InitStrukturEx()
+//  finally
+//     mStruktur.Free;
+//     mStrukturData.Free;
+//  end;
+
 //    TLafaktuManager.StaticDoExport(CurrentConString,
 //                                   //  2019,2019,
 //                                   2020,yearof(now),
