@@ -3,7 +3,7 @@ unit uKundeManager;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uKundeEx, Typen;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uKundeEx, Typen, dLadisKunde;
 
 type
   TDoKundenFn = reference to function(var aKunde: KundenType; var aInfo: string):Boolean;
@@ -13,28 +13,49 @@ type
     {{
     Alle Kundendaten aus Ladis ändern.
     }
-    procedure DoKundenDaten(aDoKundenFn: TDoKundenFn; const aTitel: string);
+    procedure DoKundenDaten(aDoKundenFn: TDoKundenFn; const aTitel: string; aSaveToLadisStruktur: Boolean = true);
+  private
+    fLadisKundeData: TLadisKundeData;
   public
+    constructor Create;
+    destructor Destroy; override;
     class procedure StaticInitXML(const aConnectionString: string); static;
     {{
     Zahlziel aller Kundendaten in Ladis ändern.
     }
     class procedure StaticInitZahlziel; static;
+    {{
+    Exportiert alle Kunden aus Ladis in die DB 
+    }
+    class procedure StaticExport; static;
+    property LadisKundeData: TLadisKundeData read fLadisKundeData;
   end;
 
 
 implementation
 
 
-uses InfoText, Sonstig, Calls, uProtokoll, uDatei, uEMail;
+uses InfoText, Sonstig, Calls, uProtokoll, uDatei, uEMail,  uConvertDatum, uString;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TKundeManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+constructor TKundeManager.Create;
+begin
+  inherited Create;
+  fLadisKundeData := TLadisKundeData.Create(nil);
+end;
+
+destructor TKundeManager.Destroy;
+begin
+  FreeAndNil(fLadisKundeData);
+  inherited Destroy;
+end;
+
 {{
 Alle Kundendaten aus Ladis ändern.
 }
-procedure TKundeManager.DoKundenDaten(aDoKundenFn: TDoKundenFn; const aTitel: string);
+procedure TKundeManager.DoKundenDaten(aDoKundenFn: TDoKundenFn; const aTitel: string; aSaveToLadisStruktur: Boolean = true);
 var
   mKunde : KundenType;
   ms : TMemorystream;
@@ -69,7 +90,10 @@ begin
       s := '';
 
       if aDoKundenFn(mKunde,s)
-      then SaveKunde(mSatzNr,mKunde);
+      then begin
+        if aSaveToLadisStruktur
+        then SaveKunde(mSatzNr,mKunde);
+      end;
 
       if (Trim(s) <> '')
       then mProtokoll.AddProtokollEintrag(s);
@@ -79,6 +103,155 @@ begin
     ms.Free;
     mInfo.Close;
     mProtokoll.Free;
+  end;
+end;
+
+{{
+Exportiert alle Kunden aus Ladis in die DB 
+}
+class procedure TKundeManager.StaticExport;
+var
+  mKundeManager: TKundeManager;
+begin
+  mKundeManager := TKundeManager.Create();
+  try
+    mKundeManager.LadisKundeData.LadeAlleKunden;
+    mKundeManager.DoKundenDaten(function(var aKunde: KundenType; var aInfo: string):Boolean
+                                var
+                                  s: astring;
+                                  mRechnungszeit,
+                                  mDruckPBNichtNotig: integer;
+                                begin
+                                  try
+                                    if(aKunde.Nummer <= 0)
+                                    then exit;
+
+                                    mKundeManager.LadisKundeData.qrAlleKunden.Locate('Nummer',aKunde.Nummer,[]);
+
+                                    if (aKunde.RechZeit_u_koPBn > 4) then
+                                    begin
+                                      mDruckPBNichtNotig := 1;
+                                      mRechnungszeit := aKunde.RechZeit_u_koPBn-5;
+                                    end else
+                                    begin
+                                      mDruckPBNichtNotig := 0;
+                                      mRechnungszeit := aKunde.RechZeit_u_koPBn;
+                                    end;//if
+
+                                    mKundeManager.LadisKundeData.SpeicherKunde(aKunde.Nummer,
+                                                                               aKunde.Kategorie_,
+                                                                               Strip(aKunde.LKuerzel),
+                                                                               Strip(aKunde.Firma),
+                                                                               Strip(aKunde.Zusatz1),
+                                                                               Strip(aKunde.LStrasse),
+                                                                               Strip(aKunde.LandKz),
+                                                                               Strip(aKunde.Plz),
+                                                                               Strip(aKunde.Ort),
+                                                                               Strip(aKunde.Postfach),
+                                                                               Strip(aKunde.PostfachPlz),
+                                                                               Strip(aKunde.Telefon),
+                                                                               Strip(aKunde.Telefax),
+                                                                               Strip(aKunde.eMail),
+                                                                               Strip(aKunde.ABeMail),
+                                                                               Strip(aKunde.RGeMail),
+                                                                               Strip(aKunde.Lieferadresse.Firma),
+                                                                               Strip(aKunde.Lieferadresse.Zusatz),
+                                                                               Strip(aKunde.Lieferadresse.Strasse),
+                                                                               Strip(aKunde.Lieferadresse.LandKz),
+                                                                               Strip(aKunde.Lieferadresse.Plz),
+                                                                               Strip(aKunde.Lieferadresse.Ort),
+                                                                               Strip(aKunde.Rechnungadresse.Firma),
+                                                                               Strip(aKunde.Rechnungadresse.Zusatz),
+                                                                               Strip(aKunde.Rechnungadresse.Strasse),
+                                                                               Strip(aKunde.Rechnungadresse.LandKz),
+                                                                               Strip(aKunde.Rechnungadresse.Plz),
+                                                                               Strip(aKunde.Rechnungadresse.Ort),
+                                                                               Strip(aKunde.Berichtadresse.Firma),
+                                                                               Strip(aKunde.Berichtadresse.Zusatz),
+                                                                               Strip(aKunde.Berichtadresse.Strasse),
+                                                                               Strip(aKunde.Berichtadresse.LandKz),
+                                                                               Strip(aKunde.Berichtadresse.Plz),
+                                                                               Strip(aKunde.Berichtadresse.Ort),
+                                                                               aKunde.Aenderungsdat,
+                                                                               Strip(aKunde.Konto),
+                                                                               Strip(aKunde.Blz),
+                                                                               Strip(aKunde.Bankname),
+                                                                               aKunde.Formular,
+                                                                               aKunde.Katalog,
+                                                                               aKunde.Brief,
+                                                                               aKunde.Valoo,
+                                                                               Strip(aKunde.Version),
+                                                                               aKunde.BinKuLiNralt,
+                                                                               aKunde.PharmaFlag,
+                                                                               aKunde.Mailing1,
+                                                                               aKunde.Mailing2,
+                                                                               TConvertDatum.StaticIntDateToDateTime(aKunde.MailDat1),
+                                                                               TConvertDatum.StaticIntDateToDateTime(aKunde.MailDat2),
+                                                                               TConvertDatum.StaticIntDateToDateTime(aKunde.Aktion),
+                                                                               TString.StaticGetText(aKunde.Sonstiges, SizeOf(aKunde.Sonstiges)),
+                                                                               TString.StaticGetText(aKunde.Sonstiges, SizeOf(aKunde.Notizen)),
+                                                                               aKunde.Sonderkz1,
+                                                                               aKunde.Sonderkz2,
+                                                                               aKunde.Sprache,
+                                                                               Strip(aKunde.Internet),
+                                                                               aKunde.PreisKategorie,
+                                                                               aKunde.Sperrflag,
+                                                                               aKunde.Mwstkz,
+                                                                               aKunde.RechnungUSD,
+                                                                               aKunde.SkontoTage,
+                                                                               aKunde.SkontoProzent,
+                                                                               aKunde.NettoTage,
+                                                                               LandausLandkz(aKunde.LandKz, True),
+                                                                               Strip(aKunde.RgLand),
+                                                                               Strip(aKunde.BeLand),
+                                                                               Strip(aKunde.LiLand),
+                                                                               Strip(aKunde.UmstId),
+                                                                               TString.StaticGetText(aKunde.FaktuNotizen,SizeOf(aKunde.FaktuNotizen)),
+                                                                               TString.StaticGetText(aKunde.PruefberichtNotizen,SizeOf(aKunde.PruefberichtNotizen)),
+                                                                               TString.StaticGetText(aKunde.ProbeneingangNotizen,SizeOf(aKunde.ProbeneingangNotizen)),
+                                                                               Strip(aKunde.BinKuLiNr),
+                                                                               Strip(aKunde.Zusatz2),
+                                                                               aKunde.Deaktiviert,
+                                                                               TConvertDatum.StaticIntDateToDateTime(aKunde.PollenInfoDatum),
+                                                                               aKunde.PBstempeln,
+                                                                               Strip(aKunde.KKuerzel),
+                                                                               Strip(aKunde.KStrasse),
+                                                                               TString.StaticGetText(aKunde.BerichtPdfEmail, SizeOf(aKunde.BerichtPdfEmail)),
+                                                                               aKunde.PbPdfStattPi,
+                                                                               Strip(aKunde.UmstIdAltern),
+                                                                               TConvertDatum.StaticIntDateToDateTime(aKunde.LetztesAusgabeDatum),
+                                                                               aKunde.Vermittler,
+                                                                               aKunde.KeinAi,
+                                                                               TString.StaticGetText(aKunde.FaktuNotizen2, SizeOf(aKunde.FaktuNotizen2)),
+                                                                               TString.StaticGetText(aKunde.PaNotizen, SizeOf(aKunde.PaNotizen)),
+                                                                               aKunde.Partner,
+                                                                               aKunde.ProbLagerZeit,
+                                                                               Strip(aKunde.FTPVerz),
+                                                                               aKunde.PIistPAKz,
+                                                                               aKunde.RabattProzent_Neu,
+                                                                               Strip(aKunde.KundeInformiert),
+                                                                               aKunde.InterCompanyKz,
+                                                                               aKunde.CreateUser,
+                                                                               TConvertDatum.StaticIntDateToDateTime(aKunde.CreateDate),
+                                                                               aKunde.UpdateUser,
+                                                                               TConvertDatum.StaticIntDateToDateTime(aKunde.UpdateDate),
+                                                                               aKunde.FibuKuNr,
+                                                                               mDruckPBNichtNotig,
+                                                                               mRechnungszeit,
+                                                                               aKunde.FixParaPreisNr,
+                                                                               smallint(aKunde.KeineGedruckteRg),
+                                                                               mKundeManager.LadisKundeData.qrAlleKunden.FieldByName('REC_ID').AsInteger);
+//                                    then mKundeManager.LadisKundeData.qrAlleKunden.Edit
+//                                    else mKundeManager.LadisKundeData.qrAlleKunden.Insert;
+                                  except
+                                    on E:Exception
+                                    do aInfo := Format('Kunde-Nr. %d -> %s',[aKunde.Nummer,E.Message]);
+                                  end;
+                                end,
+                                'Export aller Kunden in DB'
+                               );
+  finally
+    mKundeManager.Free;
   end;
 end;
 
