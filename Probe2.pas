@@ -6404,7 +6404,7 @@ var
   i, j, k: integer;
   st: string;
 begin
-  SaveButtonClick(Sender); // speichert und legt Prüfdatensätze an
+  SaveButton.Click; // speichert und legt Prüfdatensätze an
   Merk := Data;
   k := 0;
   for i := 1 to MaxPruefAuftrag do
@@ -6524,6 +6524,7 @@ end;
 
 procedure TProbeEin.FormDestroy(Sender: TObject);
 begin
+  Application.ProcessMessages;
   fPA_ProbenAnalyseListe.Free;
   fProbenAnalysenListe.Free;
   fSyncData.Free;
@@ -12612,7 +12613,12 @@ begin
 
   //      fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
         fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
-        DoMemTablePA;
+        try
+          DoMemTablePA;
+        except
+          on E:Exception
+          do raise Exception.Create('DoMemTablePA -> ' + E.Message);
+        end;
         srcProbeEx.DataSet.Locate('PI',getPI_Nr,[]);
         TProbeDelThread.StaticExecuteLock.Acquire;
         try
@@ -12627,7 +12633,6 @@ begin
           TProbeDelThread.StaticExecuteLock.Release;
         end;
 
-        try
         //
         for j := 1 to MaxPruefAuftrag do
         begin
@@ -12783,10 +12788,6 @@ begin
             end;
           end; // if Data.PruefAuftrag[j].Art>0...
         end; // FOR...
-
-        except
-          raise Exception.Create('Fehlermeldung');
-        end;
         //
         Load;
         if Assigned(prpAuftragOhnePi)
@@ -12835,13 +12836,14 @@ begin
   //      end;
       finally
 //        mEvalData.Free;
-        mProbe.Free;
+        if Assigned(mProbe)
+        then FreeAndNil(mProbe);
       end;
     except
       on E: Exception
       do begin
         TraceEx('Exception in SaveButtonClick'+#13#10+E.Message,gTraceNummern);
-        raise ELadisException.Create('SaveButtonClick'+#13#10+E.Message);
+        raise ELadisException.Create('SaveButtonClick -> '+ E.Message);
       end;
     end;
   finally
