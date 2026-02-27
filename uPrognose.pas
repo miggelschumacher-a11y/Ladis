@@ -268,8 +268,8 @@ var
   mPrognose: TPrognose;
   I: Integer;
 begin
-  mPrognose := TPrognose.Create();
   try
+    mPrognose := TPrognose.Create();
     try
       mPrognose.MitProtokoll := aMitProtokoll;
 
@@ -285,15 +285,15 @@ begin
       mPrognose.Execute(aProbe,
                         true // aDoProtokoll
                         );
-    except
-      on E:Exception
-      do raise Exception.Create('TPrognose.StaticDoPrognose -> '+ E.Message);
-    end;
-  finally
-    if aMitProtokoll
-    then mPrognose.Protokoll.ProtokollEnde;
+    finally
+      if aMitProtokoll
+      then mPrognose.Protokoll.ProtokollEnde;
 
-    mPrognose.Free;
+      mPrognose.Free;
+    end;
+  except
+    on E:Exception
+    do raise Exception.Create('TPrognose.StaticDoPrognose -> '+ E.Message);
   end;
 end;
 
