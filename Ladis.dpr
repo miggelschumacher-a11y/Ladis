@@ -322,7 +322,9 @@ uses
   uWorkInProgress in 'uWorkInProgress.pas',
   dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule},
   dStruktur in 'dStruktur.pas' {StrukturData: TDataModule},
-  uPreisErmittlung in 'uPreisErmittlung.pas';
+  uPreisErmittlung in 'uPreisErmittlung.pas',
+  uStruktur in 'uStruktur.pas',
+  dLadisKunde in 'dLadisKunde.pas' {LadisKundeData: TDataModule};
 
 {$R *.RES}
 
