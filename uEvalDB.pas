@@ -2173,6 +2173,7 @@ begin
     begin
       result := false;
       fInfo.Add('TEvalDB.LadeMesswerte' +#13#10+ E.Message);
+      raise Exception.Create('TEvalDB.LadeMesswerte -> '+E.Message);
     end;
   end;
 end;
@@ -2242,6 +2243,7 @@ begin
     begin
       result := false;
       fInfo.Add(E.Message);
+      raise Exception.Create('TEvalDB.LadePruefSatz -> '+E.Message);
     end;
   end;
 end;
