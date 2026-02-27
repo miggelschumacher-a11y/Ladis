@@ -251,7 +251,7 @@ class procedure TStrukturData.StaticLoescheStruktur(aNummer: integer);
 var
   mStrukturData: TStrukturData;
 begin
-  mStrukturData := TStrukturData.Create();
+  mStrukturData := TStrukturData.Create(nil);
   try
     mStrukturData.LoescheStruktur(aNummer);
   finally
