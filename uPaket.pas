@@ -94,8 +94,8 @@ type
       end;
 
   public
-    function FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean; overload;
-    function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean; overload;
+//    function FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean; overload;
+    function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
     procedure SortByPaketKuerzel;
     procedure SortByPaketNr;
     procedure SortAnzahlAnalysenDescBesterPreis;
@@ -105,7 +105,7 @@ type
 implementation
 
 uses
-  Calls, Sonstig, Math;
+  Calls, Sonstig, Math, uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -147,29 +147,34 @@ var
   s: string;
   mKombination: TKombination;
 begin
-  SetLength(mAnalysenArr,fLastValidMatrixColumn);
-  for I := 0 to fLastValidMatrixColumn
-  do mAnalysenArr[i] := 0;
+  try
+    SetLength(mAnalysenArr,fLastValidMatrixColumn);
+    for I := 0 to fLastValidMatrixColumn-1
+    do mAnalysenArr[i] := 0;
 
-  for mZeile := 1 to fLastValidMatrixRow do
-  begin
-     if(LadisPaket.AnalyseArr15[1].e[mZeile] > 0)
-     then begin
-       mAnalysenArr[0] := LadisPaket.AnalyseArr15[1].e[mZeile];
+    for mZeile := 1 to fLastValidMatrixRow do
+    begin
+       if(LadisPaket.AnalyseArr15[1].e[mZeile] > 0)
+       then begin
+         mAnalysenArr[0] := LadisPaket.AnalyseArr15[1].e[mZeile];
 
-       if(fLastValidMatrixColumn > 1)
-       then ErmittleKombinationenFuerEineAnalyse(2, mAnalysenArr)
-       else begin
-         mKombination:= TKombination.create;
-         for I := 0 to fLastValidMatrixColumn-1
-         do mKombination.AddAnalyseNr(mAnalysenArr[i]);
+         if(fLastValidMatrixColumn > 1)
+         then ErmittleKombinationenFuerEineAnalyse(2, mAnalysenArr)
+         else begin
+           mKombination:= TKombination.create;
+           for I := 0 to fLastValidMatrixColumn-1
+           do mKombination.AddAnalyseNr(mAnalysenArr[i]);
 
-         if not FindKombination(mKombination)
-         then KombinationsList.add(mKombination)
-         else mKombination.Free;
+           if not FindKombination(mKombination)
+           then KombinationsList.add(mKombination)
+           else mKombination.Free;
+         end;
        end;
-     end;
-  end;//for
+    end;//for
+  except
+    on E:Exception
+    do raise ELadisException.Create('TPaketEx.ErmittleKombinationen -> ' + E.Message);
+  end;
 
 
 //  KombinationsList.SortByFirstAnalyse;
@@ -447,19 +452,7 @@ begin
   mPaket.ErmittleKombinationen;
 end;
 
-function TPaketExList.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): Boolean;
-var
-  mDummy: TPaketEx;
-begin
-  mDummy:= TPaketEx.Create;
-  try
-    result := FindByPaketNr(aNummer,mDummy, aIsSorted);
-  finally
-    mDummy.Free;
-  end;
-end;
-
-function TPaketExList.FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean;
+function TPaketExList.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
 var
   mPaket: TPaketEx;
   mLadisPaket : PaketType;
@@ -467,8 +460,7 @@ var
   mSortByPaketNr: TSortByPaketNr;
   mFindList: TPaketExList;
 begin
-  result := false;
-  aPaketEx := nil;
+  result := nil;
   FillChar(mLadisPaket, SizeOf(mLadisPaket),0);
   mLadisPaket.Nummer := aNummer;
   mPaket := TPaketEx.CreatePaket(mLadisPaket);
@@ -479,10 +471,7 @@ begin
              mFindList,
              mSortByPaketNr,
              aIsSorted)
-     then begin
-       result := true;
-       aPaketEx := mFindList.First.Copy;
-     end;//if
+     then result := mFindList.First;
   finally
     mFindList.Free;
     mSortByPaketNr.Free;
