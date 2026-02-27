@@ -25,7 +25,7 @@ type
 implementation
 
 uses
-  Typen, uConvertDatum, dDB;
+  Typen, uConvertDatum, dDB, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPrognoseDB **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -53,12 +53,17 @@ end;
 
 destructor TPrognoseDB.Destroy;
 begin
-  if(Assigned(fConnection))
-  then fConnection.Free;
+  try
+    if(Assigned(fConnection))
+    then fConnection.Free;
 
-  fPerformanceInfoData.Free;
-  fPerformanceInfoZeilen.Free;
-  inherited Destroy;
+    fPerformanceInfoData.Free;
+    fPerformanceInfoZeilen.Free;
+    inherited Destroy;
+  except
+    on E:Exception
+    do ELadisException.Create('TPrognoseDB.Destroy -> '+E.Message);
+  end;
 end;
 
 function TPrognoseDB.SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;
