@@ -644,8 +644,10 @@ begin
 //    end;
   end;
 
-  if(Pos('Module "Vcl.ComCtrls"',s) < 1)then
-    LadisMessage(s);
+  if (Pos('Module "Vcl.ComCtrls"',s) < 1)
+  and (Pos('Module "Vcl.Grids"',s) < 1)
+  and (Pos('Module "Vcl.Forms"',s) < 1)
+  then LadisMessage(s);
 
   try
     mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';

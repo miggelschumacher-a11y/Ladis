@@ -1,0 +1,102 @@
+unit Main;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls, JvExStdCtrls, JvMemo, JvExExtCtrls, JvExtComponent, JvPanel;
+
+type
+  TSQL_Action = (acSelect, acInsert, acUpdate, acSP_Body);
+  TBuildFn = reference to function(const aText: string):string;
+
+  TForm1 = class(TForm)
+    JvPanel1: TJvPanel;
+    JvPanel2: TJvPanel;
+    JvPanel3: TJvPanel;
+    JvPanel4: TJvPanel;
+    Input: TJvMemo;
+    Output: TJvMemo;
+    Button1: TButton;
+    RadioGroup1: TRadioGroup;
+    edVorgabe: TEdit;
+    procedure Button1Click(Sender: TObject);
+  private
+    { Private-Deklarationen }
+   procedure DoUpdate;
+   procedure DoSP_Body;
+   procedure Execute(aBuildFn: TBuildFn);
+  public
+    { Public-Deklarationen }
+  end;
+
+var
+  Form1: TForm1;
+
+implementation
+
+{$R *.dfm}
+
+procedure TForm1.Button1Click(Sender: TObject);
+begin
+  case TSQL_Action(RadioGroup1.ItemIndex) of
+    acSelect: ;
+    acInsert: ;
+    acUpdate: DoUpdate;
+    acSP_Body: DoSP_Body;
+  end;
+end;
+
+
+
+procedure TForm1.DoSP_Body;
+begin
+  Execute(function(const aText: string):string
+          begin
+            //prcD_WIP.Parameters.ParamByName('@PI').Value := aPI;
+            result := Format('%s.Parameters.ParamByName(''@%s'').Value := a%s;',[edVorgabe.Text,aText,aText]);
+          end
+         );
+
+  if(Output.Lines.Count > 0)
+  then begin
+    Output.Lines.Insert(0,Format('%s.Parameters.Refresh;',[edVorgabe.Text]));
+  end;
+end;
+
+procedure TForm1.DoUpdate;
+begin
+  Execute(function(const aText: string):string
+          begin
+            result := Format('%s = case when @%s is null then %s else @%s end',[aText,aText,aText,aText]);
+
+            if(Output.Lines.Count > 0)
+            then result := ',' + result;
+          end
+         );
+
+  if(Output.Lines.Count > 0)
+  then begin
+    Output.Lines.Insert(0,'update aTabel set');
+    Output.Lines.Add('where ID = @ID');
+  end;
+end;
+
+procedure TForm1.Execute(aBuildFn: TBuildFn);
+var
+  I: Integer;
+  s : string;
+begin
+  Output.Lines.Clear;
+  for I := 0 to Input.Lines.Count-1 do
+  begin
+    s := Trim(Input.Lines[i]);
+
+    if(s= '')
+    then Continue;
+
+    Output.Lines.Add(aBuildFn(s));
+  end;//
+end;
+
+end.
