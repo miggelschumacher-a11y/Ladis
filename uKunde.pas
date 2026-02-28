@@ -236,6 +236,7 @@ var
   mKunde: TKunde;
   mLadisKundenSatz: KundenType;
 begin
+  Clear;
   mFileStream := TFileStream.Create(NormDirVz + 'Kunden.des', fmOpenReadWrite or fmShareDenyNone);
   try
     mAnzahlRecords := GetAnzRecords(mFileStream);
