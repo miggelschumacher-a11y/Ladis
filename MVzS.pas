@@ -1227,7 +1227,4 @@ begin
   QuickFlag:=Flag;
 end;
 
-
-initialization
-
 end.

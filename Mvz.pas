@@ -1257,7 +1257,4 @@ begin
   TraceFlag:=Flag;
 end;
 
-
-initialization
-
 end.
