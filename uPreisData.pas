@@ -389,6 +389,7 @@ var
   mLadisPaket : PaketType;
   mAnzUebernommen : integer;
 begin
+  mPaket := nil;
   fProgressbarHelper.Info := 'Paket-Preise in Ladis eintragen';
   fProgressbarHelper.Max := mtPaketPreis.RecordCount;
   SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(fProgressbarHelper));
@@ -431,6 +432,7 @@ begin
 
           mPaket.LadisPaket := mLadisPaket;
           mPaket.SavePaket;
+          FreeAndNil(mPaket);
           PostMessage(Application.MainFormHandle, cOnRefeshPaket, mtPaketPreis.FieldByName('PaketNr').AsInteger, 0);
           SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(fProgressbarHelper));
         end;//if

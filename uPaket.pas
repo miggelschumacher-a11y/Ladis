@@ -56,9 +56,6 @@ type
     function GetMaxAnzahlAnalysen: Integer;
     function Copy: TPaketEx; virtual;
     function CopyKombination(aIndex: integer): TPaketEx.TKombination;
-    {{
-    Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.
-    }
     function FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
     function FindKombination(aSuchKombination: TKombination): Boolean;
     function LoadPaket(aPaketNr: Integer): Boolean;
@@ -94,8 +91,13 @@ type
       end;
 
   public
-//    function FindByPaketNr(aNummer: Integer; out aPaketEx: TPaketEx; aIsSorted: Boolean = false): Boolean; overload;
+    /// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, eine Kopie zurück.
+    /// Achtung: der Speicher für diese Kopie muss vom Aufrufer freigegeben werden.
     function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
+    /// <summary>
+    /// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, true zurück.
+    /// </summary>
+    function PaketExists(aNummer: integer; aIsSorted: Boolean = false): Boolean;
     procedure SortByPaketKuerzel;
     procedure SortByPaketNr;
     procedure SortAnzahlAnalysenDescBesterPreis;
@@ -272,9 +274,6 @@ begin
   end;//for
 end;
 
-{{
-Prüft, ob eine Analyse in der Paket-Analysen-Liste, die im Parameter übergeben wird, vorhanden ist.
-}
 function TPaketEx.FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
 var
   I: Integer;
@@ -430,7 +429,7 @@ begin
 end;
 
 {
-******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketEx.TKombinationsList.TSortByErsterAnalyse ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx.TKombinationsList.TSortByFirstAnalyse ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPaketEx.TKombinationsList.TSortByFirstAnalyse.Compare(const aKombination1, aKombination2: TKombination): Integer;
 begin
@@ -452,6 +451,8 @@ begin
   mPaket.ErmittleKombinationen;
 end;
 
+/// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, eine Kopie zurück.
+/// Achtung: der Speicher für diese Kopie muss vom Aufrufer freigegeben werden.
 function TPaketExList.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
 var
   mPaket: TPaketEx;
@@ -471,12 +472,28 @@ begin
              mFindList,
              mSortByPaketNr,
              aIsSorted)
-     then result := mFindList.First;
+     then result := mFindList.First.Copy;
   finally
     mFindList.Free;
     mSortByPaketNr.Free;
     mPaket.Free;
   end;
+end;
+
+/// <summary>
+/// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, true zurück.
+/// </summary>
+function TPaketExList.PaketExists(aNummer: integer; aIsSorted: Boolean = false): Boolean;
+var
+  mPaket: TPaketEx;
+begin
+  mPaket := FindByPaketNr(aNummer,aIsSorted);
+  if(Assigned(mPaket))
+  then begin
+    result := true;
+    FreeAndNil(mPaket);
+  end
+  else result := false;
 end;
 
 procedure TPaketExList.SortAnzahlAnalysenDescBesterPreis;
