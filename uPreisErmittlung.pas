@@ -98,10 +98,10 @@ type
     function HoleAnalyseAuftragIndex(aAnalyseNr: integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
     function IsPaketZeile(aZeile, aAnalyseNr, aPaNr: integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
     procedure AddZeile(aPaketNr: integer; aAuftragAnalyse: TAuftragAnalyse; aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
-    {{
-    Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
-    Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
-    }
+    /// <summary>
+    /// Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
+    /// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
+    /// </summary>
     procedure PruefePaketZuordnung(aPaketSatz: PaketType; aKundenListe: TStringlist);
     {{
     Sammelt alle aktiven Pakete in eine Paketliste
@@ -167,6 +167,11 @@ type
     constructor create; reintroduce;
     destructor Destroy; override;
     procedure Cancel(Sender: TObject);
+    {{
+    ///<summary>
+    Test
+    </summary>
+    }
     procedure Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
     procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); virtual;
     procedure InitProtokoll; virtual;
@@ -459,6 +464,11 @@ begin
   else result := 0;
 end;
 
+{{
+///<summary>
+Test
+</summary>
+}
 procedure TPreisErmittlung.Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
 var
   mBuchStl: TStringlistEx;
@@ -502,8 +512,8 @@ begin
       try
         mPaketNrText := IntToStr(mPaketNr);
         // Wenn das Paket schon in einer der Listen ist, kann es ignoriert werden.
-        if Assigned(fPaketeAlleKunden.FindByPaketNr(mPaketNr))
-        or Assigned(aPA.fKundenPaketListe.FindByPaketNr(mPaketNr))
+        if(   fPaketeAlleKunden.PaketExists(mPaketNr)
+           or aPA.fKundenPaketListe.PaketExists(mPaketNr))
         then continue;
 
         LoadPaket(mSatzNr, fPaketSatz);
@@ -512,34 +522,33 @@ begin
         then continue;
 
         try
-        if fPaketSatz.Aktiv then
-        begin
-          mKundenListe.Clear;
-          // Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in die Liste zurück.
-          // Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
-          PruefePaketZuordnung(fPaketSatz, mKundenListe);
-          if (mKundenListe.Count > 0) then
+          if fPaketSatz.Aktiv then
           begin
-            // Das Paket ist Kunden zugeordnet
-            for I := 0 to mKundenListe.Count - 1 do
+            // Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in die Liste zurück.
+            // Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
+            PruefePaketZuordnung(fPaketSatz, mKundenListe);
+            if (mKundenListe.Count > 0) then
             begin
-              mKundeNr := ValI(mKundenListe[I]);
-              // Jetzt prüfen, ob der Paket-Kunde für den PA gültig ist.
-              if (aPA.Kunde.Nummer = mKundeNr) then
+              // Das Paket ist Kunden zugeordnet
+              for I := 0 to mKundenListe.Count - 1 do
               begin
-                // Der Paket-Kunde ist für den PA gültig.
-                // Jetzt prüfen, ob es schon einen Eintrag für den Kunden in der Kunden-Paketliste des PAs gibt.
-                if not Assigned(aPA.fKundenPaketListe.FindByPaketNr(fPaketSatz.Nummer))
-                then aPA.fKundenPaketListe.AddPaket(fPaketSatz);
-              end; // if
-            end; // for
-          end
-          // Es gibt keine spezielle Zuordnung.
-          else begin
-            if not Assigned(fPaketeAlleKunden.FindByPaketNr(fPaketSatz.Nummer))
-            then fPaketeAlleKunden.AddPaket(fPaketSatz);
+                mKundeNr := ValI(mKundenListe[I]);
+                // Jetzt prüfen, ob der Paket-Kunde für den PA gültig ist.
+                if (aPA.Kunde.Nummer = mKundeNr) then
+                begin
+                  // Der Paket-Kunde ist für den PA gültig.
+                  // Jetzt prüfen, ob es schon einen Eintrag für den Kunden in der Kunden-Paketliste des PAs gibt.
+                  if not Assigned(aPA.fKundenPaketListe.FindByPaketNr(fPaketSatz.Nummer))
+                  then aPA.fKundenPaketListe.AddPaket(fPaketSatz);
+                end; // if
+              end; // for
+            end
+            // Es gibt keine spezielle Zuordnung.
+            else begin
+              if not fPaketeAlleKunden.PaketExists(fPaketSatz.Nummer)
+              then fPaketeAlleKunden.AddPaket(fPaketSatz);
+            end; // if
           end; // if
-        end; // if
         except
           on E:Exception
           do raise Exception.Create(IntToStr(fPaketSatz.Nummer) + ' ' + E.Message );
@@ -1028,14 +1037,15 @@ begin
   end; // except
 end;
 
-{{
-Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
-Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
-}
+/// <summary>
+/// Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
+/// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
+/// </summary>
 procedure TPreisErmittlung.PruefePaketZuordnung(aPaketSatz: PaketType; aKundenListe: TStringlist);
 var
   I: integer;
 begin
+  aKundenListe.Clear;
   for I := 1 to Length(aPaketSatz.NurKunde) do
   begin
     if (aPaketSatz.NurKunde[I] > 0)
@@ -1450,6 +1460,5 @@ end;
 
 /// <summary>Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
 /// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.</summary>
-
 
 end.
