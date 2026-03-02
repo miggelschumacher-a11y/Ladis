@@ -852,9 +852,6 @@ end;
 
 procedure TPruefBrow.OnAftershow(var Msg: TMessage);
 begin
-  // Refresh der globalen Kundenliste
-  gKundenListe.FuelleAusLadis();
-  gKundenListe.SortByKundeNr();
   Refresh;
 end;
 

@@ -51,9 +51,6 @@ type
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
   end;
 
-var
-  gKundenListe: TKundenListe;
-
 implementation
 
 uses
@@ -298,13 +295,5 @@ function TKundenListe.TSortKundeNr.Compare(const aKunde1, aKunde2: TKunde): Inte
 begin
   result := aKunde1.LadisKunde.Nummer - aKunde2.LadisKunde.Nummer;
 end;
-
-
-initialization
-  gKundenListe:= TKundenListe.Create;
-
-finalization
-  gKundenListe.Free;
-
 
 end.

@@ -109,7 +109,6 @@ type
     Erstellt fehlende Proben aus DB-Daten
     }
     procedure ErstelleProbenAusDB_Prim(aDataset: TDataset; aLadisProgressForm: TLadisProgressForm = nil);
-    function GetKundenliste: TKundenListe;
     function GetFixParaListe: TFixParaList;
   public
     type
@@ -284,10 +283,6 @@ type
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
     property KonfigData: TKonfigData read fKonfigData;
     property CheckData: TCheckData read fCheckData;
-    {{
-    Zeiger auf globale Kundenliste
-    }
-    property Kundenliste: TKundenListe read GetKundenliste;
     {{
     Zeiger auf globale FixPara-Liste
     }
@@ -2840,11 +2835,6 @@ begin
   result := uFixParaManager.gFixParaManager.FixParaList;
 end;
 
-function TProbeManager.GetKundenliste: TKundenListe;
-begin
-  result := uKunde.gKundenListe;
-end;
-
 {{
 Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
 }
@@ -3469,7 +3459,6 @@ begin
     end;
     mPtrProbe := ProbenListe.Last;
   end;
-
 
   if(aUlfd <= 0)
   then begin
@@ -4363,36 +4352,26 @@ var
   mAnsatz: AnalyseType;
   mLadisProbe: ProbenType;
   mPtrProbe: TProbe;
-  mPrtKunde: TKunde;
+  mLadisKunde: KundenType;
 begin
   mKundeNr := 0;
   mFirma := '';
   mAnalysenName := '';
-
   GetAnalyseArt(aPruefsatz.LadisPruefsatz.Analyseart, mAnsatz);
   mAnalysenName := Strip(mAnsatz.Oberbegriff);
 
   if(ProbenListe.FindFirst(aPruefsatz.GetPI,mPtrProbe, true))
   then begin
     mLadisProbe := mPtrProbe.LadisProbe;
-
-    if(KundenListe.Count <= 0)
-    then raise ELadisException.Create('TProbeManager.PruefsatzToMemTable'+#13#10+'Kundenliste ist leer!');
-
-    // Die Liste muss vor Aufruf der Routine sortiert werden!
-    mPrtKunde := KundenListe.FindByKundeNr(GetKuNrFuerAuftrag(aPruefsatz.LadisPruefsatz.ULfd, mLadisProbe), true);
-    if Assigned(mPrtKunde)
-    then begin
-      mFirma := Strip(mPrtKunde.LadisKunde.Firma);
-      mKundeNr := mPrtKunde.LadisKunde.Nummer;
-    end;
+    GetKunde(GetKuNrFuerAuftrag(aPruefsatz.LadisPruefsatz.ULfd, mLadisProbe),mLadisKunde);
+    mFirma := Strip(mLadisKunde.Firma);
+    mKundeNr := mLadisKunde.Nummer;
+    LadisDB.IU_Pruef(aPruefsatz,
+                     aRefToProbe,
+                     mKundeNr,
+                     mFirma,
+                     mAnalysenName);
   end;
-
-  LadisDB.IU_Pruef(aPruefsatz,
-                   aRefToProbe,
-                   mKundeNr,
-                   mFirma,
-                   mAnalysenName);
 end;
 
 procedure TProbeManager.RepairProben(aNurPruefen: Boolean);
