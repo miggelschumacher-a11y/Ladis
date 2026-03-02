@@ -158,7 +158,6 @@ type
     procedure SetAnalyseFilter(aAnalyseNr : integer; const aAnalyseBez: string);
   public
     constructor Create(); reintroduce;
-    destructor Destroy; override;
     class procedure StaticShowPreise(); static;
   end;
 
@@ -182,10 +181,6 @@ begin
   fPreisData := TPreisData.Create(self);
   JvPageControl1.TabIndex := 0;
   JvOpenDialog1.InitialDir := fPreisData.PreisOrdnerDASI ;
-end;
-
-destructor TPreisForm.Destroy;
-begin
 end;
 
 procedure TPreisForm.btnAlleAnalysePreisKat2AnClick(Sender: TObject);

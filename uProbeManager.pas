@@ -269,9 +269,6 @@ type
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
-    {{
-    Zeiger auf globale Analysenliste
-    }
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property Abbruch: Boolean read fAbbruch write SetAbbruch;
     property FehlerForm: TFehlerForm read fInfoForm;
@@ -283,9 +280,6 @@ type
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
     property KonfigData: TKonfigData read fKonfigData;
     property CheckData: TCheckData read fCheckData;
-    {{
-    Zeiger auf globale FixPara-Liste
-    }
     property FixParaListe: TFixParaList read GetFixParaListe;
   end;
 
