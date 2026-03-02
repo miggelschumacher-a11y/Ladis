@@ -110,7 +110,6 @@ type
     }
     procedure ErstelleProbenAusDB_Prim(aDataset: TDataset; aLadisProgressForm: TLadisProgressForm = nil);
     function GetKundenliste: TKundenListe;
-    function GetAnalysenListe: TAnalysenListe;
     function GetFixParaListe: TFixParaList;
   public
     type
@@ -274,7 +273,6 @@ type
     {{
     Zeiger auf globale Analysenliste
     }
-    property AnalysenListe: TAnalysenListe read GetAnalysenListe;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property Abbruch: Boolean read fAbbruch write SetAbbruch;
     property FehlerForm: TFehlerForm read fInfoForm;
@@ -999,7 +997,6 @@ begin
           if(mKundeNr <> mFaktuTyp.LadisLafaktuSatz.KuNr)
           then begin
             mOk:= false;
-            GetAnalyseart(aLadisProbe.PruefAuftrag[i].Art, mAnsatz);
             s := s + '<br>';
             s := s + StrongRedHTML(Format('PA-Fehler in Zeile %d: %s --- Die PA-Nr: %d ist Kunde-Nr. %d zugeordnet!',
                                        [i,//Zeile
@@ -1918,7 +1915,7 @@ var
   mSchonErledigtListe: TStringList;
   mPA_Version: integer;
   j,k: Integer;
-  mAnalysePtr: TAnalyse;
+  mAnSatz: AnalyseType;
   mLadisPruefSatz: PruefType;
   //----
   procedure ExtractKundeNrUndPA(const aPaKundeNrStr: string ; var aPaNr, aKundeNr: integer);
@@ -1950,10 +1947,10 @@ begin
   mPA_FindList := TProbenAnalysenListe.Create();
   mExtraPA_List := TProbenAnalysenListe.Create();
 
-  if(AnalysenListe.Count <= 0)
-  then AnalysenListe.FuelleAusLadis();
-
-  AnalysenListe.SortByAnalyseNr();
+//  if(AnalysenListe.Count <= 0)
+//  then AnalysenListe.FuelleAusLadis();
+//
+//  AnalysenListe.SortByAnalyseNr();
   try
     // PA-und Kunden-Nummern nur einmal in die Liste aufnehmen.
     mPA_Kunde_Liste.Sorted := true;
@@ -2113,20 +2110,17 @@ begin
                                                         mProbenAnalysePA_Ptr.ULfd,
                                                         mProbenAnalysePA_Ptr.AnalyseAsInt);
 
-          // Liste muss nach Analysen-Nr sortiert sein!
-          mAnalysePtr := AnalysenListe.FindByAnalyseNr(mProbenAnalysePA_Ptr.AnalyseAsInt);
-          if Assigned(mAnalysePtr)
-          then begin
-            for k := 1 to Length(mAnalysePtr.LadisAnalyse.Teil)
+            GetAnalyseArt(mProbenAnalysePA_Ptr.AnalyseAsInt, mAnSatz);
+            for k := 1 to Length(mAnSatz.Teil)
             do begin
-              if ((mAnalysePtr.LadisAnalyse.Teil[k].FixListeNr <= 0)
+              if ((mAnSatz.Teil[k].FixListeNr <= 0)
               or  (mProbenAnalysePA_Ptr.LadisPruef.Messwert[k].FixListItem <= 0))
               then continue;
 
               fProbeData.IU_SafePAFixPara(mDetailID,
                                           mProbenAnalysePA_Ptr.LadisPruef.Messwert[k].FixListItem,
-                                          mAnalysePtr.LadisAnalyse.Teil[k].FixListeNr)
-            end;//for
+                                          mAnSatz.Teil[k].FixListeNr)
+//            end;//for
           end;//if
         end;//for
       end;//if
@@ -2839,11 +2833,6 @@ begin
   aProbenAnalyse.VersandDatum := aVersandDatum;
   aProbenAnalyse.WennDannTabNr := aWennDannTabNr;
   aProbenAnalyse.ZusatzPB4KundNr := aZusatzPB4KundNr;
-end;
-
-function TProbeManager.GetAnalysenListe: TAnalysenListe;
-begin
-  result := uAnalyse.gAnalysenListe;
 end;
 
 function TProbeManager.GetFixParaListe: TFixParaList;
@@ -4111,7 +4100,7 @@ var
   mAltIndex: integer;
   mPtrProbe: TProbe;
   mInfo: TStringlist;
-  mPtrAnalyse: TAnalyse;
+  mAnsatz: AnalyseType;
   mDateiname: string;
   mOk: Boolean;
   mPtrPruefSatz: TPruefsatz;
@@ -4143,8 +4132,8 @@ begin
                                   [LadisDB.mtPruefPI.AsString,
                                    LadisDB.mtPruefULfd.AsInteger]));
 
-          mPtrAnalyse := AnalysenListe.FindByAnalyseNr(mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art, true);
-          if not Assigned(mPtrAnalyse)
+          GetAnalyseArt(mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art,mAnsatz);
+          if(mAnsatz.Nummer <> mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art)
           then mInfo.Add(Format('Analyse %d nicht in Arbeitsliste vorhanden!',[mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art]));
 
           if(not mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].PruefErgebnis in [1..3])
@@ -4371,7 +4360,7 @@ var
   mKundeNr: Integer;
   mFirma: string;
   mAnalysenName: string;
-  mPtrAnalyse: TAnalyse;
+  mAnsatz: AnalyseType;
   mLadisProbe: ProbenType;
   mPtrProbe: TProbe;
   mPrtKunde: TKunde;
@@ -4380,13 +4369,8 @@ begin
   mFirma := '';
   mAnalysenName := '';
 
-  if(AnalysenListe.Count <= 0)
-  then raise ELadisException.Create('TProbeManager.PruefsatzToMemTable'+#13#10+'Analysenliste ist leer!');
-
-  // Die Liste muss vor Aufruf der Routine sortiert werden!
-  mPtrAnalyse := AnalysenListe.FindByAnalyseNr(aPruefsatz.LadisPruefsatz.Analyseart, true);
-  if Assigned(mPtrAnalyse)
-  then mAnalysenName := Strip(mPtrAnalyse.LadisAnalyse.Oberbegriff);
+  GetAnalyseArt(aPruefsatz.LadisPruefsatz.Analyseart, mAnsatz);
+  mAnalysenName := Strip(mAnsatz.Oberbegriff);
 
   if(ProbenListe.FindFirst(aPruefsatz.GetPI,mPtrProbe, true))
   then begin

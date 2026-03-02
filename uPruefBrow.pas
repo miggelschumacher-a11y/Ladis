@@ -855,10 +855,6 @@ begin
   // Refresh der globalen Kundenliste
   gKundenListe.FuelleAusLadis();
   gKundenListe.SortByKundeNr();
-  // Refresh der globalen Analysenliste
-  gAnalysenListe.FuelleAusLadis();
-  gAnalysenListe.SortByAnalyseNr();
-
   Refresh;
 end;
 

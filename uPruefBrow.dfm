@@ -11,11 +11,9 @@ object PruefBrow: TPruefBrow
   Font.Name = 'Tahoma'
   Font.Style = []
   Menu = MainMenu1
-  OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object pnMain: TJvPanel
     AlignWithMargins = True
@@ -90,6 +88,7 @@ object PruefBrow: TPruefBrow
           Style = csDropDownList
           Sorted = True
           TabOrder = 5
+          Text = ''
           OnChange = cmbPIChange
         end
         object cmbAnalyseNr: TJvComboBox
@@ -99,6 +98,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 4
+          Text = ''
           OnChange = cmbPIChange
         end
         object cmbKundeName: TJvComboBox
@@ -110,6 +110,7 @@ object PruefBrow: TPruefBrow
           Style = csDropDownList
           Sorted = True
           TabOrder = 7
+          Text = ''
           OnChange = cmbPIChange
         end
         object cmbKundeNr: TJvComboBox
@@ -119,6 +120,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 6
+          Text = ''
           OnChange = cmbPIChange
         end
         object cmbPaNr: TJvComboBox
@@ -128,6 +130,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 2
+          Text = ''
           OnChange = cmbPIChange
         end
         object cmbPB: TJvComboBox
@@ -137,6 +140,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 1
+          Text = ''
           OnChange = cmbPIChange
         end
         object cmbPbDatum: TJvComboBox
@@ -146,6 +150,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 3
+          Text = ''
           OnChange = cmbPIChange
           Items.Strings = (
             '')
@@ -157,6 +162,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 0
+          Text = ''
           OnChange = cmbPIChange
           Items.Strings = (
             '')
@@ -192,6 +198,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 11
+          Text = ''
           OnChange = cmbPIChange
         end
         object Button3: TButton
@@ -285,6 +292,7 @@ object PruefBrow: TPruefBrow
           Height = 21
           Style = csDropDownList
           TabOrder = 19
+          Text = ''
           OnChange = cmbPIChange
           Items.Strings = (
             'Alle'
@@ -309,8 +317,8 @@ object PruefBrow: TPruefBrow
         Top = 98
         Width = 113
         Height = 21
-        Date = 44657.353979108800000000
-        Time = 44657.353979108800000000
+        Date = 44657.000000000000000000
+        Time = 0.353979108796920600
         TabOrder = 2
         OnExit = cmbBisDatumExit
         DropDownDate = 44657.000000000000000000
@@ -320,8 +328,8 @@ object PruefBrow: TPruefBrow
         Top = 98
         Width = 113
         Height = 21
-        Date = 44657.353992858800000000
-        Time = 44657.353992858800000000
+        Date = 44657.000000000000000000
+        Time = 0.353992858799756500
         TabOrder = 3
         OnExit = cmbBisDatumExit
         DropDownDate = 44657.000000000000000000
@@ -489,7 +497,6 @@ object PruefBrow: TPruefBrow
         DataSource = srcPruef
         VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
         Align = alBottom
-        Kind = dbnHorizontal
         TabOrder = 1
       end
       object JvStatusBar1: TJvStatusBar
@@ -529,6 +536,7 @@ object PruefBrow: TPruefBrow
       MaxLength = 14
       ParentFont = False
       TabOrder = 2
+      Text = ''
       OnEnter = edScanPIEnter
       OnKeyDown = edScanPIKeyDown
       NumbersOnly = True
@@ -542,13 +550,13 @@ object PruefBrow: TPruefBrow
   end
   object BindScopeDB1: TBindScopeDB
     DataSource = srcPruef
+    ScopeMappings = <>
     Left = 512
     Top = 192
   end
   object BindingsList1: TBindingsList
     Methods = <>
     OutputConverters = <>
-    UseAppManager = True
     Left = 608
     Top = 184
     object cmbPI_Bind: TBindList
@@ -563,7 +571,6 @@ object PruefBrow: TPruefBrow
       FormatControlExpressions = <>
       ClearControlExpressions = <>
       AutoFill = False
-      BufferCount = 1000000
     end
     object cmbPB_Bind: TBindList
       Category = 'Listen'
