@@ -464,8 +464,7 @@ var i,sn,
                                    begin
                                      result := false;
                                      if (aProbe.PruefAuftrag[aZeile].Art>0)
-                                     and (aProbe.PruefAuftrag[aZeile].PaNr>0)
-                                     and    // PA-Nr schon erzeugt (ist immer so)
+                                        (aProbe.PruefAuftrag[aZeile].PaNr>0) and // PA-Nr schon erzeugt (ist immer so)
                                         (aProbe.PruefAuftrag[aZeile].PBDat>0) and   // PB schon erzeugt,
                                         (aProbe.PruefAuftrag[aZeile].PBDat<=fDatum)  // aber PB nur bis zum Suchdatum
                                      then begin
