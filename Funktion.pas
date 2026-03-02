@@ -299,6 +299,8 @@ type
     Zeitraum1: TMenuItem;
     ErstellefehlendeProbenausDBDaten1: TMenuItem;
     Prognosereparieren1: TMenuItem;
+    WIP1: TMenuItem;
+    WIP2: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -1805,8 +1807,9 @@ const
 var i,j : integer;
     tag,mon,jahr : word;
     PrgArt : byte;
-    st : string;
+    st, mFilePath : string;
     StartInfo : TStartAnzeige;
+    mInfiFile: TInifile;
     //
     procedure StartPCnr;
     var i,j,fh,MaxPCs,control : integer;
@@ -2077,6 +2080,17 @@ var i,j : integer;
 begin
   FExcLog := TStringlist.Create;
   Application.OnException := AppException;
+
+  mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
+  if(FileExists(mFilePath))
+  then begin
+    mInfiFile:= TInifile.Create(mFilePath);
+    try
+      ReportMemoryLeaksOnShutDown := Boolean(mInfiFile.ReadInteger('Ladis','ReportMemoryLeaksOnShutDown', 0));
+    finally
+      mInfiFile.Free;
+    end;
+  end;
 
   JclAddExceptNotifier(LogException);
   setConnectionString;
