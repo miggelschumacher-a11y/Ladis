@@ -186,7 +186,6 @@ end;
 
 destructor TPreisForm.Destroy;
 begin
-  inherited Destroy;
 end;
 
 procedure TPreisForm.btnAlleAnalysePreisKat2AnClick(Sender: TObject);
