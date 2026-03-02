@@ -359,9 +359,15 @@ object Main: TMain
           Caption = 'Faktu-Daten'
           OnClick = FaktuDaten1Click
         end
+      end
+      object WIP1: TMenuItem
+        Caption = 'WIP'
         object AbgrenzungoffenePB1: TMenuItem
           Caption = 'WIP-Daten erzeugen'
           OnClick = AbgrenzungoffenePB1Click
+        end
+        object WIP2: TMenuItem
+          Caption = 'CSV gegen DB pr'#252'fen'
         end
       end
       object mnVorblaetter: TMenuItem
