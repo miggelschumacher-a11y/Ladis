@@ -463,7 +463,7 @@ var i,sn,
                                    function(aProbe: ProbenType; aZeile: integer; aFaktuSatz: Faktutype): Boolean
                                    begin
                                      result := false;
-                                     if (aProbe.PruefAuftrag[aZeile].Art>0)
+                                     if (aProbe.PruefAuftrag[aZeile].Art>0) and
                                         (aProbe.PruefAuftrag[aZeile].PaNr>0) and // PA-Nr schon erzeugt (ist immer so)
                                         (aProbe.PruefAuftrag[aZeile].PBDat>0) and   // PB schon erzeugt,
                                         (aProbe.PruefAuftrag[aZeile].PBDat<=fDatum)  // aber PB nur bis zum Suchdatum
