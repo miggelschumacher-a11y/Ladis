@@ -492,20 +492,22 @@ var i,sn,
                                    function(aProbe: ProbenType; aZeile: integer; aFaktuSatz: Faktutype): Boolean
                                    begin
                                      result := false;
-                                     if(aProbenSatz.PruefAuftrag[aZeile].Art <= 0)
-                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
 
-                                     if(aProbenSatz.PruefAuftrag[aZeile].PaNr <= 0)
-                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+                                     if(aProbe.PruefAuftrag[aZeile].Art <= 0)
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbe),aZeile]));
 
-                                     if(aProbenSatz.PruefAuftrag[aZeile].PBDat <= 0)
-                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+                                     if(aProbe.PruefAuftrag[aZeile].PaNr <= 0)
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbe),aZeile]));
 
-                                     if ((aProbenSatz.PruefAuftrag[aZeile].PBDat > 0) and (aProbenSatz.PruefAuftrag[aZeile].PBDat > Dat))
-                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
-                                                                             [TProbe.Static_GetPI(aProbenSatz),
-                                                                              TConvertDatum.StaticIntDateToDateTimeStr(aProbenSatz.PruefAuftrag[k].PBDat),
-                                                                              TConvertDatum.StaticIntDateToDateTimeStr(Dat)]));
+                                     if(aProbe.PruefAuftrag[aZeile].PBDat <= 0)
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbe),aZeile]));
+
+                                     if ((aProbe.PruefAuftrag[aZeile].PBDat > 0) and (aProbe.PruefAuftrag[aZeile].PBDat > fDatum))
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
+                                                                             [TProbe.Static_GetPI(aProbe),
+                                                                              aZeile,
+                                                                              TConvertDatum.StaticIntDateToDateTimeStr(aProbe.PruefAuftrag[k].PBDat),
+                                                                              TConvertDatum.StaticIntDateToDateTimeStr(fDatum)]));
 
                                      if (aProbe.PruefAuftrag[aZeile].Art>0) and
                                         (aProbe.PruefAuftrag[aZeile].PaNr>0) and // PA-Nr schon erzeugt (ist immer so)
