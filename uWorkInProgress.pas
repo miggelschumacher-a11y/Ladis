@@ -492,6 +492,21 @@ var i,sn,
                                    function(aProbe: ProbenType; aZeile: integer; aFaktuSatz: Faktutype): Boolean
                                    begin
                                      result := false;
+                                     if(aProbenSatz.PruefAuftrag[aZeile].Art <= 0)
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+
+                                     if(aProbenSatz.PruefAuftrag[aZeile].PaNr <= 0)
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+
+                                     if(aProbenSatz.PruefAuftrag[aZeile].PBDat <= 0)
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+
+                                     if ((aProbenSatz.PruefAuftrag[aZeile].PBDat > 0) and (aProbenSatz.PruefAuftrag[aZeile].PBDat > Dat))
+                                     then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
+                                                                             [TProbe.Static_GetPI(aProbenSatz),
+                                                                              TConvertDatum.StaticIntDateToDateTimeStr(aProbenSatz.PruefAuftrag[k].PBDat),
+                                                                              TConvertDatum.StaticIntDateToDateTimeStr(Dat)]));
+
                                      if (aProbe.PruefAuftrag[aZeile].Art>0) and
                                         (aProbe.PruefAuftrag[aZeile].PaNr>0) and // PA-Nr schon erzeugt (ist immer so)
                                         (aProbe.PruefAuftrag[aZeile].PBDat>0) and   // PB schon erzeugt,
@@ -552,6 +567,11 @@ exit;
           end
           else j:=0;
 
+          GetAnalyseart(aProbenSatz.PruefAuftrag[k].Art,AnSatz);
+
+          if(j <= 0)
+          then Protokoll.AddFehlerEintrag(Format('PI%s -> Prüfsatz in Zeile %d "%s" nicht gefunden!',[TProbe.Static_GetPI(aProbenSatz),k,Strip(Ansatz.Oberbegriff)]));
+
           // Wenn j > 0 ist, wurde der Pruefsatz gefunden.
           // Wenn nicht, kann nicht weiter gemacht werden!
           if j>0
@@ -565,8 +585,6 @@ exit;
               fSeek(fArPruef,j);
               fRead(fArPruef,PruefSatz);
             end;//if
-
-            GetAnalyseart(aProbenSatz.PruefAuftrag[k].Art,AnSatz);
 
             TempPreis:=0;
             for j:=1 to MaxPruefItems do
