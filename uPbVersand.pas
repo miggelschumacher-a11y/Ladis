@@ -470,7 +470,4 @@ begin
   end; //if
 end;
 
-
-{ TPbVersandListe.TSortPbFormularTypDatei }
-
 end.

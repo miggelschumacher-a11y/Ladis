@@ -3,12 +3,13 @@ Coordinates=10,78,58,51
 Visible=True
 
 []
-Coordinates=186,1,116,51
-Visible=False
+Coordinates=522,70,82,51
+Visible=True
 LayerNames="EndPreis;AnalyseNr;AnalyseName"
 
 [Module Settings]
 ModelLayerNames=AnalyseName;AnalyseNr;EndPreis;"EndPreis;AnalyseNr;AnalyseName"
+EditingLayerName=
 
 [WorkInProgressData.qrIsArchivEmpty]
 Coordinates=1027,1,201,51
@@ -17,7 +18,7 @@ Coordinates=1027,1,201,51
 Coordinates=1027,71,235,51
 
 [JvPanel5]
-Coordinates=556,224,58,51
+Coordinates=930,210,58,51
 
 [WorkInProgressData.prcD_WIP]
 Coordinates=0,0,167,51
@@ -29,11 +30,7 @@ Coordinates=708,141,236,51
 Coordinates=17,169,192,51
 
 [JvSplitter1]
-Coordinates=624,258,66,33
-
-[JvStringGrid1]
-Coordinates=435,71,82,105
-Visible=True
+Coordinates=1090,330,66,33
 
 [WorkInProgressData.AdapterBindSource1]
 Coordinates=1027,211,221,51
@@ -48,7 +45,7 @@ Coordinates=153,70,58,51
 Coordinates=1027,141,186,51
 
 [JvPanel3]
-Coordinates=497,258,58,51
+Coordinates=930,270,58,51
 
 [WorkInProgressData.prcIU_WIP]
 Coordinates=435,154,170,51
@@ -57,7 +54,7 @@ Coordinates=435,154,170,51
 Coordinates=216,169,214,51
 
 [WorkInProgressData.prcD_ArchivedWIP]
-Coordinates=307,1,211,51
+Coordinates=460,0,211,51
 
 [WorkInProgressData.qrWIP]
 Coordinates=708,71,148,51
@@ -70,8 +67,22 @@ Coordinates=556,1,130,33
 Visible=False
 
 [AdapterBindSource2]
-Coordinates=556,1,116,123
+Coordinates=690,190,116,537
+
+[NavigatorBindSourceDB1]
+Coordinates=724,211,140,51
 
 [BindingsList1]
-Coordinates=340,71,82,33
+Coordinates=186,1,82,33
+Visible=True
+
+[WorkInProgressData.BindSourceDB1]
+Coordinates=287,70,197,51
+
+[grdCSV]
+Coordinates=80,190,82,519
+Visible=True
+
+[statusCSV]
+Coordinates=306,1,80,51
 

@@ -3,9 +3,72 @@ unit uWIP_PruefeDBgegenCVS;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, CsvReader, dWorkInProgress;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, CsvReader, dWorkInProgress, uBasisList;
 
 type
+  TWIPdata = class(TObject)
+  private
+    fAnalyseName: string;
+    fAnalyseNr: Integer;
+    fEndpreis: Double;
+    fFaktuDat: string;
+    fKonto: Integer;
+    fKost1: Integer;
+    fKost2: Integer;
+    fKost3: Integer;
+    fKost4: Integer;
+    fKost5: Integer;
+    fKostBetrag1: Real;
+    fKostBetrag2: Real;
+    fKostBetrag3: Real;
+    fKostBetrag4: Real;
+    fKostBetrag5: Real;
+    fKundeNr: Integer;
+    fPaketNr: Integer;
+    fPA_Dat: string;
+    fPA_Status: string;
+    fPB_Nr: string;
+    fPB_Status: string;
+    fPI_Nr: string;
+    fRabatt: Real;
+    fPA_Nr: Integer;
+    fVkPreis: Double;
+    fKundeName: string;
+    function GetFaktuDat: string;
+    function GetPA_Dat: string;
+    function CheckDatum(const aDatumText: string): string;
+  public
+    property AnalyseName: string read fAnalyseName write fAnalyseName;
+    property AnalyseNr: Integer read fAnalyseNr write fAnalyseNr;
+    property Endpreis: Double read fEndpreis write fEndpreis;
+    property FaktuDat: string read GetFaktuDat write fFaktuDat;
+    property Konto: Integer read fKonto write fKonto;
+    property Kost1: Integer read fKost1 write fKost1;
+    property Kost2: Integer read fKost2 write fKost2;
+    property Kost3: Integer read fKost3 write fKost3;
+    property Kost4: Integer read fKost4 write fKost4;
+    property Kost5: Integer read fKost5 write fKost5;
+    property KostBetrag1: Real read fKostBetrag1 write fKostBetrag1;
+    property KostBetrag2: Real read fKostBetrag2 write fKostBetrag2;
+    property KostBetrag3: Real read fKostBetrag3 write fKostBetrag3;
+    property KostBetrag4: Real read fKostBetrag4 write fKostBetrag4;
+    property KostBetrag5: Real read fKostBetrag5 write fKostBetrag5;
+    property KundeNr: Integer read fKundeNr write fKundeNr;
+    property PaketNr: Integer read fPaketNr write fPaketNr;
+    property PA_Dat: string read GetPA_Dat write fPA_Dat;
+    property PA_Status: string read fPA_Status write fPA_Status;
+    property PB_Nr: string read fPB_Nr write fPB_Nr;
+    property PB_Status: string read fPB_Status write fPB_Status;
+    property PI_Nr: string read fPI_Nr write fPI_Nr;
+    property Rabatt: Real read fRabatt write fRabatt;
+    property PA_Nr: Integer read fPA_Nr write fPA_Nr;
+    property VkPreis: Double read fVkPreis write fVkPreis;
+    property KundeName: string read fKundeName write fKundeName;
+  end;
+
+  TWIPdataList = class(TBasisList<TWipData>)
+  end;
+
   TWIP_PruefeDBgegenCVS = class(TInterfacedObject)
   private
     fCsvReader: TCsvReader;
@@ -13,8 +76,7 @@ type
   public
     constructor Create(aWorkInProgressData: TWorkInProgressData);
     destructor Destroy; override;
-    procedure Execute(const aDateinameCSV: string);
-    /// Wird evtl. in Ableitungen überschrieben
+    procedure Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList);
     procedure DoFehler(const aText: string); virtual;
     property CsvReader: TCsvReader read fCsvReader write fCsvReader;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
@@ -22,7 +84,27 @@ type
 
 implementation
 
-uses Calls;
+uses Calls, Sonstig, uConvertDatum;
+{
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TWIPdata ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TWIPdata.CheckDatum(const aDatumText: string): string;
+begin
+  if(TConvertDatum.StaticDateStringToDate(aDatumText) = TConvertDatum.Static_GetLadisMinDateTime)
+  then result := ''
+  else result := aDatumText;
+end;
+
+function TWIPdata.GetFaktuDat: string;
+begin
+  Result := CheckDatum(fFaktuDat);
+end;
+
+function TWIPdata.GetPA_Dat: string;
+begin
+  Result := CheckDatum(fPA_Dat);
+end;
+
 {
 ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TWIP_PruefeDBgegenCVS *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -36,25 +118,74 @@ begin
   FreeAndNil(fCsvReader);
 end;
 
-/// Wird evtl. in Ableitungen überschrieben
 procedure TWIP_PruefeDBgegenCVS.DoFehler(const aText: string);
 begin
   LadisMessage(aText);
 end;
 
-procedure TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string);
+procedure TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList);
+var
+  mZeile: integer;
+  mWIPdata: TWIPdata;
+  //-----------
+  function GetIntVal(const aText: string):integer;
+  begin
+    TryStrToInt(aText,result);
+  end;
+  //-----------
+  function GetDatumVal(const aText: string):TDateTime;
+  begin
+    result := TConvertDatum.StaticCheckDateTimeString(aText);
+  end;
+  //-----------
+  function GetFloatVal(const aText: string):Double;
+  begin
+    result := Valr(aText);
+  end;
+  //-----------
 begin
+  aWIPdataList.Clear;
+
   if not FileExists(aDateinameCSV)
   then begin
     DoFehler(Format('Konnte "%s" nicht finden!',[aDateinameCSV]));
     Exit;
   end;
 
+  CsvReader.CommaSeparator := ';';
   CsvReader.LoadFromFilename(aDateinameCSV);
-//  CsvReader.
+
+  for mZeile := 1 to CsvReader.Linescount-1 do
+  begin
+    mWIPdata:= TWIPdata.Create;
+    mWIPdata.PI_Nr := CsvReader.GetValue('PI-Nr',mZeile);
+    mWIPdata.PB_Nr := CsvReader.GetValue('PB-Nr',mZeile);
+    mWIPdata.Pa_NR := GetIntVal(CsvReader.GetValue('PaNr',mZeile));
+    mWIPdata.PA_Dat := CsvReader.GetValue('PaDat',mZeile);
+    mWIPdata.FaktuDat := CsvReader.GetValue('FaktuDat',mZeile);
+    mWIPdata.KundeNr := GetIntVal(CsvReader.GetValue('KuNr',mZeile));
+    mWIPdata.KundeName := CsvReader.GetValue('Kunde',mZeile);
+    mWIPdata.AnalyseNr := GetIntVal(CsvReader.GetValue('Analyse',mZeile));
+    mWIPdata.AnalyseName := CsvReader.GetValue('Analysenart',mZeile);
+    mWIPdata.VkPreis := GetFloatVal(CsvReader.GetValue('Vk-Preis',mZeile));
+    mWIPdata.Rabatt := GetFloatVal(CsvReader.GetValue('Rabatt',mZeile));
+    mWIPdata.Endpreis := GetFloatVal(CsvReader.GetValue('EndPreis',mZeile));
+    mWIPdata.Konto := GetIntVal(CsvReader.GetValue('Konto',mZeile));
+    mWIPdata.Kost1 := GetIntVal(CsvReader.GetValue('KoSt1',mZeile));
+    mWIPdata.Kost2 := GetIntVal(CsvReader.GetValue('KoSt2',mZeile));
+    mWIPdata.Kost3 := GetIntVal(CsvReader.GetValue('KoSt3',mZeile));
+    mWIPdata.Kost4 := GetIntVal(CsvReader.GetValue('KoSt4',mZeile));
+    mWIPdata.Kost5 := GetIntVal(CsvReader.GetValue('KoSt5',mZeile));
+    mWIPdata.KostBetrag1 := GetFloatVal(CsvReader.GetValue('Betrag1',mZeile));
+    mWIPdata.KostBetrag2 := GetFloatVal(CsvReader.GetValue('Betrag2',mZeile));
+    mWIPdata.KostBetrag3 := GetFloatVal(CsvReader.GetValue('Betrag3',mZeile));
+    mWIPdata.KostBetrag4 := GetFloatVal(CsvReader.GetValue('Betrag4',mZeile));
+    mWIPdata.KostBetrag5 := GetFloatVal(CsvReader.GetValue('Betrag5',mZeile));
+    mWIPdata.PaketNr := GetIntVal(CsvReader.GetValue('Paket',mZeile));
+    mWIPdata.PA_Status := CsvReader.GetValue('PA-Status',mZeile);
+    mWIPdata.PB_Status := CsvReader.GetValue('PB-Status',mZeile);
+    aWIPdataList.Add(mWIPdata);
+  end;//for
 end;
-
-
-
 
 end.

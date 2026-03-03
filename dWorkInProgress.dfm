@@ -92,4 +92,9 @@ object WorkInProgressData: TWorkInProgressData
     Left = 552
     Top = 120
   end
+  object BindSourceDB1: TBindSourceDB
+    ScopeMappings = <>
+    Left = 544
+    Top = 216
+  end
 end

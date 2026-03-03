@@ -9,58 +9,6 @@ uses
   uProtokoll, Typen, uPreisermittlung, uWIP_Preisermittlung, uProbe, uWIP_PruefeDBgegenCVS;
 
 type
-  TWIPdata = class(TObject)
-  private
-    fAnalyseName: string;
-    fAnalyseNr: Integer;
-    fEndpreis: Double;
-    fFaktuDat: TDatetime;
-    fKonto: Integer;
-    fKost1: Integer;
-    fKost2: Integer;
-    fKost3: Integer;
-    fKost4: Integer;
-    fKost5: Integer;
-    fKostBetrag1: Real;
-    fKostBetrag2: Real;
-    fKostBetrag3: Real;
-    fKostBetrag4: Real;
-    fKostBetrag5: Real;
-    fKundeNr: Integer;
-    fPaketNr: Integer;
-    fPA_Dat: TDatetime;
-    fPA_Status: string;
-    fPB_Nr: string;
-    fPB_Status: string;
-    fPI_Nr: string;
-    fRabatt: Real;
-    VkPreis: Real;
-  public
-    property AnalyseName: string read fAnalyseName write fAnalyseName;
-    property AnalyseNr: Integer read fAnalyseNr write fAnalyseNr;
-    property Endpreis: Double read fEndpreis write fEndpreis;
-    property FaktuDat: TDatetime read fFaktuDat write fFaktuDat;
-    property Konto: Integer read fKonto write fKonto;
-    property Kost1: Integer read fKost1 write fKost1;
-    property Kost2: Integer read fKost2 write fKost2;
-    property Kost3: Integer read fKost3 write fKost3;
-    property Kost4: Integer read fKost4 write fKost4;
-    property Kost5: Integer read fKost5 write fKost5;
-    property KostBetrag1: Real read fKostBetrag1 write fKostBetrag1;
-    property KostBetrag2: Real read fKostBetrag2 write fKostBetrag2;
-    property KostBetrag3: Real read fKostBetrag3 write fKostBetrag3;
-    property KostBetrag4: Real read fKostBetrag4 write fKostBetrag4;
-    property KostBetrag5: Real read fKostBetrag5 write fKostBetrag5;
-    property KundeNr: Integer read fKundeNr write fKundeNr;
-    property PaketNr: Integer read fPaketNr write fPaketNr;
-    property PA_Dat: TDatetime read fPA_Dat write fPA_Dat;
-    property PA_Status: string read fPA_Status write fPA_Status;
-    property PB_Nr: string read fPB_Nr write fPB_Nr;
-    property PB_Status: string read fPB_Status write fPB_Status;
-    property PI_Nr: string read fPI_Nr write fPI_Nr;
-    property Rabatt: Real read fRabatt write fRabatt;
-  end;
-
   TWIP_Manager = class(TObject)
   private
     const

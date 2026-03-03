@@ -3,7 +3,7 @@ unit dWorkInProgress;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.Components, Data.Bind.ObjectScope;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.ObjectScope, Data.Bind.Components, Data.Bind.ObjectScope, Data.Bind.DBScope;
 
 
 type
@@ -21,6 +21,7 @@ type
     prcU_WIP_FakturDatum: TADOStoredProc;
     AdapterBindSource1: TAdapterBindSource;
     DataGeneratorAdapter1: TDataGeneratorAdapter;
+    BindSourceDB1: TBindSourceDB;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
