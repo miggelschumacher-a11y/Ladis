@@ -2,7 +2,7 @@ object WorkInProgressData: TWorkInProgressData
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 405
-  Width = 435
+  Width = 711
   object Conn: TADOConnection
     LoginPrompt = False
     BeforeConnect = ConnBeforeConnect
@@ -77,5 +77,19 @@ object WorkInProgressData: TWorkInProgressData
     Parameters = <>
     Left = 307
     Top = 206
+  end
+  object AdapterBindSource1: TAdapterBindSource
+    AutoActivate = True
+    ScopeMappings = <>
+    Left = 552
+    Top = 56
+  end
+  object DataGeneratorAdapter1: TDataGeneratorAdapter
+    FieldDefs = <>
+    Active = False
+    AutoPost = False
+    Options = [loptAllowInsert, loptAllowDelete, loptAllowModify]
+    Left = 552
+    Top = 120
   end
 end

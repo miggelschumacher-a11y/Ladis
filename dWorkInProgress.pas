@@ -3,7 +3,7 @@ unit dWorkInProgress;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.Components, Data.Bind.ObjectScope;
 
 
 type
@@ -19,10 +19,13 @@ type
     qrIsArchivEmpty: TADOQuery;
     prcU_ArchivedWIP_FakturDatum: TADOStoredProc;
     prcU_WIP_FakturDatum: TADOStoredProc;
+    AdapterBindSource1: TAdapterBindSource;
+    DataGeneratorAdapter1: TDataGeneratorAdapter;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
   private
+  var
     fWhereSQL: TStringlist;
     function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function MakeSQL(const aTable: string): string;

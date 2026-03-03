@@ -368,6 +368,7 @@ object Main: TMain
         end
         object WIP2: TMenuItem
           Caption = 'CSV gegen DB pr'#252'fen'
+          OnClick = WIP2Click
         end
       end
       object mnVorblaetter: TMenuItem
@@ -752,6 +753,10 @@ object Main: TMain
         Caption = 'Init Kunden-XML'
         Visible = False
         OnClick = InitKundenXML1Click
+      end
+      object Memorycheckonshutdown1: TMenuItem
+        Caption = 'Memory check on shutdown'
+        OnClick = Memorycheckonshutdown1Click
       end
     end
     object Hilfe: TMenuItem

@@ -324,7 +324,9 @@ uses
   dStruktur in 'dStruktur.pas' {StrukturData: TDataModule},
   uPreisErmittlung in 'uPreisErmittlung.pas',
   uStruktur in 'uStruktur.pas',
-  dLadisKunde in 'dLadisKunde.pas' {LadisKundeData: TDataModule};
+  dLadisKunde in 'dLadisKunde.pas' {LadisKundeData: TDataModule},
+  uWIP_PruefeDBgegenCVS in 'uWIP_PruefeDBgegenCVS.pas',
+  uWIP_CSVgegenDB in 'uWIP_CSVgegenDB.pas' {WIP_CSVgegenDB_Form};
 
 {$R *.RES}
 

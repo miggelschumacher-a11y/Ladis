@@ -301,6 +301,7 @@ type
     Prognosereparieren1: TMenuItem;
     WIP1: TMenuItem;
     WIP2: TMenuItem;
+    Memorycheckonshutdown1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -469,6 +470,8 @@ type
     procedure Zeitraum1Click(Sender: TObject);
     procedure ErstellefehlendeProbenausDBDaten1Click(Sender: TObject);
     procedure Prognosereparieren1Click(Sender: TObject);
+    procedure Memorycheckonshutdown1Click(Sender: TObject);
+    procedure WIP2Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -604,7 +607,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB;
 
 
 {$R *.DFM}
@@ -2081,16 +2084,16 @@ begin
   FExcLog := TStringlist.Create;
   Application.OnException := AppException;
 
-  mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
-  if(FileExists(mFilePath))
-  then begin
-    mInfiFile:= TInifile.Create(mFilePath);
-    try
-      ReportMemoryLeaksOnShutDown := Boolean(mInfiFile.ReadInteger('Ladis','ReportMemoryLeaksOnShutDown', 0));
-    finally
-      mInfiFile.Free;
-    end;
-  end;
+//  mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
+//  if(FileExists(mFilePath))
+//  then begin
+//    mInfiFile:= TInifile.Create(mFilePath);
+//    try
+//      Memorycheckonshutdown1.Checked := Boolean(mInfiFile.ReadInteger('Ladis','ReportMemoryLeaksOnShutDown', 0));
+//    finally
+//      mInfiFile.Free;
+//    end;
+//  end;
 
   JclAddExceptNotifier(LogException);
   setConnectionString;
@@ -9789,6 +9792,11 @@ begin
   end;
 end;
 
+procedure TMain.WIP2Click(Sender: TObject);
+begin
+  TWIP_CSVgegenDB_Form.Create(Application).Show;
+end;
+
 procedure TMain.Wirtschaftsprfer1Click(Sender: TObject);
 begin
   if not CheckZugriff(279)
@@ -11714,6 +11722,12 @@ begin
   if CheckZugriffT(120)=false then exit;
   Application.CreateForm(TAuswertFrage,Prg);
   Prg.Init(8);   // 28.09.2009
+end;
+
+procedure TMain.Memorycheckonshutdown1Click(Sender: TObject);
+begin
+  Memorycheckonshutdown1.Checked := not Memorycheckonshutdown1.Checked;
+  ReportMemoryLeaksOnShutDown := Memorycheckonshutdown1.Checked;
 end;
 
 procedure TMain.DatenexportErgebnisse1Click(Sender: TObject);       {##}

@@ -6,9 +6,61 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   System.Generics.Collections, System.Generics.Defaults, uProbenAnalysePA,
   uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress,
-  uProtokoll, Typen, uPreisermittlung, uWIP_Preisermittlung, uProbe;
+  uProtokoll, Typen, uPreisermittlung, uWIP_Preisermittlung, uProbe, uWIP_PruefeDBgegenCVS;
 
 type
+  TWIPdata = class(TObject)
+  private
+    fAnalyseName: string;
+    fAnalyseNr: Integer;
+    fEndpreis: Double;
+    fFaktuDat: TDatetime;
+    fKonto: Integer;
+    fKost1: Integer;
+    fKost2: Integer;
+    fKost3: Integer;
+    fKost4: Integer;
+    fKost5: Integer;
+    fKostBetrag1: Real;
+    fKostBetrag2: Real;
+    fKostBetrag3: Real;
+    fKostBetrag4: Real;
+    fKostBetrag5: Real;
+    fKundeNr: Integer;
+    fPaketNr: Integer;
+    fPA_Dat: TDatetime;
+    fPA_Status: string;
+    fPB_Nr: string;
+    fPB_Status: string;
+    fPI_Nr: string;
+    fRabatt: Real;
+    VkPreis: Real;
+  public
+    property AnalyseName: string read fAnalyseName write fAnalyseName;
+    property AnalyseNr: Integer read fAnalyseNr write fAnalyseNr;
+    property Endpreis: Double read fEndpreis write fEndpreis;
+    property FaktuDat: TDatetime read fFaktuDat write fFaktuDat;
+    property Konto: Integer read fKonto write fKonto;
+    property Kost1: Integer read fKost1 write fKost1;
+    property Kost2: Integer read fKost2 write fKost2;
+    property Kost3: Integer read fKost3 write fKost3;
+    property Kost4: Integer read fKost4 write fKost4;
+    property Kost5: Integer read fKost5 write fKost5;
+    property KostBetrag1: Real read fKostBetrag1 write fKostBetrag1;
+    property KostBetrag2: Real read fKostBetrag2 write fKostBetrag2;
+    property KostBetrag3: Real read fKostBetrag3 write fKostBetrag3;
+    property KostBetrag4: Real read fKostBetrag4 write fKostBetrag4;
+    property KostBetrag5: Real read fKostBetrag5 write fKostBetrag5;
+    property KundeNr: Integer read fKundeNr write fKundeNr;
+    property PaketNr: Integer read fPaketNr write fPaketNr;
+    property PA_Dat: TDatetime read fPA_Dat write fPA_Dat;
+    property PA_Status: string read fPA_Status write fPA_Status;
+    property PB_Nr: string read fPB_Nr write fPB_Nr;
+    property PB_Status: string read fPB_Status write fPB_Status;
+    property PI_Nr: string read fPI_Nr write fPI_Nr;
+    property Rabatt: Real read fRabatt write fRabatt;
+  end;
+
   TWIP_Manager = class(TObject)
   private
     const
@@ -16,10 +68,6 @@ type
       cPaketNichtDefiniert = -1;
       cPaketNichtVorhanden = 0;
       cAnalyseNichtVorhanden = 0;
-      {{
-      Dateiname für die PI, die ausschließlich importiert werden sollen.
-      Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
-      }
       cNurDiesePI = 'NurDiesePIinWIP.txt';
       cIgnoriereKundenWIP = 'IgnoriereKundenWIP.txt';
       cOperator = 0;
@@ -27,15 +75,7 @@ type
     var
       fGefundenePakete: array [1..MaxPruefAuftrag] of record PaketNr: Integer; lfdNr: Integer; pbnr: char20; end;
       fKostArr: array [1..5] of record Kostenstelle: Integer; Anteil: Integer; Betrag: Integer; end;
-      {{
-      Element-Anzahl entspricht der maximal möglichen Proben-Analysen einer Probe entspricht.
-      Für jede Proben-Analyse kann ein Preis eingetragen werden.
-      }
       fPreisArr: array [1..MaxPruefAuftrag] of  record Preis: Int64; PaketNr: Integer; Belegt: Boolean; end;
-      {{
-      Element-Anzahl entspricht der maximal möglichen Proben-Analysen einer Probe entspricht.
-      Für jede Proben-Analyse kann ein Faktusatz eingetragen werden.
-      }
       fProbe: TProbe;
       fFaktuArr: array [1..MaxPruefAuftrag] of FaktuType;
       fUlfdArr: array [1..cMaxAnalysenKombination] of integer;
@@ -47,16 +87,10 @@ type
       fNurDiesePI: TStringlist;
       fDieseKundenNicht: TStringlist;
       fWIP_Preisermittlung: TWIP_Preisermittlung;
-      fDatum : TTag;
+      fDatum: TTag;
+      fWIP_PruefeDBgegenCVS: TWIP_PruefeDBgegenCVS;
     function GetTempPreisBCD: TBCD;
-    {{
-    Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
-    }
     function IgnorKunde(aKundeNr: Integer): Boolean;
-    {{
-    Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
-    Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
-    }
     function IgnorPI(const aPI: string): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
     property TempPreis: Int64 read fTempPreis write fTempPreis;
@@ -64,17 +98,13 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    {{
-    Abgrenzung offener Prüfberichte
-    }
     procedure DoWorkInProgress;
-    {{
-    Abgrenzung offener Prüfberichte
-    }
     class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
+    procedure PruefeDBgegenCVS;
     property PreisFixBCD: TBCD read GetTempPreisBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
+    property WIP_PruefeDBgegenCVS: TWIP_PruefeDBgegenCVS read fWIP_PruefeDBgegenCVS;
   end;
 
 
@@ -105,10 +135,12 @@ begin
                                    ,' --- WIP-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.WIP
                                    ,'Fehler bei Prüfen von "WIP"');
+  fWIP_PruefeDBgegenCVS := TWIP_PruefeDBgegenCVS.Create(fWorkInProgressData);
 end;
 
 destructor TWIP_Manager.Destroy;
 begin
+  FreeAndNil(fWIP_PruefeDBgegenCVS);
   FreeAndNil(fProbe);
   FreeAndNil(fWIP_Preisermittlung);
   FreeAndNil(fNurDiesePI);
@@ -154,9 +186,6 @@ begin
   end;
 end;
 
-{{
-Abgrenzung offener Prüfberichte
-}
 procedure TWIP_Manager.DoWorkInProgress;
 var i,sn,
     mJahr,mMonat,
@@ -934,9 +963,6 @@ begin
   result := fTempPreisBCD;
 end;
 
-{{
-Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
-}
 function TWIP_Manager.IgnorKunde(aKundeNr: Integer): Boolean;
 var
   i: integer;
@@ -959,10 +985,6 @@ begin
   end;
 end;
 
-{{
-Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
-Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
-}
 function TWIP_Manager.IgnorPI(const aPI: string): Boolean;
 var
   I: Integer;
@@ -1001,9 +1023,16 @@ begin
   result := mNormalized;
 end;
 
-{{
-Abgrenzung offener Prüfberichte
-}
+procedure TWIP_Manager.PruefeDBgegenCVS;
+begin
+//  if not Assigned(WIP_CSVgegenDB_Form)
+//  then WIP_CSVgegenDB_Form := TWIP_CSVgegenDB_Form.Create(nil);
+//
+//  WIP_CSVgegenDB_Form.WindowState := wsNormal;
+//  WIP_CSVgegenDB_Form.BringToFront;
+
+end;
+
 class procedure TWIP_Manager.StaticDoWorkInProgress;
 var
   mWIP_Manager: TWIP_Manager;
