@@ -449,6 +449,22 @@ var i,sn,
     begin
       Clear(fPreisArr,Sizeof(fPreisArr));
       Clear(fFaktuArr,Sizeof(fFaktuArr));
+
+      if(aProbenSatz.PruefAuftrag[k].Art <= 0)
+      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+
+      if(aProbenSatz.PruefAuftrag[k].PaNr <= 0)
+      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+
+      if(aProbenSatz.PruefAuftrag[k].PBDat <= 0)
+      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
+
+      if ((aProbenSatz.PruefAuftrag[k].PBDat > 0) and (aProbenSatz.PruefAuftrag[k].PBDat > Dat))
+      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
+                                             [TProbe.Static_GetPI(aProbenSatz),
+                                              TConvertDatum.StaticIntDateToDateTimeStr(aProbenSatz.PruefAuftrag[k].PBDat),
+                                              TConvertDatum.StaticIntDateToDateTimeStr(Dat)]));
+
       for k:=1 to MaxPruefAuftrag
       do begin
         if (aProbenSatz.PruefAuftrag[k].Art>0) and
@@ -484,6 +500,11 @@ var i,sn,
           end
           else j:=0;
 
+          GetAnalyseart(aProbenSatz.PruefAuftrag[k].Art,AnSatz);
+
+          if(j <= 0)
+          then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> Prüfsatz in Zeile %d "%s" nicht gefunden!',[TProbe.Static_GetPI(aProbenSatz),k,Strip(Ansatz.Oberbegriff)]));
+
           // Wenn j > 0 ist, wurde der Pruefsatz gefunden.
           // Wenn nicht, kann nicht weiter gemacht werden!
           if j>0
@@ -497,8 +518,6 @@ var i,sn,
               fSeek(fArPruef,j);
               fRead(fArPruef,PruefSatz);
             end;//if
-
-            GetAnalyseart(aProbenSatz.PruefAuftrag[k].Art,AnSatz);
 
             TempPreis:=0;
             for j:=1 to MaxPruefItems do
