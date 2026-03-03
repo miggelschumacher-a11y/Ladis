@@ -391,8 +391,15 @@ begin
 end;
 
 procedure TPbVersandListe.SortDatei;
+var
+  mSortDatei: TPbVersandListe.TSortDatei;
 begin
-  Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortDatei.Create)));
+  mSortDatei:= TPbVersandListe.TSortDatei.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortDatei)));
+  finally
+    mSortDatei.Free;
+  end;
 end;
 
 procedure TPbVersandListe.SortPbFormularTypDatei;
