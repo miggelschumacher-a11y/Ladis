@@ -195,6 +195,43 @@ var i,sn,
         st : string;
         mPaketSatz : PaketType;
         //-------------
+        function CheckProbenAnalyse(aZeile: integer):Boolean;
+        begin
+          result := false;
+
+          if(aProbenSatz.PruefAuftrag[aZeile].Art > 0)
+          then result := true
+          else begin
+            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz),aZeile]));
+            result := false;
+          end;
+
+          if(aProbenSatz.PruefAuftrag[aZeile].PaNr > 0)
+          then result := result and true
+          else begin
+            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz),aZeile]));
+            result := false;
+          end;
+
+          if(aProbenSatz.PruefAuftrag[aZeile].PBDat > 0)
+          then result := result and true
+          else begin
+            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz),aZeile]));
+            result := false;
+          end;
+
+          if (aProbenSatz.PruefAuftrag[aZeile].PBDat <= Dat)
+          then result := result and true
+          else begin
+            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
+                                              [TProbe.Static_GetPI(aProbenSatz),
+                                               aZeile,
+                                               TConvertDatum.StaticIntDateToDateTimeStr(aProbenSatz.PruefAuftrag[k].PBDat),
+                                               TConvertDatum.StaticIntDateToDateTimeStr(Dat)]));
+            result := false;
+          end;
+        end;
+        //-------------
         procedure PaketDurchsuchen;
         var i,j,k,l,ze,mAnzGueltigerAnalysen, mAnzAnalysenKombis: integer;
             b : boolean;
@@ -450,27 +487,13 @@ var i,sn,
       Clear(fPreisArr,Sizeof(fPreisArr));
       Clear(fFaktuArr,Sizeof(fFaktuArr));
 
-      if(aProbenSatz.PruefAuftrag[k].Art <= 0)
-      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
-
-      if(aProbenSatz.PruefAuftrag[k].PaNr <= 0)
-      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
-
-      if(aProbenSatz.PruefAuftrag[k].PBDat <= 0)
-      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz)]));
-
-      if ((aProbenSatz.PruefAuftrag[k].PBDat > 0) and (aProbenSatz.PruefAuftrag[k].PBDat > Dat))
-      then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
-                                             [TProbe.Static_GetPI(aProbenSatz),
-                                              TConvertDatum.StaticIntDateToDateTimeStr(aProbenSatz.PruefAuftrag[k].PBDat),
-                                              TConvertDatum.StaticIntDateToDateTimeStr(Dat)]));
-
       for k:=1 to MaxPruefAuftrag
       do begin
-        if (aProbenSatz.PruefAuftrag[k].Art>0) and
-           (aProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
-           (aProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
-           (aProbenSatz.PruefAuftrag[k].PBDat<=Dat)    // aber PB nur bis zum Suchdatum
+        if CheckProbenAnalyse(k)
+//        if (aProbenSatz.PruefAuftrag[k].Art>0) and
+//           (aProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
+//           (aProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
+//           (aProbenSatz.PruefAuftrag[k].PBDat<=Dat)    // aber PB nur bis zum Suchdatum
         then begin
           b:=false;
           j:=FaktuVz.ReadInt(aProbenSatz.PruefAuftrag[k].PaNr);
@@ -483,7 +506,8 @@ var i,sn,
 
             if (mFaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
                (mFaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
-            then b:=true;             // dann: mit einrechnen
+            then b:=true             // dann: mit einrechnen
+            else Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d PA %d wird nicht berücksichtigt -> ist schon in Rechnung %d abgrechnet!',[TProbe.Static_GetPI(aProbenSatz),k,aProbenSatz.PruefAuftrag[k].PaNr,mFaktuSatz.RechNr]));
 
             if b
             then
