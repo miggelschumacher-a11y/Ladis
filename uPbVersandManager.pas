@@ -3080,9 +3080,8 @@ begin
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine PI-Nummern für PB%s finden!', [aDatei,IntToStr(mPbNummer)]);
 
       if (mKundeNr = 0)
-      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer für PB%s finden!!',[aDatei,IntToStr(mPbNummer)]);
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine Kunden-Nummer für PB%s finden!!',[aDatei,IntToStr(mPbNummer)]);
 
-      KopiereInOutOrdner(aDatei);
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
 
       if Probedata.LadeProbenPruefauftragPI_Ulfd(mPbListe[j],mUlfd)
