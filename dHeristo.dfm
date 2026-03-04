@@ -1,5 +1,4 @@
 object HeristoData: THeristoData
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 409
