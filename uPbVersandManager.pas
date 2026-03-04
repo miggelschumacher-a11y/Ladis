@@ -2162,7 +2162,7 @@ var
   mZusatzEmailAdressen: TStringList;
   I: Integer;
   mObjectInspector: _Inspector;
-  s2, s1,s, mTemplateText, mSignature: string;
+  s3,s2, s1,s, mTemplateText, mSignature: string;
   mKunde: TKunde;
   mDateiAnhaenge: TStringList;
   mFehlendeDateien: TStringList;
@@ -2316,12 +2316,20 @@ begin
                                                                 if not FileExists(s2)
                                                                 then begin
                                                                   // Nein, sie ist auch nicht im Bruker-Ordner?
-                                                                  // Fehlermeldung für die verschiedenen Pfade erzeugen.
-                                                                  mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
-                                                                  mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
-                                                                  mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
-                                                                  LadisMessage(mFehlendeDateien.Text);
-                                                                  continue;
+                                                                  // Ist die Datei im Kunden-Ordner?
+                                                                  s3 := ExpandUNCFileName(TPI_XML_Data.StaticKundeXmlOrdner(mKunde.LadisKunde.Nummer));
+                                                                  s3 := IncludeTrailingPathDelimiter(s3) + TPath.GetFileName(mDateiAnhaenge[I]);
+                                                                  if not FileExists(s3)
+                                                                  then begin
+                                                                    // Fehlermeldung für die verschiedenen Pfade erzeugen.
+                                                                    mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+                                                                    mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
+                                                                    mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
+                                                                    mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s3]));
+                                                                    LadisMessage(mFehlendeDateien.Text);
+                                                                    continue;
+                                                                  end
+                                                                  else s := s3;
                                                                 end
                                                                 else s := s2;
                                                               end else s := s1;
