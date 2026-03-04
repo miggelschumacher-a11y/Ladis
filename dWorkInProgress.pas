@@ -3,7 +3,7 @@ unit dWorkInProgress;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.ObjectScope, Data.Bind.Components, Data.Bind.ObjectScope, Data.Bind.DBScope;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.ObjectScope, Data.Bind.Components, Data.Bind.DBScope;
 
 
 type

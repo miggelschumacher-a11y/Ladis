@@ -22,6 +22,7 @@ type
     BindingsList1: TBindingsList;
     LinkGridToDataSourceAdapterBindSource2: TLinkGridToDataSource;
     statusCSV: TJvStatusBar;
+    lbDateiCSV: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure AdapterBindSource2CreateAdapter(Sender: TObject; var ABindSourceAdapter: TBindSourceAdapter);
     procedure FormDestroy(Sender: TObject);

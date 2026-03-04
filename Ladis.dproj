@@ -784,12 +784,10 @@
         <DCCReference Include="uWorkInProgress.pas"/>
         <DCCReference Include="dWorkInProgress.pas">
             <Form>WorkInProgressData</Form>
-            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="dStruktur.pas">
             <Form>StrukturData</Form>
-            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uPreisErmittlung.pas"/>
@@ -801,7 +799,6 @@
         <DCCReference Include="uWIP_PruefeDBgegenCVS.pas"/>
         <DCCReference Include="uWIP_CSVgegenDB.pas">
             <Form>WIP_CSVgegenDB_Form</Form>
-            <FormType>dfm</FormType>
         </DCCReference>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
@@ -972,30 +969,6 @@
         <None Include="ModelSupport_Ladis\uGLimsKunde\default.txaPackage"/>
         <None Include="Profiling\AQtimeModule2.aqt"/>
         <None Include="LadisProjectGroup.groupproj"/>
-        <None Include="ModelSupport_Ladis\uProbeManager\default.txvpck"/>
-        <None Include="ModelSupport_Ladis\uFixParaManager\default.txvpck"/>
-        <None Include="ModelSupport_Ladis\dProbe\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uProbeManager\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uPbVersand\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uFehlerForm\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\dCheck\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uFixParaManager\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\dKonfig\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uAnalyseDB\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uPbEmailVersand\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uLadisDB\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uWIP_PruefeDBgegenCVS\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uWIP_CSVgegenDB\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uPreisManager\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uPreisForm\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uWorkInProgress\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uProbe\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uFehler\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uPruefsatz\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uLafaktuManager\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uInfoTextManager\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\MVzS\default.txaPackage"/>
-        <None Include="ModelSupport_Ladis\uKundeEx\default.txaPackage"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

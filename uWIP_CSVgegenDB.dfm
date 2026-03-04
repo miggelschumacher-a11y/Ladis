@@ -49,13 +49,27 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
+      object lbDateiCSV: TLabel
+        Left = 0
+        Top = 0
+        Width = 1276
+        Height = 15
+        Align = alTop
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentFont = False
+        ExplicitWidth = 3
+      end
       object grdCSV: TJvStringGrid
         Tag = 26
         AlignWithMargins = True
         Left = 3
-        Top = 3
+        Top = 18
         Width = 1270
-        Height = 278
+        Height = 263
         Align = alClient
         ColCount = 26
         DefaultColWidth = 70
@@ -72,6 +86,8 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         FixedFont.Style = []
         OnVerticalScroll = JvStringGrid1VerticalScroll
         OnHorizontalScroll = JvStringGrid1VerticalScroll
+        ExplicitTop = 3
+        ExplicitHeight = 278
         ColWidths = (
           68
           68
