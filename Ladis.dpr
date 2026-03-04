@@ -5,7 +5,6 @@
   Projekt-Datei mit dem einzigen Aufruf der Hauptdatei in Funktion.pas}
 
 program Ladis;
-
 uses
   Forms,
   CSVReader in 'CSV-Reader\source\CSVReader.pas',

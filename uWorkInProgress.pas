@@ -5,7 +5,7 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   System.Generics.Collections, System.Generics.Defaults, uProbenAnalysePA,
-  uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress,
+  uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress,Data.DB,
   uProtokoll, Typen, uPreisermittlung, uWIP_Preisermittlung, uProbe, uWIP_PruefeDBgegenCVS;
 
 type
@@ -50,6 +50,7 @@ type
     class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
     procedure PruefeDBgegenCVS;
+    procedure CheckCSVvsDB(aWIPdataList: TWIPdataList; aDataSet: TDataset);
     property PreisFixBCD: TBCD read GetTempPreisBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property WIP_PruefeDBgegenCVS: TWIP_PruefeDBgegenCVS read fWIP_PruefeDBgegenCVS;
@@ -96,6 +97,23 @@ begin
   FreeAndNil(fProtokoll);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
+end;
+
+procedure TWIP_Manager.CheckCSVvsDB(aWIPdataList: TWIPdataList; aDataSet: TDataset);
+var
+  I, mID: Integer;
+begin
+  aDataset.DisableControls;
+  mID := aDataset.FieldByName('ID').AsInteger;
+
+  for I := 0 to aWIPdataList.Count-1 do
+  begin
+    if(not aDataset.Locate('PB',aWIPdataList[i].PB_Nr, []))
+    then aWIPdataList[i].CheckStatus := wipNichtInDBgefunden;
+  end; //for
+
+  aDataset.Locate('ID',mID,[]);
+  aDataset.EnableControls;
 end;
 
 function TWIP_Manager.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;

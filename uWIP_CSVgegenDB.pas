@@ -3,9 +3,9 @@ unit uWIP_CSVgegenDB;
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics, dWorkInProgress, uWorkInProgress,
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics, dWorkInProgress, uWorkInProgress,Typen,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Data.Bind.ObjectScope, Data.Bind.Components, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, Data.Bind.GenData, Data.Bind.EngExt, Vcl.Bind.DBEngExt, Vcl.Bind.Grid, Vcl.Bind.ControlList, System.Rtti, System.Bindings.Outputs, Vcl.Bind.Editors, Vcl.ControlList, Data.Bind.Grid, Data.FMTBcd, DataSnap.DBClient, Datasnap.Provider, Data.Bind.DBScope, Data.Bind.DBXScope, JvExGrids, JvStringGrid, JvSplitter,
-  System.Generics.Collections, System.Generics.Defaults, Data.Bind.Controls, Vcl.Buttons, Vcl.Bind.Navigator, uWIP_PruefeDBgegenCVS, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, Vcl.StdCtrls;
+  System.Generics.Collections, System.Generics.Defaults, Data.Bind.Controls, Vcl.Buttons, Vcl.Bind.Navigator, uWIP_PruefeDBgegenCVS, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, Vcl.StdCtrls, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit, JvDialogs, Vcl.DBCtrls, JvDBControls;
 
 type
   TWIP_CSVgegenDB_Form = class(TForm)
@@ -21,17 +21,36 @@ type
     NavigatorBindSourceDB1: TBindNavigator;
     BindingsList1: TBindingsList;
     LinkGridToDataSourceAdapterBindSource2: TLinkGridToDataSource;
-    statusCSV: TJvStatusBar;
+    stbStatus: TJvStatusBar;
     lbDateiCSV: TLabel;
+    JvOpenDialog1: TJvOpenDialog;
+    Label1: TLabel;
+    edCSV: TJvEdit;
+    JvBitBtn1: TJvBitBtn;
+    Button1: TButton;
+    grdWIP_DB: TJvDBGrid;
+    srcWIP: TJvDataSource;
+    Button2: TButton;
+    JvDBNavigator1: TJvDBNavigator;
+    Label2: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure AdapterBindSource2CreateAdapter(Sender: TObject; var ABindSourceAdapter: TBindSourceAdapter);
     procedure FormDestroy(Sender: TObject);
     function CustomDateToStr(const aDateText: string):string;
-    procedure JvStringGrid1VerticalScroll(Sender: TObject);
     procedure grdCSVDrawCell(Sender: TObject; ACol, ARow: LongInt; Rect: TRect; State: TGridDrawState);
+    procedure JvBitBtn1Click(Sender: TObject);
+    procedure Button1Click(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure edCSVExit(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure srcWIPDataSetScrolled(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
   private
     fWIPdataList: TWIPdataList;
     fWIP_Manager: TWIP_Manager;
+    fBindSourceAdapter: TBindSourceAdapter;
+  protected
+    procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
     property WIP_Manager: TWIP_Manager read fWIP_Manager write fWIP_Manager;
   end;
@@ -41,6 +60,8 @@ var
 
 implementation
 
+uses Calls;
+
 {$R *.dfm}
 
 {
@@ -48,37 +69,58 @@ implementation
 }
 procedure TWIP_CSVgegenDB_Form.AdapterBindSource2CreateAdapter(Sender: TObject; var ABindSourceAdapter: TBindSourceAdapter);
 begin
-  fWIPdataList := TWIPdataList.Create;
-  fWIP_Manager:= TWIP_Manager.Create;
-  fWIP_Manager.WIP_PruefeDBgegenCVS.Execute('C:\Temp\abgr.csv',fWIPdataList);
-//  fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.LoadFromFilename('C:\Temp\abgr.csv');
-//
-//  fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.FieldNames;
-//
-//  for mZeile := 1 to fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.Linescount-1 do
-//  begin
-//    mWIPdata:= TWIPdata.Create;
-//    mWIPdata.AnalyseName := fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.GetValue('Analysenart',mZeile);
-//    mWIPdata.PI_Nr :=  fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.GetValue('PI-Nr',mZeile);
-//    mWIPdata.PB_Nr :=  fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.GetValue('PB-Nr',mZeile);
-//    TryStrToInt(fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.GetValue('PaNr',mZeile),mIntVal);
-//    mWIPdata.Pa_NR := mIntVal;
-//
-//    TryStrToInt(fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.GetValue('Analyse',mZeile),mIntVal);
-//    mWIPdata.AnalyseNr := mIntVal;
-//    TryStrToFloat(fWIP_Manager.WIP_PruefeDBgegenCVS.CsvReader.GetValue('Endpreis',mZeile),mRealVal);
-//    mWIPdata.Endpreis := mRealVal;
-//
-//    fWIPdataList.Add(mWIPdata);
-//  end;
+  if(Trim(edCSV.Text) = '')
+  then begin
+    LadisMessage('Keine CSV-Datei ausgewählt!');
+    exit;
+  end;
 
   ABindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self, fWIPdataList, True);
-  JvStringGrid1VerticalScroll(nil);
+end;
+
+procedure TWIP_CSVgegenDB_Form.Button1Click(Sender: TObject);
+begin
+//  AdapterBindSource2.OnCreateAdapter := AdapterBindSource2CreateAdapter;
+  if(Trim(edCSV.Text) = '')
+  then begin
+    LadisMessage('Keine CSV-Datei ausgewählt!');
+    exit;
+  end;
+
+  Cursor := crHourGlass;
+  try
+    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text,fWIPdataList)
+    then begin
+      AdapterBindSource2.Adapter.Refresh;
+      lbDateiCSV.Caption := edCSV.Text;
+    end;
+  finally
+    Cursor := crDefault;
+  end;
+end;
+
+procedure TWIP_CSVgegenDB_Form.Button2Click(Sender: TObject);
+var
+  I: Integer;
+begin
+  fWIP_Manager.CheckCSVvsDB(fWIPdataList,grdWIP_DB.DataSource.DataSet);
+
+  for I := 0 to fWIPdataList.Count-1
+  do grdCSV.Cells[0,I] := fWIPdataList[i].CheckStatusText;
 end;
 
 function TWIP_CSVgegenDB_Form.CustomDateToStr(const aDateText: string): string;
 begin
   result := 'test';
+end;
+
+procedure TWIP_CSVgegenDB_Form.edCSVExit(Sender: TObject);
+begin
+  if(Trim(edCSV.Text) = '')
+  then exit;
+
+  if(not FileExists(edCSV.Text))
+  then LadisMessage(Format('"%s" existiert nicht!',[edCSV.Text]));
 end;
 
 procedure TWIP_CSVgegenDB_Form.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -87,21 +129,55 @@ begin
   WIP_CSVgegenDB_Form := nil;
 end;
 
+procedure TWIP_CSVgegenDB_Form.FormCreate(Sender: TObject);
+begin
+  fWIPdataList := TWIPdataList.Create;
+  fWIP_Manager:= TWIP_Manager.Create;
+  fBindSourceAdapter := TListBindSourceAdapter<TWipData>.Create(self, fWIPdataList, True);
+  AdapterBindSource2.Adapter := fBindSourceAdapter;
+  AdapterBindSource2.Active := true;
+  grdCSV.TopRow := 1;
+end;
+
 procedure TWIP_CSVgegenDB_Form.FormDestroy(Sender: TObject);
 begin
   if Assigned(fWIP_Manager)
   then FreeAndNil(fWIP_Manager);
 end;
 
-procedure TWIP_CSVgegenDB_Form.grdCSVDrawCell(Sender: TObject; ACol, ARow: LongInt; Rect: TRect; State: TGridDrawState);
+procedure TWIP_CSVgegenDB_Form.FormShow(Sender: TObject);
 begin
-
-  JvStringGrid1VerticalScroll(nil);
+  PostMessage(Handle,cOnAfterShow,0,0);
 end;
 
-procedure TWIP_CSVgegenDB_Form.JvStringGrid1VerticalScroll(Sender: TObject);
+procedure TWIP_CSVgegenDB_Form.grdCSVDrawCell(Sender: TObject; ACol, ARow: LongInt; Rect: TRect; State: TGridDrawState);
 begin
-  statusCSV.Panels[0].Text := Format('%d/%d',[grdCSV.Row, grdCSV.RowCount]);
+  if (grdCSV.Cells[0,aRow] = 'Nicht in DB gefunden')
+  then begin
+    grdCSV.Canvas.Brush.Color :=  RGB(255, 157,157); // Hellrot
+    grdCSV.Canvas.FillRect(Rect);
+  end
+  else grdCSV.Canvas.Brush.Color := clWhite;
+
+  grdCSV.Canvas.TextOut(Rect.Left+2,Rect.Top+2,grdCSV.Cells[ACol, ARow]);
+  stbStatus.Panels[0].Text := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount-1]);
+end;
+
+procedure TWIP_CSVgegenDB_Form.JvBitBtn1Click(Sender: TObject);
+begin
+  if JvOpenDialog1.Execute
+  then edCSV.Text := JvOpenDialog1.FileName
+end;
+
+procedure TWIP_CSVgegenDB_Form.OnAftershow(var Msg: TMessage);
+begin
+  fWIP_Manager.WorkInProgressData.LadeAlle;
+  srcWIP.DataSet := fWIP_Manager.WorkInProgressData.qrWip;
+end;
+
+procedure TWIP_CSVgegenDB_Form.srcWIPDataSetScrolled(Sender: TObject);
+begin
+  stbStatus.Panels[1].Text := Format('DB-Grid %d/%d',[grdWIP_DB.DataSource.DataSet.RecNo, grdWIP_DB.DataSource.DataSet.RecordCount]);
 end;
 
 end.

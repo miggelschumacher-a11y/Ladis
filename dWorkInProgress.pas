@@ -26,7 +26,6 @@ type
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
   private
-  var
     fWhereSQL: TStringlist;
     function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function MakeSQL(const aTable: string): string;
@@ -49,6 +48,7 @@ type
     function LadeWIP_PA(aPA: Integer): Boolean;
     function LadeArchivedWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
+    function LadeAlle: Boolean;
     function LadeArchivAlle: Boolean;
     function LadeArchivNichtFakturiert(aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function LadeNichtFakturiert: Boolean;
@@ -229,6 +229,18 @@ begin
   end;
 end;
 
+function TWorkInProgressData.LadeAlle: Boolean;
+begin
+  result := LadeWIP( qrWIP
+                    ,'WorkInProgress'
+                    ,'' // PI
+                    ,0  // Ulfd
+                    ,0 // aFaktuDatum
+                    ,0 // AngelegtAm
+                    ,0 // PA
+                   );
+end;
+
 function TWorkInProgressData.LadeArchivAlle: Boolean;
 begin
   result := LadeWIP( qrArchivedWIP
@@ -238,20 +250,6 @@ begin
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
                     ,0 // PA
-                   );
-end;
-
-function TWorkInProgressData.LadeWIP_PA(aPA: Integer): Boolean;
-begin
-  fWhereSql.Clear;
-  SetWhereSQL_PA;
-  result := LadeWIP( qrWIP
-                    ,'WorkInProgress'
-                    ,'' // PI
-                    ,0 // Ulfd
-                    ,0 // aFaktuDatum
-                    ,0 // aAngelegtAm
-                    ,aPA
                    );
 end;
 
@@ -408,6 +406,20 @@ begin
                     ,0  // aFaktuDatum
                     ,aAngelegtAm
                     ,0 // PA
+                   );
+end;
+
+function TWorkInProgressData.LadeWIP_PA(aPA: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  SetWhereSQL_PA;
+  result := LadeWIP( qrWIP
+                    ,'WorkInProgress'
+                    ,'' // PI
+                    ,0 // Ulfd
+                    ,0 // aFaktuDatum
+                    ,0 // aAngelegtAm
+                    ,aPA
                    );
 end;
 

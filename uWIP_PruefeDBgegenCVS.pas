@@ -6,6 +6,8 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, CsvReader, dWorkInProgress, uBasisList;
 
 type
+  TWIP_Fehler = (wipNichtInDBgefunden);
+
   TWIPdata = class(TObject)
   private
     fAnalyseName: string;
@@ -34,9 +36,11 @@ type
     fPA_Nr: Integer;
     fVkPreis: Double;
     fKundeName: string;
+    fCheckStatus: TWIP_Fehler;
     function GetFaktuDat: string;
     function GetPA_Dat: string;
     function CheckDatum(const aDatumText: string): string;
+    function GetCheckStatusText: string;
   public
     property AnalyseName: string read fAnalyseName write fAnalyseName;
     property AnalyseNr: Integer read fAnalyseNr write fAnalyseNr;
@@ -64,6 +68,8 @@ type
     property PA_Nr: Integer read fPA_Nr write fPA_Nr;
     property VkPreis: Double read fVkPreis write fVkPreis;
     property KundeName: string read fKundeName write fKundeName;
+    property CheckStatus: TWIP_Fehler read fCheckStatus write fCheckStatus;
+    property CheckStatusText: string read GetCheckStatusText;
   end;
 
   TWIPdataList = class(TBasisList<TWipData>)
@@ -76,7 +82,7 @@ type
   public
     constructor Create(aWorkInProgressData: TWorkInProgressData);
     destructor Destroy; override;
-    procedure Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList);
+    function Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList): Boolean;
     procedure DoFehler(const aText: string); virtual;
     property CsvReader: TCsvReader read fCsvReader write fCsvReader;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
@@ -93,6 +99,13 @@ begin
   if(TConvertDatum.StaticDateStringToDate(aDatumText) = TConvertDatum.Static_GetLadisMinDateTime)
   then result := ''
   else result := aDatumText;
+end;
+
+function TWIPdata.GetCheckStatusText: string;
+begin
+  if(CheckStatus = wipNichtInDBgefunden)
+  then result := 'Nicht in DB gefunden!'
+  else result := '';
 end;
 
 function TWIPdata.GetFaktuDat: string;
@@ -123,7 +136,7 @@ begin
   LadisMessage(aText);
 end;
 
-procedure TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList);
+function TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList): Boolean;
 var
   mZeile: integer;
   mWIPdata: TWIPdata;
@@ -144,11 +157,13 @@ var
   end;
   //-----------
 begin
+  result := true;
   aWIPdataList.Clear;
 
   if not FileExists(aDateinameCSV)
   then begin
     DoFehler(Format('Konnte "%s" nicht finden!',[aDateinameCSV]));
+    result := false;
     Exit;
   end;
 

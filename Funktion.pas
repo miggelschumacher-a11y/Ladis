@@ -81,7 +81,9 @@ interface
 
 uses
   //FastMM4,  deaktiviert
-  Windows, Messages, SysUtils, Classes, Graphics, Controls, //MD 05.08.2011
+  Windows,
+  {$SetPEFlags IMAGE_FILE_REMOVABLE_RUN_FROM_SWAP or IMAGE_FILE_NET_RUN_FROM_SWAP}
+  Messages, SysUtils, Classes, Graphics, Controls, //MD 05.08.2011
   Forms, Dialogs, StdCtrls, ExtCtrls, Menus, ComCtrls, Buttons, Mask, FileCtrl,
   MPlayer, Printers, WinSpool, ComObj, ShlObj, ActiveX,    uLogUser,
   TypInfo,

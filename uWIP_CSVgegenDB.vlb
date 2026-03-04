@@ -30,7 +30,7 @@ Coordinates=708,141,236,51
 Coordinates=17,169,192,51
 
 [JvSplitter1]
-Coordinates=1090,330,66,33
+Coordinates=1110,310,66,33
 
 [WorkInProgressData.AdapterBindSource1]
 Coordinates=1027,211,221,51
@@ -68,9 +68,10 @@ Visible=False
 
 [AdapterBindSource2]
 Coordinates=690,190,116,537
+Visible=True
 
 [NavigatorBindSourceDB1]
-Coordinates=724,211,140,51
+Coordinates=990,360,140,51
 
 [BindingsList1]
 Coordinates=186,1,82,33
@@ -80,9 +81,42 @@ Visible=True
 Coordinates=287,70,197,51
 
 [grdCSV]
-Coordinates=80,190,82,519
+Coordinates=80,190,52,519
 Visible=True
 
-[statusCSV]
-Coordinates=306,1,80,51
+[stbStatus]
+Coordinates=306,1,61,51
+
+[JvBitBtn1]
+Coordinates=315,78,62,51
+
+[Label1]
+Coordinates=0,0,46,51
+
+[lbDateiCSV]
+Coordinates=72,1,69,51
+
+[JvOpenDialog1]
+Coordinates=315,155,89,33
+
+[edCSV]
+Coordinates=21,174,47,33
+
+[Button1]
+Coordinates=199,147,53,51
+
+[grdWIP_DB]
+Coordinates=406,265,70,33
+
+[Label2]
+Coordinates=554,231,46,51
+
+[JvDBNavigator1]
+Coordinates=455,56,93,51
+
+[srcWIP]
+Coordinates=495,265,49,33
+
+[Button2]
+Coordinates=455,133,53,51
 
