@@ -49,6 +49,9 @@ type
     fWIPdataList: TWIPdataList;
     fWIP_Manager: TWIP_Manager;
     fBindSourceAdapter: TBindSourceAdapter;
+    function HellRot:Cardinal;
+    function HellBlau:Cardinal;
+    function HellGruen:Cardinal;
   protected
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
@@ -163,7 +166,7 @@ begin
   and (fWIPdataList.Count > 0)
   and (fWIPdataList[aRow].CheckStatus = TWIP_Fehler.wipNichtInDBgefunden))
   then begin
-    grdCSV.Canvas.Brush.Color :=  RGB(255, 157,157); // Hellrot
+    grdCSV.Canvas.Brush.Color := HellRot
     grdCSV.Canvas.FillRect(Rect);
   end
   else grdCSV.Canvas.Brush.Color := clWhite;
@@ -176,6 +179,21 @@ begin
 
   grdCSV.Canvas.TextOut(Rect.Left+2,Rect.Top+2,grdCSV.Cells[ACol, ARow]);
   stbStatus.Panels[0].Text := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount-1]);
+end;
+
+function TWIP_CSVgegenDB_Form.HellBlau: Cardinal;
+begin
+ result := RGB(204, 229,255);
+end;
+
+function TWIP_CSVgegenDB_Form.HellGruen: Cardinal;
+begin
+  result := RGB(155, 255,153);
+end;
+
+function TWIP_CSVgegenDB_Form.HellRot: Cardinal;
+begin
+  result := RGB(255, 204,204);
 end;
 
 procedure TWIP_CSVgegenDB_Form.JvBitBtn1Click(Sender: TObject);

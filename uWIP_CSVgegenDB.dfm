@@ -96,7 +96,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         ColCount = 27
         DefaultColWidth = 70
         DefaultRowHeight = 20
-        FixedCols = 0
         RowCount = 2
         Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goFixedRowDefAlign]
         TabOrder = 0
@@ -108,7 +107,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         FixedFont.Name = 'Segoe UI'
         FixedFont.Style = []
         ColWidths = (
-          125
+          50
           68
           68
           68
@@ -136,7 +135,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           68
           68)
         ColAligments = (
-          0
+          2
           0
           0
           1
@@ -385,9 +384,10 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       GridControl = grdCSV
       Columns = <
         item
-          MemberName = 'CheckStatusText'
-          Header = 'Check-Status'
-          Width = 125
+          MemberName = 'LineNo'
+          Header = '#'
+          Width = 50
+          Alignment = taCenter
         end
         item
           MemberName = 'PI_Nr'
