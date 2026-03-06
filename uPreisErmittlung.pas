@@ -77,6 +77,11 @@ type
         property Kunde: KundenType read fKunde;
       end;
 
+      TPA_Liste = class(TDictionary<integer, TPA>)
+      public
+        procedure ClearItems;
+        destructor destroy; override;
+      end;
   private
       fKostArr: array [1 .. 5] of record Kostenstelle: integer; Anteil: integer; Betrag: integer; end;
       fPaketListe: TDictionary<integer, PaketType>;
@@ -89,7 +94,7 @@ type
       fPaketMwst16: Boolean;
       fAnzahlPos: Integer;
       fBuchStlPtr: TStringlistEx;
-      fPA_Liste: TDictionary<integer, TPA>;
+      fPA_Liste: TPA_Liste;
       fPaketeAlleKunden: TPaketExList;
     function SucheMetallpreis(var AnSatz: AnalyseType; var Pruef: PruefType; aFixParaPreisNr: byte): Real;
     function Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
@@ -176,26 +181,13 @@ begin
   inherited create;
   InitProtokoll();
   fPaketListe := TDictionary<integer, PaketType>.create();
-  fPA_Liste := TDictionary<integer, TPA>.create();
+  fPA_Liste := TPA_Liste.Create;
   fPaketeAlleKunden := TPaketExList.create();
 end;
 
 destructor TPreisErmittlung.Destroy;
-var
-  I, mPA_Nr: integer;
-  mPA_Array: TArray<integer>;
-  mPA_Ptr: TPA;
 begin
   FreeAndNil(fPaketeAlleKunden);
-
-  mPA_Array := fPA_Liste.Keys.ToArray;
-  for I := 0 to Length(mPA_Array) - 1 do
-  begin
-    mPA_Nr := mPA_Array[I];
-    fPA_Liste.TryGetValue(mPA_Nr, mPA_Ptr);
-    mPA_Ptr.Free;
-  end;
-
   FreeAndNil(fPA_Liste);
   FreeAndNil(fProtokoll);
   FreeAndNil(fPaketListe);
@@ -720,7 +712,7 @@ var
   mMaxRab: real;
   mKonto: Integer;
 begin
-  fPA_Liste.Clear;
+  fPA_Liste.ClearItems;
   fPaketListe.Clear;
   fPaketeAlleKunden.Clear;
 
@@ -1413,25 +1405,28 @@ begin
   inherited;
 end;
 
-{{
-Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
-}
-{{
-Standardmäßig werden die Paket-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
-}
-{{
-///<summary>
-Test
-</summary>
-}
-{{
-Sammelt alle aktiven Pakete in eine Paketliste
-}
-/// <summary>Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
-/// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.</summary>
+procedure TPreisErmittlung.TPA_Liste.ClearItems;
+var
+  I, mPA_Nr: integer;
+  mPA_Array: TArray<integer>;
+  mPA_Ptr: TPA;
+begin
+  mPA_Array := Keys.ToArray;
+
+  for I := 0 to Length(mPA_Array) - 1 do
+  begin
+    mPA_Nr := mPA_Array[I];
+    TryGetValue(mPA_Nr, mPA_Ptr);
+    mPA_Ptr.Free;
+  end;
+
+  Clear;
+end;
+
+destructor TPreisErmittlung.TPA_Liste.destroy;
+begin
+  ClearItems;
+  inherited;
+end;
 
 end.

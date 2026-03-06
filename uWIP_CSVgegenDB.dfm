@@ -73,7 +73,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       object lbDateiCSV: TLabel
         Left = 0
         Top = 0
-        Width = 3
+        Width = 1256
         Height = 15
         Align = alTop
         Alignment = taCenter
@@ -83,6 +83,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Font.Name = 'Segoe UI'
         Font.Style = [fsBold]
         ParentFont = False
+        ExplicitWidth = 3
       end
       object grdCSV: TJvStringGrid
         Tag = 27
@@ -185,7 +186,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       object Label2: TLabel
         Left = 0
         Top = 0
-        Width = 56
+        Width = 1256
         Height = 15
         Align = alTop
         Caption = 'DB-Daten'
@@ -195,6 +196,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Font.Name = 'Segoe UI'
         Font.Style = [fsBold]
         ParentFont = False
+        ExplicitWidth = 56
       end
       object grdWIP_DB: TJvDBGrid
         Left = 0
