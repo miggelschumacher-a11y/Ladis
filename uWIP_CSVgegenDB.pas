@@ -166,7 +166,7 @@ begin
   and (fWIPdataList.Count > 0)
   and (fWIPdataList[aRow].CheckStatus = TWIP_Fehler.wipNichtInDBgefunden))
   then begin
-    grdCSV.Canvas.Brush.Color := HellRot
+    grdCSV.Canvas.Brush.Color := HellRot;
     grdCSV.Canvas.FillRect(Rect);
   end
   else grdCSV.Canvas.Brush.Color := clWhite;
