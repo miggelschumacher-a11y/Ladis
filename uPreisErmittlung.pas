@@ -721,6 +721,9 @@ var
   mKonto: Integer;
 begin
   fPA_Liste.Clear;
+  fPaketListe.Clear;
+  fPaketeAlleKunden.Clear;
+
   mPiStr := GetPiKey(aProbe.PiDat, aProbe.PiLfd);
   // diese Stringliste liefert alle Buchungen, die auftreten werden, mit Labcode/Paketnr,Preis usw.
   mPaNrStl := TStringlistEx.create;
