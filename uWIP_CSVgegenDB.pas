@@ -105,8 +105,10 @@ var
 begin
   fWIP_Manager.CheckCSVvsDB(fWIPdataList,grdWIP_DB.DataSource.DataSet);
 
-  for I := 0 to fWIPdataList.Count-1
+  for I := 1 to fWIPdataList.Count-1
   do grdCSV.Cells[0,I] := fWIPdataList[i].CheckStatusText;
+
+  grdCSV.Refresh;
 end;
 
 function TWIP_CSVgegenDB_Form.CustomDateToStr(const aDateText: string): string;
@@ -136,7 +138,6 @@ begin
   fBindSourceAdapter := TListBindSourceAdapter<TWipData>.Create(self, fWIPdataList, True);
   AdapterBindSource2.Adapter := fBindSourceAdapter;
   AdapterBindSource2.Active := true;
-  grdCSV.TopRow := 1;
 end;
 
 procedure TWIP_CSVgegenDB_Form.FormDestroy(Sender: TObject);
@@ -152,12 +153,26 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.grdCSVDrawCell(Sender: TObject; ACol, ARow: LongInt; Rect: TRect; State: TGridDrawState);
 begin
-  if (grdCSV.Cells[0,aRow] = 'Nicht in DB gefunden')
+//  TGridDrawStateItem = (gdSelected, gdFocused, gdFixed, gdRowSelected,
+//    gdHotTrack, gdPressed);
+//  TGridDrawState = set of TGridDrawStateItem;
+
+
+
+  if (not (TGridDrawStateItem.gdFixed in State)
+  and (fWIPdataList.Count > 0)
+  and (fWIPdataList[aRow].CheckStatus = TWIP_Fehler.wipNichtInDBgefunden))
   then begin
     grdCSV.Canvas.Brush.Color :=  RGB(255, 157,157); // Hellrot
     grdCSV.Canvas.FillRect(Rect);
   end
   else grdCSV.Canvas.Brush.Color := clWhite;
+
+  if(aRow = grdCSV.Row)
+  then begin
+    grdCSV.Canvas.Brush.Color := clYellow;
+    grdCSV.Canvas.FillRect(Rect);
+  end;
 
   grdCSV.Canvas.TextOut(Rect.Left+2,Rect.Top+2,grdCSV.Cells[ACol, ARow]);
   stbStatus.Panels[0].Text := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount-1]);

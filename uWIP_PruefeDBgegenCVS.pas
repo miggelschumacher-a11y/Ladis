@@ -6,7 +6,8 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, CsvReader, dWorkInProgress, uBasisList;
 
 type
-  TWIP_Fehler = (wipNichtInDBgefunden);
+  TWIP_Fehler = (wipKeinFehler,
+                 wipNichtInDBgefunden);
 
   TWIPdata = class(TObject)
   private

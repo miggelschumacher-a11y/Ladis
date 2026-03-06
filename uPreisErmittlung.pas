@@ -95,36 +95,20 @@ type
     function Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
     procedure Paketedurchsuchen(aPA: TPA);
     procedure AddInfo(const aText: string);
-    function HoleAnalyseAuftragIndex(aAnalyseNr: integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
-    function IsPaketZeile(aZeile, aAnalyseNr, aPaNr: integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
     procedure AddZeile(aPaketNr: integer; aAuftragAnalyse: TAuftragAnalyse; aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
-    /// <summary>
-    /// Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
-    /// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
-    /// </summary>
     procedure PruefePaketZuordnung(aPaketSatz: PaketType; aKundenListe: TStringlist);
-    {{
-    Sammelt alle aktiven Pakete in eine Paketliste
-    }
     procedure FuellePaketListen(aPA: TPA);
   protected
       fProtokoll: TProtokoll;
       fCancel: Boolean;
     procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); virtual;
-    {{
-    Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-    Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-    Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
-    }
+    /// Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
     procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
-    {{
-    Standardmäßig werden die Paket-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-    Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-    Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
-    }
+    /// Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
     function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real; virtual;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); virtual; abstract;
     function DoKonto(aLadisProbe: ProbenType; aFaktuSatz: FaktuType): Integer;
+    function CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean; virtual;
   public
     const
       cAnalyseNr = 'AnalyseNr';
@@ -167,11 +151,7 @@ type
     constructor create; reintroduce;
     destructor Destroy; override;
     procedure Cancel(Sender: TObject);
-    {{
-    ///<summary>
-    Test
-    </summary>
-    }
+    /// Test
     procedure Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
     procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); virtual;
     procedure InitProtokoll; virtual;
@@ -367,6 +347,12 @@ begin
   result := false;
 end;
 
+function TPreisErmittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean;
+begin
+  // Alles ok, wenn die PA-Nummern gleich sind.
+  result := (aLadisProbe.PruefAuftrag[aUlfd].PaNr = aFaktuSatz.PaNr);
+end;
+
 function TPreisErmittlung.DoKonto(aLadisProbe: ProbenType; aFaktuSatz: FaktuType): Integer;
 var
   mStrukturSatzNr: Integer;
@@ -431,11 +417,7 @@ begin
   end;//for
 end;
 
-{{
-Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
-}
+/// Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
 procedure TPreisErmittlung.DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real);
 var
   mPaketNrTxt: string;
@@ -452,11 +434,7 @@ begin
   else aPreis := aPreis - aKostBetrag;
 end;
 
-{{
-Standardmäßig werden die Paket-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
-}
+/// Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
 function TPreisErmittlung.DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real;
 begin
   if (aIsZuerstGefundenePaketZeile)
@@ -464,11 +442,7 @@ begin
   else result := 0;
 end;
 
-{{
-///<summary>
-Test
-</summary>
-}
+/// Test
 procedure TPreisErmittlung.Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
 var
   mBuchStl: TStringlistEx;
@@ -492,9 +466,6 @@ begin
   end;
 end;
 
-{{
-Sammelt alle aktiven Pakete in eine Paketliste
-}
 procedure TPreisErmittlung.FuellePaketListen(aPA: TPA);
 var
   mFound: Boolean;
@@ -562,46 +533,9 @@ begin
   end;
 end;
 
-function TPreisErmittlung.HoleAnalyseAuftragIndex(aAnalyseNr: integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
-var
-  I: integer;
-begin
-  result := -1;
-  // for I := 0 to aAuftragAnalysenListe.count-1 do
-  // begin
-  // if (TAuftragAnalyse(aAuftragAnalysenListe.Objects[i]).fAnalyseNr = aAnalyseNr)
-  // and (not Assigned(aIgnorelist) or (aIgnorelist.IndexOf(IntToStr(i)) = -1)) then
-  // begin
-  // result := i;
-  // exit;
-  // end;
-  // end;
-end;
-
 procedure TPreisErmittlung.InitProtokoll;
 begin
   // fAuftragAnalysenListe := TAuftragAnalysenListe.Create;
-end;
-
-function TPreisErmittlung.IsPaketZeile(aZeile, aAnalyseNr, aPaNr: integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
-var
-  I: integer;
-  mAuftragAnalyse: TAuftragAnalyse;
-begin
-  result := false;
-  // for I := 0 to fAuftragAnalysenListe.Count-1 do
-  // begin
-  // mAuftragAnalyse := fAuftragAnalysenListe[i];
-  // if (mAuftragAnalyse.fPaketNr > 0)
-  // and (mAuftragAnalyse.fAnalyseNr = aAnalyseNr)
-  // and(mAuftragAnalyse.fZeile = aZeile)
-  // and(mAuftragAnalyse.fPaNr = aPaNr)then
-  // begin
-  // result := true;
-  // aAuftragAnalyse := mAuftragAnalyse;
-  // exit;
-  // end;
-  // end; //for
 end;
 
 function TPreisErmittlung.Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
@@ -762,7 +696,7 @@ type
 
 var
   mAuftragAnalyse: TAuftragAnalyse;
-  mFaktuSatzNr, I, j, ze, mPA_Nr, mPA_Index, z: integer;
+  mFaktuSatzNr, I, j, ze, mPA_Nr, mPA_Index: integer;
   mPreis: Real;
   n64: int64;
   b: Boolean;
@@ -786,6 +720,7 @@ var
   mMaxRab: real;
   mKonto: Integer;
 begin
+  fPA_Liste.Clear;
   mPiStr := GetPiKey(aProbe.PiDat, aProbe.PiLfd);
   // diese Stringliste liefert alle Buchungen, die auftreten werden, mit Labcode/Paketnr,Preis usw.
   mPaNrStl := TStringlistEx.create;
@@ -804,9 +739,13 @@ begin
     begin
       // 1=erfaßt, 2=fertig, 3=deaktiviert
       if (fProbenSatz.PruefAuftrag[I].Status in [0, 1, 2])
+      // Prüfen, ob die PA-Nr gültig ist
       and (fProbenSatz.PruefAuftrag[I].PaNr > 0)
+      // Prüfen, ob die PA-Nr schon in der Liste sit
       and not fPA_Liste.ContainsKey(fProbenSatz.PruefAuftrag[I].PaNr)
+      // Eintrag mit der PA-Nr in die Liste aufnehmen
       then (fPA_Liste.Add(fProbenSatz.PruefAuftrag[I].PaNr, TPA.create))
+
         // if (fProbenSatz.PruefAuftrag[i].Status in [0, 1, 2])
         // and (fProbenSatz.PruefAuftrag[i].PaNr > 0)
         // and(mPaNrStl.IndexOf(Stri(fProbenSatz.PruefAuftrag[i].PaNr)) < 0)
@@ -833,20 +772,34 @@ begin
 
       for j := 1 to MaxPruefAuftrag do
       begin
-        if (fProbenSatz.PruefAuftrag[j].PaNr <> mPA_Nr)
+        // CheckProbenAnalyse ist eine virtuelle Methode.
+        // Sie ist für die WIP-Preisermittlung überschrieben
+        if not CheckProbenAnalyse(fProbenSatz, j,  mPA_Ptr.fFaktuSatz)
         then continue;
 
+//        or (not Assigned(aFilterPreisErmittelnFn) or aFilterPreisErmittelnFn(fProbenSatz, j, mPA_Ptr.fFaktuSatz))
+//        then continue;
+
         fProbenSatz.PruefAuftrag[j].PBDat := DatumVali(DatumStri(fProbenSatz.PruefAuftrag[j].PBDat));
-        if (GetKuNrFuerAuftrag(j, aProbe) = mPA_Ptr.fFaktuSatz.KuNr) then
-        begin
+        // Prüfen, ob die Kunden-Nr der Probenanalyse gleich der Kunden-Nr des Faktusatzes ist
+        if (GetKuNrFuerAuftrag(j, aProbe) = mPA_Ptr.fFaktuSatz.KuNr)
+        then begin
+          // Die Kunden-Nr der Probenanalyse ist gleich der Kunden-Nr des Faktusatzes.
+          // Analysen-Satz laden
           LoadAnalyseart(AnalyseVz.ReadInt(fProbenSatz.PruefAuftrag[j].Art), fAnSatz);
+          // TAuftragAnalyse-Object erzeugen
           mAuftragAnalyse := TAuftragAnalyse.create;
+          // Analyse-Satz eintragen
           mAuftragAnalyse.fAnalyse := fAnSatz;
+          // Zeile (Ulfd) eintragen
           mAuftragAnalyse.fZeile := j;
           // Den Auftragssatz an die AuftragAnalysenListe des aktuellen PAs hängen
           mPA_Ptr.AuftragAnalysenListe.Add(mAuftragAnalyse.Copy);
         end; // if
       end; // for
+
+      if (mPA_Ptr.AuftragAnalysenListe.Count <= 0)
+      then Continue;
 
       // Alle aktiven Pakete in Listen sammeln
       FuellePaketListen(mPA_Ptr);
@@ -854,13 +807,18 @@ begin
     end; // for
 
     fPaketeAlleKunden.SortByPaketNr;
-
     n64 := 0;
+    // Alle gesammelten PA abarbeiten
     for mPA_Index := 0 to Length(mPA_Array) - 1 do
     begin
       mPA_Nr := mPA_Array[mPA_Index];
       fPA_Liste.TryGetValue(mPA_Nr, mPA_Ptr);
-      z := 0;
+
+      // Nochmal prüfen, ob es für den aktuellen PA überhaupt Probenanalysen/AuftragAnalysen gibt.
+      if (mPA_Ptr.AuftragAnalysenListe.Count <= 0)
+      // Es gibt für den aktuellen PA keine Probenanalysen/AuftragAnalysen.
+      then Continue;
+
       mKonto := DoKonto(fProbenSatz,mPA_Ptr.FaktuSatz);
       Paketedurchsuchen(mPA_Ptr);
       mPA_Ptr.fKundenPaketListe.SortByPaketNr();
@@ -873,7 +831,7 @@ begin
 
         if (fProbenSatz.PruefAuftrag[ze].Art > 0)
         and (GetKuNrFuerAuftrag(ze, aProbe) = mPA_Ptr.fKunde.Nummer)
-        and (not Assigned(aFilterPreisErmittelnFn) or aFilterPreisErmittelnFn(fProbenSatz, ze, mPA_Ptr.fFaktuSatz))
+//        and (not Assigned(aFilterPreisErmittelnFn) or aFilterPreisErmittelnFn(fProbenSatz, ze, mPA_Ptr.fFaktuSatz))
         then begin
           // 1=erfaßt, 2=fertig, 3=deaktiviert
           if (fProbenSatz.PruefAuftrag[ze].Status in [0, 1, 2]) then
@@ -961,7 +919,6 @@ begin
                 // Rest einfügen und Preis
                 n64 := n64 + Val64(Rdm(mPreis));
                 // der Nettopreis wird hier eingerechnet
-                z := z + 1; // Posten zählen
               end // Paketpreis verwendet
               else // kein Paketpreis verwendet
               begin
@@ -1012,7 +969,6 @@ begin
                          ,mPA_Ptr.fKunde);
                 // Rest einfügen vom Text, evtl. Preis
                 n64 := n64 + Val64(Rdm(mPreis));
-                z := z + 1; // Posten zählen
               end; // kein Paketpreis verwendet
             end; // if
           end; // if
@@ -1037,10 +993,6 @@ begin
   end; // except
 end;
 
-/// <summary>
-/// Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
-/// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
-/// </summary>
 procedure TPreisErmittlung.PruefePaketZuordnung(aPaketSatz: PaketType; aKundenListe: TStringlist);
 var
   I: integer;
@@ -1458,6 +1410,24 @@ begin
   inherited;
 end;
 
+{{
+Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
+{{
+Standardmäßig werden die Paket-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
+{{
+///<summary>
+Test
+</summary>
+}
+{{
+Sammelt alle aktiven Pakete in eine Paketliste
+}
 /// <summary>Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in der Liste zurück.
 /// Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.</summary>
 

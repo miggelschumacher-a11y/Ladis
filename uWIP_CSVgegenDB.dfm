@@ -48,7 +48,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 558
       object stbStatus: TJvStatusBar
         Left = 0
         Top = 8
@@ -61,7 +60,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           item
             Width = 200
           end>
-        ExplicitTop = 284
       end
     end
     object JvPanel4: TJvPanel
@@ -72,7 +70,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 81
       object lbDateiCSV: TLabel
         Left = 0
         Top = 0
@@ -111,7 +108,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         FixedFont.Name = 'Segoe UI'
         FixedFont.Style = []
         ColWidths = (
-          200
+          125
           68
           68
           68
@@ -187,8 +184,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 2
-      ExplicitTop = 414
-      ExplicitHeight = 144
       object Label2: TLabel
         Left = 0
         Top = 0
@@ -235,9 +230,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
         Align = alBottom
         TabOrder = 1
-        ExplicitLeft = 504
-        ExplicitTop = 184
-        ExplicitWidth = 240
       end
     end
     object JvPanel2: TJvPanel
@@ -393,9 +385,9 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       GridControl = grdCSV
       Columns = <
         item
-          MemberName = 'CheckStatus'
+          MemberName = 'CheckStatusText'
           Header = 'Check-Status'
-          Width = 200
+          Width = 125
         end
         item
           MemberName = 'PI_Nr'
