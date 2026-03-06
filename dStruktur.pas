@@ -20,7 +20,7 @@ type
     procedure PrepStrukturKennung;
     function LadeStruktur(aNummer: Integer; const aKennung: string): Boolean;
   public
-    function LadeStruktur_Nr_Kennung(aNummer: Integer; const aKennung: string): Boolean;
+    function LadeStrukturNr(aNummer: Integer): Boolean;
     function MakeSqlStruktur: string;
     function SpeicherStruktur(aStrukturNr: Integer; const aKennung: string; aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
   end;
@@ -30,7 +30,7 @@ implementation
 
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
-uses Funktion, uException;
+uses Funktion, uException, Calls;
 
 {$R *.dfm}
 
@@ -64,7 +64,7 @@ begin
     qrStrukturEx.Sql.AddStrings(fStrukturWhere);
     qrStrukturEx.Prepared := true;
 
-    mPara := qrStrukturEx.Parameters.FindParam('StrukturNr');
+    mPara := qrStrukturEx.Parameters.FindParam('Nummer');
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
@@ -80,6 +80,8 @@ begin
       mPara.Value := aKennung;
     end;
 
+  //  LadisSaveToFile(qrStrukturEx.SQL);
+
     qrStrukturEx.Open;
     result := not qrStrukturEx.IsEmpty;
   except
@@ -88,10 +90,10 @@ begin
   end;
 end;
 
-function TStrukturData.LadeStruktur_Nr_Kennung(aNummer: Integer; const aKennung: string): Boolean;
+function TStrukturData.LadeStrukturNr(aNummer: Integer): Boolean;
 begin
+  fStrukturWhere.Clear;
   PrepStrukturNr;
-  PrepStrukturKennung;
   result := LadeStruktur(aNummer, aKennung);
 end;
 
@@ -102,14 +104,27 @@ begin
   mSql := TStringList.Create();
   try
     mSql.Add('SELECT');
-    mSql.Add('ID');
-    mSql.Add(',StrukturNr');
-    mSql.Add(',Kennung');
-    mSql.Add(',AngelegtAm');
-    mSql.Add(',KontoInland');
-    mSql.Add(',KontoEgAusland');
+    mSql.Add(' REC_ID');
+    mSql.Add(',Punkt');
+    mSql.Add(',IP5');
+    mSql.Add(',IP4');
+    mSql.Add(',IP3');
+    mSql.Add(',IP2');
+    mSql.Add(',IP1');
+    mSql.Add(',AutoAuswert');
     mSql.Add(',KontoSoAusland');
-    mSql.Add('from StrukturEx');
+    mSql.Add(',KontoEgAusland');
+    mSql.Add(',KontoInland');
+    mSql.Add(',Kuerzel');
+    mSql.Add(',Kennung');
+    mSql.Add(',Stufe');
+    mSql.Add(',Nummer');
+    mSql.Add(',IncoID');
+    mSql.Add(',IncoAngelegtAm');
+    mSql.Add(',IncoKontoSoAusland');
+    mSql.Add(',IncoKontoEgAusland');
+    mSql.Add(',IncoKontoInLand');
+    mSql.Add('from Struktur_V');
     mSql.Add('where 1=1');
     result := mSql.Text;
   finally
@@ -124,12 +139,12 @@ end;
 
 procedure TStrukturData.PrepStrukturNr;
 begin
-  fStrukturWhere.Add('and StrukturNr = :StrukturNr');
+  fStrukturWhere.Add('and Nummer = :Nummer');
 end;
 
 procedure TStrukturData.qrStrukturExNewRecord(DataSet: TDataSet);
 begin
-  Dataset['AngelegtAm'] := now;
+  Dataset['IncoAngelegtAm'] := now;
 end;
 
 function TStrukturData.SpeicherStruktur(aStrukturNr: Integer; const aKennung: string; aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
@@ -138,7 +153,6 @@ begin
     prcIU_StrukturEx.Parameters.Refresh;
     prcIU_StrukturEx.Parameters.ParamByName('@ID').Value := aID;
     prcIU_StrukturEx.Parameters.ParamByName('@StrukturNr').Value := aStrukturNr;
-    prcIU_StrukturEx.Parameters.ParamByName('@Kennung').Value := aKennung;
     prcIU_StrukturEx.Parameters.ParamByName('@KontoInland').Value := aKontoInland;
     prcIU_StrukturEx.Parameters.ParamByName('@KontoEgAusland').Value := aKontoEgAusland;
     prcIU_StrukturEx.Parameters.ParamByName('@KontoSoAusland').Value := aKontoSoAusland;

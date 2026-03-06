@@ -105,14 +105,13 @@ begin
   Encode;
   fSeek(fStruktur,nr);
   fWrite(fStruktur,Data);
-
   fStrukturData.SpeicherStruktur(Data.Nummer,
                                  Strip(Data.Kennung),
-                                 srcStruktur.Dataset.FieldByName('KontoInland').AsInteger,
-                                 srcStruktur.Dataset.FieldByName('KontoEgAusland').AsInteger,
-                                 srcStruktur.Dataset.FieldByName('KontoSoAusland').AsInteger,
-                                 srcStruktur.Dataset.FieldByName('Angelegtam').AsDatetime,
-                                 srcStruktur.Dataset.FieldByName('ID').AsInteger);
+                                 srcStruktur.Dataset.FieldByName('IncoKontoInland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('IncoKontoEgAusland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('IncoKontoSoAusland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('IncoAngelegtAm').AsDatetime,
+                                 srcStruktur.Dataset.FieldByName('IncoID').AsInteger);
 end;
 
 procedure TStrukturEingabe.Decode;
@@ -165,8 +164,7 @@ end;
 procedure TStrukturEingabe.SaveButtonClick(Sender: TObject);
 begin
   Save(snr);
-  fStrukturData.LadeStruktur_Nr_Kennung(Data.Nummer,
-                                        Strip(Data.Kennung));
+  fStrukturData.LadeStrukturNr(Data.Nummer);
 
   if Merk.Kennung<>Data.Kennung
     then
@@ -199,11 +197,11 @@ begin
     else
       fStrukturData.SpeicherStruktur(Data.Nummer,
                                      Strip(Data.Kennung),
-                                     srcStruktur.Dataset.FieldByName('KontoInland').AsInteger,
-                                     srcStruktur.Dataset.FieldByName('KontoEgAusland').AsInteger,
-                                     srcStruktur.Dataset.FieldByName('KontoSoAusland').AsInteger,
-                                     srcStruktur.Dataset.FieldByName('Angelegtam').AsDatetime,
-                                     srcStruktur.Dataset.FieldByName('ID').AsInteger);
+                                     srcStruktur.Dataset.FieldByName('IncoKontoInland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('IncoKontoEgAusland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('IncoKontoSoAusland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('IncoAngelegtAm').AsDatetime,
+                                     srcStruktur.Dataset.FieldByName('IncoID').AsInteger);
   Close;
 end;
 
@@ -220,8 +218,7 @@ begin
       end;
   Load(snr);
 
-  fStrukturData.LadeStruktur_Nr_Kennung(Data.Nummer,
-                                        Strip(Data.Kennung));
+  fStrukturData.LadeStrukturNR(Data.Nummer);
   srcStruktur.DataSet := fStrukturData.qrStrukturEx;
   srcStruktur.DataSetEdit;
 
