@@ -9,7 +9,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,uStruktur,
+  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
   Typen, Calls,Sonstig,NetzIO, JvExStdCtrls, JvEdit, JvGroupBox, Data.DB, JvDataSource, dStruktur;
 
 type
@@ -48,7 +48,8 @@ type
     procedure Abbruch(Sender: TObject);
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure LInput(Sender: TObject; var Key: Char);
-    procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure MerkeKeyDown(Sender: TObject; var Key: Word;
+                           Shift: TShiftState);
     procedure DoShowHint(Sender: TObject);
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure JobEintragen(Sender: TObject);
@@ -58,18 +59,18 @@ type
     procedure SaveButtonClick(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
   private
-    NetJobNr: Byte;
-    MaxIn: Integer;
-    InArr: InArrType;
-    MerkHint: TNotifyEvent;
-    snr: Integer;
-    Merk: StrukturType;
-    MerkNeuflag: Boolean;
+    { Private-Deklarationen }
+    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
+    MaxIn : integer;  // Zähler für Eingabe-Felder
+    InArr : InArrType;
+    MerkHint : TNotifyEvent;
+    snr   : integer;  // als Such- und Blätter-Merker
+    Merk  : StrukturType;
+    MerkNeuflag : boolean;
     fStrukturData: TStrukturData;
-    fStruk: TStruktur;
   public
-    Data: StrukturType;
-    function SpeicherStrukturInDB: Integer;
+    { Public-Deklarationen }
+    Data  : StrukturType;
   end;
 
 
@@ -79,13 +80,171 @@ uses Druck1, Funktion, InText;
 
 {$R *.DFM}
 
-{
-*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TStrukturEingabe ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
+procedure TStrukturEingabe.SetFeld(Sender : TWinControl;
+                           PageInd: integer;
+                           InpArt : byte);
+begin
+  MaxIn:=MaxIn+1;
+  InArr[MaxIn].Sender:=Sender;
+  InArr[MaxIn].PageIndex:=PageInd;
+  InArr[MaxIn].InputArt:=InpArt;
+  InArr[0].InputArt:=MaxIn;
+end;
+
+procedure TStrukturEingabe.Load(nr:integer);
+begin
+  fSeek(fStruktur,nr);
+  fRead(fStruktur,Data);
+  Decode;
+end;
+
+procedure TStrukturEingabe.Save(nr:integer);
+begin
+  if nr=0 then exit;
+  if CheckZugriffT(17)=false then exit;
+  Encode;
+  fSeek(fStruktur,nr);
+  fWrite(fStruktur,Data);
+  fStrukturData.SpeicherStruktur(Data.Nummer,
+                                 Strip(Data.Kennung),
+                                 srcStruktur.Dataset.FieldByName('IncoKontoInland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('IncoKontoEgAusland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('IncoKontoSoAusland').AsInteger,
+                                 srcStruktur.Dataset.FieldByName('IncoAngelegtAm').AsDatetime,
+                                 srcStruktur.Dataset.FieldByName('IncoID').AsInteger);
+end;
+
+procedure TStrukturEingabe.Decode;
+begin
+  Bezeichnung.Text:=Strip(Data.Kuerzel);
+  KeyLabel.Caption:=Strip(Data.Kennung);
+  Kennung.Text:=calls.GetStrukturString(Data);
+  KontoInland.Text:=Stri(Data.KontoInland);
+  KontoEuropa.Text:=Stri(Data.KontoEgAusland);
+  KontoAusland.Text:=Stri(Data.KontoSoAusland);
+  AutoAuswert.Checked:=Data.AutoAuswert=1;
+end;
+
+procedure TStrukturEingabe.Encode;
+begin
+  SetStrukturString(Kennung.Text,Data);
+  Kennung.Text:=calls.GetStrukturString(Data);
+  KeyLabel.Caption:=Strip(Data.Kennung);
+  SetStr(Bezeichnung.Text,Data.Kuerzel,Sizeof(Data.Kuerzel));
+  Data.KontoInland:=ValNr(KontoInland.Text);
+  Data.KontoEgAusland:=ValNr(KontoEuropa.Text);
+  Data.KontoSoAusland:=ValNr(KontoAusland.Text);
+  Data.AutoAuswert:=0;
+  if AutoAuswert.Checked then Data.AutoAuswert:=1;
+end;
+
+procedure TStrukturEingabe.JobEintragen(Sender: TObject);
+begin
+  {$I *.txt}
+  fStrukturData:= TStrukturData.Create(self);
+  MerkHint:=Application.OnHint;
+  NetJobNr:=AddJob(self,gx('3287:Struktur-Definition'),1);
+  if NetJobNr=0
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  SetScreenPosition(self,WFix.Struk2Koord,NetJobNr);
+  if Fix.FixData.Technisch
+    then StatusZeile.Panels[2].Text:=gx('3288:Job ')+stri(NetJobNr);
+end;
+
+procedure TStrukturEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
+begin
+  if snr>0
+    then NetUnLock(fStruktur,snr,NetJobNr);
+  MerkScreenPosition(self,WFix.Struk2Koord);
+  Application.OnHint:=MerkHint;
+  DelJob(NetJobNr);
+  Action:=caFree;
+end;
+
+procedure TStrukturEingabe.SaveButtonClick(Sender: TObject);
+begin
+  Save(snr);
+  fStrukturData.LadeStrukturNr(Data.Nummer);
+
+  if Merk.Kennung<>Data.Kennung
+    then
+      begin
+        StrukturVz.DeleteStr(Merk.Kennung,snr);
+        StrukturVz.InsertStr(Data.Kennung,snr);
+        Merk.Kennung:=Data.Kennung;
+      end;
+end;
+
 procedure TStrukturEingabe.Abbruch(Sender: TObject);
 begin
   StatusZeile.Panels.Items[0].Text:='';
   Close;
+end;
+
+procedure TStrukturEingabe.Fertig(Sender: TObject);
+begin
+  Encode;
+  if (StrCmp(Merk,Data,SizeOf(Data))<>0)
+  then
+    begin
+      if CheckZugriffT(17)
+        then
+          begin
+            //Data.Aenderungsdat:=Now;   // neue Datum+Zeit merken
+            SaveButtonClick(nil);
+          end;
+    end
+    else
+      fStrukturData.SpeicherStruktur(Data.Nummer,
+                                     Strip(Data.Kennung),
+                                     srcStruktur.Dataset.FieldByName('IncoKontoInland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('IncoKontoEgAusland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('IncoKontoSoAusland').AsInteger,
+                                     srcStruktur.Dataset.FieldByName('IncoAngelegtAm').AsDatetime,
+                                     srcStruktur.Dataset.FieldByName('IncoID').AsInteger);
+  Close;
+end;
+
+procedure TStrukturEingabe.Run(Nr:integer; NeuFlag:boolean);
+begin
+  MerkNeuFlag:=NeuFlag;
+  snr:=Nr;
+  if NetLock(fStruktur,snr,NetJobNr)=false
+    then
+      begin
+        snr:=0;
+        Close;
+        exit;      // keine Korrektur möglich
+      end;
+  Load(snr);
+
+  fStrukturData.LadeStrukturNR(Data.Nummer);
+  srcStruktur.DataSet := fStrukturData.qrStrukturEx;
+  srcStruktur.DataSetEdit;
+
+  MaxIn:=0;
+  if (NeuFlag=false) or (Length(Strip(Data.Kennung))>0)
+    then Kennung.ReadOnly:=true
+    else Kennung.ReadOnly:=false;
+  Kennung.Color:=clSilver;
+  //SetFeld(Kennung     ,-1,1)
+  SetFeld(Bezeichnung ,-1,0);
+  SetFeld(KontoInland ,-1,3);
+  SetFeld(KontoEuropa ,-1,3);
+  SetFeld(KontoAusland ,-1,3);
+
+  SetFeld(OkButton,-1,0);
+  SetFeld(ErrButton,-1,0);
+  SetFeld(SaveButton,-1,0);
+
+  ActiveControl:=Bezeichnung;
+  StatusZeile.Panels.Items[1].Text:='';
+  StatusZeile.Panels.Items[0].Text:='in='+Stri(snr); //##
+
+  Load(snr);
+  Merk:=Data;
+  Caption:=gx('3290:Struktur ')+calls.GetStrukturString(Data)+' '+Strip(Bezeichnung.Text);
+  Show;
 end;
 
 procedure TStrukturEingabe.Checkinput(Sender: TObject; Control:integer);
@@ -125,15 +284,18 @@ begin
   ActiveControl:=InArr[AktIn].Sender;
 end;
 
-procedure TStrukturEingabe.Decode;
+procedure TStrukturEingabe.LInput(Sender: TObject; var Key: Char);
 begin
-  Bezeichnung.Text:=Strip(Data.Kuerzel);
-  KeyLabel.Caption:=Strip(Data.Kennung);
-  Kennung.Text:=calls.GetStrukturString(Data);
-  KontoInland.Text:=Stri(Data.KontoInland);
-  KontoEuropa.Text:=Stri(Data.KontoEgAusland);
-  KontoAusland.Text:=Stri(Data.KontoSoAusland);
-  AutoAuswert.Checked:=Data.AutoAuswert=1;
+  KeyInput(GetInArt(Sender,InArr),Key);
+end;
+
+procedure TStrukturEingabe.MerkeKeyDown(Sender: TObject; var Key: Word;
+                                  Shift: TShiftState);
+var control : integer;
+begin
+  IMerkeKeyDown(Sender,Key,Shift);
+  KeyinControl(GetInArt(Sender,InArr),control);
+  if control>0 then begin key:=0; Checkinput(Sender,control); end;
 end;
 
 procedure TStrukturEingabe.DoShowHint(Sender: TObject);
@@ -210,38 +372,6 @@ begin
   Einzelliste;
 end;
 
-procedure TStrukturEingabe.Encode;
-begin
-  SetStrukturString(Kennung.Text,Data);
-  Kennung.Text:=calls.GetStrukturString(Data);
-  KeyLabel.Caption:=Strip(Data.Kennung);
-  SetStr(Bezeichnung.Text,Data.Kuerzel,Sizeof(Data.Kuerzel));
-  Data.KontoInland:=ValNr(KontoInland.Text);
-  Data.KontoEgAusland:=ValNr(KontoEuropa.Text);
-  Data.KontoSoAusland:=ValNr(KontoAusland.Text);
-  Data.AutoAuswert:=0;
-  if AutoAuswert.Checked then Data.AutoAuswert:=1;
-end;
-
-procedure TStrukturEingabe.Fertig(Sender: TObject);
-begin
-  if CheckZugriffT(17)
-  then SpeicherStrukturInDB();
-
-//  Encode;
-  if (StrCmp(Merk,Data,SizeOf(Data))<>0)
-  then
-    begin
-      if CheckZugriffT(17)
-        then
-          begin
-            //Data.Aenderungsdat:=Now;   // neue Datum+Zeit merken
-            SaveButtonClick(nil);
-          end;
-    end;
-  Close;
-end;
-
 procedure TStrukturEingabe.FormActivate(Sender: TObject);
 begin
   Application.OnHint:=DoShowHint;
@@ -253,131 +383,6 @@ procedure TStrukturEingabe.FormDeactivate(Sender: TObject);
 begin
   Application.OnHint:=nil;
   ShowHint:=false;
-end;
-
-procedure TStrukturEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
-begin
-  if snr>0
-    then NetUnLock(fStruktur,snr,NetJobNr);
-  MerkScreenPosition(self,WFix.Struk2Koord);
-  Application.OnHint:=MerkHint;
-  DelJob(NetJobNr);
-  Action:=caFree;
-  FreeAndNil(fStruk);
-end;
-
-procedure TStrukturEingabe.JobEintragen(Sender: TObject);
-begin
-  {$I *.txt}
-  fStrukturData:= TStrukturData.Create(self);
-  fStruk := TStruktur.Create(fStrukturData);
-  MerkHint:=Application.OnHint;
-  NetJobNr:=AddJob(self,gx('3287:Struktur-Definition'),1);
-  if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
-  SetScreenPosition(self,WFix.Struk2Koord,NetJobNr);
-  if Fix.FixData.Technisch
-    then StatusZeile.Panels[2].Text:=gx('3288:Job ')+stri(NetJobNr);
-end;
-
-procedure TStrukturEingabe.LInput(Sender: TObject; var Key: Char);
-begin
-  KeyInput(GetInArt(Sender,InArr),Key);
-end;
-
-procedure TStrukturEingabe.Load(Nr:integer);
-begin
-  fSeek(fStruktur,nr);
-  fRead(fStruktur,Data);
-  Decode;
-end;
-
-procedure TStrukturEingabe.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-var control : integer;
-begin
-  IMerkeKeyDown(Sender,Key,Shift);
-  KeyinControl(GetInArt(Sender,InArr),control);
-  if control>0 then begin key:=0; Checkinput(Sender,control); end;
-end;
-
-procedure TStrukturEingabe.Run(Nr:integer; NeuFlag:boolean);
-begin
-  MerkNeuFlag:=NeuFlag;
-  snr:=Nr;
-  if NetLock(fStruktur,snr,NetJobNr)=false
-    then
-      begin
-        snr:=0;
-        Close;
-        exit;      // keine Korrektur möglich
-      end;
-  Load(snr);
-
-  fStrukturData.LadeStrukturNr(Data.Nummer);
-  srcStruktur.DataSet := fStrukturData.qrStrukturEx;
-  srcStruktur.DataSetEdit;
-
-  MaxIn:=0;
-  if (NeuFlag=false) or (Length(Strip(Data.Kennung))>0)
-    then Kennung.ReadOnly:=true
-    else Kennung.ReadOnly:=false;
-  Kennung.Color:=clSilver;
-  //SetFeld(Kennung     ,-1,1)
-  SetFeld(Bezeichnung ,-1,0);
-  SetFeld(KontoInland ,-1,3);
-  SetFeld(KontoEuropa ,-1,3);
-  SetFeld(KontoAusland ,-1,3);
-
-  SetFeld(OkButton,-1,0);
-  SetFeld(ErrButton,-1,0);
-  SetFeld(SaveButton,-1,0);
-
-  ActiveControl:=Bezeichnung;
-  StatusZeile.Panels.Items[1].Text:='';
-  StatusZeile.Panels.Items[0].Text:='in='+Stri(snr); //##
-
-  Load(snr);
-  Merk:=Data;
-  Caption:=gx('3290:Struktur ')+calls.GetStrukturString(Data)+' '+Strip(Bezeichnung.Text);
-  Show;
-end;
-
-procedure TStrukturEingabe.Save(Nr:integer);
-begin
-  if nr=0 then exit;
-  if CheckZugriffT(17)=false then exit;
-
-  SpeicherStrukturInDB();
-  Encode;
-  fSeek(fStruktur,nr);
-  fWrite(fStruktur,Data);
-end;
-
-procedure TStrukturEingabe.SaveButtonClick(Sender: TObject);
-begin
-  Save(snr);
-
-  if Merk.Kennung<>Data.Kennung
-    then
-      begin
-        StrukturVz.DeleteStr(Merk.Kennung,snr);
-        StrukturVz.InsertStr(Data.Kennung,snr);
-        Merk.Kennung:=Data.Kennung;
-      end;
-end;
-
-procedure TStrukturEingabe.SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
-begin
-  MaxIn:=MaxIn+1;
-  InArr[MaxIn].Sender:=Sender;
-  InArr[MaxIn].PageIndex:=PageInd;
-  InArr[MaxIn].InputArt:=InpArt;
-  InArr[0].InputArt:=MaxIn;
-end;
-
-function TStrukturEingabe.SpeicherStrukturInDB: Integer;
-begin
-  result := fStruk.SpeicherStrukturInDB(srcStruktur.Dataset,Data);
 end;
 
 end.
