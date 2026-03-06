@@ -10,6 +10,7 @@ type
     Conn: TADOConnection;
     qrStrukturEx: TADOQuery;
     prcIU_StrukturEx: TADOStoredProc;
+    prcDeleteStruktur: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure qrStrukturExNewRecord(DataSet: TDataSet);
@@ -19,7 +20,9 @@ type
     procedure PrepStrukturNr;
     procedure PrepStrukturKennung;
     function LadeStruktur(aNummer: Integer; const aKennung: string): Boolean;
+    procedure LoescheStruktur(aNummer: integer);
   public
+    class procedure StaticLoescheStruktur(aNummer: integer); static;
     function LadeStrukturNr(aNummer: Integer): Boolean;
     function MakeSqlStruktur: string;
     function SpeicherStruktur(aStrukturNr: Integer; const aKennung: string; aKontoInland, aKontoEgAusland, aKontoSoAusland: Integer; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
@@ -50,6 +53,21 @@ end;
 procedure TStrukturData.DataModuleDestroy(Sender: TObject);
 begin
   fStrukturWhere.Free;
+end;
+
+{{
+Löscht die Daten mit der Nummer = aNummer aus den Tabellen Struktur und StrukturEx
+}
+procedure TStrukturData.LoescheStruktur(aNummer: integer);
+begin
+  try
+    prcDeleteStruktur.Parameters.Refresh;
+    prcDeleteStruktur.Parameters.ParamByName('@Nummer').Value := aNummer;
+    prcDeleteStruktur.ExecProc;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TStrukturData.LoescheStruktur'+#13#10+'%s',[E.Message]);
+  end;
 end;
 
 function TStrukturData.LadeStruktur(aNummer: Integer; const aKennung: string): Boolean;
@@ -97,6 +115,21 @@ begin
   result := LadeStruktur( aNummer
                          ,'' // Kennung
                          );
+end;
+
+{{
+Löscht die Daten mit der Nummer = aNummer aus den Tabellen Struktur und StrukturEx
+}
+class procedure TStrukturData.StaticLoescheStruktur(aNummer: integer);
+var
+  mStrukturData: TStrukturData;
+begin
+  mStrukturData := TStrukturData.Create();
+  try
+    mStrukturData.LoescheStruktur(aNummer);
+  finally
+    mStrukturData.Free;
+  end;
 end;
 
 function TStrukturData.MakeSqlStruktur: string;

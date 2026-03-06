@@ -71,7 +71,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Film, InfoText, Strukt2, Match, Mvz;
+uses Druck1, Funktion, Film, InfoText, Strukt2, Match, Mvz, dStruktur;
 
 {$R *.DFM}
 
@@ -249,6 +249,7 @@ begin
     then
       begin
         StrukturVz.DeleteStr(Data.Kennung,snr);
+        TStrukturData.StaticLoescheStruktur(Data.Nummer);
         DeleteDatenSatz(fStruktur,snr);
       end;
   NetUnlock(fStruktur,snr,NetJobNr);
