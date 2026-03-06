@@ -94,7 +94,9 @@ function TStrukturData.LadeStrukturNr(aNummer: Integer): Boolean;
 begin
   fStrukturWhere.Clear;
   PrepStrukturNr;
-  result := LadeStruktur(aNummer, aKennung);
+  result := LadeStruktur( aNummer
+                         ,'' // Kennung
+                         );
 end;
 
 function TStrukturData.MakeSqlStruktur: string;
