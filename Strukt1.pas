@@ -71,7 +71,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Film, InfoText, Strukt2, Match, Mvz;
+uses Druck1, Funktion, Film, InfoText, Strukt2, Match, Mvz, dStruktur;
 
 {$R *.DFM}
 
