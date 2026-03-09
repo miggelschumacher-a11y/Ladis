@@ -68,7 +68,7 @@ type
         fFaktuSatz: FaktuType;
         fAuftragAnalysenListe: TPreisErmittlung.TAuftragAnalysenListe;
         fKunde: KundenType;
-        fKundenPaketListe: TPaketExList;
+        fPA_KundenPaketListe: TPaketExList;
       public
         constructor create; reintroduce;
         destructor Destroy; override;
@@ -76,15 +76,9 @@ type
         property AuftragAnalysenListe: TPreisErmittlung.TAuftragAnalysenListe read fAuftragAnalysenListe;
         property Kunde: KundenType read fKunde;
       end;
-
-      TPA_Liste = class(TDictionary<integer, TPA>)
-      public
-        procedure ClearItems;
-        destructor destroy; override;
-      end;
   private
       fKostArr: array [1 .. 5] of record Kostenstelle: integer; Anteil: integer; Betrag: integer; end;
-      fPaketListe: TDictionary<integer, PaketType>;
+      fKundenPaketDict: TObjectDictionary<integer,TPaketExList>;
       fLadisMitarbeiterNr: Integer;
       fMitProtokoll: Boolean;
       fProbenSatz: ProbenType;
@@ -94,22 +88,20 @@ type
       fPaketMwst16: Boolean;
       fAnzahlPos: Integer;
       fBuchStlPtr: TStringlistEx;
-      fPA_Liste: TPA_Liste;
-      fPaketeAlleKunden: TPaketExList;
+      fPA_Liste: TObjectDictionary<integer, TPA>;
+      fAllePakete: TPaketExList;
     function SucheMetallpreis(var AnSatz: AnalyseType; var Pruef: PruefType; aFixParaPreisNr: byte): Real;
     function Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
     procedure Paketedurchsuchen(aPA: TPA);
     procedure AddInfo(const aText: string);
     procedure AddZeile(aPaketNr: integer; aAuftragAnalyse: TAuftragAnalyse; aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
     procedure PruefePaketZuordnung(aPaketSatz: PaketType; aKundenListe: TStringlist);
-    procedure FuellePaketListen(aPA: TPA);
+    procedure FuellePA_KundenPaketListen(aPA: TPA);
   protected
       fProtokoll: TProtokoll;
       fCancel: Boolean;
     procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); virtual;
-    /// Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
     procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
-    /// Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
     function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real; virtual;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); virtual; abstract;
     function DoKonto(aLadisProbe: ProbenType; aFaktuSatz: FaktuType): Integer;
@@ -153,13 +145,13 @@ type
       cFakturDatum = 'FakturDatum';
       cPaketname = 'Paketname';
       cPaketAlleKunden = 0;
-    constructor create; reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     procedure Cancel(Sender: TObject);
-    /// Test
     procedure Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
     procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); virtual;
     procedure InitProtokoll; virtual;
+    procedure InitPaketListen;
     function CheckKundeGegenPaket(aPaketSatz: PaketType; aKundeNr: integer): Boolean;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
     property Protokoll: TProtokoll read fProtokoll;
@@ -176,21 +168,21 @@ uses
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPreisErmittlung ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPreisErmittlung.create;
+constructor TPreisErmittlung.Create;
 begin
   inherited create;
   InitProtokoll();
-  fPaketListe := TDictionary<integer, PaketType>.create();
-  fPA_Liste := TPA_Liste.Create;
-  fPaketeAlleKunden := TPaketExList.create();
+  fKundenPaketDict := TObjectDictionary<integer, TPaketExList>.Create([doOwnsValues]);
+  fPA_Liste := TObjectDictionary<integer, TPA>.Create([doOwnsValues]);
+  fAllePakete := TPaketExList.create();
 end;
 
 destructor TPreisErmittlung.Destroy;
 begin
-  FreeAndNil(fPaketeAlleKunden);
+  FreeAndNil(fKundenPaketDict);
+  FreeAndNil(fAllePakete);
   FreeAndNil(fPA_Liste);
   FreeAndNil(fProtokoll);
-  FreeAndNil(fPaketListe);
   inherited;
 end;
 
@@ -409,7 +401,6 @@ begin
   end;//for
 end;
 
-/// Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
 procedure TPreisErmittlung.DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real);
 var
   mPaketNrTxt: string;
@@ -426,7 +417,6 @@ begin
   else aPreis := aPreis - aKostBetrag;
 end;
 
-/// Alle anderen Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
 function TPreisErmittlung.DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real;
 begin
   if (aIsZuerstGefundenePaketZeile)
@@ -434,7 +424,6 @@ begin
   else result := 0;
 end;
 
-/// Test
 procedure TPreisErmittlung.Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
 var
   mBuchStl: TStringlistEx;
@@ -458,7 +447,26 @@ begin
   end;
 end;
 
-procedure TPreisErmittlung.FuellePaketListen(aPA: TPA);
+procedure TPreisErmittlung.FuellePA_KundenPaketListen(aPA: TPA);
+var
+  mKundenPaketListPtr: TPaketExList;
+  I: Integer;
+begin
+  if fKundenPaketDict.ContainsKey(aPA.Kunde.Nummer)
+  then begin
+    fKundenPaketDict.TryGetValue(aPA.Kunde.Nummer,mKundenPaketListPtr);
+    
+    for I := 0 to mKundenPaketListPtr.Count-1
+    do aPA.fPA_KundenPaketListe.AddPaket(mKundenPaketListPtr[i].fLadisPaket);
+    
+    // Der Paket-Kunde ist für den PA gültig.
+    // Jetzt prüfen, ob es schon einen Eintrag für den Kunden in der Kunden-Paketliste des PAs gibt.
+//    if not Assigned(aPA.fPA_KundenPaketListe.FindByPaketNr(mPaketPtr.LadisPaket.Nummer))
+//    then aPA.fPA_KundenPaketListe.AddPaket(mPaketPtr.LadisPaket);
+  end;
+end;
+
+procedure TPreisErmittlung.InitPaketListen;
 var
   mFound: Boolean;
   mSatzNr: integer;
@@ -466,7 +474,11 @@ var
   mPaketNrText: string;
   mKundenListe: TStringlist;
   mKundeNr: integer;
+  mPaketSatz: PaketType;
+  mKundenPaketList: TPaketExList;
 begin
+  fKundenPaketDict.Clear;
+  fAllePakete.Clear;
   mKundenListe := TStringlist.create;
   try
     PaketVz.FirstInt(mPaketNr, mSatzNr, mFound);
@@ -474,47 +486,35 @@ begin
     begin
       try
         mPaketNrText := IntToStr(mPaketNr);
-        // Wenn das Paket schon in einer der Listen ist, kann es ignoriert werden.
-        if(   fPaketeAlleKunden.PaketExists(mPaketNr)
-           or aPA.fKundenPaketListe.PaketExists(mPaketNr))
-        then continue;
+        LoadPaket(mSatzNr, mPaketSatz);
 
-        LoadPaket(mSatzNr, fPaketSatz);
-
-        if(fPaketSatz.Nummer <= 0)
+        if(mPaketSatz.Nummer <= 0)
+        or not mPaketSatz.Aktiv
         then continue;
 
         try
-          if fPaketSatz.Aktiv then
+          // Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in die Liste zurück.
+          // Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
+          PruefePaketZuordnung(mPaketSatz, mKundenListe);
+          if (mKundenListe.Count > 0) then
           begin
-            // Prüft, ob das Paket Kunden zugeordnet ist und gibt die Kunden-Nummern in die Liste zurück.
-            // Falls keine spezielle Zuordnung vorhanden ist, ist die Liste leer.
-            PruefePaketZuordnung(fPaketSatz, mKundenListe);
-            if (mKundenListe.Count > 0) then
+            // Das Paket ist Kunden zugeordnet
+            for I := 0 to mKundenListe.Count - 1 do
             begin
-              // Das Paket ist Kunden zugeordnet
-              for I := 0 to mKundenListe.Count - 1 do
-              begin
-                mKundeNr := ValI(mKundenListe[I]);
-                // Jetzt prüfen, ob der Paket-Kunde für den PA gültig ist.
-                if (aPA.Kunde.Nummer = mKundeNr) then
-                begin
-                  // Der Paket-Kunde ist für den PA gültig.
-                  // Jetzt prüfen, ob es schon einen Eintrag für den Kunden in der Kunden-Paketliste des PAs gibt.
-                  if not Assigned(aPA.fKundenPaketListe.FindByPaketNr(fPaketSatz.Nummer))
-                  then aPA.fKundenPaketListe.AddPaket(fPaketSatz);
-                end; // if
-              end; // for
-            end
-            // Es gibt keine spezielle Zuordnung.
-            else begin
-              if not fPaketeAlleKunden.PaketExists(fPaketSatz.Nummer)
-              then fPaketeAlleKunden.AddPaket(fPaketSatz);
-            end; // if
-          end; // if
+              mKundeNr := ValI(mKundenListe[I]);
+              if not fKundenPaketDict.TryGetValue(mKundeNr,mKundenPaketList)
+              then begin
+                mKundenPaketList := TPaketExList.Create;
+                fKundenPaketDict.Add(mKundeNr,mKundenPaketList);
+              end;//if
+
+              mKundenPaketList.AddPaket(mPaketSatz);
+            end // for
+          end
+          else fAllePakete.AddPaket(mPaketSatz);
         except
           on E:Exception
-          do raise Exception.Create(IntToStr(fPaketSatz.Nummer) + ' ' + E.Message );
+          do raise Exception.Create(IntToStr(mPaketSatz.Nummer) + ' ' + E.Message );
         end;
       finally
         PaketVz.NextInt(mPaketNr, mSatzNr, mFound);
@@ -569,13 +569,12 @@ var
 begin
   mPaketSubNr := 1;
   mPaketExList := TPaketExList.Create;
-  fPaketListe.Clear;
   mAuftragAnalysenGefundenListe:= TAuftragAnalysenListe.Create;
   try
     // Die Pakete des PA-Kunden in die lokale Paketliste eintragen
-    mPaketExList.AddRange(aPA.fKundenPaketListe);
+    mPaketExList.AddRange(aPA.fPA_KundenPaketListe);
     // Die Pakete, die für alle Kunden gültig sind, in die lokale Paketliste eintragen
-    mPaketExList.AddRange(fPaketeAlleKunden);
+    mPaketExList.AddRange(fAllePakete);
     // Preis in Pakete setzen
     for p := 0 to mPaketExList.Count - 1 do
     begin
@@ -712,10 +711,7 @@ var
   mMaxRab: real;
   mKonto: Integer;
 begin
-  fPA_Liste.ClearItems;
-  fPaketListe.Clear;
-  fPaketeAlleKunden.Clear;
-
+  fPA_Liste.Clear;
   mPiStr := GetPiKey(aProbe.PiDat, aProbe.PiLfd);
   // diese Stringliste liefert alle Buchungen, die auftreten werden, mit Labcode/Paketnr,Preis usw.
   mPaNrStl := TStringlistEx.create;
@@ -797,11 +793,11 @@ begin
       then Continue;
 
       // Alle aktiven Pakete in Listen sammeln
-      FuellePaketListen(mPA_Ptr);
-      mPA_Ptr.fKundenPaketListe.SortByPaketNr;
+      FuellePA_KundenPaketListen(mPA_Ptr);
+      mPA_Ptr.fPA_KundenPaketListe.SortByPaketNr;
     end; // for
 
-    fPaketeAlleKunden.SortByPaketNr;
+    fAllePakete.SortByPaketNr;
     n64 := 0;
     // Alle gesammelten PA abarbeiten
     for mPA_Index := 0 to Length(mPA_Array) - 1 do
@@ -816,7 +812,7 @@ begin
 
       mKonto := DoKonto(fProbenSatz,mPA_Ptr.FaktuSatz);
       Paketedurchsuchen(mPA_Ptr);
-      mPA_Ptr.fKundenPaketListe.SortByPaketNr();
+      mPA_Ptr.fPA_KundenPaketListe.SortByPaketNr();
 
       for I := 0 to mPA_Ptr.AuftragAnalysenListe.Count - 1 do
       begin
@@ -851,10 +847,10 @@ begin
               // Kostenstellen
               if (mAuftragAnalyse.PaketNr > 0)
               then begin
-                mPaketEx := fPaketeAlleKunden.FindByPaketNr(mAuftragAnalyse.PaketNr, true(* sortiert *));
+                mPaketEx := fAllePakete.FindByPaketNr(mAuftragAnalyse.PaketNr, true(* sortiert *));
 
                 if(not Assigned(mPaketEx))
-                then mPaketEx := mPA_Ptr.fKundenPaketListe.FindByPaketNr(mAuftragAnalyse.PaketNr, true(* sortiert *));
+                then mPaketEx := mPA_Ptr.fPA_KundenPaketListe.FindByPaketNr(mAuftragAnalyse.PaketNr, true(* sortiert *));
 
                 if Assigned(mPaketEx)
                 then begin
@@ -1395,37 +1391,13 @@ constructor TPreisErmittlung.TPA.create;
 begin
   inherited create;
   fAuftragAnalysenListe := TPreisErmittlung.TAuftragAnalysenListe.create();
-  fKundenPaketListe := TPaketExList.create();
+  fPA_KundenPaketListe := TPaketExList.Create();
 end;
 
 destructor TPreisErmittlung.TPA.Destroy;
 begin
-  FreeAndNil(fKundenPaketListe);
+  FreeAndNil(fPA_KundenPaketListe);
   FreeAndNil(fAuftragAnalysenListe);
-  inherited;
-end;
-
-procedure TPreisErmittlung.TPA_Liste.ClearItems;
-var
-  I, mPA_Nr: integer;
-  mPA_Array: TArray<integer>;
-  mPA_Ptr: TPA;
-begin
-  mPA_Array := Keys.ToArray;
-
-  for I := 0 to Length(mPA_Array) - 1 do
-  begin
-    mPA_Nr := mPA_Array[I];
-    TryGetValue(mPA_Nr, mPA_Ptr);
-    mPA_Ptr.Free;
-  end;
-
-  Clear;
-end;
-
-destructor TPreisErmittlung.TPA_Liste.destroy;
-begin
-  ClearItems;
   inherited;
 end;
 

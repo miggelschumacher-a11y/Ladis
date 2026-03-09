@@ -853,6 +853,7 @@ begin
   Protokoll.ProtokollStart;
   fDatum := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
   fWIP_Preisermittlung.Datum := fDatum;
+  fWIP_Preisermittlung.InitPaketListen;
   mPaketStl:=TStringlist.Create;
   try
     try

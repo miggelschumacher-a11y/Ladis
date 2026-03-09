@@ -143,10 +143,8 @@ end;
 procedure TPaketEx.ErmittleKombinationen;
 var
   mZeile: Integer;
-  mAnalysen: Tstringlist;
   mAnalysenArr: Array of Integer;
-  I,j: Integer;
-  s: string;
+  I: Integer;
   mKombination: TKombination;
 begin
   try
