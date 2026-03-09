@@ -5314,23 +5314,35 @@ begin
       try
         for I := 0 to aVersendeteDateien.Count - 1 do
         begin
-          VersandDatasetDB.Filtered := false;
-          // AbschlussDataset.Filter := 'Dateiname = ' + QuotedStr(TPath.GetFileName(fVersendeteDateien[i]));
-          //VersandDatasetDB.Locate('NurDatei',TPath.GetFileName(aVersendeteDateien[I]);
-          VersandDatasetDB.Filter := 'NurDatei = ' + QuotedStr(TPath.GetFileName(aVersendeteDateien[I]));
-          VersandDatasetDB.Filtered := true;
-          VersandDatasetDB.First;
-          while not VersandDatasetDB.Eof do
-          begin
-            fPbVersandDB.UpdateVersandStatus(VersandDatasetDB.FieldByName('ID').AsInteger, TPbVersandStatus.pbvsVersendet);
-            if fVersandData.mtVersandMst.Locate('NurDateiname',VersandDatasetDB.FieldByName('NurDatei').AsString, [])
-            then begin
-              // Der Datensatz ist im Client-Dataset gefunden worden.
-              fVersandData.mtVersandMst.Edit;
-              fVersandData.mtVersandMst.FieldByName('VersandStatus').AsInteger := Integer(TPbVersandStatus.pbvsVersendet);
-              fVersandData.mtVersandMst.Post;
-            end; // if
-            VersandDatasetDB.Next;
+          try
+            VersandDatasetDB.Filtered := false;
+            // AbschlussDataset.Filter := 'Dateiname = ' + QuotedStr(TPath.GetFileName(fVersendeteDateien[i]));
+            //VersandDatasetDB.Locate('NurDatei',TPath.GetFileName(aVersendeteDateien[I]);
+            VersandDatasetDB.Filter := 'NurDatei = ' + QuotedStr(TPath.GetFileName(aVersendeteDateien[I]));
+            VersandDatasetDB.Filtered := true;
+            VersandDatasetDB.First;
+            while not VersandDatasetDB.Eof do
+            begin
+              fPbVersandDB.UpdateVersandStatus(VersandDatasetDB.FieldByName('ID').AsInteger, TPbVersandStatus.pbvsVersendet);
+              if fVersandData.mtVersandMst.Locate('NurDateiname',VersandDatasetDB.FieldByName('NurDatei').AsString, [])
+              then begin
+                // Der Datensatz ist im Client-Dataset gefunden worden.
+                fVersandData.mtVersandMst.Edit;
+                fVersandData.mtVersandMst.FieldByName('VersandStatus').AsInteger := Integer(TPbVersandStatus.pbvsVersendet);
+                fVersandData.mtVersandMst.Post;
+              end; // if
+              VersandDatasetDB.Next;
+            end;
+          except
+            on E:SysUtils.Exception
+            do begin
+              // Ungültige Zeichen im Pfad ignorieren
+              if (StrFind('Ungültige Zeichen im Pfad',E.Message) < 1)
+              then begin
+                // "Ungültige Zeichen im Pfad" kommt nicht in E.Message vor
+                raise ELadisException.Create('TPbVersandManager.SetzeStatusAfterSent -> '+ E.Message);
+              end;//
+            end;
           end;
         end; // for
       finally
