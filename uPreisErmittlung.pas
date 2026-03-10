@@ -645,7 +645,6 @@ begin
 
       mPaket:= mPaketExList[p];
       fPaketSatz := mPaket.LadisPaket;
-
       // Um ein Paket zu vervollständigen, wird eine Mindestanzahl an Analysen benötigt.
       // Wenn die Anzahl der Probenanalysen einer Probe kleiner ist als diese, kann das Paket ignoriert werden.
       // Ist das Paket relevant?
