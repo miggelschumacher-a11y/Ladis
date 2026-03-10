@@ -9,8 +9,6 @@ uses
   uStringlistEx, uProbe, uPruefsatz, uPaket, uBasisList;
 
 type
-  TFilterPreisErmittelnFn = reference to function(aProbe: ProbenType;aZeile: integer; aFaktuSatz: FaktuType): Boolean;
-
   { :
     Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
     Bei der Erstellung der WIP-Daten werden die Paketpreise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
@@ -140,8 +138,8 @@ type
     constructor Create; reintroduce;
     destructor Destroy; override;
     procedure Cancel(Sender: TObject);
-    procedure Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
-    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); virtual;
+    procedure Execute(aProbe: TProbe; aDoProtokoll: Boolean);
+    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx); virtual;
     procedure InitProtokoll; virtual;
     procedure InitPaketListen;
     function CheckKundeGegenPaket(aPaketSatz: PaketType; aKundeNr: integer): Boolean;
@@ -416,7 +414,7 @@ begin
   else result := 0;
 end;
 
-procedure TPreisErmittlung.Execute(aProbe: TProbe; aDoProtokoll: Boolean; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
+procedure TPreisErmittlung.Execute(aProbe: TProbe; aDoProtokoll: Boolean);
 var
   mBuchStl: TStringlistEx;
 begin
@@ -427,7 +425,7 @@ begin
     if Application.Terminated
     then exit;
 
-    PreiseErmitteln(aProbe.LadisProbe, mBuchStl, aFilterPreisErmittelnFn);
+    PreiseErmitteln(aProbe.LadisProbe, mBuchStl);
     try
       ResultsToDB(mBuchStl, aDoProtokoll);
     except
@@ -718,7 +716,7 @@ begin
   end;
 end;
 
-procedure TPreisErmittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
+procedure TPreisErmittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);
 type
   AuftragPostenType_Lafaktu = record
     LaNummer: integer;

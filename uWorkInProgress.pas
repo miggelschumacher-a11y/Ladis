@@ -455,52 +455,6 @@ var i,sn,
       fProbe.AlleKundenInKundenListe;
       fWIP_Preisermittlung.Execute(fProbe,
                                    false // Kein Protokoll
-//                                   function(aProbe: ProbenType; aZeile: integer; aFaktuSatz: Faktutype): Boolean
-//                                   begin
-//                                     result := false;
-//
-//                                     if IgnorKunde(aFaktuSatz.KuNr)
-//                                     then exit;
-//
-//                                     if(aProbe.PruefAuftrag[aZeile].Art > 0)
-//                                     then result := true
-//                                     else begin
-//                                       Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbe),aZeile]));
-//                                       result := false;
-//                                     end;
-//
-//                                     if(aProbe.PruefAuftrag[aZeile].PaNr > 0)
-//                                     then result := result and true
-//                                     else begin
-//                                       Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbe),aZeile]));
-//                                       result := false;
-//                                     end;
-//
-//                                     if(aProbe.PruefAuftrag[aZeile].PBDat > 0)
-//                                     then result := result and true
-//                                     else begin
-//                                       Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbe),aZeile]));
-//                                       result := false;
-//                                     end;
-//
-//                                     if (aProbe.PruefAuftrag[aZeile].PBDat <= fDatum)
-//                                     then result := result and true
-//                                     else begin
-//                                       Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
-//                                                                         [TProbe.Static_GetPI(aProbe),
-//                                                                          aZeile,
-//                                                                          TConvertDatum.StaticIntDateToDateTimeStr(aProbe.PruefAuftrag[k].PBDat),
-//                                                                          TConvertDatum.StaticIntDateToDateTimeStr(fDatum)]));
-//                                       result := false;
-//                                     end;
-//
-//                                     if((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum))
-//                                     then result := result and true
-//                                     else begin
-//                                       Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d PA %d wird nicht berücksichtigt -> ist schon in Rechnung %d abgrechnet!',[TProbe.Static_GetPI(aProbe),aZeile,aProbe.PruefAuftrag[aZeile].PaNr,aFaktuSatz.RechNr]));
-//                                       result := false;
-//                                     end;
-//                                   end
                                    );
 exit;
       for k:=1 to MaxPruefAuftrag

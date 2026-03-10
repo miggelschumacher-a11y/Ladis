@@ -24,7 +24,7 @@ type
     constructor Create; reintroduce;
     destructor Destroy; override;
     procedure DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
-    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); override;
+    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx); override;
     class procedure StaticDoRepairFromFile(const aFilename: string; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); static;
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); overload; static;
     class procedure StaticDoPrognosePI_List(aPI_List: TStringList; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); static;
@@ -198,10 +198,10 @@ begin
                                  ,'Fehler bei Prognose-Check');
 end;
 
-procedure TPrognose.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
+procedure TPrognose.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);
 begin
   InitPaketListen();
-  inherited PreiseErmitteln(aProbe, aBuchStl, aFilterPreisErmittelnFn);
+  inherited PreiseErmitteln(aProbe, aBuchStl);
 end;
 
 procedure TPrognose.ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean);

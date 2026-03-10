@@ -27,7 +27,7 @@ type
     constructor Create(aWorkInProgressData: TWorkInProgressData = nil);
     destructor Destroy; override;
     procedure InitProtokoll; override;
-    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); override;
+    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx); override;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property Datum: TTag read fDatum write fDatum;
     property DieseKundenNicht: TStringlist read fDieseKundenNicht write fDieseKundenNicht;
@@ -197,10 +197,10 @@ begin
                                    ,'Fehler bei Prüfen von "WIP"');
 end;
 
-procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
+procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);
 begin
   fPaketNrCmpList.Clear;
-  inherited PreiseErmitteln(aProbe, aBuchStl, aFilterPreisErmittelnFn);
+  inherited PreiseErmitteln(aProbe, aBuchStl);
 end;
 
 procedure TWIP_Preisermittlung.ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean);
