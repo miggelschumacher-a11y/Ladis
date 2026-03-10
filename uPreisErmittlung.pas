@@ -693,19 +693,22 @@ begin
 
         if IsPaketKomplett()
         then begin
+          mAuftragAnalysenGefundenListe.Clear;
+          for j := 0 to Length(mGefundenInSpalte)-1
+          do mAuftragAnalysenGefundenListe.Add(mGefundenInSpalte[j]);
+
           mZuerstGefunden := true;
-          for j := 0 to aPA.fAuftragAnalysenListe.Count-1 do
-          begin
-            mAuftragAnalysePtr := aPA.fAuftragAnalysenListe[j];
-            if AuftragAnalyseInGefundene(mAuftragAnalysePtr)
-            then begin
-              mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := mZuerstGefunden;
-              mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
-              mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
-              Inc(mPaketSubNr);
-              mZuerstGefunden := false;
-            end;//if
+          mAuftragAnalysenGefundenListe.SortZeilenNr;
+          for j := 0 to mAuftragAnalysenGefundenListe.Count-1
+          do begin
+            mAuftragAnalysePtr := mAuftragAnalysenGefundenListe[j];
+            mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := mZuerstGefunden;
+            mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
+            mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
+            Inc(mPaketSubNr);
+            mZuerstGefunden := false;
           end;//for
+
           break;
         end;//if
       end; //for AuftragAnalysen
