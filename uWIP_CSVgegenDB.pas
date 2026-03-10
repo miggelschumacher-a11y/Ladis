@@ -94,8 +94,7 @@ begin
     exit;
   end;
 
-  ABindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,
-    fWIPdataList, True);
+  ABindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self, fWIPdataList, True);
 end;
 
 procedure TWIP_CSVgegenDB_Form.Button1Click(Sender: TObject);
@@ -156,8 +155,7 @@ procedure TWIP_CSVgegenDB_Form.FormCreate(Sender: TObject);
 begin
   fWIPdataList := TWIPdataList.Create;
   fWIP_Manager := TWIP_Manager.Create;
-  fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,
-    fWIPdataList, True);
+  fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,fWIPdataList, True);
   AdapterBindSource2.Adapter := fBindSourceAdapter;
   AdapterBindSource2.Active := True;
 end;
@@ -180,9 +178,10 @@ begin
   // gdHotTrack, gdPressed);
   // TGridDrawState = set of TGridDrawStateItem;
 
-  if (not(TGridDrawStateItem.gdFixed in State) and (fWIPdataList.Count > 0) and
-    (fWIPdataList[ARow].CheckStatus = TWIP_Fehler.wipNichtInDBgefunden)) then
-  begin
+  if (not(TGridDrawStateItem.gdFixed in State)
+  and (fWIPdataList.Count > 0)
+  and (fWIPdataList[ARow].CheckStatus = TWIP_Fehler.wipNichtInDBgefunden))
+  then begin
     grdCSV.Canvas.Brush.Color := RowNotFoundColor;
     grdCSV.Canvas.FillRect(Rect);
   end
@@ -196,8 +195,7 @@ begin
   end;
 
   grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, grdCSV.Cells[ACol, ARow]);
-  stbStatus.Panels[0].Text := Format('CSV-Grid %d/%d',
-    [grdCSV.Row, grdCSV.RowCount - 1]);
+  stbStatus.Panels[0].Text := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount - 1]);
 end;
 
 function TWIP_CSVgegenDB_Form.FixCellColor: Cardinal;
@@ -239,9 +237,7 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.srcWIPDataSetScrolled(Sender: TObject);
 begin
-  stbStatus.Panels[1].Text := Format('DB-Grid %d/%d',
-    [grdWIP_DB.DataSource.DataSet.RecNo,
-    grdWIP_DB.DataSource.DataSet.RecordCount]);
+  stbStatus.Panels[1].Text := Format('DB-Grid %d/%d',[grdWIP_DB.DataSource.DataSet.RecNo, grdWIP_DB.DataSource.DataSet.RecordCount]);
 end;
 
 end.

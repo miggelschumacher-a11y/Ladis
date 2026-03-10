@@ -68,7 +68,7 @@ type
     property KombinationsList: TPaketEx.TKombinationsList read fKombinationsList write fKombinationsList;
     property BesterKundenPreisAsInt: Integer read fBesterKundenPreisAsInt write fBesterKundenPreisAsInt;
     property MaxAnzahlAnalysen: Integer read GetMaxAnzahlAnalysen;
-    property LastValidMatrixColmun: Integer read fLastValidMatrixColumn;
+    property LastValidMatrixColumn: Integer read fLastValidMatrixColumn;
     property LastValidMatrixRow: Integer read fLastValidMatrixRow;
   end;
 
@@ -91,12 +91,8 @@ type
       end;
 
   public
-    /// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, eine Kopie zurück.
-    /// Achtung: der Speicher für diese Kopie muss vom Aufrufer freigegeben werden.
     function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
-    /// <summary>
     /// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, true zurück.
-    /// </summary>
     function PaketExists(aNummer: integer; aIsSorted: Boolean = false): Boolean;
     procedure SortByPaketKuerzel;
     procedure SortByPaketNr;
@@ -446,11 +442,9 @@ begin
 
   mPaket:= TPaketEx.CreatePaket(aLadisPaket);
   Add(mPaket);
-  mPaket.ErmittleKombinationen;
+//  mPaket.ErmittleKombinationen;
 end;
 
-/// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, eine Kopie zurück.
-/// Achtung: der Speicher für diese Kopie muss vom Aufrufer freigegeben werden.
 function TPaketExList.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
 var
   mPaket: TPaketEx;
@@ -478,9 +472,7 @@ begin
   end;
 end;
 
-/// <summary>
 /// Sucht nach dem Paket mit der Nummer = aNummer, und gibt, falls es gefunden wird, true zurück.
-/// </summary>
 function TPaketExList.PaketExists(aNummer: integer; aIsSorted: Boolean = false): Boolean;
 var
   mPaket: TPaketEx;

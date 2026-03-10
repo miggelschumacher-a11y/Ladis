@@ -911,7 +911,7 @@ begin
               LoadArProbe(sn,ProbenSatz);
               mPI_Str := TProbe.Static_GetPI(ProbenSatz);
 
-              // Wird aktuell (07.01.2026) nur zum Testen während der Entwicklung aufgerufen.
+              // Ist aktuell (07. 01.2026) nur zum Testen in der Entwicklung relevant.
               if IgnorPI(mPI_Str)
               then continue;
 
@@ -937,7 +937,7 @@ begin
         try
           LoadProbe(sn,ProbenSatz);
           mPI_Str := TProbe.Static_GetPI(ProbenSatz);
-          // Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung aufgerufen.
+          // Ist aktuell (07. 01.2026) nur zum Testen in der Entwicklung relevant.
           if IgnorPI(mPI_Str)
           then continue;
 

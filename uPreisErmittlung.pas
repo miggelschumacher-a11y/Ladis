@@ -60,6 +60,7 @@ type
         function FindAnalysePerZeilenNr(aZeilenNr: integer): TPreisErmittlung.TAuftragAnalyse;
         function FindAnalyseIndexPerZeilenNr(aZeilenNr: integer): Integer;
         function GetAnzahlOhnePaketNr: Integer;
+        function GetAnzahlMitPaketNr: Integer;
         procedure SortZeilenNr;
       end;
 
@@ -76,6 +77,7 @@ type
         property AuftragAnalysenListe: TPreisErmittlung.TAuftragAnalysenListe read fAuftragAnalysenListe;
         property Kunde: KundenType read fKunde;
       end;
+
   private
       fKostArr: array [1 .. 5] of record Kostenstelle: integer; Anteil: integer; Betrag: integer; end;
       fKundenPaketDict: TObjectDictionary<integer,TPaketExList>;
@@ -93,6 +95,7 @@ type
     function SucheMetallpreis(var AnSatz: AnalyseType; var Pruef: PruefType; aFixParaPreisNr: byte): Real;
     function Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
     procedure Paketedurchsuchen(aPA: TPA);
+    procedure PaketedurchsuchenOrg(aPA: TPA);
     procedure AddInfo(const aText: string);
     procedure AddZeile(aPaketNr: integer; aAuftragAnalyse: TAuftragAnalyse; aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
     procedure PruefePaketZuordnung(aPaketSatz: PaketType; aKundenListe: TStringlist);
@@ -455,10 +458,10 @@ begin
   if fKundenPaketDict.ContainsKey(aPA.Kunde.Nummer)
   then begin
     fKundenPaketDict.TryGetValue(aPA.Kunde.Nummer,mKundenPaketListPtr);
-    
+
     for I := 0 to mKundenPaketListPtr.Count-1
     do aPA.fPA_KundenPaketListe.AddPaket(mKundenPaketListPtr[i].fLadisPaket);
-    
+
     // Der Paket-Kunde ist für den PA gültig.
     // Jetzt prüfen, ob es schon einen Eintrag für den Kunden in der Kunden-Paketliste des PAs gibt.
 //    if not Assigned(aPA.fPA_KundenPaketListe.FindByPaketNr(mPaketPtr.LadisPaket.Nummer))
@@ -545,6 +548,192 @@ begin
 end;
 
 procedure TPreisErmittlung.Paketedurchsuchen(aPA: TPA);
+var
+  i,p,jp,j,
+  mPaketSubNr,
+  mSpaltenIndex,
+  mZeilenIndex,
+  mPaketNr: integer;
+  sh: string;
+  mPreisAsInt: integer;
+  mPaketNrVorkommnisse: TPaketNrVorkommnisse;
+  mAuftragsZeilenVorkommnisse: TAuftragsZeilenVorkommnisse;
+  mPaketListenIndex: integer;
+  mPaketAlleKundenList, mPaketExList: TPaketExList;
+  mPaketIstImAuftrag: Boolean;
+  mLfdNrImPaketArr: integer;
+  mPaket: TPaketEx;
+  mAnzahlAnalysen: Integer;
+  mAuftragAnalysenGefundenListe: TAuftragAnalysenListe;
+  mAuftragAnalysePtr: TAuftragAnalyse;
+  mIndex: Integer;
+  mZuerstGefunden: Boolean;
+  mGefundenInSpalte: array of TAuftragAnalyse;
+  mSuchListe: TAuftragAnalysenListe;
+  //--------------
+  procedure InitGefundenInSpalte();
+  var
+    i: integer;
+  begin
+    SetLength(mGefundenInSpalte,mPaket.LastValidMatrixColumn);
+    for I := 0 to mPaket.LastValidMatrixColumn-1
+    do mGefundenInSpalte[i] := nil;
+  end;
+  //--------------
+  function IsPaketKomplett():Boolean;
+  var
+    i: integer;
+  begin
+    result := true;
+    for I := 0 to mPaket.LastValidMatrixColumn-1
+    do begin
+      if(mGefundenInSpalte[i] = nil)
+      then begin
+        result := false;
+        exit;
+      end;
+    end;
+  end;
+  //--------------
+begin
+  mPaketSubNr := 1;
+  mPaketExList := TPaketExList.Create;
+  mSuchListe:= TAuftragAnalysenListe.Create;
+  mAuftragAnalysenGefundenListe:= TAuftragAnalysenListe.Create;
+  try
+    // Die Pakete des PA-Kunden in die lokale Paketliste eintragen
+    mPaketExList.AddRange(aPA.fPA_KundenPaketListe);
+    // Die Pakete, die für alle Kunden gültig sind, in die lokale Paketliste eintragen
+    mPaketExList.AddRange(fAllePakete);
+    // Preis in Pakete setzen
+    for p := 0 to mPaketExList.Count - 1 do
+    begin
+      mPaket:=  mPaketExList[p];
+      fPaketSatz := mPaket.LadisPaket;
+      mPaketNr := fPaketSatz.Nummer;
+
+      mAnzahlAnalysen := 0;
+      for I := 1 to 15
+      do begin
+        if (fPaketSatz.AnalyseArr15[I].e[1] > 0)
+        then mAnzahlAnalysen := mAnzahlAnalysen + 1;
+      end;//for
+
+      jp := 1;
+      if (aPA.fKunde.PreisKategorie in [1 .. cMaxPreisKategorie])
+      and (aPA.fKunde.PreisKategorie > jp)
+      then jp := aPA.fKunde.PreisKategorie;
+
+      sh := Rdms(fPaketSatz.VkPreis[jp]);
+      // Preis 1, 2 oder 3 nehmen, 12.06.2019
+      I := Pos('.', sh);
+      if I > 0
+      then Delete(sh, I, 1);
+
+      I := Pos(',', sh);
+      if I > 0
+      then Delete(sh, I, 1);
+
+      mPreisAsInt := ValI(sh);
+      // Preis in Paket setzen
+      mPaket.BesterKundenPreisAsInt := mPreisAsInt;
+    end; // for
+
+    // Paketliste absteigend nach der Anzahl der Analysen und aufsteigend nach dem bestem Preis für den Kunden sortieren
+    mPaketExList.SortAnzahlAnalysenDescBesterPreis;
+    for p := 0 to mPaketExList.Count-1 do
+    begin
+      // Haben alle Auftrags-Analysen eine Paket-Nr?
+      if(aPA.AuftragAnalysenListe.GetAnzahlMitPaketNr >= aPA.AuftragAnalysenListe.Count)
+      // Alle Auftrags-Analysen haben eine Paket-Nr.
+      then break;
+
+      mPaket:= mPaketExList[p];
+      fPaketSatz := mPaket.LadisPaket;
+
+      // Um ein Paket zu vervollständigen, wird eine Mindestanzahl an Analysen benötigt.
+      // Wenn die Anzahl der Probenanalysen einer Probe kleiner ist als diese, kann das Paket ignoriert werden.
+      // Ist das Paket relevant?
+      if(aPA.AuftragAnalysenListe.GetAnzahlOhnePaketNr < mPaket.LastValidMatrixColumn)
+      // Das Paket ist nicht relevant
+      then continue;
+      // Das Paket ist relevant
+      InitGefundenInSpalte();
+      // Auftrags-Analysen durchlaufen
+      for i := 0 to aPA.fAuftragAnalysenListe.Count-1 do
+      begin
+        mAuftragAnalysePtr := aPA.fAuftragAnalysenListe[i];
+        // Wenn die Probenanalyse eine Paketnummer hat, wurde sie bereits in einem anderen Paket gefunden.
+        // Sollte das der Fall sein, wird sie ignoriert.
+        if(mAuftragAnalysePtr.PaketNr > 0)
+        then continue;
+
+        // Paket-Spalten durchlaufen
+        for mSpaltenIndex := 1 to mPaket.LastValidMatrixColumn do
+        begin
+          // Ist Spalte noch frei?
+          if(mGefundenInSpalte[mSpaltenIndex-1] <> nil)
+          // Die Spalte ist nicht frei
+          then continue;
+
+          for mZeilenIndex := 1 to mPaket.LastValidMatrixRow do
+          begin
+            // Hat die Paket-Spalte eine gültige Analysen-Nr?
+            if(fPaketSatz.AnalyseArr15[mSpaltenIndex].e[mZeilenIndex] <= 0)
+            // Keine gültige Analysen-Nr
+            then break;
+            // Ist die Proben-Analyse-Nr. gleich der Paket-Analyse-Nr?
+            if((fPaketSatz.AnalyseArr15[mSpaltenIndex].e[mZeilenIndex] div 10) = (mAuftragAnalysePtr.AnalyseNr div 10))
+            then begin
+              // Die Proben-Analyse-Nr. ist in der aktuellen Spalten und aktuellen Zeile des Paketes.
+              // Die Paketschleife verlassen und mit der nächsten Auftrags-Analyse weitermachen
+              mGefundenInSpalte[mSpaltenIndex-1] := mAuftragAnalysePtr;
+              break;
+            end;//if
+//            else begin
+//              // Die Proben-Analyse-Nr. ist nicht in der aktuellen Spalten und aktuellen Zeile des Paketes.
+//              // In der Spalte bleiben, aber eine Zeile höher gehen.
+//              Inc(mZeilenIndex);
+//              // Ist der ZeilenIndex noch im zulässigen Bereich?
+//              if(mZeilenIndex > mPaket.LastValidMatrixRow)
+//              // Der ZeilenIndex ist nicht mehr im zulässigen Bereich
+//              // ZeilenIndex wieder auf erste Zeile setzen und mit nächster Spalte weitermachen.
+//              then mZeilenIndex := 1;
+//            end;
+          end;// for Zeilen
+
+          if Assigned(mGefundenInSpalte[mSpaltenIndex-1])
+          then break;
+        end;//for Spalten
+
+        if IsPaketKomplett()
+        then begin
+          mZuerstGefunden := true;
+          for j := 0 to Length(mGefundenInSpalte)-1 do
+          begin
+            mIndex := aPA.fAuftragAnalysenListe.IndexOf(mGefundenInSpalte[j]);
+            if (mIndex > -1)
+            then begin
+              mAuftragAnalysePtr := aPA.fAuftragAnalysenListe[mIndex];
+              mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := mZuerstGefunden;
+              mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
+              mZuerstGefunden := false;
+              mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
+              Inc(mPaketSubNr);
+            end;//if
+          end;//for
+          break;
+        end;//if
+      end; //for AuftragAnalysen
+    end; //for Pakete
+  finally
+    mSuchListe.Free;
+    mAuftragAnalysenGefundenListe.Free;
+    mPaketExList.Free;
+  end;
+end;
+
+procedure TPreisErmittlung.PaketedurchsuchenOrg(aPA: TPA);
 var
   I, j, k, l, ze, mPaketNr, sn, p, jp: integer;
   b, found: Boolean;
@@ -750,11 +939,12 @@ begin
       mPA_Nr := mPA_Array[I];
       fPA_Liste.TryGetValue(mPA_Nr, mPA_Ptr);
 
-      // Faktusatz mt der PA-Nr. laden.
+      // FaktuSatz laden
       mFaktuSatzNr := FaktuVz.ReadInt(mPA_Nr);
 
       if (mFaktuSatzNr <= 0) then
         continue;
+
 
       fSeek(fFaktu, mFaktuSatzNr);
       fRead(fFaktu, mPA_Ptr.fFaktuSatz);
@@ -1352,6 +1542,18 @@ begin
   end;
 end;
 
+function TPreisErmittlung.TAuftragAnalysenListe.GetAnzahlMitPaketNr: Integer;
+var
+  I: Integer;
+begin
+  result := 0;
+  for I := 0 to Count-1
+  do begin
+    if(Items[i].PaketNr > 0)
+    then result := result + 1;
+  end;
+end;
+
 function TPreisErmittlung.TAuftragAnalysenListe.GetAnzahlOhnePaketNr: Integer;
 var
   I: Integer;
@@ -1400,5 +1602,7 @@ begin
   FreeAndNil(fAuftragAnalysenListe);
   inherited;
 end;
+
+{ TPreisErmittlung.TAuftragAnalysenListe.TSortPI }
 
 end.
