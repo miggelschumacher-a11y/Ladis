@@ -12,22 +12,19 @@ type
   TPrognose = class(TPreisErmittlung)
   private
     fPrognoseDB: TPrognoseDB;
-    {{
-    Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
-    }
+    /// Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
     function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real; override;
   protected
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
-    {{
-    Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-    Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-    Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
-    }
+    /// Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+    /// Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+    /// Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
     procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
     procedure DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
+    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil); override;
     class procedure StaticDoRepairFromFile(const aFilename: string; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); static;
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); overload; static;
     class procedure StaticDoPrognosePI_List(aPI_List: TStringList; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean); static;
@@ -59,19 +56,15 @@ begin
   inherited Destroy;
 end;
 
-{{
-Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
-Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
-Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
-}
+/// Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+/// Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+/// Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
 procedure TPrognose.DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real);
 begin
   aPreis := aPreis - aKostBetrag;
 end;
 
-{{
-Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
-}
+/// Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
 function TPrognose.DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: real): Real;
 begin
   result := aPreis;
@@ -203,6 +196,12 @@ begin
                                  ,' --- End-Prognose-Check' // FooterSuffix
                                  ,TEmail.TEmailTyp.Prognose
                                  ,'Fehler bei Prognose-Check');
+end;
+
+procedure TPrognose.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx; aFilterPreisErmittelnFn: TFilterPreisErmittelnFn = nil);
+begin
+  InitPaketListen();
+  inherited PreiseErmitteln(aProbe, aBuchStl, aFilterPreisErmittelnFn);
 end;
 
 procedure TPrognose.ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean);
@@ -431,4 +430,12 @@ begin
 
 end;
 
+{{
+Standardmäßig werden die Kostenstellen-Preise nur in einer Probenanalysen-Zeile des betreffenden Paketes geschrieben.
+Alle anderen Kostenstellen-Preise der Probenanalysen-Zeilen des Paketes werden auf 0 gesetzt.
+Bei der Prognose werden die Kostenstellen-Preise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
+{{
+Bei der Prognose werden die Paketpreise für jede Probenanalysen-Zeile in die DB geschrieben.
+}
 end.
