@@ -1786,7 +1786,10 @@ end;
 procedure TMain.AbgrenzungoffenePB1Click(Sender: TObject);
 begin
   if CheckZugriffT(287)
-  then TWIP_Manager.StaticDoWorkInProgress();
+  then begin
+    if LadisJaNein('WIP starten?', TMsgDlgBtn.mbNo)
+    then TWIP_Manager.StaticDoWorkInProgress();
+  end;
 end;
 
 procedure TMain.AktStat(st:string);    // wird aus den einzelnen Prg. aufgerufen
