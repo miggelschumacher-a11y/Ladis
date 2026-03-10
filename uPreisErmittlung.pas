@@ -690,15 +690,6 @@ begin
               mGefundenInSpalte[mSpaltenIndex-1] := mAuftragAnalysePtr;
               break;
             end;//if
-//            else begin
-//              // Die Proben-Analyse-Nr. ist nicht in der aktuellen Spalten und aktuellen Zeile des Paketes.
-//              // In der Spalte bleiben, aber eine Zeile höher gehen.
-//              Inc(mZeilenIndex);
-//              // Ist der ZeilenIndex noch im zulässigen Bereich?
-//              if(mZeilenIndex > mPaket.LastValidMatrixRow)
-//              // Der ZeilenIndex ist nicht mehr im zulässigen Bereich
-//              // ZeilenIndex wieder auf erste Zeile setzen und mit nächster Spalte weitermachen.
-//              then mZeilenIndex := 1;
 //            end;
           end;// for Zeilen
 
@@ -714,10 +705,10 @@ begin
             mIndex := aPA.fAuftragAnalysenListe.IndexOf(mGefundenInSpalte[j]);
             if (mIndex > -1)
             then begin
+              mZuerstGefunden := false;
               mAuftragAnalysePtr := aPA.fAuftragAnalysenListe[mIndex];
               mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := mZuerstGefunden;
               mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
-              mZuerstGefunden := false;
               mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
               Inc(mPaketSubNr);
             end;//if
