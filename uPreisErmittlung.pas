@@ -653,6 +653,7 @@ begin
       // Das Paket ist nicht relevant
       then continue;
       // Das Paket ist relevant
+      // Hilfs-Array mGefundenInSpalte zurücksetzen
       InitGefundenInSpalte();
       // Auftrags-Analysen durchlaufen
       for i := 0 to aPA.fAuftragAnalysenListe.Count-1 do
