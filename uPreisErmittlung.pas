@@ -20,14 +20,6 @@ type
   TPreisErmittlung = class abstract(TInterfacedObject)
   private
     type
-      TPaketArrItem = record
-        PaketNr: Integer;
-        lfdNr: Integer;
-        PaketIndex: Integer;
-        Ulfd: Integer;
-        PB_Nr: char20;
-      end;
-
       TAuftragAnalyse = class(TObject)
       strict private
         fPaketNr: Integer;
@@ -558,7 +550,6 @@ var
   mAnzahlAnalysen: Integer;
   mAuftragAnalysenGefundenListe: TAuftragAnalysenListe;
   mAuftragAnalysePtr: TAuftragAnalyse;
-  mIndex: Integer;
   mZuerstGefunden: Boolean;
   mGefundenInSpalte: array of TAuftragAnalyse;
   mPaketExList: TPaketExList;
@@ -582,6 +573,21 @@ var
       if(mGefundenInSpalte[i] = nil)
       then begin
         result := false;
+        exit;
+      end;
+    end;
+  end;
+  //--------------
+  function AuftragAnalyseInGefundene(aAuftragAnalyse: TAuftragAnalyse):Boolean;
+  var
+    i: integer;
+  begin
+    result := false;
+    for I := 0 to Length(mGefundenInSpalte)-1
+    do begin
+      if(mGefundenInSpalte[i] = aAuftragAnalyse)
+      then begin
+        result := true;
         exit;
       end;
     end;
@@ -690,17 +696,16 @@ begin
         if IsPaketKomplett()
         then begin
           mZuerstGefunden := true;
-          for j := 0 to Length(mGefundenInSpalte)-1 do
+          for j := 0 to aPA.fAuftragAnalysenListe.Count-1 do
           begin
-            mIndex := aPA.fAuftragAnalysenListe.IndexOf(mGefundenInSpalte[j]);
-            if (mIndex > -1)
+            mAuftragAnalysePtr := aPA.fAuftragAnalysenListe[j];
+            if AuftragAnalyseInGefundene(mAuftragAnalysePtr)
             then begin
-              mZuerstGefunden := false;
-              mAuftragAnalysePtr := aPA.fAuftragAnalysenListe[mIndex];
               mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := mZuerstGefunden;
               mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
               mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
               Inc(mPaketSubNr);
+              mZuerstGefunden := false;
             end;//if
           end;//for
           break;
