@@ -20,8 +20,6 @@ type
   TPreisErmittlung = class abstract(TInterfacedObject)
   private
     type
-      TPaketNrVorkommnisse = array [1 .. 15] of integer;
-      TAuftragsZeilenVorkommnisse = array [1 .. 15] of integer;
       TPaketArrItem = record
         PaketNr: Integer;
         lfdNr: Integer;
@@ -95,7 +93,6 @@ type
     function SucheMetallpreis(var AnSatz: AnalyseType; var Pruef: PruefType; aFixParaPreisNr: byte): Real;
     function Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
     procedure Paketedurchsuchen(aPA: TPA);
-    procedure PaketedurchsuchenOrg(aPA: TPA);
     procedure AddInfo(const aText: string);
     procedure AddZeile(aPaketNr: integer; aAuftragAnalyse: TAuftragAnalyse; aArtNr: integer; st: string; aPreis: Real; aNotusedFlag, aPaketFlag: Boolean; aZeile: integer; aPaketSatz: PaketType; const aPB: string; aPA: integer; aPA_Datum: TDateTime; aKonto: integer; aPA_Status: TPA_Status; aPruefStatus: TPruefStatus; aFaktuDatum: TDateTime; aKundenSatz: KundenType);
     procedure PruefePaketZuordnung(aPaketSatz: PaketType; aKundenListe: TStringlist);
@@ -556,11 +553,6 @@ var
   mPaketNr: integer;
   sh: string;
   mPreisAsInt: integer;
-  mPaketNrVorkommnisse: TPaketNrVorkommnisse;
-  mAuftragsZeilenVorkommnisse: TAuftragsZeilenVorkommnisse;
-  mPaketListenIndex: integer;
-  mPaketAlleKundenList, mPaketExList: TPaketExList;
-  mPaketIstImAuftrag: Boolean;
   mLfdNrImPaketArr: integer;
   mPaket: TPaketEx;
   mAnzahlAnalysen: Integer;
@@ -569,7 +561,7 @@ var
   mIndex: Integer;
   mZuerstGefunden: Boolean;
   mGefundenInSpalte: array of TAuftragAnalyse;
-  mSuchListe: TAuftragAnalysenListe;
+  mPaketExList: TPaketExList;
   //--------------
   procedure InitGefundenInSpalte();
   var
@@ -598,7 +590,6 @@ var
 begin
   mPaketSubNr := 1;
   mPaketExList := TPaketExList.Create;
-  mSuchListe:= TAuftragAnalysenListe.Create;
   mAuftragAnalysenGefundenListe:= TAuftragAnalysenListe.Create;
   try
     // Die Pakete des PA-Kunden in die lokale Paketliste eintragen
@@ -690,7 +681,6 @@ begin
               mGefundenInSpalte[mSpaltenIndex-1] := mAuftragAnalysePtr;
               break;
             end;//if
-//            end;
           end;// for Zeilen
 
           if Assigned(mGefundenInSpalte[mSpaltenIndex-1])
@@ -717,125 +707,6 @@ begin
         end;//if
       end; //for AuftragAnalysen
     end; //for Pakete
-  finally
-    mSuchListe.Free;
-    mAuftragAnalysenGefundenListe.Free;
-    mPaketExList.Free;
-  end;
-end;
-
-procedure TPreisErmittlung.PaketedurchsuchenOrg(aPA: TPA);
-var
-  I, j, k, l, ze, mPaketNr, sn, p, jp: integer;
-  b, found: Boolean;
-  r: Real;
-  mPaketSubNr: integer;
-  mPreisAsInt: integer;
-  st, sh: string;
-  mPaketNrVorkommnisse: TPaketNrVorkommnisse;
-  mAuftragsZeilenVorkommnisse: TAuftragsZeilenVorkommnisse;
-  mEinPaket: TPaketEx.TKombination;
-  mPaketListenIndex: integer;
-  mPaketAlleKundenList, mPaketExList: TPaketExList;
-  mPaketIstImAuftrag: Boolean;
-  mLfdNrImPaketArr: integer;
-  mPaket: TPaketEx;
-  mAnzahlAnalysen: Integer;
-  mKombinationsAnalysen:TList<Integer>;
-  mAuftragAnalysenGefundenListe: TAuftragAnalysenListe;
-  mAuftragAnalysePtr: TAuftragAnalyse;
-  mIndex: Integer;
-  mZuerstGefunden: Boolean;
-begin
-  mPaketSubNr := 1;
-  mPaketExList := TPaketExList.Create;
-  mAuftragAnalysenGefundenListe:= TAuftragAnalysenListe.Create;
-  try
-    // Die Pakete des PA-Kunden in die lokale Paketliste eintragen
-    mPaketExList.AddRange(aPA.fPA_KundenPaketListe);
-    // Die Pakete, die für alle Kunden gültig sind, in die lokale Paketliste eintragen
-    mPaketExList.AddRange(fAllePakete);
-    // Preis in Pakete setzen
-    for p := 0 to mPaketExList.Count - 1 do
-    begin
-      mPaket:=  mPaketExList[p];
-      fPaketSatz := mPaket.LadisPaket;
-      mPaketNr := fPaketSatz.Nummer;
-
-      mAnzahlAnalysen := 0;
-      for I := 1 to 15
-      do begin
-        if (fPaketSatz.AnalyseArr15[I].e[1] > 0)
-        then mAnzahlAnalysen := mAnzahlAnalysen + 1;
-      end;//for
-
-      jp := 1;
-      if (aPA.fKunde.PreisKategorie in [1 .. cMaxPreisKategorie])
-      and (aPA.fKunde.PreisKategorie > jp)
-      then jp := aPA.fKunde.PreisKategorie;
-
-      sh := Rdms(fPaketSatz.VkPreis[jp]);
-      // Preis 1, 2 oder 3 nehmen, 12.06.2019
-      I := Pos('.', sh);
-      if I > 0
-      then Delete(sh, I, 1);
-
-      I := Pos(',', sh);
-      if I > 0
-      then Delete(sh, I, 1);
-
-      mPreisAsInt := ValI(sh);
-      // Preis in Paket setzen
-      mPaket.BesterKundenPreisAsInt := mPreisAsInt;
-    end; // for
-
-    // Paketliste absteigend nach der Anzahl der Analysen und aufsteigend nach dem bestem Preis für den Kunden sortieren
-    mPaketExList.SortAnzahlAnalysenDescBesterPreis;
-    for k := 0 to mPaketExList.Count-1 do
-    begin
-      mPaket:= mPaketExList[k];
-      fPaketSatz := mPaket.LadisPaket;
-      // Jedes Paket hat eine oder mehrere Kombinationsliste, in der die AnalysenNr sind.
-      // Es wird geprüft, ob die darin enthaltenen AnalysenNr in den Auftrags-Analysen enthalten sind.
-      // Die Kombinationsliste des Paketes sortieren, damit die Kombinationen mit den meisten Analysen zuerst geprüft werden.
-      mPaket.KombinationsList.SortiereAnzahlAnalysen;
-      for j := 0 to mPaket.KombinationsList.Count-1 do
-      begin
-        mZuerstGefunden := true;
-        mKombinationsAnalysen := mPaket.KombinationsList[j].PaketAnalysenList;
-        // Wenn die Anzahl der Auftragsanalysen, die noch keine Paketnummer haben,
-        // kleiner ist als die Anzahl der Kombinationsanalysen, braucht gar nicht erst geprüft werden.
-        if (aPA.AuftragAnalysenListe.GetAnzahlOhnePaketNr < mKombinationsAnalysen.Count)
-        or (mKombinationsAnalysen.Count <= 0)
-        then continue;
-
-        aPA.AuftragAnalysenListe.FindPaketAnalysenNr(fPaketSatz.Nummer,
-                                                     mKombinationsAnalysen,
-                                                     mAuftragAnalysenGefundenListe);
-        // Wenn die Anzahl der Elemente in mAuftragAnalysenGefundenListe gleich der Anzahl der Elemente in mKombinationsAnalysen ist,
-        // wurden alle Analysen der Kombination gefunden und das Paket kann für die Auftrags-Analysen eingetragen werden.
-        if(mKombinationsAnalysen.Count = mAuftragAnalysenGefundenListe.Count)
-        then begin
-          mAuftragAnalysenGefundenListe.SortZeilenNr;
-          for i := 0 to mAuftragAnalysenGefundenListe.Count-1 do
-          begin
-            mIndex := aPA.AuftragAnalysenListe.FindAnalyseIndexPerZeilenNr(mAuftragAnalysenGefundenListe[i].fZeile);
-            if (mIndex > -1) then
-            begin
-              mAuftragAnalysePtr := aPA.AuftragAnalysenListe[mIndex];
-              if Assigned(mAuftragAnalysePtr) then
-              begin
-                mAuftragAnalysePtr.PaketNr := fPaketSatz.Nummer;
-                mAuftragAnalysePtr.fIsZuerstGefundenePaketZeile := mZuerstGefunden;
-                mZuerstGefunden := false;
-                mAuftragAnalysePtr.fPaketSubNr := mPaketSubNr;
-                Inc(mPaketSubNr);
-              end;//if
-            end;//if
-          end;//for
-        end; //if
-      end; //for
-    end;
   finally
     mAuftragAnalysenGefundenListe.Free;
     mPaketExList.Free;
