@@ -75,16 +75,6 @@ begin
   fWorkInProgressData := TWorkInProgressData.Create(nil);
   fWIP_Preisermittlung:= TWIP_Preisermittlung.Create(fWorkInProgressData);
   fProtokoll := fWIP_Preisermittlung.Protokoll;
-//  fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'WIP-Protokolle' //Ordner
-//                                   ,'WIP' // Dateiname,
-//                                   ,'.prot' // Prot-Datei-Extension
-//                                   ,30 // TageZurueck
-//                                   ,10000 // MaxProtZeilen
-//                                   ,uqfTag
-//                                   ,' --- WIP-Start' // HeaderSuffix,
-//                                   ,' --- WIP-Ende' // FooterSuffix
-//                                   ,TEmail.TEmailTyp.WIP
-//                                   ,'Fehler bei Prüfen von "WIP"');
   fWIP_PruefeDBgegenCVS := TWIP_PruefeDBgegenCVS.Create(fWorkInProgressData);
 end;
 
