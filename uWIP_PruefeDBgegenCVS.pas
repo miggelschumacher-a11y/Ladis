@@ -3,7 +3,8 @@ unit uWIP_PruefeDBgegenCVS;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, CsvReader, dWorkInProgress, uBasisList;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, CsvReader, dWorkInProgress,
+  System.Generics.Collections, Generics.Defaults,uBasisList;
 
 type
   TWIP_Fehler = (wipKeinFehler,
@@ -74,6 +75,14 @@ type
   end;
 
   TWIPdataList = class(TBasisList<TWipData>)
+  private
+    type
+      TSortNichtInDB = class(TComparer<TWipData>)
+      public
+        function Compare(const aWIPdData1, aWIPdData2: TWipData): Integer; override;
+      end;
+  public
+    function FindNichtInDB(mSuchliste: TWIPdataList):Boolean;
   end;
 
   TWIP_PruefeDBgegenCVS = class(TInterfacedObject)
@@ -203,5 +212,37 @@ begin
     aWIPdataList.Add(mWIPdata);
   end;//for
 end;
+
+{ TWIPdataList.TSortNichtInDB }
+
+function TWIPdataList.TSortNichtInDB.Compare(const aWIPdData1, aWIPdData2: TWipData): Integer;
+begin
+  result := Integer(aWIPdData1.fCheckStatus) - Integer(aWIPdData2.fCheckStatus);
+end;
+
+{ TWIPdataList }
+
+function TWIPdataList.FindNichtInDB(mSuchliste: TWIPdataList): Boolean;
+var
+  I: integer;
+  j: Integer;
+  mSorter: TSortNichtInDB;
+  mWIPdata: TWIPdata;
+begin
+  result := false;
+  mWIPdata:= TWIPdata.Create;
+  mSorter:= TSortNichtInDB.Create;
+  try
+    mWIPdata.fCheckStatus := TWIP_Fehler.wipNichtInDBgefunden;
+    if Find(mWIPdata,
+            mSuchListe,
+            mSorter)
+    then result := true;
+  finally
+    mSorter.Free;
+    mWIPdata.Free;
+  end;
+end;
+
 
 end.

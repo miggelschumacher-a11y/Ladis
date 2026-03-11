@@ -73,7 +73,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       object lbDateiCSV: TLabel
         Left = 0
         Top = 0
-        Width = 3
+        Width = 1256
         Height = 15
         Align = alTop
         Alignment = taCenter
@@ -83,14 +83,15 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Font.Name = 'Segoe UI'
         Font.Style = [fsBold]
         ParentFont = False
+        ExplicitWidth = 3
       end
       object grdCSV: TJvStringGrid
         Tag = 27
         AlignWithMargins = True
         Left = 3
-        Top = 18
+        Top = 40
         Width = 1250
-        Height = 282
+        Height = 258
         Align = alClient
         ColCount = 27
         DefaultColWidth = 70
@@ -162,16 +163,60 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           0
           0)
       end
-      object NavigatorBindSourceDB1: TBindNavigator
+      object JvPanel6: TJvPanel
         Left = 0
-        Top = 303
+        Top = 301
         Width = 1256
-        Height = 25
-        DataSource = AdapterBindSource2
-        VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+        Height = 27
         Align = alBottom
-        Orientation = orHorizontal
+        BevelOuter = bvNone
         TabOrder = 1
+        object lbGridCSV: TLabel
+          AlignWithMargins = True
+          Left = 3
+          Top = 7
+          Width = 100
+          Height = 17
+          Margins.Top = 7
+          Align = alLeft
+          Caption = 'lbGridCSV'
+        end
+        object NavigatorBindSourceDB1: TBindNavigator
+          Left = 106
+          Top = 0
+          Width = 1150
+          Height = 27
+          DataSource = AdapterBindSource2
+          VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+          Align = alClient
+          Orientation = orHorizontal
+          TabOrder = 0
+          ExplicitLeft = 59
+          ExplicitWidth = 1197
+        end
+      end
+      object JvRollOut1: TJvRollOut
+        Left = 0
+        Top = 15
+        Width = 1256
+        Height = 22
+        Align = alTop
+        Caption = 'Filter'
+        Collapsed = True
+        TabOrder = 2
+        FAWidth = 145
+        FAHeight = 50
+        FCWidth = 22
+        FCHeight = 22
+        object chbNurNichtInDBgefunden: TCheckBox
+          Left = 16
+          Top = 24
+          Width = 201
+          Height = 17
+          Caption = 'Nur nicht in DB gefunden'
+          TabOrder = 0
+          OnClick = chbNurNichtInDBgefundenClick
+        end
       end
     end
     object JvPanel5: TJvPanel
@@ -185,7 +230,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       object Label2: TLabel
         Left = 0
         Top = 0
-        Width = 56
+        Width = 1256
         Height = 15
         Align = alTop
         Caption = 'DB-Daten'
@@ -195,6 +240,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Font.Name = 'Segoe UI'
         Font.Style = [fsBold]
         ParentFont = False
+        ExplicitWidth = 56
       end
       object grdWIP_DB: TJvDBGrid
         Left = 0
@@ -321,23 +367,14 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         TabOrder = 1
         OnClick = JvBitBtn1Click
       end
-      object Button1: TButton
-        Left = 446
-        Top = 10
-        Width = 75
-        Height = 25
-        Caption = 'Daten laden'
-        TabOrder = 2
-        OnClick = Button1Click
-      end
       object Button2: TButton
-        Left = 523
+        Left = 435
         Top = 10
         Width = 75
         Height = 25
         Caption = 'Check'
-        TabOrder = 3
-        OnClick = Button2Click
+        TabOrder = 2
+        OnClick = btnCheckClick
       end
     end
   end

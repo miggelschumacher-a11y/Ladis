@@ -16,7 +16,7 @@ uses
   System.Generics.Collections, System.Generics.Defaults, Data.Bind.Controls,
   Vcl.Buttons, Vcl.Bind.Navigator, uWIP_PruefeDBgegenCVS, Vcl.ComCtrls,
   JvExComCtrls, JvStatusBar, Vcl.StdCtrls, JvExButtons, JvBitBtn, JvExStdCtrls,
-  JvEdit, JvDialogs, Vcl.DBCtrls, JvDBControls;
+  JvEdit, JvDialogs, Vcl.DBCtrls, JvDBControls, JvRollOut;
 
 type
   TWIP_CSVgegenDB_Form = class(TForm)
@@ -38,12 +38,15 @@ type
     Label1: TLabel;
     edCSV: TJvEdit;
     JvBitBtn1: TJvBitBtn;
-    Button1: TButton;
     grdWIP_DB: TJvDBGrid;
     srcWIP: TJvDataSource;
-    Button2: TButton;
     JvDBNavigator1: TJvDBNavigator;
     Label2: TLabel;
+    Button2: TButton;
+    JvPanel6: TJvPanel;
+    lbGridCSV: TLabel;
+    JvRollOut1: TJvRollOut;
+    chbNurNichtInDBgefunden: TCheckBox;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure AdapterBindSource2CreateAdapter(Sender: TObject;
       var ABindSourceAdapter: TBindSourceAdapter);
@@ -57,11 +60,14 @@ type
     procedure edCSVExit(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure srcWIPDataSetScrolled(Sender: TObject);
-    procedure Button2Click(Sender: TObject);
+    procedure btnCheckClick(Sender: TObject);
+    procedure chbNurNichtInDBgefundenClick(Sender: TObject);
   private
+    fWIPdataWorkList,
     fWIPdataList: TWIPdataList;
     fWIP_Manager: TWIP_Manager;
     fBindSourceAdapter: TBindSourceAdapter;
+    procedure LadeCSV();
     function ActiveRowColor: Cardinal;
     function RowNotFoundColor: Cardinal;
     function CellErrorColor: Cardinal;
@@ -94,7 +100,8 @@ begin
     exit;
   end;
 
-  ABindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self, fWIPdataList, True);
+  ABindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self, fWIPdataWorkList, True);
+  fWIPdataList.AddRange(fWIPdataWorkList);
 end;
 
 procedure TWIP_CSVgegenDB_Form.Button1Click(Sender: TObject);
@@ -106,26 +113,16 @@ begin
     exit;
   end;
 
-  Cursor := crHourGlass;
-  try
-    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataList) then
-    begin
-      AdapterBindSource2.Adapter.Refresh;
-      lbDateiCSV.Caption := edCSV.Text;
-    end;
-  finally
-    Cursor := crDefault;
-  end;
 end;
 
-procedure TWIP_CSVgegenDB_Form.Button2Click(Sender: TObject);
+procedure TWIP_CSVgegenDB_Form.btnCheckClick(Sender: TObject);
 var
   I: Integer;
 begin
   fWIP_Manager.CheckCSVvsDB(fWIPdataList, grdWIP_DB.DataSource.DataSet);
 
-  for I := 1 to fWIPdataList.Count - 1 do
-    grdCSV.Cells[0, I] := fWIPdataList[I].CheckStatusText;
+  for I := 1 to fWIPdataWorkList.Count - 1
+  do grdCSV.Cells[0, I] := IntToStr(i);
 
   grdCSV.Refresh;
 end;
@@ -137,11 +134,12 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.edCSVExit(Sender: TObject);
 begin
-  if (Trim(edCSV.Text) = '') then
-    exit;
+  if (Trim(edCSV.Text) = '')
+  then exit;
 
-  if (not FileExists(edCSV.Text)) then
-    LadisMessage(Format('"%s" existiert nicht!', [edCSV.Text]));
+  if (not FileExists(edCSV.Text))
+  then LadisMessage(Format('"%s" existiert nicht!', [edCSV.Text]))
+  else LadeCSV();
 end;
 
 procedure TWIP_CSVgegenDB_Form.FormClose(Sender: TObject;
@@ -154,16 +152,20 @@ end;
 procedure TWIP_CSVgegenDB_Form.FormCreate(Sender: TObject);
 begin
   fWIPdataList := TWIPdataList.Create;
+  fWIPdataWorkList := TWIPdataList.Create;
   fWIP_Manager := TWIP_Manager.Create;
-  fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,fWIPdataList, True);
+  fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,fWIPdataWorkList, True);
   AdapterBindSource2.Adapter := fBindSourceAdapter;
   AdapterBindSource2.Active := True;
 end;
 
 procedure TWIP_CSVgegenDB_Form.FormDestroy(Sender: TObject);
 begin
-  if Assigned(fWIP_Manager) then
-    FreeAndNil(fWIP_Manager);
+  if Assigned(fWIP_Manager)
+  then FreeAndNil(fWIP_Manager);
+
+  fWIPdataList.Free;
+//  fWIPdataWorkList.Free;
 end;
 
 procedure TWIP_CSVgegenDB_Form.FormShow(Sender: TObject);
@@ -180,7 +182,7 @@ begin
 
   if (not(TGridDrawStateItem.gdFixed in State)
   and (fWIPdataList.Count > 0)
-  and (fWIPdataList[ARow].CheckStatus = TWIP_Fehler.wipNichtInDBgefunden))
+  and (fWIPdataList[ARow-1].CheckStatus = TWIP_Fehler.wipNichtInDBgefunden))
   then begin
     grdCSV.Canvas.Brush.Color := RowNotFoundColor;
     grdCSV.Canvas.FillRect(Rect);
@@ -188,14 +190,22 @@ begin
   else
     grdCSV.Canvas.Brush.Color := clWhite;
 
+  if (TGridDrawStateItem.gdFixed in State)
+  then begin
+    grdCSV.Canvas.Brush.Color := FixCellColor;
+    grdCSV.Canvas.FillRect(Rect);
+  end;
+
   if (ARow = grdCSV.Row) then
   begin
     grdCSV.Canvas.Brush.Color := ActiveRowColor;
     grdCSV.Canvas.FillRect(Rect);
   end;
 
-  grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, grdCSV.Cells[ACol, ARow]);
-  stbStatus.Panels[0].Text := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount - 1]);
+  if (not(TGridDrawStateItem.gdFixed in State))
+  then grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, grdCSV.Cells[ACol, ARow]);
+
+  lbGridCSV.Caption := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount - 1]);
 end;
 
 function TWIP_CSVgegenDB_Form.FixCellColor: Cardinal;
@@ -213,6 +223,37 @@ begin
   result := RGB(155, 255, 153);
 end;
 
+procedure TWIP_CSVgegenDB_Form.chbNurNichtInDBgefundenClick(Sender: TObject);
+begin
+  fWIPdataWorkList.Clear;
+
+  if chbNurNichtInDBgefunden.Checked
+  then begin
+    fWIPdataList.FindNichtInDB(fWIPdataWorkList);
+  end
+  else fWIPdataWorkList.AddRange(fWIPdataList);
+
+//  fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,fWIPdataWorkList, True);
+//  AdapterBindSource2.Adapter := fBindSourceAdapter;
+//  AdapterBindSource2.Active := True;
+end;
+
+procedure TWIP_CSVgegenDB_Form.LadeCSV;
+begin
+  Cursor := crHourGlass;
+  try
+    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList) then
+    begin
+      AdapterBindSource2.Adapter.Refresh;
+      lbDateiCSV.Caption := edCSV.Text;
+    end;
+  finally
+    Cursor := crDefault;
+  end;
+
+  btnCheckClick(nil);
+end;
+
 function TWIP_CSVgegenDB_Form.CellErrorColor: Cardinal;
 begin
   result := RGB(255, 204, 153);
@@ -220,8 +261,11 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.JvBitBtn1Click(Sender: TObject);
 begin
-  if JvOpenDialog1.Execute then
-    edCSV.Text := JvOpenDialog1.FileName
+  if JvOpenDialog1.Execute
+  then begin
+    edCSV.Text := JvOpenDialog1.FileName;
+    LadeCSV();
+  end;
 end;
 
 procedure TWIP_CSVgegenDB_Form.OnAftershow(var Msg: TMessage);

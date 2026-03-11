@@ -3,7 +3,7 @@ Coordinates=10,78,58,51
 Visible=True
 
 []
-Coordinates=522,70,82,51
+Coordinates=199,147,53,51
 Visible=True
 LayerNames="EndPreis;AnalyseNr;AnalyseName"
 
@@ -67,11 +67,8 @@ Coordinates=556,1,130,33
 Visible=False
 
 [AdapterBindSource2]
-Coordinates=690,190,116,537
+Coordinates=690,190,116,555
 Visible=True
-
-[NavigatorBindSourceDB1]
-Coordinates=990,360,140,51
 
 [BindingsList1]
 Coordinates=186,1,82,33
@@ -81,7 +78,7 @@ Visible=True
 Coordinates=287,70,197,51
 
 [grdCSV]
-Coordinates=80,190,52,519
+Coordinates=80,190,52,537
 Visible=True
 
 [stbStatus]
@@ -102,9 +99,6 @@ Coordinates=315,155,89,33
 [edCSV]
 Coordinates=21,174,47,33
 
-[Button1]
-Coordinates=199,147,53,51
-
 [grdWIP_DB]
 Coordinates=406,265,70,33
 
@@ -117,6 +111,12 @@ Coordinates=455,56,93,51
 [srcWIP]
 Coordinates=495,265,49,33
 
-[Button2]
+[btnCheck]
 Coordinates=455,133,53,51
+
+[Button2]
+Coordinates=190,140,53,51
+
+[NavigatorBindSourceDB1]
+Coordinates=442,1,140,51
 
