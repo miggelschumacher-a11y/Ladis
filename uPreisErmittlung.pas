@@ -134,7 +134,6 @@ type
       cKost5Betrag = 'Kost5Betrag';
       cFakturDatum = 'FakturDatum';
       cPaketname = 'Paketname';
-      cPaketAlleKunden = 0;
     constructor Create; reintroduce;
     destructor Destroy; override;
     procedure Cancel(Sender: TObject);
