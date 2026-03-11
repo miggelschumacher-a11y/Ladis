@@ -1788,7 +1788,10 @@ begin
   if CheckZugriffT(287)
   then begin
     if LadisJaNein('WIP starten?', TMsgDlgBtn.mbNo)
-    then TWIP_Manager.StaticDoWorkInProgress();
+    then begin
+      TWIP_Manager.StaticDoWorkInProgress();
+      LadisMessage('WIP beendet!');
+    end;
   end;
 end;
 
