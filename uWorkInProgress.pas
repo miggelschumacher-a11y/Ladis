@@ -30,6 +30,9 @@ type
       fTempPreis: Int64;
       fTempPreisBCD: TBCD;
       fWorkInProgressData: TWorkInProgressData;
+      /// <summary>
+      /// Nur Pointer. Es wird kein Speicher alloziert
+      /// </summary>
       fProtokoll: TProtokoll;
       fPreisKategorie: Integer;
       fNurDiesePI: TStringlist;
@@ -42,6 +45,9 @@ type
     function IgnorPI(const aPI: string): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
     property TempPreis: Int64 read fTempPreis write fTempPreis;
+    /// <summary>
+    /// Nur Pointer. Es wird kein Speicher alloziert
+    /// </summary>
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   public
     constructor Create;
