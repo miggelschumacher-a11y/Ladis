@@ -85,7 +85,6 @@ begin
   FreeAndNil(fWIP_Preisermittlung);
   FreeAndNil(fNurDiesePI);
   FreeAndNil(fDieseKundenNicht);
-//  FreeAndNil(fProtokoll);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
 end;
