@@ -5,8 +5,7 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Typen, uProtokoll, System.Generics.Collections, Generics.Defaults,
-  uObjectList,
-  uStringlistEx, uProbe, uPruefsatz, uPaket, uBasisList;
+  uObjectList, uStringlistEx, uProbe, uPruefsatz, uPaket, uBasisList;
 
 type
   { :
