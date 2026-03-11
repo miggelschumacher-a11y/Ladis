@@ -89,9 +89,9 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Tag = 27
         AlignWithMargins = True
         Left = 3
-        Top = 40
+        Top = 68
         Width = 1250
-        Height = 258
+        Height = 230
         Align = alClient
         ColCount = 27
         DefaultColWidth = 70
@@ -106,6 +106,8 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         FixedFont.Height = -12
         FixedFont.Name = 'Segoe UI'
         FixedFont.Style = []
+        ExplicitTop = 40
+        ExplicitHeight = 258
         ColWidths = (
           50
           68
@@ -175,47 +177,81 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           AlignWithMargins = True
           Left = 3
           Top = 7
-          Width = 100
+          Width = 53
           Height = 17
           Margins.Top = 7
           Align = alLeft
           Caption = 'lbGridCSV'
+          ExplicitHeight = 15
         end
         object NavigatorBindSourceDB1: TBindNavigator
-          Left = 106
+          Left = 59
           Top = 0
-          Width = 1150
+          Width = 1197
           Height = 27
           DataSource = AdapterBindSource2
           VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
           Align = alClient
           Orientation = orHorizontal
           TabOrder = 0
-          ExplicitLeft = 59
-          ExplicitWidth = 1197
         end
       end
       object JvRollOut1: TJvRollOut
         Left = 0
         Top = 15
         Width = 1256
-        Height = 22
+        Height = 50
         Align = alTop
         Caption = 'Filter'
-        Collapsed = True
         TabOrder = 2
         FAWidth = 145
         FAHeight = 50
         FCWidth = 22
         FCHeight = 22
+        object Label3: TLabel
+          Left = 8
+          Top = 30
+          Width = 10
+          Height = 15
+          Caption = 'PI'
+        end
+        object Label4: TLabel
+          Left = 184
+          Top = 30
+          Width = 14
+          Height = 15
+          Caption = 'PA'
+        end
         object chbNurNichtInDBgefunden: TCheckBox
-          Left = 16
-          Top = 24
-          Width = 201
+          Left = 360
+          Top = 28
+          Width = 137
           Height = 17
-          Caption = 'Nur nicht in DB gefunden'
+          Caption = 'Nicht in DB gefunden'
           TabOrder = 0
           OnClick = chbNurNichtInDBgefundenClick
+        end
+        object cmbPI: TJvComboBox
+          Left = 27
+          Top = 24
+          Width = 145
+          Height = 23
+          Style = csDropDownList
+          DropDownCount = 12
+          TabOrder = 1
+          Text = ''
+          OnChange = cmbPIChange
+        end
+        object cmbPA: TJvComboBox
+          Left = 201
+          Top = 24
+          Width = 145
+          Height = 23
+          Style = csDropDownList
+          DropDownCount = 12
+          TabOrder = 2
+          Text = ''
+          OnChange = cmbPAChange
         end
       end
     end

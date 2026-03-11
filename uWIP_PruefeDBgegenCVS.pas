@@ -76,13 +76,26 @@ type
 
   TWIPdataList = class(TBasisList<TWipData>)
   private
-    type
-      TSortNichtInDB = class(TComparer<TWipData>)
-      public
-        function Compare(const aWIPdData1, aWIPdData2: TWipData): Integer; override;
-      end;
   public
-    function FindNichtInDB(mSuchliste: TWIPdataList):Boolean;
+    type
+      TSortNichtInDB = class(TComparer<TWIPdata>)
+      public
+        function Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer; override;
+      end;
+
+      TSortPI = class(TComparer<TWIPdata>)
+      public
+        function Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer; override;
+      end;
+
+      TSortPA = class(TComparer<TWIPdata>)
+      public
+        function Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer; override;
+      end;
+
+    function FindNichtInDB(aSuchliste: TWIPdataList):Boolean;
+    function FindPI(const aPI:string; aSuchliste: TWIPdataList):Boolean;
+    function FindPA(aPA: integer; aSuchliste: TWIPdataList):Boolean;
   end;
 
   TWIP_PruefeDBgegenCVS = class(TInterfacedObject)
@@ -215,17 +228,15 @@ end;
 
 { TWIPdataList.TSortNichtInDB }
 
-function TWIPdataList.TSortNichtInDB.Compare(const aWIPdData1, aWIPdData2: TWipData): Integer;
+function TWIPdataList.TSortNichtInDB.Compare(const aWIPdata1, aWIPdata2: TWipData): Integer;
 begin
-  result := Integer(aWIPdData1.fCheckStatus) - Integer(aWIPdData2.fCheckStatus);
+  result := Integer(aWIPdata1.fCheckStatus) - Integer(aWIPdata2.fCheckStatus);
 end;
 
 { TWIPdataList }
 
-function TWIPdataList.FindNichtInDB(mSuchliste: TWIPdataList): Boolean;
+function TWIPdataList.FindNichtInDB(aSuchliste: TWIPdataList): Boolean;
 var
-  I: integer;
-  j: Integer;
   mSorter: TSortNichtInDB;
   mWIPdata: TWIPdata;
 begin
@@ -233,9 +244,9 @@ begin
   mWIPdata:= TWIPdata.Create;
   mSorter:= TSortNichtInDB.Create;
   try
-    mWIPdata.fCheckStatus := TWIP_Fehler.wipNichtInDBgefunden;
+    mWIPdata.fCheckStatus := wipNichtInDBgefunden;
     if Find(mWIPdata,
-            mSuchListe,
+            aSuchliste,
             mSorter)
     then result := true;
   finally
@@ -244,5 +255,59 @@ begin
   end;
 end;
 
+
+function TWIPdataList.FindPA(aPA: integer; aSuchliste: TWIPdataList): Boolean;
+var
+  mSorter: TSortPA;
+  mWIPdata: TWIPdata;
+begin
+  result := false;
+  mWIPdata:= TWIPdata.Create;
+  mSorter:= TSortPA.Create;
+  try
+    mWIPdata.PA_Nr := aPA;
+    if Find(mWIPdata,
+            aSuchliste,
+            mSorter)
+    then result := true;
+  finally
+    mSorter.Free;
+    mWIPdata.Free;
+  end;
+end;
+
+function TWIPdataList.FindPI(const aPI:string; aSuchliste: TWIPdataList): Boolean;
+var
+  mSorter: TSortPI;
+  mWIPdata: TWIPdata;
+begin
+  result := false;
+  mWIPdata:= TWIPdata.Create;
+  mSorter:= TSortPI.Create;
+  try
+    mWIPdata.PI_Nr := aPI;
+    if Find(mWIPdata,
+            aSuchliste,
+            mSorter)
+    then result := true;
+  finally
+    mSorter.Free;
+    mWIPdata.Free;
+  end;
+end;
+
+{ TWIPdataList.TSortPI }
+
+function TWIPdataList.TSortPI.Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer;
+begin
+  result := CompareStr(aWIPdata1.PI_Nr,aWIPdata2.PI_Nr);
+end;
+
+{ TWIPdataList.TSortPA }
+
+function TWIPdataList.TSortPA.Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer;
+begin
+  result := aWIPdata1.PA_Nr - aWIPdata2.PA_Nr;
+end;
 
 end.
