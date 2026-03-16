@@ -31,7 +31,6 @@ type
     AdapterBindSource2: TAdapterBindSource;
     NavigatorBindSourceDB1: TBindNavigator;
     BindingsList1: TBindingsList;
-    LinkGridToDataSourceAdapterBindSource2: TLinkGridToDataSource;
     stbStatus: TJvStatusBar;
     lbDateiCSV: TLabel;
     JvOpenDialog1: TJvOpenDialog;
@@ -51,6 +50,7 @@ type
     cmbPI: TJvComboBox;
     cmbPA: TJvComboBox;
     Label4: TLabel;
+    LinkGridToDataSourceAdapterBindSource2: TLinkGridToDataSource;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure AdapterBindSource2CreateAdapter(Sender: TObject;
       var ABindSourceAdapter: TBindSourceAdapter);
@@ -69,11 +69,11 @@ type
     procedure cmbPIChange(Sender: TObject);
     procedure cmbPAChange(Sender: TObject);
   private
-    fWIPdataFilterList,
     fWIPdataWorkList,
     fWIPdataList: TWIPdataList;
     fWIP_Manager: TWIP_Manager;
     fBindSourceAdapter: TBindSourceAdapter;
+    procedure DoFilter();
     procedure LadeCSV();
     function ActiveRowColor: Cardinal;
     function RowNotFoundColor: Cardinal;
@@ -108,7 +108,10 @@ begin
   end;
 
   ABindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self, fWIPdataWorkList, True);
+  fWIPdataWorkList.SortPIundPB;
+  fWIPdataList.Clear;
   fWIPdataList.AddRange(fWIPdataWorkList);
+  fWIPdataList.SortPIundPB;
 end;
 
 procedure TWIP_CSVgegenDB_Form.Button1Click(Sender: TObject);
@@ -126,6 +129,7 @@ var
   I: Integer;
 begin
   fWIP_Manager.CheckCSVvsDB(fWIPdataWorkList, grdWIP_DB.DataSource.DataSet);
+  fWIPdataWorkList.SortPIundPB;
 
   for I := 1 to fWIPdataWorkList.Count - 1
   do grdCSV.Cells[0, I] := IntToStr(i);
@@ -136,6 +140,79 @@ end;
 function TWIP_CSVgegenDB_Form.CustomDateToStr(const aDateText: string): string;
 begin
   result := 'test';
+end;
+
+procedure TWIP_CSVgegenDB_Form.DoFilter();
+var
+  mPA: integer;
+  mFilterList: TWIPdataList;
+  i: integer;
+  //--------------
+  procedure ListToList(aQuelle,aZiel: TWIPdataList);
+  var
+    i, mIndex: integer;
+  begin
+    for I := 0 to aQuelle.Count-1 do
+    begin
+      if (aZiel.IndexOfItem(aQuelle[i], TList.TDirection.FromBeginning) < 0)
+      then aZiel.Add(aQuelle[i]);
+    end;
+  end;
+  //--------------
+begin
+  mFilterList := TWIPdataList.Create;
+  try
+    chbNurNichtInDBgefunden.OnClick := nil;
+    grdCSV.OnDrawCell := nil;
+    cmbPA.OnChange := nil;
+    cmbPI.OnChange := nil;
+    fWIPdataWorkList.Clear;
+    fWIPdataWorkList.AddRange(fWIPdataList);
+
+    if chbNurNichtInDBgefunden.Checked
+    or (Trim(cmbPI.Text) <> '')
+    or (Trim(cmbPA.Text) <> '')
+    then begin
+//      if(fWIPdataWorkList.Count <= 0)
+//      then fWIPdataWorkList.AddRange(fWIPdataList);
+
+      if chbNurNichtInDBgefunden.Checked
+      then begin
+        fWIPdataWorkList.FindNichtInDB(mFilterList);
+        ListToList(mFilterList,fWIPdataWorkList);
+      end;
+
+      if (Trim(cmbPI.Text) <> '')
+      then begin
+        mFilterList.Clear;
+        fWIPdataWorkList.FindPI(cmbPI.Text, mFilterList);
+        fWIPdataWorkList.Clear;
+        ListToList(mFilterList,fWIPdataWorkList);
+      end;
+
+      if(fWIPdataWorkList.Count <= 0)
+      then fWIPdataWorkList.AddRange(fWIPdataList);
+
+      if (Trim(cmbPA.Text) <> '')
+      then begin
+        mFilterList.Clear;
+        TryStrToInt(cmbPA.Text, mPA);
+        fWIPdataWorkList.FindPA(mPA, mFilterList);
+        fWIPdataWorkList.Clear;
+        ListToList(mFilterList,fWIPdataWorkList);
+      end;
+    end;
+
+    fWIPdataWorkList.SortPIundPB;
+    grdCSV.Refresh;
+    AdapterBindSource2.Adapter.Refresh;
+    grdCSV.OnDrawCell := grdCSVDrawCell;
+    chbNurNichtInDBgefunden.OnClick := chbNurNichtInDBgefundenClick;
+    cmbPA.OnChange := cmbPAChange;
+    cmbPI.OnChange := cmbPIChange;
+  finally
+    mFilterList.Clear;
+  end;
 end;
 
 procedure TWIP_CSVgegenDB_Form.edCSVExit(Sender: TObject);
@@ -157,7 +234,6 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.FormCreate(Sender: TObject);
 begin
-  fWIPdataFilterList := TWIPdataList.Create;
   fWIPdataList := TWIPdataList.Create;
   fWIPdataWorkList := TWIPdataList.Create;
   fWIP_Manager := TWIP_Manager.Create;
@@ -171,7 +247,6 @@ begin
   if Assigned(fWIP_Manager)
   then FreeAndNil(fWIP_Manager);
 
-  fWIPdataFilterList.Free;
   fWIPdataList.Free;
 //  fWIPdataWorkList.Free;
 end;
@@ -244,10 +319,18 @@ begin
   if (ARow = grdCSV.Row)
   then grdCSV.Canvas.Brush.Color := ActiveRowColor;
 
-  grdCSV.Canvas.FillRect(Rect);
+   grdCSV.Canvas.FillRect(Rect);
 
   if (not(TGridDrawStateItem.gdFixed in State))
-  then grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, grdCSV.Cells[ACol, ARow]);
+  then begin
+    if((aCol = 0)and(aRow > 0))
+    then grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, IntToStr(aRow))
+    else grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, grdCSV.Cells[ACol, ARow]);
+  end
+  else begin
+    if(aRow = 0)
+    then grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, grdCSV.Cells[aCol, aRow]);
+  end;
 
   lbGridCSV.Caption := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount - 1]);
 end;
@@ -264,64 +347,17 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.chbNurNichtInDBgefundenClick(Sender: TObject);
 begin
-  fWIPdataWorkList.Clear;
-
-  if chbNurNichtInDBgefunden.Checked
-  then begin
-    cmbPI.ItemIndex := 0;
-    cmbPA.ItemIndex := 0;
-    fWIPdataList.FindNichtInDB(fWIPdataWorkList);
-  end
-  else fWIPdataWorkList.AddRange(fWIPdataList);
-
-   AdapterBindSource2.Adapter.Refresh;
+  DoFilter;
 end;
 
 procedure TWIP_CSVgegenDB_Form.cmbPAChange(Sender: TObject);
-var
-  mPA: Integer;
 begin
-  chbNurNichtInDBgefunden.OnClick := nil;
-  cmbPI.OnChange := nil;
-  fWIPdataWorkList.Clear;
-
-  if(Trim(cmbPA.Text) = '')
-  then begin
-    fWIPdataWorkList.Clear;
-    fWIPdataWorkList.AddRange(fWIPdataList);
-  end
-  else begin
-    chbNurNichtInDBgefunden.Checked := false;
-    cmbPI.ItemIndex := 0;
-    TryStrToInt(cmbPA.Text,mPA);
-    fWIPdataList.FindPA(mPA,fWIPdataWorkList);
-  end;
-
-  AdapterBindSource2.Refresh;
-  chbNurNichtInDBgefunden.OnClick := chbNurNichtInDBgefundenClick;
-  cmbPI.OnChange := cmbPIChange;
+  DoFilter();
 end;
 
 procedure TWIP_CSVgegenDB_Form.cmbPIChange(Sender: TObject);
 begin
-  chbNurNichtInDBgefunden.OnClick := nil;
-  cmbPA.OnChange := nil;
-  fWIPdataWorkList.Clear;
-
-  if(Trim(cmbPI.Text) = '')
-  then begin
-    fWIPdataWorkList.Clear;
-    fWIPdataWorkList.AddRange(fWIPdataList);
-  end
-  else begin
-    chbNurNichtInDBgefunden.Checked := false;
-    cmbPA.ItemIndex := 0;
-    fWIPdataList.FindPI(cmbPI.Text,fWIPdataWorkList);
-  end;
-
-  AdapterBindSource2.Refresh;
-  chbNurNichtInDBgefunden.OnClick := chbNurNichtInDBgefundenClick;
-  cmbPA.OnChange := cmbPAChange;
+  DoFilter;
 end;
 
 procedure TWIP_CSVgegenDB_Form.LadeCSV;
@@ -331,6 +367,7 @@ begin
     if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList)
     then begin
       fWIPdataList.Clear;
+      fWIPdataWorkList.SortPIundPB;
       fWIPdataList.AddRange(fWIPdataWorkList);
       AdapterBindSource2.Adapter.Refresh;
       FuelleCombos;

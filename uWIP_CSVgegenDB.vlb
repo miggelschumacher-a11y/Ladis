@@ -67,7 +67,7 @@ Coordinates=556,1,130,33
 Visible=False
 
 [AdapterBindSource2]
-Coordinates=690,190,116,555
+Coordinates=690,190,116,357
 Visible=True
 
 [BindingsList1]
@@ -78,7 +78,7 @@ Visible=True
 Coordinates=287,70,197,51
 
 [grdCSV]
-Coordinates=80,190,52,537
+Coordinates=80,310,52,321
 Visible=True
 
 [stbStatus]
@@ -117,6 +117,27 @@ Coordinates=455,133,53,51
 [Button2]
 Coordinates=190,140,53,51
 
-[NavigatorBindSourceDB1]
-Coordinates=442,1,140,51
+[JvPanel6]
+Coordinates=0,0,58,51
+
+[chbNurNichtInDBgefunden]
+Coordinates=405,126,146,51
+
+[JvRollOut1]
+Coordinates=306,207,68,51
+
+[Label3]
+Coordinates=190,1,46,51
+
+[Label4]
+Coordinates=77,1,46,51
+
+[cmbPA]
+Coordinates=0,134,49,33
+
+[cmbPI]
+Coordinates=141,167,45,33
+
+[lbGridCSV]
+Coordinates=28,70,65,51
 

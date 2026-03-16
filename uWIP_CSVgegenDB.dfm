@@ -86,16 +86,17 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         ExplicitWidth = 3
       end
       object grdCSV: TJvStringGrid
-        Tag = 27
+        Tag = 15
         AlignWithMargins = True
         Left = 3
         Top = 68
         Width = 1250
         Height = 230
         Align = alClient
-        ColCount = 27
+        ColCount = 15
         DefaultColWidth = 70
         DefaultRowHeight = 20
+        FixedCols = 0
         RowCount = 2
         Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goFixedRowDefAlign]
         TabOrder = 0
@@ -106,43 +107,24 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         FixedFont.Height = -12
         FixedFont.Name = 'Segoe UI'
         FixedFont.Style = []
-        ExplicitTop = 40
-        ExplicitHeight = 258
         ColWidths = (
-          50
-          68
-          68
-          68
-          75
-          75
-          68
+          64
+          64
+          64
+          64
+          64
+          64
           150
-          68
-          175
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68
-          68)
+          64
+          150
+          64
+          64
+          64
+          64
+          64
+          64)
         ColAligments = (
-          2
-          0
-          0
           1
-          0
-          0
           0
           0
           1
@@ -152,18 +134,11 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           1
           0
           0
+          1
+          1
+          1
           0
-          0
-          0
-          0
-          0
-          0
-          0
-          0
-          0
-          0
-          0
-          0)
+          1)
       end
       object JvPanel6: TJvPanel
         Left = 0
@@ -417,6 +392,41 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
   object DataGeneratorAdapter1: TDataGeneratorAdapter
     FieldDefs = <
       item
+        Name = 'LineNo'
+        FieldType = ftInteger
+        Generator = 'Integers'
+      end
+      item
+        Name = 'PI_Nr'
+        Generator = 'LoremIpsum'
+      end
+      item
+        Name = 'PB_Nr'
+        Generator = 'LoremIpsum'
+      end
+      item
+        Name = 'PA_Nr'
+        FieldType = ftInteger
+        Generator = 'Integers'
+      end
+      item
+        Name = 'PA_Dat'
+        Generator = 'Date'
+      end
+      item
+        Name = 'PA_Status'
+        Generator = 'LoremIpsum'
+      end
+      item
+        Name = 'KundeNr'
+        FieldType = ftInteger
+        Generator = 'Integers'
+      end
+      item
+        Name = 'KundeName'
+        Generator = 'LoremIpsum'
+      end
+      item
         Name = 'AnalyseName'
         Generator = 'LoremIpsum'
       end
@@ -424,6 +434,24 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Name = 'AnalyseNr'
         FieldType = ftInteger
         Generator = 'Integers'
+      end
+      item
+        Name = 'FaktuDat'
+        Generator = 'Date'
+      end
+      item
+        Name = 'Konto'
+        FieldType = ftInteger
+        Generator = 'Integers'
+      end
+      item
+        Name = 'PaketNr'
+        FieldType = ftInteger
+        Generator = 'Integers'
+      end
+      item
+        Name = 'VkPreis'
+        FieldType = ftCurrency
       end
       item
         Name = 'Endpreis'
@@ -457,141 +485,57 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         item
           MemberName = 'LineNo'
           Header = '#'
-          Width = 50
-          Alignment = taCenter
         end
         item
           MemberName = 'PI_Nr'
-          ReadOnly = True
-          Header = 'PI-Nr'
+          Header = 'PI'
         end
         item
           MemberName = 'PB_Nr'
-          ReadOnly = True
-          Header = 'PB-Nr'
+          Header = 'PB'
         end
         item
-          MemberName = 'Pa_Nr'
-          ReadOnly = True
-          Header = 'PA-Nr'
-          Alignment = taRightJustify
+          MemberName = 'PA_Nr'
+          Header = 'PA'
         end
         item
-          MemberName = 'PA_Dat'
-          ReadOnly = True
-          Header = 'PA-Datum'
-          Width = 75
-        end
-        item
-          MemberName = 'FaktuDat'
-          ReadOnly = True
-          Header = 'Faktu-Datum'
-          Width = 75
+          MemberName = 'PA-Datum'
         end
         item
           MemberName = 'KundeNr'
-          ReadOnly = True
-          Header = 'Kunde-Nr.'
         end
         item
           MemberName = 'KundeName'
-          ReadOnly = True
           Width = 150
-          Alignment = taLeftJustify
         end
         item
           MemberName = 'AnalyseNr'
-          ReadOnly = True
-          Header = 'Analyse-Nr.'
-          Width = 68
-          Alignment = taRightJustify
         end
         item
           MemberName = 'AnalyseName'
-          ReadOnly = True
-          Header = 'Analyse'
-          Width = 175
+          Width = 150
         end
         item
-          MemberName = 'VkPreis'
-          ReadOnly = True
-          Header = 'VK-Preis'
-          Alignment = taRightJustify
-        end
-        item
-          MemberName = 'Rabatt'
-          ReadOnly = True
-        end
-        item
-          MemberName = 'Endpreis'
-          ReadOnly = True
-          Alignment = taRightJustify
-        end
-        item
-          MemberName = 'Konto'
-          ReadOnly = True
-        end
-        item
-          MemberName = 'Kost1'
-          ReadOnly = True
-        end
-        item
-          MemberName = 'Kost2'
-          ReadOnly = True
-        end
-        item
-          MemberName = 'Kost3'
-          ReadOnly = True
-        end
-        item
-          MemberName = 'Kost4'
-          ReadOnly = True
-        end
-        item
-          MemberName = 'Kost5'
-          ReadOnly = True
-        end
-        item
-          MemberName = 'Kostbetrag1'
-          ReadOnly = True
-          Width = 68
-        end
-        item
-          MemberName = 'Kostbetrag2'
-          ReadOnly = True
-          Width = 68
-        end
-        item
-          MemberName = 'Kostbetrag3'
-          ReadOnly = True
-          Width = 68
-        end
-        item
-          MemberName = 'Kostbetrag4'
-          ReadOnly = True
-          Width = 68
-        end
-        item
-          MemberName = 'Kostbetrag5'
-          ReadOnly = True
-          Width = 68
+          MemberName = 'FaktuDat'
+          Header = 'Faktu-Dat'
         end
         item
           MemberName = 'PaketNr'
-          ReadOnly = True
-          Header = 'Paket-Nr'
+          Header = 'Paket-Nr.'
         end
         item
-          MemberName = 'PB_Status'
-          ReadOnly = True
-          Header = 'PB-Status'
+          MemberName = 'Konto'
         end
         item
-          MemberName = 'PA_Status'
-          ReadOnly = True
-          Header = 'PA-Status'
+          MemberName = 'Endpreis'
+        end
+        item
+          MemberName = 'PA_Dat'
+          Header = 'PA_dat'
+        end
+        item
+          MemberName = 'VkPreis'
         end>
-      DefaultColumnWidth = 68
     end
   end
   object JvOpenDialog1: TJvOpenDialog
