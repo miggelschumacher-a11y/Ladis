@@ -205,6 +205,8 @@ type
     function IgnorBeiSucheWirkstofflisten(const aDateiname: string): Boolean;
     //1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
     function IsAI(const aDateiname: string): Boolean;
+    //1 Prueft, ob es ich bei dem Dateinamen um eine Bruker-Datei handelt.
+    function IsBruker(const aDateiname: string): Boolean;
     //1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
     function IgnorBeiSucheAI(const aDateiname: string): Boolean;
     function IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
@@ -982,6 +984,7 @@ begin
   for I := 0 to aPbVersandListe.Count-1
   do begin
     mPrtPbVersand := aPbVersandListe[i] as TPbVersand;
+
     if (mPrtPbVersand.Status in [TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsNeuOhneDatei])
     and TAnalyseDB.StaticIsBruker(mPrtPbVersand.AnalyseAsInt)
     then begin
@@ -1880,7 +1883,6 @@ begin
   try
     mDateiListe.Sorted := true;
     mDateiListe.Duplicates := TDuplicates.dupIgnore;
-
     CheckBruker(fBackupVersandList, mDateiListe);
     CheckBruker(VersandListe, mDateiListe);
 
@@ -3668,7 +3670,7 @@ end;
 
 function TPbVersandManager.IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
 begin
-  result := IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
+  result := IsWirkstoffliste(aDateiname) or IsAI(aDateiname) or IsBruker(aDateiname);
 end;
 
 //1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
@@ -3693,6 +3695,12 @@ begin
     mAI := Copy(mAI, 1, 10);
     result := TryStrToInt64(mAI, mNr);
   end;
+end;
+
+ //1 Prueft, ob es ich bei dem Dateinamen um eine Bruker-Datei handelt.
+function TPbVersandManager.IsBruker(const aDateiname: string): Boolean;
+begin
+  result := StrFind('BrukerReport',aDateiname) > 0;
 end;
 
 function TPbVersandManager.IsDateiInListe(const aDatei: string): Boolean;
@@ -4238,6 +4246,7 @@ begin
           // Honeytrace-Dateien suchen
 //          SucheHoneytraceDateien(mInfoListe);
           //DB-Einträge für die Bruker-Dateien werden beim Erzeugen des PDFs erstellt.
+//          DoBrukerDateien;
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
