@@ -62,7 +62,6 @@ type
     procedure Button1Click(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure edCSVExit(Sender: TObject);
-    procedure FormShow(Sender: TObject);
     procedure srcWIPDataSetScrolled(Sender: TObject);
     procedure btnCheckClick(Sender: TObject);
     procedure chbNurNichtInDBgefundenClick(Sender: TObject);
@@ -73,6 +72,7 @@ type
     fWIPdataList: TWIPdataList;
     fWIP_Manager: TWIP_Manager;
     fBindSourceAdapter: TBindSourceAdapter;
+    procedure OnPruefeDBgegenCVS(var Msg: TMessage); message cPruefeDBgegenCVS;
     procedure DoFilter();
     procedure LadeCSV();
     function ActiveRowColor: Cardinal;
@@ -81,7 +81,6 @@ type
     function CellOkColor: Cardinal;
     procedure FuelleCombos;
   protected
-    procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
   public
     property WIP_Manager: TWIP_Manager read fWIP_Manager write fWIP_Manager;
   end;
@@ -128,8 +127,8 @@ procedure TWIP_CSVgegenDB_Form.btnCheckClick(Sender: TObject);
 var
   I: Integer;
 begin
-  fWIP_Manager.CheckCSVvsDB(fWIPdataWorkList, grdWIP_DB.DataSource.DataSet);
-  fWIPdataWorkList.SortPIundPB;
+//  fWIP_Manager.CheckCSVvsDB(fWIPdataWorkList);
+//  fWIPdataWorkList.SortPIundPB;
 
   for I := 1 to fWIPdataWorkList.Count - 1
   do grdCSV.Cells[0, I] := IntToStr(i);
@@ -237,6 +236,11 @@ begin
   fWIPdataList := TWIPdataList.Create;
   fWIPdataWorkList := TWIPdataList.Create;
   fWIP_Manager := TWIP_Manager.Create;
+
+  if not fWIP_Manager.WorkInProgressData.cdsWIP_DB.Active
+  then fWIP_Manager.WorkInProgressData.cdsWIP_DB.CreateDataSet;
+
+  srcWIP.DataSet := fWIP_Manager.WorkInProgressData.cdsWIP_DB;
   fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,fWIPdataWorkList, True);
   AdapterBindSource2.Adapter := fBindSourceAdapter;
   AdapterBindSource2.Active := True;
@@ -249,11 +253,6 @@ begin
 
   fWIPdataList.Free;
 //  fWIPdataWorkList.Free;
-end;
-
-procedure TWIP_CSVgegenDB_Form.FormShow(Sender: TObject);
-begin
-  PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
 procedure TWIP_CSVgegenDB_Form.FuelleCombos;
@@ -364,7 +363,7 @@ procedure TWIP_CSVgegenDB_Form.LadeCSV;
 begin
   Cursor := crHourGlass;
   try
-    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList)
+    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList, Handle)
     then begin
       fWIPdataList.Clear;
       fWIPdataWorkList.SortPIundPB;
@@ -380,6 +379,11 @@ begin
   btnCheckClick(nil);
 end;
 
+procedure TWIP_CSVgegenDB_Form.OnPruefeDBgegenCVS(var Msg: TMessage);
+begin
+//  Application.ProcessMessages;
+end;
+
 function TWIP_CSVgegenDB_Form.CellErrorColor: Cardinal;
 begin
   result := RGB(255, 204, 153);
@@ -392,12 +396,6 @@ begin
     edCSV.Text := JvOpenDialog1.FileName;
     LadeCSV();
   end;
-end;
-
-procedure TWIP_CSVgegenDB_Form.OnAftershow(var Msg: TMessage);
-begin
-  fWIP_Manager.WorkInProgressData.LadeAlle;
-  srcWIP.DataSet := fWIP_Manager.WorkInProgressData.qrWip;
 end;
 
 function TWIP_CSVgegenDB_Form.RowNotFoundColor: Cardinal;

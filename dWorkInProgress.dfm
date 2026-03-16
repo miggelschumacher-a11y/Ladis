@@ -68,33 +68,36 @@ object WorkInProgressData: TWorkInProgressData
     Connection = Conn
     ProcedureName = 'U_ArchivedWIP_FakturDatum'
     Parameters = <>
-    Left = 307
-    Top = 158
+    Left = 275
+    Top = 166
   end
   object prcU_WIP_FakturDatum: TADOStoredProc
     Connection = Conn
     ProcedureName = 'U_WIP_FakturDatum'
     Parameters = <>
-    Left = 307
-    Top = 206
+    Left = 275
+    Top = 222
   end
-  object AdapterBindSource1: TAdapterBindSource
-    AutoActivate = True
-    ScopeMappings = <>
-    Left = 552
-    Top = 56
-  end
-  object DataGeneratorAdapter1: TDataGeneratorAdapter
-    FieldDefs = <>
-    Active = False
-    AutoPost = False
-    Options = [loptAllowInsert, loptAllowDelete, loptAllowModify]
-    Left = 552
-    Top = 120
-  end
-  object BindSourceDB1: TBindSourceDB
-    ScopeMappings = <>
-    Left = 544
-    Top = 216
+  object cdsWIP_DB: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'PB'
+    Params = <>
+    Left = 456
+    Top = 104
+    object cdsWIP_DBPI: TStringField
+      FieldName = 'PI'
+      Size = 10
+    end
+    object cdsWIP_DBPB: TStringField
+      FieldName = 'PB'
+      Size = 11
+    end
+    object cdsWIP_DBFehlerText: TStringField
+      FieldName = 'FehlerText'
+      Size = 200
+    end
+    object cdsWIP_DBKategorie: TSmallintField
+      FieldName = 'Kategorie'
+    end
   end
 end

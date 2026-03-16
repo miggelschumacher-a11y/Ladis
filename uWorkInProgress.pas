@@ -30,9 +30,7 @@ type
       fTempPreis: Int64;
       fTempPreisBCD: TBCD;
       fWorkInProgressData: TWorkInProgressData;
-      /// <summary>
       /// Nur Pointer. Es wird kein Speicher alloziert
-      /// </summary>
       fProtokoll: TProtokoll;
       fPreisKategorie: Integer;
       fNurDiesePI: TStringlist;
@@ -45,9 +43,7 @@ type
     function IgnorPI(const aPI: string): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
     property TempPreis: Int64 read fTempPreis write fTempPreis;
-    /// <summary>
     /// Nur Pointer. Es wird kein Speicher alloziert
-    /// </summary>
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   public
     constructor Create;
@@ -56,7 +52,7 @@ type
     class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
     procedure PruefeDBgegenCVS;
-    procedure CheckCSVvsDB(aWIPdataList: TWIPdataList; aDataSet: TDataset);
+    procedure CheckCSVvsDB(aWIPdataList: TWIPdataList);
     property PreisFixBCD: TBCD read GetTempPreisBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property WIP_PruefeDBgegenCVS: TWIP_PruefeDBgegenCVS read fWIP_PruefeDBgegenCVS;
@@ -95,21 +91,16 @@ begin
   inherited Destroy;
 end;
 
-procedure TWIP_Manager.CheckCSVvsDB(aWIPdataList: TWIPdataList; aDataSet: TDataset);
+procedure TWIP_Manager.CheckCSVvsDB(aWIPdataList: TWIPdataList);
 var
-  I, mID: Integer;
+  I: Integer;
 begin
-  aDataset.DisableControls;
-  mID := aDataset.FieldByName('ID').AsInteger;
-
   for I := 0 to aWIPdataList.Count-1 do
   begin
-    if(not aDataset.Locate('PB',aWIPdataList[i].PB_Nr, []))
-    then aWIPdataList[i].CheckStatus := wipNichtInDBgefunden;
+//    if(not aDataset.Locate('PB',aWIPdataList[i].PB_Nr, []))
+//    then aWIPdataList[i].CheckStatus := wipNichtInDBgefunden;
   end; //for
 
-  aDataset.Locate('ID',mID,[]);
-  aDataset.EnableControls;
 end;
 
 function TWIP_Manager.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;

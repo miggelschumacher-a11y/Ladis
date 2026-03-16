@@ -14,7 +14,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
   OnClose = FormClose
   OnCreate = FormCreate
   OnDestroy = FormDestroy
-  OnShow = FormShow
   TextHeight = 15
   object JvPanel1: TJvPanel
     AlignWithMargins = True
@@ -179,6 +178,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Align = alTop
         Caption = 'Filter'
         TabOrder = 2
+        Visible = False
         FAWidth = 145
         FAHeight = 50
         FCWidth = 22
@@ -203,6 +203,8 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           Width = 137
           Height = 17
           Caption = 'Nicht in DB gefunden'
+          Checked = True
+          State = cbChecked
           TabOrder = 0
           OnClick = chbNurNichtInDBgefundenClick
         end
@@ -273,6 +275,24 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         EditControls = <>
         RowsHeight = 19
         TitleRowHeight = 19
+        Columns = <
+          item
+            Expanded = False
+            FieldName = 'PI'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'PB'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'FehlerText'
+            Title.Caption = 'Fehlertext'
+            Width = 300
+            Visible = True
+          end>
         Delphi2010OptionsMigrated = True
       end
       object JvDBNavigator1: TJvDBNavigator

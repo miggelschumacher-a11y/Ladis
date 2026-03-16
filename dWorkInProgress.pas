@@ -3,7 +3,7 @@ unit dWorkInProgress;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.ObjectScope, Data.Bind.Components, Data.Bind.DBScope;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.ObjectScope, Data.Bind.Components, Data.Bind.DBScope, Data.Bind.EngExt, Vcl.Bind.DBEngExt, Datasnap.Provider, Datasnap.DBClient;
 
 
 type
@@ -19,23 +19,27 @@ type
     qrIsArchivEmpty: TADOQuery;
     prcU_ArchivedWIP_FakturDatum: TADOStoredProc;
     prcU_WIP_FakturDatum: TADOStoredProc;
-    AdapterBindSource1: TAdapterBindSource;
-    DataGeneratorAdapter1: TDataGeneratorAdapter;
-    BindSourceDB1: TBindSourceDB;
+    cdsWIP_DB: TClientDataSet;
+    cdsWIP_DBPI: TStringField;
+    cdsWIP_DBPB: TStringField;
+    cdsWIP_DBFehlerText: TStringField;
+    cdsWIP_DBKategorie: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
   private
     fWhereSQL: TStringlist;
-    function LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
+    function LadeWIP(aQuery: TADOQuery; const aTable, aPI, aPB: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function MakeSQL(const aTable: string): string;
     procedure SetWhereSQL_AngelegtAm;
     procedure SetWhereSQL_PA;
+    procedure SetWhereSQL_PB;
     procedure SetWhereSQL_PI;
     procedure SetWhereSQL_Ulfd;
     procedure SetFaktuDatumNullWhereSQL;
     procedure SetFaktuDatumWhereSQL;
   public
+    procedure NeuWIP_Fehler(const aPI, aPB, aText: string);
     function IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure U_WIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     procedure U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
@@ -46,6 +50,7 @@ type
     procedure EmptyWIP;
     function LadeWIP_AngelegtAm(aAngelegtAm: TDateTime): Boolean;
     function LadeWIP_PA(aPA: Integer): Boolean;
+    function LadeWIP_PB(const aPB: string): Boolean;
     function LadeArchivedWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeWIP_PI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeAlle: Boolean;
@@ -234,6 +239,7 @@ begin
   result := LadeWIP( qrWIP
                     ,'WorkInProgress'
                     ,'' // PI
+                    ,'' // PB
                     ,0  // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
@@ -246,6 +252,7 @@ begin
   result := LadeWIP( qrArchivedWIP
                     ,'ArchivedWIP'
                     ,'' // PI
+                    ,'' // PB
                     ,0  // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
@@ -261,6 +268,7 @@ begin
   result := LadeWIP( qrArchivedWIP
                     ,'ArchivedWIP'
                     ,aPI
+                    ,'' // PB
                     ,aUlfd
                     ,0 // aFaktuDatum
                     ,0 // aAngelegtAm
@@ -275,6 +283,7 @@ begin
   result := LadeWIP( qrArchivedWIP
                     ,'ArchivedWIP'
                     ,'' // PI
+                    ,'' // PB
                     ,0 // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
@@ -289,6 +298,7 @@ begin
   result := LadeWIP( qrWIP
                     ,'WorkInProgress'
                     ,'' // PI
+                    ,'' // PB
                     ,0 // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // AngelegtAm
@@ -296,7 +306,7 @@ begin
                    );
 end;
 
-function TWorkInProgressData.LadeWIP(aQuery: TADOQuery; const aTable, aPI: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
+function TWorkInProgressData.LadeWIP(aQuery: TADOQuery; const aTable, aPI, aPB: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -309,6 +319,14 @@ begin
     aQuery.Sql.Text := MakeSql(aTable);
     aQuery.Sql.AddStrings(fWhereSQL);
     aQuery.Prepared := true;
+
+    mPara := aQuery.Parameters.FindParam('PB');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Value := aPB;
+    end;
 
     mPara := aQuery.Parameters.FindParam('PI');
     if (mPara <> nil) then
@@ -402,6 +420,7 @@ begin
   result := LadeWIP( qrWIP
                     ,'WorkInProgress'
                     ,'' // PI
+                    ,'' // PB
                     ,0  // Ulfd
                     ,0  // aFaktuDatum
                     ,aAngelegtAm
@@ -416,10 +435,26 @@ begin
   result := LadeWIP( qrWIP
                     ,'WorkInProgress'
                     ,'' // PI
+                    ,'' // PB
                     ,0 // Ulfd
                     ,0 // aFaktuDatum
                     ,0 // aAngelegtAm
                     ,aPA
+                   );
+end;
+
+function TWorkInProgressData.LadeWIP_PB(const aPB: string): Boolean;
+begin
+  fWhereSql.Clear;
+  SetWhereSQL_PB;
+  result := LadeWIP( qrWIP
+                    ,'WorkInProgress'
+                    ,'' // PI
+                    ,aPB
+                    ,0 // aUlfd
+                    ,0 // aFaktuDatum
+                    ,0 // aAngelegtAm
+                    ,0 // aPA
                    );
 end;
 
@@ -431,6 +466,7 @@ begin
   result := LadeWIP( qrWIP
                     ,'WorkInProgress'
                     ,aPI
+                    ,'' // PB
                     ,aUlfd
                     ,0 // aFaktuDatum
                     ,0 // aAngelegtAm
@@ -484,6 +520,15 @@ begin
   end;
 end;
 
+procedure TWorkInProgressData.NeuWIP_Fehler(const aPI, aPB, aText: string);
+begin
+  cdsWIP_DB.Append;
+  cdsWIP_DB['PI'] := aPI;
+  cdsWIP_DB['PB'] := aPB;
+  cdsWIP_DB['FehlerText'] := aText;
+  cdsWIP_DB.Post;
+end;
+
 procedure TWorkInProgressData.SetFaktuDatumNullWhereSQL;
 begin
   fWhereSQL.Add(' and FaktuDatum is Null');
@@ -502,6 +547,11 @@ end;
 procedure TWorkInProgressData.SetWhereSQL_PA;
 begin
   fWhereSQL.Add(' and PA = :PA');
+end;
+
+procedure TWorkInProgressData.SetWhereSQL_PB;
+begin
+  fWhereSQL.Add(' and PB = :PB');
 end;
 
 procedure TWorkInProgressData.SetWhereSQL_PI;
