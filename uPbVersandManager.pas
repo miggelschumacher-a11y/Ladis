@@ -2199,6 +2199,7 @@ procedure TPbVersandManager.DoPB_PDF(aDateien: TStringList);
   var
     mPbDateiListe: TPbVersandListe;
     mPbVersandPtr: TPbVersand;
+    mVersuche,
     I, j, mAnalyseNr: Integer;
     mPDFControlList: TStringlist;
     s :string;
@@ -2236,21 +2237,40 @@ begin
 
           if(mPbVersandPtr.FormularTyp = TFormularTyp.ftPruefberichtPDF)
           then begin
-            mPDF_Data:= TFileStream.Create(mPbVersandPtr.Datei, fmOpenRead);
-            try
-              mPDF_NameNoExt := TPath.GetFileNameWithoutExtension(mPbVersandPtr.NurDateiname);
-              if fPDF.LadePerSuchname(mPDF_NameNoExt)
-              // PDF-Datensatz überschreiben
-              then mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPDF_NameNoExt,
-                                                          mPDF_Data,
-                                                          fPDF.qrPDF.FieldByName('ID').Asinteger
-                                                          )
-              // PDF-Datensatz neu anlegen
-              else mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPDF_NameNoExt,
-                                                          mPDF_Data);
-            finally
-              mPDF_Data.Free;
-            end;
+            mVersuche := 0;
+            repeat
+              try
+                mPDF_Data:= TFileStream.Create(mPbVersandPtr.Datei, fmOpenRead);
+                try
+                  mPDF_NameNoExt := TPath.GetFileNameWithoutExtension(mPbVersandPtr.NurDateiname);
+                  if fPDF.LadePerSuchname(mPDF_NameNoExt)
+                  // PDF-Datensatz überschreiben
+                  then mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPDF_NameNoExt,
+                                                              mPDF_Data,
+                                                              fPDF.qrPDF.FieldByName('ID').Asinteger
+                                                              )
+                  // PDF-Datensatz neu anlegen
+                  else mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPDF_NameNoExt,
+                                                              mPDF_Data);
+                  break;
+                finally
+                  mPDF_Data.Free;
+                end;
+              except
+                on E : SysUtils.Exception
+                do begin
+                  if(StrFind('anderen Prozess verwendet', E.Message) > 0)
+                  then begin
+                    Sleep(50);
+                    Inc(mVersuche);
+
+                    if(mVersuche > 10)
+                    then raise ELadisException.Create('TPbVersandManager.Do_PDF -> '+ E.Message);
+                  end
+                  else raise ELadisException.Create('TPbVersandManager.Do_PDF -> '+ E.Message);
+                end;
+              end;
+            until false;
           end;//if
         end; // for
       end; // for
