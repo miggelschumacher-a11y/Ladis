@@ -2267,7 +2267,7 @@ begin
                     Inc(mVersuche);
 
                     if(mVersuche > 10)
-                    then raise ELadisException.Create('TPbVersandManager.Do_PDF -> '+ E.Message);
+                    then break;
                   end
                   else raise ELadisException.Create('TPbVersandManager.Do_PDF -> '+ E.Message);
                 end;
@@ -5036,9 +5036,9 @@ begin
             on E:SysUtils.Exception
             do begin
               // Ungültige Zeichen im Pfad ignorieren
-              if (StrFind('Ungültige Zeichen im Pfad',E.Message) < 1)
+              if (StrFind('Zeichen im Pfad',E.Message) < 1)
               then begin
-                // "Ungültige Zeichen im Pfad" kommt nicht in E.Message vor
+                // "Zeichen im Pfad" kommt nicht in E.Message vor
                 raise ELadisException.Create('TPbVersandManager.SetzeStatusAfterSent -> '+ E.Message);
               end;//
             end;
