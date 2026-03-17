@@ -20,14 +20,15 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
     Left = 10
     Top = 0
     Width = 1256
-    Height = 639
+    Height = 649
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
-    Margins.Bottom = 10
+    Margins.Bottom = 0
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
+    ExplicitHeight = 639
     object JvSplitter1: TJvSplitter
       Left = 0
       Top = 369
@@ -47,6 +48,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitTop = 40
       object lbDateiCSV: TLabel
         Left = 0
         Top = 0
@@ -62,186 +64,13 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         ParentFont = False
         ExplicitWidth = 3
       end
-      object grdCSV: TJvStringGrid
-        Tag = 15
-        AlignWithMargins = True
-        Left = 3
-        Top = 68
-        Width = 1250
-        Height = 233
-        Align = alClient
-        ColCount = 15
-        DefaultColWidth = 70
-        DefaultRowHeight = 20
-        FixedCols = 0
-        RowCount = 2
-        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goFixedRowDefAlign]
-        TabOrder = 0
-        OnDrawCell = grdCSVDrawCell
-        Alignment = taRightJustify
-        FixedFont.Charset = DEFAULT_CHARSET
-        FixedFont.Color = clWindowText
-        FixedFont.Height = -12
-        FixedFont.Name = 'Segoe UI'
-        FixedFont.Style = []
-        ExplicitHeight = 230
-        ColWidths = (
-          64
-          64
-          64
-          64
-          64
-          64
-          150
-          64
-          150
-          64
-          64
-          64
-          64
-          64
-          64)
-        ColAligments = (
-          1
-          0
-          0
-          1
-          0
-          1
-          0
-          1
-          0
-          0
-          1
-          1
-          1
-          0
-          1)
-      end
-      object JvPanel6: TJvPanel
-        Left = 0
-        Top = 304
-        Width = 1256
-        Height = 24
-        Align = alBottom
-        BevelOuter = bvNone
-        TabOrder = 1
-        object lbGridCSV: TLabel
-          AlignWithMargins = True
-          Left = 3
-          Top = 7
-          Width = 53
-          Height = 14
-          Margins.Top = 7
-          Align = alLeft
-          Caption = 'lbGridCSV'
-          ExplicitHeight = 15
-        end
-        object NavigatorBindSourceDB1: TBindNavigator
-          Left = 59
-          Top = 0
-          Width = 1197
-          Height = 24
-          DataSource = AdapterBindSource2
-          VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
-          Align = alClient
-          Orientation = orHorizontal
-          TabOrder = 0
-          ExplicitHeight = 27
-        end
-      end
-      object JvRollOut1: TJvRollOut
-        Left = 0
-        Top = 15
-        Width = 1256
-        Height = 50
-        Align = alTop
-        Caption = 'Filter'
-        TabOrder = 2
-        Visible = False
-        FAWidth = 145
-        FAHeight = 50
-        FCWidth = 22
-        FCHeight = 22
-        object Label3: TLabel
-          Left = 8
-          Top = 30
-          Width = 10
-          Height = 15
-          Caption = 'PI'
-        end
-        object Label4: TLabel
-          Left = 184
-          Top = 30
-          Width = 14
-          Height = 15
-          Caption = 'PA'
-        end
-        object chbNurNichtInDBgefunden: TCheckBox
-          Left = 360
-          Top = 28
-          Width = 137
-          Height = 17
-          Caption = 'Nicht in DB gefunden'
-          Checked = True
-          State = cbChecked
-          TabOrder = 0
-          OnClick = chbNurNichtInDBgefundenClick
-        end
-        object cmbPI: TJvComboBox
-          Left = 27
-          Top = 24
-          Width = 145
-          Height = 23
-          Style = csDropDownList
-          DropDownCount = 12
-          TabOrder = 1
-          Text = ''
-          OnChange = cmbPIChange
-        end
-        object cmbPA: TJvComboBox
-          Left = 201
-          Top = 24
-          Width = 145
-          Height = 23
-          Style = csDropDownList
-          DropDownCount = 12
-          TabOrder = 2
-          Text = ''
-          OnChange = cmbPAChange
-        end
-      end
-    end
-    object JvPanel5: TJvPanel
-      Left = 0
-      Top = 374
-      Width = 1256
-      Height = 265
-      Align = alClient
-      BevelOuter = bvNone
-      TabOrder = 1
-      ExplicitHeight = 238
-      object lbProtDatei: TLabel
-        Left = 0
-        Top = 0
-        Width = 1256
-        Height = 15
-        Align = alTop
-        Caption = 'Protokoll-Daten'
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Segoe UI'
-        Font.Style = [fsBold]
-        ParentFont = False
-        ExplicitWidth = 90
-      end
       object grdWIP_DB: TJvDBGrid
         Left = 0
         Top = 15
         Width = 1256
-        Height = 224
+        Height = 313
         Align = alClient
+        BorderStyle = bsNone
         DataSource = srcWIP
         Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect]
         TabOrder = 0
@@ -250,6 +79,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         TitleFont.Height = -12
         TitleFont.Name = 'Segoe UI'
         TitleFont.Style = []
+        OnDrawColumnCell = grdWIP_DBDrawColumnCell
         SelectColumnsDialogStrings.Caption = 'Select columns'
         SelectColumnsDialogStrings.OK = '&OK'
         SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
@@ -265,27 +95,164 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           end
           item
             Expanded = False
-            FieldName = 'Text'
-            Title.Caption = 'Protokoll-Text'
-            Width = 1000
+            FieldName = 'Analysename'
+            Width = 200
             Visible = True
           end
           item
             Expanded = False
-            FieldName = 'Datei'
-            Width = 110
+            FieldName = 'AnalyseNr'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'KundeName'
+            Width = 200
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'KundeNr'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'PA_Nr'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'PA_Dat'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'PA_Status'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'PB_Nr'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'PB_Status'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'PaketNr'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'FaktuDat'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'VkPreis'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Rabatt'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Endpreis'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Kost1'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'KostBetrag1'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Kost2'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'KostBetrag2'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Kost3'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'KostBetrag3'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Kost4'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'KostBetrag4'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Kost5'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'KostBetrag5'
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Konto'
             Visible = True
           end>
         Delphi2010OptionsMigrated = True
       end
+    end
+    object JvPanel5: TJvPanel
+      Left = 0
+      Top = 374
+      Width = 1256
+      Height = 275
+      Align = alClient
+      BevelOuter = bvNone
+      TabOrder = 1
+      ExplicitHeight = 238
+      object DBText1: TDBText
+        Left = 0
+        Top = 0
+        Width = 1256
+        Height = 17
+        Align = alTop
+        DataField = 'Datei'
+        DataSource = srcWIP
+        ExplicitLeft = 112
+        ExplicitTop = 104
+        ExplicitWidth = 65
+      end
       object JvPanel3: TJvPanel
         Left = 0
-        Top = 239
+        Top = 249
         Width = 1256
         Height = 26
         Align = alBottom
         BevelOuter = bvNone
-        TabOrder = 1
+        TabOrder = 0
+        ExplicitTop = 239
         object lbGridDB: TLabel
           AlignWithMargins = True
           Left = 3
@@ -312,6 +279,17 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           ExplicitWidth = 1256
           ExplicitHeight = 25
         end
+      end
+      object DBMemo1: TDBMemo
+        Left = 0
+        Top = 17
+        Width = 1256
+        Height = 232
+        Align = alClient
+        BorderStyle = bsNone
+        DataField = 'Text'
+        DataSource = srcWIP
+        TabOrder = 1
       end
     end
     object JvPanel2: TJvPanel
@@ -415,155 +393,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         TabOrder = 2
         OnClick = btnCheckClick
       end
-    end
-  end
-  object DataGeneratorAdapter1: TDataGeneratorAdapter
-    FieldDefs = <
-      item
-        Name = 'LineNo'
-        FieldType = ftInteger
-        Generator = 'Integers'
-      end
-      item
-        Name = 'PI_Nr'
-        Generator = 'LoremIpsum'
-      end
-      item
-        Name = 'PB_Nr'
-        Generator = 'LoremIpsum'
-      end
-      item
-        Name = 'PA_Nr'
-        FieldType = ftInteger
-        Generator = 'Integers'
-      end
-      item
-        Name = 'PA_Dat'
-        Generator = 'Date'
-      end
-      item
-        Name = 'PA_Status'
-        Generator = 'LoremIpsum'
-      end
-      item
-        Name = 'KundeNr'
-        FieldType = ftInteger
-        Generator = 'Integers'
-      end
-      item
-        Name = 'KundeName'
-        Generator = 'LoremIpsum'
-      end
-      item
-        Name = 'AnalyseName'
-        Generator = 'LoremIpsum'
-      end
-      item
-        Name = 'AnalyseNr'
-        FieldType = ftInteger
-        Generator = 'Integers'
-      end
-      item
-        Name = 'FaktuDat'
-        Generator = 'Date'
-      end
-      item
-        Name = 'Konto'
-        FieldType = ftInteger
-        Generator = 'Integers'
-      end
-      item
-        Name = 'PaketNr'
-        FieldType = ftInteger
-        Generator = 'Integers'
-      end
-      item
-        Name = 'VkPreis'
-        FieldType = ftCurrency
-      end
-      item
-        Name = 'Endpreis'
-        FieldType = ftSingle
-        Generator = 'Floats'
-      end>
-    Active = False
-    AutoEdit = False
-    AutoPost = False
-    Options = [loptAllowInsert, loptAllowDelete, loptAllowModify]
-    Left = 584
-    Top = 209
-  end
-  object AdapterBindSource2: TAdapterBindSource
-    AutoActivate = False
-    Adapter = DataGeneratorAdapter1
-    ScopeMappings = <>
-    Left = 584
-    Top = 264
-  end
-  object BindingsList1: TBindingsList
-    Methods = <>
-    OutputConverters = <>
-    Left = 596
-    Top = 341
-    object LinkGridToDataSourceAdapterBindSource2: TLinkGridToDataSource
-      Category = 'Schnelle Bindungen'
-      DataSource = AdapterBindSource2
-      GridControl = grdCSV
-      Columns = <
-        item
-          MemberName = 'LineNo'
-          Header = '#'
-        end
-        item
-          MemberName = 'PI_Nr'
-          Header = 'PI'
-        end
-        item
-          MemberName = 'PB_Nr'
-          Header = 'PB'
-        end
-        item
-          MemberName = 'PA_Nr'
-          Header = 'PA'
-        end
-        item
-          MemberName = 'PA-Datum'
-        end
-        item
-          MemberName = 'KundeNr'
-        end
-        item
-          MemberName = 'KundeName'
-          Width = 150
-        end
-        item
-          MemberName = 'AnalyseNr'
-        end
-        item
-          MemberName = 'AnalyseName'
-          Width = 150
-        end
-        item
-          MemberName = 'FaktuDat'
-          Header = 'Faktu-Dat'
-        end
-        item
-          MemberName = 'PaketNr'
-          Header = 'Paket-Nr.'
-        end
-        item
-          MemberName = 'Konto'
-        end
-        item
-          MemberName = 'Endpreis'
-        end
-        item
-          MemberName = 'PA_Dat'
-          Header = 'PA_dat'
-        end
-        item
-          MemberName = 'VkPreis'
-        end>
     end
   end
   object JvOpenDialog1: TJvOpenDialog

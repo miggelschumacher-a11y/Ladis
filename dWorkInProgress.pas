@@ -1,4 +1,4 @@
-﻿unit dWorkInProgress;
+unit dWorkInProgress;
 
 interface
 
@@ -21,11 +21,37 @@ type
     prcU_WIP_FakturDatum: TADOStoredProc;
     cdsWIP: TClientDataSet;
     cdsWIPPI: TStringField;
-    cdsWIPText: TStringField;
     cdsWIPDatei: TStringField;
+    cdsWIPAnalysename: TStringField;
+    cdsWIPAnalyseNr: TIntegerField;
+    cdsWIPEndpreis: TFloatField;
+    cdsWIPFaktuDat: TDateTimeField;
+    cdsWIPKonto: TIntegerField;
+    cdsWIPKost1: TIntegerField;
+    cdsWIPKost2: TIntegerField;
+    cdsWIPKost3: TIntegerField;
+    cdsWIPKost4: TIntegerField;
+    cdsWIPKost5: TIntegerField;
+    cdsWIPKostBetrag1: TFloatField;
+    cdsWIPKostBetrag2: TFloatField;
+    cdsWIPKostBetrag3: TFloatField;
+    cdsWIPKostBetrag4: TFloatField;
+    cdsWIPKostBetrag5: TFloatField;
+    cdsWIPKundeNr: TIntegerField;
+    cdsWIPPaketNr: TIntegerField;
+    cdsWIPPA_Dat: TDateTimeField;
+    cdsWIPPA_Status: TStringField;
+    cdsWIPPB_Nr: TStringField;
+    cdsWIPPB_Status: TStringField;
+    cdsWIPRabatt: TFloatField;
+    cdsWIPPA_Nr: TIntegerField;
+    cdsWIPVkPreis: TFloatField;
+    cdsWIPKundeName: TStringField;
+    cdsWIPText: TMemoField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
+    procedure cdsWIPPA_DatGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   private
     fWhereSQL: TStringlist;
     function LadeWIP(aQuery: TADOQuery; const aTable, aPI, aPB: string; aUlfd: Integer; aFaktuDatum, aAngelegtAm: TDateTime; aPA: Integer; aAfterLoadPrc: TAfterLoad = nil): Boolean;
@@ -38,7 +64,7 @@ type
     procedure SetFaktuDatumNullWhereSQL;
     procedure SetFaktuDatumWhereSQL;
   public
-    procedure NewWIP_EntryFromProt(const aPI, aText, aDateiname: string);
+    procedure NewWIP_Entry(const aPI, aText, aDateiname, aAnalysename: string; aAnalyseNr: Integer; aEndpreis: Double; aFaktuDatum: TDateTime; aKonto, aKost1, aKost2, aKost3, aKost4, aKost5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Double; const aKundeName: string; aKundeNr, aPaketNr, aPA_Nr: Integer; const aPA_Status: string; aPA_Dat: TDateTime; const aPB_Nr, aPB_Status: string; aRabatt, aVkPreis: Double);
     function IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure U_WIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     procedure U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
@@ -63,7 +89,7 @@ type
 implementation
 
 uses
-  Funktion, uException, uConvertDatum;
+  Funktion, uException, uConvertDatum, Calls;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
@@ -72,6 +98,13 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWorkInProgressData **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TWorkInProgressData.cdsWIPPA_DatGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+begin
+  if (FormatDateTime('dd.mm.yyyy',TDateTimeField(Sender).AsDateTime) = '30.12.1899')
+  then Text := ''
+  else Text := FormatDateTime('dd.mm.yyyy',TDateTimeField(Sender).AsDateTime);
+end;
+
 procedure TWorkInProgressData.ConnBeforeConnect(Sender: TObject);
 begin
   Conn.ConnectionString := Main.CurrentConString;
@@ -395,7 +428,7 @@ begin
 //  end;
 
 
-//      LadisSaveToFile(aQuery.SQL);
+     // LadisSaveToFile(aQuery.SQL);
     aQuery.Open;
 
     if not aQuery.IsEmpty
@@ -519,13 +552,38 @@ begin
   end;
 end;
 
-procedure TWorkInProgressData.NewWIP_EntryFromProt(const aPI, aText, aDateiname: string);
+procedure TWorkInProgressData.NewWIP_Entry(const aPI, aText, aDateiname, aAnalysename: string; aAnalyseNr: Integer; aEndpreis: Double; aFaktuDatum: TDateTime; aKonto, aKost1, aKost2, aKost3, aKost4, aKost5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Double; const aKundeName: string; aKundeNr, aPaketNr, aPA_Nr: Integer; const aPA_Status: string; aPA_Dat: TDateTime; const aPB_Nr, aPB_Status: string; aRabatt, aVkPreis: Double);
 begin
-  cdsWIP_Protokoll.Append;
-  cdsWIP_Protokoll['PI'] := aPI;
-  cdsWIP_Protokoll['Text'] := aText;
-  cdsWIP_Protokoll['Datei'] := aDateiname;
-  cdsWIP_Protokoll.Post;
+  cdsWIP.Append;
+  cdsWIP['PI'] := aPI;
+  cdsWIP['Text'] := aText;
+  cdsWIP['Datei'] := aDateiname;
+  cdsWIP['Analysename'] := aAnalysename;
+  cdsWIP['AnalyseNr'] := aAnalyseNr;
+  cdsWIP['Endpreis'] := aEndpreis;
+  cdsWIP['FaktuDat'] := aFaktuDatum;
+  cdsWIP['Konto'] := aKonto;
+  cdsWIP['Kost1'] := aKost1;
+  cdsWIP['Kost2'] := aKost2;
+  cdsWIP['Kost3'] := aKost3;
+  cdsWIP['Kost4'] := aKost4;
+  cdsWIP['Kost5'] := aKost5;
+  cdsWIP['KostBetrag1'] := aKostBetrag1;
+  cdsWIP['KostBetrag2'] := aKostBetrag2;
+  cdsWIP['KostBetrag3'] := aKostBetrag3;
+  cdsWIP['KostBetrag4'] := aKostBetrag4;
+  cdsWIP['KostBetrag5'] := aKostBetrag5;
+  cdsWIP['KundeNr'] := aKundeNr;
+  cdsWIP['PaketNr'] := aPaketNr;
+  cdsWIP['PA_Dat'] := aPA_Dat;
+  cdsWIP['PA_Status'] := aPA_Status;
+  cdsWIP['PB_Nr'] := aPB_Nr;
+  cdsWIP['PB_Status'] := aPB_Status;
+  cdsWIP['Rabatt'] := aRabatt;
+  cdsWIP['PA_Nr'] := aPA_Nr;
+  cdsWIP['VkPreis'] := aVkPreis;
+  cdsWIP['KundeName'] := aKundeName;
+  cdsWIP.Post;
 end;
 
 procedure TWorkInProgressData.SetFaktuDatumNullWhereSQL;

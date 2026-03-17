@@ -52,7 +52,6 @@ type
     class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
     procedure PruefeDBgegenCVS;
-    procedure CheckCSVvsDB(aWIPdataList: TWIPdataList);
     property PreisFixBCD: TBCD read GetTempPreisBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property WIP_PruefeDBgegenCVS: TWIP_PruefeDBgegenCVS read fWIP_PruefeDBgegenCVS;
@@ -89,18 +88,6 @@ begin
   FreeAndNil(fDieseKundenNicht);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
-end;
-
-procedure TWIP_Manager.CheckCSVvsDB(aWIPdataList: TWIPdataList);
-var
-  I: Integer;
-begin
-  for I := 0 to aWIPdataList.Count-1 do
-  begin
-//    if(not aDataset.Locate('PB',aWIPdataList[i].PB_Nr, []))
-//    then aWIPdataList[i].CheckStatus := wipNichtInDBgefunden;
-  end; //for
-
 end;
 
 function TWIP_Manager.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;

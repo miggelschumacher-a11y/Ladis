@@ -74,36 +74,6 @@ type
     property CheckStatusText: string read GetCheckStatusText;
   end;
 
-  TWIPdataList = class(TBasisList<TWipData>)
-  private
-  public
-    type
-      TSortNichtInDB = class(TComparer<TWIPdata>)
-      public
-        function Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer; override;
-      end;
-
-      TSortPI = class(TComparer<TWIPdata>)
-      public
-        function Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer; override;
-      end;
-
-      TSortPIundPB = class(TComparer<TWIPdata>)
-      public
-        function Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer; override;
-      end;
-
-      TSortPA = class(TComparer<TWIPdata>)
-      public
-        function Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer; override;
-      end;
-
-    procedure SortPI;
-    procedure SortPIundPB;
-    function FindNichtInDB(aSuchliste: TWIPdataList):Boolean;
-    function FindPI(const aPI:string; aSuchliste: TWIPdataList):Boolean;
-    function FindPA(aPA: integer; aSuchliste: TWIPdataList):Boolean;
-  end;
 
   TWIP_PruefeDBgegenCVS = class(TInterfacedObject)
   private
@@ -135,7 +105,7 @@ type
   public
     constructor Create(aWorkInProgressData: TWorkInProgressData);
     destructor Destroy; override;
-    function Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList; aMessageWin: THandle = 0):Boolean;
+    function Execute(const aDateinameCSV: string; aMessageWin: THandle = 0):Boolean;
     procedure DoFehler(const aText: string); virtual;
     property CsvReader: TCsvReader read fCsvReader write fCsvReader;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
@@ -195,7 +165,7 @@ begin
   LadisMessage(aText);
 end;
 
-function TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string; aWIPdataList: TWIPdataList; aMessageWin: THandle = 0):Boolean;
+function TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string; aMessageWin: THandle = 0):Boolean;
 var
   mZeile: integer;
   mWIPdata: TWIPdata;
@@ -222,7 +192,7 @@ var
   //-----------
   procedure DoFehler(const aPI, aPB, aText: string);
   begin
-    fWorkInProgressData.NewWIP_EntryFromProt(aPI, aText, '');
+//    fWorkInProgressData.NewWIP_EntryFromProt(aPI, aText, '');
     PostMessage(aMessageWin, cPruefeDBgegenCVS, Integer(PChar(aText)),0);
     Application.ProcessMessages;
     // Nur Fehlerhafte in die Liste eintragen
@@ -257,9 +227,7 @@ var
   //-----------
 begin
   result := false;
-  WorkInProgressData.cdsWIP.DisableControls;
   WorkInProgressData.cdsWIP.EmptyDataSet;
-  aWIPdataList.Clear;
   mProtPI_Eintraege:= TStringlist.Create;
   try
     MakeProtList();
@@ -282,32 +250,9 @@ begin
 
       if(not fWorkInProgressData.LadeWIP_PB(mPB_Nr))
       then begin
-  //      if(aMessageWin > 0)
-  //      then begin
-  //        if (mPB_Nr = '' )
-  //        then DoFehler(CsvReader.GetValue('PI-Nr',mZeile),
-  //                      '?', // PB
-  //                      Format('PI %s Analyse %s -> PB-Nr. ist nicht gesetzt!',
-  //                             [CsvReader.GetValue('PI-Nr',mZeile),
-  //                              CsvReader.GetValue('Analyse',mZeile)]))
-  //        else DoFehler(CsvReader.GetValue('PI-Nr',mZeile),
-  //                      mPB_Nr,
-  //                      Format('Konnte PB %s nicht in DB finden!',[mPB_Nr]));
-  //
-  //      end;//if
-  //
-  //      continue;
-  //    end;//if
-
         mWIPdata:= TWIPdata.Create;
 
         mWIPdata.PI_Nr := Trim(CsvReader.GetValue('PI-Nr',mZeile));
-        if SuchePI_Eintraege('PI' + mWIPdata.PI_Nr, mProtPI_Eintraege, mDateiname) then
-        begin
-          for I := 0 to mProtPI_Eintraege.Count-1
-          do WorkInProgressData.NewWIP_EntryFromProt(mWIPdata.PI_Nr, mProtPI_Eintraege[i], mDateiname);
-        end;
-
     //    if(mWIPdata.PI_Nr <> fWorkInProgressData.qrWIP.FieldByName('PI').AsString)
     //    then DoFehler(mWIPdata.PI_Nr,
     //                  mPB_Nr,
@@ -459,16 +404,43 @@ begin
     //                   mPB_Nr,
     //                   Format('CSV--PB-Status %s ungleich DB--PB-Status %s!',[mWIPdata.PA_Status,fWorkInProgressData.qrWIP.FieldByName('PB_StatusTxt').AsString]));
 
-        aWIPdataList.Add(mWIPdata);
-        PostMessage(aMessageWin, cPruefeDBgegenCVS, 0,0);
-        Application.ProcessMessages;
+        SuchePI_Eintraege('PI' + mWIPdata.PI_Nr, mProtPI_Eintraege, mDateiname);
+        WorkInProgressData.NewWIP_Entry( mWIPdata.PI_Nr,
+                                         mProtPI_Eintraege.Text,
+                                         mDateiname,
+                                         mWIPdata.fAnalyseName,
+                                         mWIPdata.fAnalyseNr,
+                                         mWIPdata.fEndpreis,
+                                         TConvertDatum.StaticDateStringToDate(mWIPdata.fFaktuDat),
+                                         mWIPdata.Konto,
+                                         mWIPdata.Kost1,
+                                         mWIPdata.Kost2,
+                                         mWIPdata.Kost3,
+                                         mWIPdata.Kost4,
+                                         mWIPdata.Kost5,
+                                         mWIPdata.KostBetrag1,
+                                         mWIPdata.KostBetrag2,
+                                         mWIPdata.KostBetrag3,
+                                         mWIPdata.KostBetrag4,
+                                         mWIPdata.KostBetrag5,
+                                         mWIPdata.KundeName,
+                                         mWIPdata.KundeNr,
+                                         mWIPdata.PaketNr,
+                                         mWIPdata.PA_Nr,
+                                         mWIPdata.PA_Status,
+                                         TConvertDatum.StaticDateStringToDate(mWIPdata.PA_Dat),
+                                         mWIPdata.PB_Nr,
+                                         mWIPdata.PB_Status,
+                                         mWIPdata.Rabatt,
+                                         mWIPdata.VkPreis);
 
-        if (aWIPdataList.Count > 100)
-        then break;
+        if(WorkInProgressData.cdsWIP.RecordCount mod 50 = 0)
+        then Application.ProcessMessages;
+//        if (WorkInProgressData.cdsWIP.RecordCount > 50)
+//        then break;
       end;//if
     end;//for
     fWorkInProgressData.cdsWIP.First;
-    WorkInProgressData.cdsWIP.EnableControls;
     result := true;
   finally
     mProtPI_Eintraege.Free;
@@ -523,6 +495,7 @@ begin
       for I := 0 to mProtokoll.Count-1 do
       begin
         if (StrFind(aPI,mProtokoll[i]) > 0)
+  //      and (StrFind('wird nicht berücksichtigt',mProtokoll[i]) > 0)
         then aEintraege.Add(mProtokoll[i]);
       end;//for
 
@@ -536,124 +509,6 @@ begin
   finally
     mProtokoll.Free;
   end;
-end;
-
-{ TWIPdataList.TSortNichtInDB }
-
-function TWIPdataList.TSortNichtInDB.Compare(const aWIPdata1, aWIPdata2: TWipData): Integer;
-begin
-  result := Integer(aWIPdata1.fCheckStatus) - Integer(aWIPdata2.fCheckStatus);
-end;
-
-{ TWIPdataList }
-
-function TWIPdataList.FindNichtInDB(aSuchliste: TWIPdataList): Boolean;
-var
-  mSorter: TSortNichtInDB;
-  mWIPdata: TWIPdata;
-begin
-  result := false;
-  mWIPdata:= TWIPdata.Create;
-  mSorter:= TSortNichtInDB.Create;
-  try
-    mWIPdata.fCheckStatus := wipNichtInDBgefunden;
-    if Find(mWIPdata,
-            aSuchliste,
-            mSorter)
-    then result := true;
-  finally
-    mSorter.Free;
-    mWIPdata.Free;
-  end;
-end;
-
-
-function TWIPdataList.FindPA(aPA: integer; aSuchliste: TWIPdataList): Boolean;
-var
-  mSorter: TSortPA;
-  mWIPdata: TWIPdata;
-begin
-  result := false;
-  mWIPdata:= TWIPdata.Create;
-  mSorter:= TSortPA.Create;
-  try
-    mWIPdata.PA_Nr := aPA;
-    if Find(mWIPdata,
-            aSuchliste,
-            mSorter)
-    then result := true;
-  finally
-    mSorter.Free;
-    mWIPdata.Free;
-  end;
-end;
-
-function TWIPdataList.FindPI(const aPI:string; aSuchliste: TWIPdataList): Boolean;
-var
-  mSorter: TSortPI;
-  mWIPdata: TWIPdata;
-begin
-  result := false;
-  mWIPdata:= TWIPdata.Create;
-  mSorter:= TSortPI.Create;
-  try
-    mWIPdata.PI_Nr := aPI;
-    if Find(mWIPdata,
-            aSuchliste,
-            mSorter)
-    then result := true;
-  finally
-    mSorter.Free;
-    mWIPdata.Free;
-  end;
-end;
-
-procedure TWIPdataList.SortPI;
-var
-  mSorter: TSortPI;
-begin
-  mSorter:= TSortPI.Create;
-  try
-    Sort(mSorter);
-  finally
-    mSorter.Free;
-  end;
-end;
-
-procedure TWIPdataList.SortPIundPB;
-var
-  mSorter: TSortPIundPB;
-begin
-  mSorter:= TSortPIundPB.Create;
-  try
-    Sort(mSorter);
-  finally
-    mSorter.Free;
-  end;
-end;
-
-{ TWIPdataList.TSortPI }
-
-function TWIPdataList.TSortPI.Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer;
-begin
-  result := CompareStr(aWIPdata1.PI_Nr,aWIPdata2.PI_Nr);
-end;
-
-{ TWIPdataList.TSortPA }
-
-function TWIPdataList.TSortPA.Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer;
-begin
-  result := aWIPdata1.PA_Nr - aWIPdata2.PA_Nr;
-end;
-
-{ TWIPdataList.TSortPIundPB }
-
-function TWIPdataList.TSortPIundPB.Compare(const aWIPdata1, aWIPdata2: TWIPdata): Integer;
-begin
-  result := CompareStr(aWIPdata1.PI_Nr,aWIPdata2.PI_Nr);
-
-  if(result = 0)
-  then CompareStr(aWIPdata1.PB_Nr,aWIPdata2.PB_Nr);
 end;
 
 procedure TWIP_PruefeDBgegenCVS.TProtList.SortDatumDesc;
