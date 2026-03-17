@@ -39,28 +39,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       ExplicitTop = 403
       ExplicitWidth = 1276
     end
-    object JvPanel3: TJvPanel
-      Left = 0
-      Top = 612
-      Width = 1256
-      Height = 27
-      Align = alBottom
-      BevelOuter = bvNone
-      TabOrder = 0
-      object stbStatus: TJvStatusBar
-        Left = 0
-        Top = 8
-        Width = 1256
-        Height = 19
-        Panels = <
-          item
-            Width = 200
-          end
-          item
-            Width = 200
-          end>
-      end
-    end
     object JvPanel4: TJvPanel
       Left = 0
       Top = 41
@@ -68,7 +46,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Height = 328
       Align = alTop
       BevelOuter = bvNone
-      TabOrder = 1
+      TabOrder = 0
       object lbDateiCSV: TLabel
         Left = 0
         Top = 0
@@ -90,7 +68,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Left = 3
         Top = 68
         Width = 1250
-        Height = 230
+        Height = 233
         Align = alClient
         ColCount = 15
         DefaultColWidth = 70
@@ -106,6 +84,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         FixedFont.Height = -12
         FixedFont.Name = 'Segoe UI'
         FixedFont.Style = []
+        ExplicitHeight = 230
         ColWidths = (
           64
           64
@@ -141,9 +120,9 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       end
       object JvPanel6: TJvPanel
         Left = 0
-        Top = 301
+        Top = 304
         Width = 1256
-        Height = 27
+        Height = 24
         Align = alBottom
         BevelOuter = bvNone
         TabOrder = 1
@@ -152,7 +131,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           Left = 3
           Top = 7
           Width = 53
-          Height = 17
+          Height = 14
           Margins.Top = 7
           Align = alLeft
           Caption = 'lbGridCSV'
@@ -162,12 +141,13 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           Left = 59
           Top = 0
           Width = 1197
-          Height = 27
+          Height = 24
           DataSource = AdapterBindSource2
           VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
           Align = alClient
           Orientation = orHorizontal
           TabOrder = 0
+          ExplicitHeight = 27
         end
       end
       object JvRollOut1: TJvRollOut
@@ -236,30 +216,31 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Left = 0
       Top = 374
       Width = 1256
-      Height = 238
+      Height = 265
       Align = alClient
       BevelOuter = bvNone
-      TabOrder = 2
-      object Label2: TLabel
+      TabOrder = 1
+      ExplicitHeight = 238
+      object lbProtDatei: TLabel
         Left = 0
         Top = 0
         Width = 1256
         Height = 15
         Align = alTop
-        Caption = 'DB-Daten'
+        Caption = 'Protokoll-Daten'
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWindowText
         Font.Height = -12
         Font.Name = 'Segoe UI'
         Font.Style = [fsBold]
         ParentFont = False
-        ExplicitWidth = 56
+        ExplicitWidth = 90
       end
       object grdWIP_DB: TJvDBGrid
         Left = 0
         Top = 15
         Width = 1256
-        Height = 198
+        Height = 224
         Align = alClient
         DataSource = srcWIP
         Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect]
@@ -278,32 +259,59 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Columns = <
           item
             Expanded = False
-            FieldName = 'FehlerText'
-            Title.Caption = 'Fehlertext'
-            Width = 300
-            Visible = True
-          end
-          item
-            Expanded = False
             FieldName = 'PI'
+            Width = 82
             Visible = True
           end
           item
             Expanded = False
-            FieldName = 'PB'
+            FieldName = 'Text'
+            Title.Caption = 'Protokoll-Text'
+            Width = 1000
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Datei'
+            Width = 110
             Visible = True
           end>
         Delphi2010OptionsMigrated = True
       end
-      object JvDBNavigator1: TJvDBNavigator
+      object JvPanel3: TJvPanel
         Left = 0
-        Top = 213
+        Top = 239
         Width = 1256
-        Height = 25
-        DataSource = srcWIP
-        VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+        Height = 26
         Align = alBottom
+        BevelOuter = bvNone
         TabOrder = 1
+        object lbGridDB: TLabel
+          AlignWithMargins = True
+          Left = 3
+          Top = 7
+          Width = 47
+          Height = 16
+          Margins.Top = 7
+          Align = alLeft
+          Caption = 'lbGridDB'
+          ExplicitTop = 10
+          ExplicitHeight = 20
+        end
+        object JvDBNavigator1: TJvDBNavigator
+          Left = 53
+          Top = 0
+          Width = 1203
+          Height = 26
+          DataSource = srcWIP
+          VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+          Align = alClient
+          TabOrder = 0
+          ExplicitLeft = 0
+          ExplicitTop = 199
+          ExplicitWidth = 1256
+          ExplicitHeight = 25
+        end
       end
     end
     object JvPanel2: TJvPanel
@@ -313,7 +321,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Height = 41
       Align = alTop
       BevelOuter = bvNone
-      TabOrder = 3
+      TabOrder = 2
       object Label1: TLabel
         Left = 0
         Top = 16

@@ -80,7 +80,7 @@ object WorkInProgressData: TWorkInProgressData
   end
   object cdsWIP_DB: TClientDataSet
     Aggregates = <>
-    IndexFieldNames = 'PB'
+    IndexFieldNames = 'PI'
     Params = <>
     Left = 456
     Top = 104
@@ -88,16 +88,13 @@ object WorkInProgressData: TWorkInProgressData
       FieldName = 'PI'
       Size = 10
     end
-    object cdsWIP_DBPB: TStringField
-      FieldName = 'PB'
-      Size = 11
+    object cdsWIP_DBText: TStringField
+      FieldName = 'Text'
+      Size = 500
     end
-    object cdsWIP_DBFehlerText: TStringField
-      FieldName = 'FehlerText'
-      Size = 200
-    end
-    object cdsWIP_DBKategorie: TSmallintField
-      FieldName = 'Kategorie'
+    object cdsWIP_DBDatei: TStringField
+      FieldName = 'Datei'
+      Size = 50
     end
   end
 end

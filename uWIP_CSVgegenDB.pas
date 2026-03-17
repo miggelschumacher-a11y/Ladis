@@ -22,7 +22,6 @@ type
   TWIP_CSVgegenDB_Form = class(TForm)
     JvPanel1: TJvPanel;
     grdCSV: TJvStringGrid;
-    JvPanel3: TJvPanel;
     JvPanel4: TJvPanel;
     JvPanel5: TJvPanel;
     JvPanel2: TJvPanel;
@@ -31,7 +30,6 @@ type
     AdapterBindSource2: TAdapterBindSource;
     NavigatorBindSourceDB1: TBindNavigator;
     BindingsList1: TBindingsList;
-    stbStatus: TJvStatusBar;
     lbDateiCSV: TLabel;
     JvOpenDialog1: TJvOpenDialog;
     Label1: TLabel;
@@ -40,7 +38,7 @@ type
     grdWIP_DB: TJvDBGrid;
     srcWIP: TJvDataSource;
     JvDBNavigator1: TJvDBNavigator;
-    Label2: TLabel;
+    lbProtDatei: TLabel;
     Button2: TButton;
     JvPanel6: TJvPanel;
     lbGridCSV: TLabel;
@@ -51,6 +49,8 @@ type
     cmbPA: TJvComboBox;
     Label4: TLabel;
     LinkGridToDataSourceAdapterBindSource2: TLinkGridToDataSource;
+    JvPanel3: TJvPanel;
+    lbGridDB: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure AdapterBindSource2CreateAdapter(Sender: TObject;
       var ABindSourceAdapter: TBindSourceAdapter);
@@ -90,7 +90,7 @@ var
 
 implementation
 
-uses Calls;
+uses Calls, JclStrings;
 
 {$R *.dfm}
 
@@ -237,10 +237,10 @@ begin
   fWIPdataWorkList := TWIPdataList.Create;
   fWIP_Manager := TWIP_Manager.Create;
 
-  if not fWIP_Manager.WorkInProgressData.cdsWIP_DB.Active
-  then fWIP_Manager.WorkInProgressData.cdsWIP_DB.CreateDataSet;
+  if not fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Active
+  then fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.CreateDataSet;
 
-  srcWIP.DataSet := fWIP_Manager.WorkInProgressData.cdsWIP_DB;
+  srcWIP.DataSet := fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll;
   fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,fWIPdataWorkList, True);
   AdapterBindSource2.Adapter := fBindSourceAdapter;
   AdapterBindSource2.Active := True;
@@ -252,7 +252,6 @@ begin
   then FreeAndNil(fWIP_Manager);
 
   fWIPdataList.Free;
-//  fWIPdataWorkList.Free;
 end;
 
 procedure TWIP_CSVgegenDB_Form.FuelleCombos;
@@ -331,7 +330,18 @@ begin
     then grdCSV.Canvas.TextOut(Rect.Left + 2, Rect.Top + 2, grdCSV.Cells[aCol, aRow]);
   end;
 
-  lbGridCSV.Caption := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount - 1]);
+  if((aCol = 0)
+  and(aRow > 0)
+  and (Trim(grdCSV.Cells[1, aRow + 1]) <> ''))
+  then begin
+    fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Filtered := false;
+    fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Filter := 'PI = ' + grdCSV.Cells[1, aRow + 1];
+    fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Filtered := true;
+  end;
+
+  if(fWIPdataWorkList.Count = 0)
+  then lbGridCSV.Caption := 'CSV-Grid 0/0'
+  else lbGridCSV.Caption := Format('CSV-Grid %d/%d',[grdCSV.Row, grdCSV.RowCount - 1]);
 end;
 
 function TWIP_CSVgegenDB_Form.ActiveRowColor: Cardinal;
@@ -391,7 +401,6 @@ end;
 procedure TWIP_CSVgegenDB_Form.OnPruefeDBgegenCVS(var Msg: TMessage);
 begin
   AdapterBindSource2.Adapter.Refresh;
-  grdCSV.Refresh;
 end;
 
 function TWIP_CSVgegenDB_Form.CellErrorColor: Cardinal;
@@ -415,7 +424,7 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.srcWIPDataSetScrolled(Sender: TObject);
 begin
-  stbStatus.Panels[1].Text := Format('DB-Grid %d/%d',[grdWIP_DB.DataSource.DataSet.RecNo, grdWIP_DB.DataSource.DataSet.RecordCount]);
+  lbGridDB.Caption := Format('Protokoll-Grid %d/%d',[grdWIP_DB.DataSource.DataSet.RecNo, grdWIP_DB.DataSource.DataSet.RecordCount]);
 end;
 
 end.
