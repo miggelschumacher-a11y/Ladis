@@ -257,15 +257,15 @@ var
   //-----------
 begin
   result := false;
-  WorkInProgressData.cdsWIP_DB.DisableControls;
-  WorkInProgressData.cdsWIP_DB.EmptyDataSet;
+  WorkInProgressData.cdsWIP.DisableControls;
+  WorkInProgressData.cdsWIP.EmptyDataSet;
   aWIPdataList.Clear;
   mProtPI_Eintraege:= TStringlist.Create;
   try
     MakeProtList();
 
-    if not fWorkInProgressData.cdsWIP_DB.Active
-    then fWorkInProgressData.cdsWIP_DB.CreateDataSet;
+    if not fWorkInProgressData.cdsWIP.Active
+    then fWorkInProgressData.cdsWIP.CreateDataSet;
 
     if not FileExists(aDateinameCSV)
     then begin
@@ -467,8 +467,8 @@ begin
         then break;
       end;//if
     end;//for
-    fWorkInProgressData.cdsWIP_DB.First;
-    WorkInProgressData.cdsWIP_DB.EnableControls;
+    fWorkInProgressData.cdsWIP.First;
+    WorkInProgressData.cdsWIP.EnableControls;
     result := true;
   finally
     mProtPI_Eintraege.Free;

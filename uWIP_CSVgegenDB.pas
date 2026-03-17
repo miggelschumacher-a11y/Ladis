@@ -237,10 +237,10 @@ begin
   fWIPdataWorkList := TWIPdataList.Create;
   fWIP_Manager := TWIP_Manager.Create;
 
-  if not fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Active
-  then fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.CreateDataSet;
+  if not fWIP_Manager.WorkInProgressData.cdsWIP.Active
+  then fWIP_Manager.WorkInProgressData.cdsWIP.CreateDataSet;
 
-  srcWIP.DataSet := fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll;
+  srcWIP.DataSet := fWIP_Manager.WorkInProgressData.cdsWIP;
   fBindSourceAdapter := TListBindSourceAdapter<TWIPdata>.Create(Self,fWIPdataWorkList, True);
   AdapterBindSource2.Adapter := fBindSourceAdapter;
   AdapterBindSource2.Active := True;
@@ -334,9 +334,9 @@ begin
   and(aRow > 0)
   and (Trim(grdCSV.Cells[1, aRow + 1]) <> ''))
   then begin
-    fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Filtered := false;
-    fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Filter := 'PI = ' + grdCSV.Cells[1, aRow + 1];
-    fWIP_Manager.WorkInProgressData.cdsWIP_Protokoll.Filtered := true;
+    fWIP_Manager.WorkInProgressData.cdsWIP.Filtered := false;
+    fWIP_Manager.WorkInProgressData.cdsWIP.Filter := 'PI = ' + grdCSV.Cells[1, aRow + 1];
+    fWIP_Manager.WorkInProgressData.cdsWIP.Filtered := true;
   end;
 
   if(fWIPdataWorkList.Count = 0)

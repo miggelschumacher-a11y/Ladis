@@ -1,4 +1,4 @@
-unit dWorkInProgress;
+﻿unit dWorkInProgress;
 
 interface
 
@@ -19,10 +19,10 @@ type
     qrIsArchivEmpty: TADOQuery;
     prcU_ArchivedWIP_FakturDatum: TADOStoredProc;
     prcU_WIP_FakturDatum: TADOStoredProc;
-    cdsWIP_DB: TClientDataSet;
-    cdsWIP_DBPI: TStringField;
-    cdsWIP_DBText: TStringField;
-    cdsWIP_DBDatei: TStringField;
+    cdsWIP: TClientDataSet;
+    cdsWIPPI: TStringField;
+    cdsWIPText: TStringField;
+    cdsWIPDatei: TStringField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
@@ -38,7 +38,7 @@ type
     procedure SetFaktuDatumNullWhereSQL;
     procedure SetFaktuDatumWhereSQL;
   public
-    procedure NewWIP_EntryFromProt(const aPI, aText: string);
+    procedure NewWIP_EntryFromProt(const aPI, aText, aDateiname: string);
     function IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure U_WIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     procedure U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
@@ -519,12 +519,13 @@ begin
   end;
 end;
 
-procedure TWorkInProgressData.NewWIP_EntryFromProt(const aPI, aText: string);
+procedure TWorkInProgressData.NewWIP_EntryFromProt(const aPI, aText, aDateiname: string);
 begin
-  cdsWIP_DB.Append;
-  cdsWIP_DB['PI'] := aPI;
-  cdsWIP_DB['Text'] := aText;
-  cdsWIP_DB.Post;
+  cdsWIP_Protokoll.Append;
+  cdsWIP_Protokoll['PI'] := aPI;
+  cdsWIP_Protokoll['Text'] := aText;
+  cdsWIP_Protokoll['Datei'] := aDateiname;
+  cdsWIP_Protokoll.Post;
 end;
 
 procedure TWorkInProgressData.SetFaktuDatumNullWhereSQL;
