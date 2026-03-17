@@ -278,19 +278,19 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         Columns = <
           item
             Expanded = False
+            FieldName = 'FehlerText'
+            Title.Caption = 'Fehlertext'
+            Width = 300
+            Visible = True
+          end
+          item
+            Expanded = False
             FieldName = 'PI'
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'PB'
-            Visible = True
-          end
-          item
-            Expanded = False
-            FieldName = 'FehlerText'
-            Title.Caption = 'Fehlertext'
-            Width = 300
             Visible = True
           end>
         Delphi2010OptionsMigrated = True

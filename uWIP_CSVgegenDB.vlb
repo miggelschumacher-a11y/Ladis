@@ -1,5 +1,5 @@
 ﻿[JvPanel1]
-Coordinates=10,78,58,51
+Coordinates=10,78,67,58
 Visible=True
 
 []
@@ -18,7 +18,7 @@ Coordinates=1027,1,201,51
 Coordinates=1027,71,235,51
 
 [JvPanel5]
-Coordinates=930,210,58,51
+Coordinates=790,60,67,58
 
 [WorkInProgressData.prcD_WIP]
 Coordinates=0,0,167,51
@@ -30,7 +30,7 @@ Coordinates=708,141,236,51
 Coordinates=17,169,192,51
 
 [JvSplitter1]
-Coordinates=1110,310,66,33
+Coordinates=1040,0,75,36
 
 [WorkInProgressData.AdapterBindSource1]
 Coordinates=1027,211,221,51
@@ -39,13 +39,13 @@ Coordinates=1027,211,221,51
 Coordinates=708,1,281,51
 
 [JvPanel2]
-Coordinates=153,70,58,51
+Coordinates=153,70,67,58
 
 [WorkInProgressData.prcEmptyWIP]
 Coordinates=1027,141,186,51
 
 [JvPanel3]
-Coordinates=930,270,58,51
+Coordinates=920,40,67,58
 
 [WorkInProgressData.prcIU_WIP]
 Coordinates=435,154,170,51
@@ -60,84 +60,87 @@ Coordinates=460,0,211,51
 Coordinates=708,71,148,51
 
 [JvPanel4]
-Coordinates=94,70,58,51
+Coordinates=94,70,67,58
 
 [DataGeneratorAdapter1]
-Coordinates=556,1,130,33
+Coordinates=556,1,152,36
 Visible=False
 
 [AdapterBindSource2]
-Coordinates=690,190,116,357
+Coordinates=690,190,138,432
 Visible=True
 
 [BindingsList1]
-Coordinates=186,1,82,33
+Coordinates=1120,170,91,36
 Visible=True
 
 [WorkInProgressData.BindSourceDB1]
 Coordinates=287,70,197,51
 
 [grdCSV]
-Coordinates=80,310,52,321
+Coordinates=80,310,62,388
 Visible=True
 
 [stbStatus]
-Coordinates=306,1,61,51
+Coordinates=306,1,68,58
 
 [JvBitBtn1]
-Coordinates=315,78,62,51
+Coordinates=315,78,69,58
 
 [Label1]
-Coordinates=0,0,46,51
+Coordinates=0,0,53,58
 
 [lbDateiCSV]
-Coordinates=72,1,69,51
+Coordinates=72,1,81,58
 
 [JvOpenDialog1]
-Coordinates=315,155,89,33
+Coordinates=315,155,102,36
 
 [edCSV]
-Coordinates=21,174,47,33
+Coordinates=21,174,55,36
 
 [grdWIP_DB]
-Coordinates=406,265,70,33
+Coordinates=406,265,82,36
 
 [Label2]
-Coordinates=554,231,46,51
+Coordinates=554,231,53,58
 
 [JvDBNavigator1]
-Coordinates=455,56,93,51
+Coordinates=455,56,107,58
 
 [srcWIP]
-Coordinates=495,265,49,33
+Coordinates=495,265,56,36
 
 [btnCheck]
 Coordinates=455,133,53,51
 
 [Button2]
-Coordinates=190,140,53,51
+Coordinates=190,140,59,58
 
 [JvPanel6]
-Coordinates=0,0,58,51
+Coordinates=0,0,67,58
 
 [chbNurNichtInDBgefunden]
-Coordinates=405,126,146,51
+Coordinates=405,126,167,58
 
 [JvRollOut1]
-Coordinates=306,207,68,51
+Coordinates=306,207,78,58
 
 [Label3]
-Coordinates=190,1,46,51
+Coordinates=190,1,53,58
 
 [Label4]
-Coordinates=77,1,46,51
+Coordinates=77,1,53,58
 
 [cmbPA]
-Coordinates=0,134,49,33
+Coordinates=0,134,56,36
 
 [cmbPI]
-Coordinates=141,167,45,33
+Coordinates=141,167,51,36
 
 [lbGridCSV]
-Coordinates=28,70,65,51
+Coordinates=28,70,75,58
+
+[NavigatorBindSourceDB1]
+Coordinates=960,330,161,58
 

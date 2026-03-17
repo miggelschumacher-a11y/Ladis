@@ -363,15 +363,24 @@ procedure TWIP_CSVgegenDB_Form.LadeCSV;
 begin
   Cursor := crHourGlass;
   try
-    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList, Handle)
-    then begin
-      fWIPdataList.Clear;
-      fWIPdataWorkList.SortPIundPB;
-      fWIPdataList.AddRange(fWIPdataWorkList);
-      AdapterBindSource2.Adapter.Refresh;
-      FuelleCombos;
-      lbDateiCSV.Caption := edCSV.Text;
-    end;
+//    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList, Handle)
+//    then begin
+//      fWIPdataList.Clear;
+//      fWIPdataWorkList.SortPIundPB;
+//      fWIPdataList.AddRange(fWIPdataWorkList);
+//      AdapterBindSource2.Adapter.Refresh;
+//      FuelleCombos;
+//      lbDateiCSV.Caption := edCSV.Text;
+//    end;
+
+    fWIPdataWorkList.Clear;
+    fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList, Handle);
+    fWIPdataList.Clear;
+    fWIPdataWorkList.SortPIundPB;
+    fWIPdataList.AddRange(fWIPdataWorkList);
+    AdapterBindSource2.Adapter.Refresh;
+    FuelleCombos;
+    lbDateiCSV.Caption := edCSV.Text;
   finally
     Cursor := crDefault;
   end;
@@ -381,7 +390,8 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.OnPruefeDBgegenCVS(var Msg: TMessage);
 begin
-//  Application.ProcessMessages;
+  AdapterBindSource2.Adapter.Refresh;
+  grdCSV.Refresh;
 end;
 
 function TWIP_CSVgegenDB_Form.CellErrorColor: Cardinal;
