@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, CsvReader, dWorkInProgress,
-  System.Generics.Collections, Generics.Defaults,uBasisList;
+  System.Generics.Collections, Generics.Defaults,uBasisList,uLadisProgressForm;
 
 type
   TWIP_Fehler = (wipKeinFehler,
@@ -77,6 +77,7 @@ type
 
   TWIP_PruefeDBgegenCVS = class(TInterfacedObject)
   private
+    fLadisProgressForm: TLadisProgressForm;
     type
       TProt = class
       public
@@ -101,7 +102,7 @@ type
       fAlleProtokolle: TProtlist;
       function GetProtokollOrdner():string;
       procedure MakeProtList();
-      function SuchePI_Eintraege(const aPI: string; aEintraege: TStringlist; var aDateiname: string):Boolean;
+      function SuchePI_EintraegeInProtokoll(const aPI: string; aEintraege: TStringlist; var aDateiname: string):Boolean;
   public
     constructor Create(aWorkInProgressData: TWorkInProgressData);
     destructor Destroy; override;
@@ -110,6 +111,7 @@ type
     property CsvReader: TCsvReader read fCsvReader write fCsvReader;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property ProtokollOrdner: string read GetProtokollOrdner;
+    property LadisProgressForm: TLadisProgressForm read fLadisProgressForm;
   end;
 
 
@@ -166,285 +168,275 @@ begin
 end;
 
 function TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string; aMessageWin: THandle = 0):Boolean;
-var
-  mZeile: integer;
-  mWIPdata: TWIPdata;
-  mPB_Nr: string;
-  mProtPI_Eintraege: TStringlist;
-  mListIndex: integer;
-  I: Integer;
-  mDateiname: string;
-  //-----------
-  function GetIntVal(const aText: string):integer;
-  begin
-    TryStrToInt(aText,result);
-  end;
-  //-----------
-  function GetDatumVal(const aText: string):TDateTime;
-  begin
-    result := TConvertDatum.StaticCheckDateTimeString(aText);
-  end;
-  //-----------
-  function GetFloatVal(const aText: string):Double;
-  begin
-    result := Valr(aText);
-  end;
-  //-----------
-  procedure DoFehler(const aPI, aPB, aText: string);
-  begin
-//    fWorkInProgressData.NewWIP_EntryFromProt(aPI, aText, '');
-    PostMessage(aMessageWin, cPruefeDBgegenCVS, Integer(PChar(aText)),0);
-    Application.ProcessMessages;
-    // Nur Fehlerhafte in die Liste eintragen
-  end;
-  //-----------
-  procedure CheckFloatFeld(const aPI, aPB,aFeldCSV, aFeldDB: string; aValCSV: Double);
-  var
-    mValDB: Double;
-  begin
-    aValCSV := RoundTo(GetFloatVal(CsvReader.GetValue('Vk-Preis',mZeile)),2);
-    mValDB := RoundTo(fWorkInProgressData.qrWIP.FieldByName(aFeldDB).AsFloat,2);
-
-    if(aValCSV <> mValDB)
-    then DoFehler(aPI, aPB,
-                  Format('CSV--%s %s ungleich DB--%s %s!',[aFeldCSV,
-                                                           FormatFloat('#####0.00', aValCSV),
-                                                           aFeldDB,
-                                                           FormatFloat('#####0.00', mValDB)]));
-  end;
-  //-----------
-  procedure CheckIntFeld(const aPI, aPB, aFeldCSV, aFeldDB: string; aValCSV: integer);
-  begin
-    aValCSV := GetIntVal(CsvReader.GetValue('Vk-Preis',mZeile));
-
-    if(aValCSV <> fWorkInProgressData.qrWIP.FieldByName(aFeldDB).AsInteger)
-    then DoFehler(aPI, aPB,
-                  Format('CSV--%s %d ungleich DB--%s %d!',[aFeldCSV,
-                                                           aValCSV,
-                                                           aFeldDB,
-                                                           fWorkInProgressData.qrWIP.FieldByName(aFeldDB).AsInteger]));
-  end;
-  //-----------
 begin
   result := false;
-  WorkInProgressData.cdsWIP.EmptyDataSet;
-  mProtPI_Eintraege:= TStringlist.Create;
-  try
-    MakeProtList();
+  MakeProtList();
 
-    if not fWorkInProgressData.cdsWIP.Active
-    then fWorkInProgressData.cdsWIP.CreateDataSet;
+  if not fWorkInProgressData.cdsWIP.Active
+  then fWorkInProgressData.cdsWIP.CreateDataSet;
 
-    if not FileExists(aDateinameCSV)
-    then begin
-      DoFehler('?', '?', Format('Konnte "%s" nicht finden!',[aDateinameCSV]));
-      Exit;
-    end;
+//    if not FileExists(aDateinameCSV)
+//    then begin
+//      DoFehler('?', '?', Format('Konnte "%s" nicht finden!',[aDateinameCSV]));
+//      Exit;
+//    end;
 
-    CsvReader.CommaSeparator := ';';
-    CsvReader.LoadFromFilename(aDateinameCSV);
+  CsvReader.CommaSeparator := ';';
+  CsvReader.LoadFromFilename(aDateinameCSV);
 
-    for mZeile := 1 to CsvReader.Linescount-1 do
-    begin
-      mPB_Nr := Trim(CsvReader.GetValue('PB-Nr',mZeile));
+  // Speicher wird automatisch freigegeben
+  TLadisProgressForm.StaticShowProgressSingleNoList('Prüfe CSV-Daten gegen DB-Daten'
+                                                    ,CsvReader.Linescount
+                                                    ,'Caption Top 1'
+                                                    ,'Caption Bottom 1'
+                                                    ,true // ShowButton
+                                                    ,true // aAutoClose
+                                                    ,false // aResizeable
+                                                    ,true // aFreeOnClose
+                                                    ,'Abbruch' // aButtonCaption'
+                                                    ,nil // aLadisProgressOnCloseClick
+                                                    // TLadisProgressAction
+                                                    ,procedure(aLadisProgressForm: TLadisProgressForm)
+                                                     var
+                                                        mZeile: integer;
+                                                        mPB_Nr,
+                                                        mPI_Nr: string;
+                                                        mProtPI_Eintraege: TStringlist;
+                                                        mDateiname: string;
+                                                        //-----------
+                                                        procedure DoFehler(const aPI, aPB, aText: string);
+                                                        begin
+                                                          PostMessage(aMessageWin, cPruefeDBgegenCVS, Integer(PChar(aText)),0);
+                                                          Application.ProcessMessages;
+                                                        end;
+                                                        //-----------
+                                                        function GetIntVal(const aText: string):integer;
+                                                        begin
+                                                          TryStrToInt(aText,result);
+                                                        end;
+                                                        //-----------
+                                                        function GetDatumVal(const aText: string):TDateTime;
+                                                        begin
+                                                          result := TConvertDatum.StaticCheckDateTimeString(aText);
+                                                        end;
+                                                        //-----------
+                                                        function GetFloatVal(const aText: string):Double;
+                                                        begin
+                                                          result := Valr(aText);
+                                                        end;
+                                                        //-----------
+                                                        procedure CheckFloatFeld(const aPI, aPB,aFeldCSV, aFeldDB: string; aValCSV: Double);
+                                                        var
+                                                          mValDB: Double;
+                                                        begin
+                                                          aValCSV := RoundTo(GetFloatVal(CsvReader.GetValue('Vk-Preis',mZeile)),2);
+                                                          mValDB := RoundTo(fWorkInProgressData.qrWIP.FieldByName(aFeldDB).AsFloat,2);
 
-      if(not fWorkInProgressData.LadeWIP_PB(mPB_Nr))
-      then begin
-        mWIPdata:= TWIPdata.Create;
+                                                          if(aValCSV <> mValDB)
+                                                          then DoFehler(aPI, aPB,
+                                                                        Format('CSV--%s %s ungleich DB--%s %s!',[aFeldCSV,
+                                                                                                                 FormatFloat('#####0.00', aValCSV),
+                                                                                                                 aFeldDB,
+                                                                                                                 FormatFloat('#####0.00', mValDB)]));
+                                                        end;
+                                                        //-----------
+                                                        procedure CheckIntFeld(const aPI, aPB, aFeldCSV, aFeldDB: string; aValCSV: integer);
+                                                        begin
+                                                          aValCSV := GetIntVal(CsvReader.GetValue('Vk-Preis',mZeile));
 
-        mWIPdata.PI_Nr := Trim(CsvReader.GetValue('PI-Nr',mZeile));
-    //    if(mWIPdata.PI_Nr <> fWorkInProgressData.qrWIP.FieldByName('PI').AsString)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--PI %s ungleich DB--PI %s!',[mWIPdata.PI_Nr,fWorkInProgressData.qrWIP.FieldByName('PI').AsString]));
+                                                          if(aValCSV <> fWorkInProgressData.qrWIP.FieldByName(aFeldDB).AsInteger)
+                                                          then DoFehler(aPI, aPB,
+                                                                        Format('CSV--%s %d ungleich DB--%s %d!',[aFeldCSV,
+                                                                                                                 aValCSV,
+                                                                                                                 aFeldDB,
+                                                                                                                 fWorkInProgressData.qrWIP.FieldByName(aFeldDB).AsInteger]));
+                                                        end;
+                                                        //-----------
+                                                     begin
+                                                        fLadisProgressForm := aLadisProgressForm;
+                                                        mProtPI_Eintraege:= TStringlist.Create;
+                                                        try
+                                                          for mZeile := 1 to CsvReader.Linescount-1 do
+                                                          begin
+                                                            mPB_Nr := Trim(CsvReader.GetValue('PB-Nr',mZeile));
+                                                            mPI_Nr := Trim(CsvReader.GetValue('PI-Nr',mZeile));
+                                                            aLadisProgressForm.lbTopPanel1.Caption := Format('PI%s --- PB%s',[mPI_Nr,mPB_Nr]);
+                                                            aLadisProgressForm.lbBottomPanel1.Caption := Format('%d/%d',[mZeile,CsvReader.Linescount]);
+                                                            aLadisProgressForm.ProgressBar1.Position := aLadisProgressForm.ProgressBar1.Position + 1;
+                                                            Application.ProcessMessages;
 
-        // Keine Prüfung nötig, denn sonst wäre der DB-Satz nicht geladen worden
-        mWIPdata.PB_Nr := CsvReader.GetValue('PB-Nr',mZeile);
+                                                            if aLadisProgressForm.Abbruch
+                                                            then begin
+                                                              aLadisProgressForm.InProgress := false;
+                                                              exit;
+                                                            end;
 
-        mWIPdata.Pa_NR := GetIntVal(CsvReader.GetValue('PaNr',mZeile));
-    //    if(mWIPdata.PA_Nr <> fWorkInProgressData.qrWIP.FieldByName('PA').AsInteger)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--PA %d ungleich DB--PA %d!',[mWIPdata.PA_Nr,fWorkInProgressData.qrWIP.FieldByName('PA').AsInteger]));
+                                                            if(not fWorkInProgressData.LadeWIP_PB(mPB_Nr))
+                                                            then begin
+                                                      //                       StaticShowProgressSingleNoList(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction): TLadisProgressForm; static;
+                                                          //    if(mWIPdata.PI_Nr <> fWorkInProgressData.qrWIP.FieldByName('PI').AsString)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--PI %s ungleich DB--PI %s!',[mWIPdata.PI_Nr,fWorkInProgressData.qrWIP.FieldByName('PI').AsString]));
 
-        mWIPdata.PA_Dat := CsvReader.GetValue('PaDat',mZeile);
-    //    if(mWIPdata.PA_Dat <> fWorkInProgressData.qrWIP.FieldByName('PaDat').AsString)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--PA-Datum %s ungleich DB--PA-Datum %s!',[mWIPdata.PA_Dat,fWorkInProgressData.qrWIP.FieldByName('PaDat').AsString]));
+                                                          //    if(mWIPdata.PA_Nr <> fWorkInProgressData.qrWIP.FieldByName('PA').AsInteger)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--PA %d ungleich DB--PA %d!',[mWIPdata.PA_Nr,fWorkInProgressData.qrWIP.FieldByName('PA').AsInteger]));
 
-        mWIPdata.FaktuDat := CsvReader.GetValue('FaktuDat',mZeile);
-    //    if(mWIPdata.FaktuDat <> fWorkInProgressData.qrWIP.FieldByName('FaktuDatum').AsString)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--Faktu-Datum %s ungleich DB--Faktu-Datum %s!',[mWIPdata.FaktuDat,fWorkInProgressData.qrWIP.FieldByName('FaktuDatum').AsString]));
+                                                          //    if(mWIPdata.PA_Dat <> fWorkInProgressData.qrWIP.FieldByName('PaDat').AsString)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--PA-Datum %s ungleich DB--PA-Datum %s!',[mWIPdata.PA_Dat,fWorkInProgressData.qrWIP.FieldByName('PaDat').AsString]));
 
-        mWIPdata.KundeNr := GetIntVal(CsvReader.GetValue('KuNr',mZeile));
-    //    if(mWIPdata.KundeNr <> fWorkInProgressData.qrWIP.FieldByName('KundeNr').AsInteger)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--Kunde-Nr %d ungleich DB--Kunde-Nr. %d!',[mWIPdata.KundeNr,fWorkInProgressData.qrWIP.FieldByName('KundeNr').AsInteger]));
+                                                          //    if(mWIPdata.FaktuDat <> fWorkInProgressData.qrWIP.FieldByName('FaktuDatum').AsString)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--Faktu-Datum %s ungleich DB--Faktu-Datum %s!',[mWIPdata.FaktuDat,fWorkInProgressData.qrWIP.FieldByName('FaktuDatum').AsString]));
 
-        mWIPdata.KundeName := CsvReader.GetValue('Kunde',mZeile);
-    //    if(mWIPdata.KundeName <> fWorkInProgressData.qrWIP.FieldByName('KundeName').AsString)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--Kundename %s ungleich DB--Kundename %s!',[mWIPdata.KundeName,fWorkInProgressData.qrWIP.FieldByName('KundeName').AsString]));
+                                                          //    if(mWIPdata.KundeNr <> fWorkInProgressData.qrWIP.FieldByName('KundeNr').AsInteger)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--Kunde-Nr %d ungleich DB--Kunde-Nr. %d!',[mWIPdata.KundeNr,fWorkInProgressData.qrWIP.FieldByName('KundeNr').AsInteger]));
 
-        mWIPdata.AnalyseNr := GetIntVal(CsvReader.GetValue('Analyse',mZeile));
-    //    if(mWIPdata.AnalyseNr <> fWorkInProgressData.qrWIP.FieldByName('AnalyseNr').AsInteger)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--Analyse-Nr. %d ungleich DB--AnalyseNr %d!',[mWIPdata.AnalyseNr,fWorkInProgressData.qrWIP.FieldByName('AnalyseNr').AsInteger]));
+                                                          //    if(mWIPdata.KundeName <> fWorkInProgressData.qrWIP.FieldByName('KundeName').AsString)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--Kundename %s ungleich DB--Kundename %s!',[mWIPdata.KundeName,fWorkInProgressData.qrWIP.FieldByName('KundeName').AsString]));
 
-        mWIPdata.AnalyseName := CsvReader.GetValue('Analysenart',mZeile);
-    //    if(mWIPdata.AnalyseName <> fWorkInProgressData.qrWIP.FieldByName('AnalyseName').AsString)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                  mPB_Nr,
-    //                  Format('CSV--AnalyseName %s ungleich DB--AnalyseName %s!',[mWIPdata.AnalyseName,fWorkInProgressData.qrWIP.FieldByName('AnalyseName').AsString]));
+                                                          //    if(mWIPdata.AnalyseNr <> fWorkInProgressData.qrWIP.FieldByName('AnalyseNr').AsInteger)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--Analyse-Nr. %d ungleich DB--AnalyseNr %d!',[mWIPdata.AnalyseNr,fWorkInProgressData.qrWIP.FieldByName('AnalyseNr').AsInteger]));
 
-        mWIPdata.VkPreis := GetFloatVal(CsvReader.GetValue('Vk-Preis',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'VK-Preis', 'VK_Preis',
-    //                   mWIPdata.VkPreis);
+                                                          //    if(mWIPdata.AnalyseName <> fWorkInProgressData.qrWIP.FieldByName('AnalyseName').AsString)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                  mPB_Nr,
+                                                          //                  Format('CSV--AnalyseName %s ungleich DB--AnalyseName %s!',[mWIPdata.AnalyseName,fWorkInProgressData.qrWIP.FieldByName('AnalyseName').AsString]));
 
-        mWIPdata.Rabatt := GetFloatVal(CsvReader.GetValue('Rabatt',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Rabatt', 'Rabatt', mWIPdata.Rabatt);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'VK-Preis', 'VK_Preis',
+                                                          //                   mWIPdata.VkPreis);
 
-        mWIPdata.Endpreis := GetFloatVal(CsvReader.GetValue('EndPreis',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Endpreis', 'Endpreis',
-    //                   mWIPdata.Endpreis);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Rabatt', 'Rabatt', mWIPdata.Rabatt);
 
-        mWIPdata.Konto := GetIntVal(CsvReader.GetValue('Konto',mZeile));
-    //    CheckIntFeld(mWIPdata.PI_Nr,
-    //                 mPB_Nr,
-    //                 'Konto', 'Konto',
-    //                 mWIPdata.Konto);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Endpreis', 'Endpreis',
+                                                          //                   mWIPdata.Endpreis);
 
-        mWIPdata.Kost1 := GetIntVal(CsvReader.GetValue('KoSt1',mZeile));
-    //    CheckIntFeld(mWIPdata.PI_Nr,
-    //                 mPB_Nr,
-    //                 'Kostenstelle-1', 'KoSt1',
-    //                 mWIPdata.Kost1);
+                                                          //    CheckIntFeld(mWIPdata.PI_Nr,
+                                                          //                 mPB_Nr,
+                                                          //                 'Konto', 'Konto',
+                                                          //                 mWIPdata.Konto);
 
-        mWIPdata.Kost2 := GetIntVal(CsvReader.GetValue('KoSt2',mZeile));
-    //    CheckIntFeld(mWIPdata.PI_Nr,
-    //                 mPB_Nr,
-    //                 'Kostenstelle-2', 'KoSt2',
-    //                 mWIPdata.Kost2);
+                                                          //    CheckIntFeld(mWIPdata.PI_Nr,
+                                                          //                 mPB_Nr,
+                                                          //                 'Kostenstelle-1', 'KoSt1',
+                                                          //                 mWIPdata.Kost1);
 
-        mWIPdata.Kost3 := GetIntVal(CsvReader.GetValue('KoSt3',mZeile));
-    //    CheckIntFeld(mWIPdata.PI_Nr,
-    //                 mPB_Nr,
-    //                 'Kostenstelle-3', 'KoSt3',
-    //                 mWIPdata.Kost3);
+                                                          //    CheckIntFeld(mWIPdata.PI_Nr,
+                                                          //                 mPB_Nr,
+                                                          //                 'Kostenstelle-2', 'KoSt2',
+                                                          //                 mWIPdata.Kost2);
 
-        mWIPdata.Kost4 := GetIntVal(CsvReader.GetValue('KoSt4',mZeile));
-    //    CheckIntFeld(mWIPdata.PI_Nr,
-    //                 mPB_Nr,
-    //                 'Kostenstelle-4', 'KoSt4',
-    //                 mWIPdata.Kost4);
+                                                          //    CheckIntFeld(mWIPdata.PI_Nr,
+                                                          //                 mPB_Nr,
+                                                          //                 'Kostenstelle-3', 'KoSt3',
+                                                          //                 mWIPdata.Kost3);
 
-        mWIPdata.Kost5 := GetIntVal(CsvReader.GetValue('KoSt5',mZeile));
-    //    CheckIntFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Kostenstelle-5', 'KoSt5',
-    //                   mWIPdata.Kost5);
+                                                          //    CheckIntFeld(mWIPdata.PI_Nr,
+                                                          //                 mPB_Nr,
+                                                          //                 'Kostenstelle-4', 'KoSt4',
+                                                          //                 mWIPdata.Kost4);
 
-        mWIPdata.KostBetrag1 := GetFloatVal(CsvReader.GetValue('Betrag1',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Kost-Betrag-1', 'KoSt1Betrag',
-    //                   mWIPdata.KostBetrag1);
+                                                          //    CheckIntFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Kostenstelle-5', 'KoSt5',
+                                                          //                   mWIPdata.Kost5);
 
-        mWIPdata.KostBetrag2 := GetFloatVal(CsvReader.GetValue('Betrag2',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Kost-Betrag-2', 'KoSt2Betrag',
-    //                   mWIPdata.KostBetrag2);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Kost-Betrag-1', 'KoSt1Betrag',
+                                                          //                   mWIPdata.KostBetrag1);
 
-        mWIPdata.KostBetrag3 := GetFloatVal(CsvReader.GetValue('Betrag3',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Kost-Betrag-3', 'KoSt3Betrag',
-    //                   mWIPdata.KostBetrag3);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Kost-Betrag-2', 'KoSt2Betrag',
+                                                          //                   mWIPdata.KostBetrag2);
 
-        mWIPdata.KostBetrag4 := GetFloatVal(CsvReader.GetValue('Betrag4',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Kost-Betrag-4', 'KoSt4Betrag',
-    //                   mWIPdata.KostBetrag4);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Kost-Betrag-3', 'KoSt3Betrag',
+                                                          //                   mWIPdata.KostBetrag3);
 
-        mWIPdata.KostBetrag5 := GetFloatVal(CsvReader.GetValue('Betrag5',mZeile));
-    //    CheckFloatFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Kost-Betrag-5', 'KoSt5Betrag',
-    //                   mWIPdata.KostBetrag5);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Kost-Betrag-4', 'KoSt4Betrag',
+                                                          //                   mWIPdata.KostBetrag4);
 
-        mWIPdata.PaketNr := GetIntVal(CsvReader.GetValue('Paket',mZeile));
-    //    CheckIntFeld(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   'Paket-Nr.', 'Paket',
-    //                   mWIPdata.PaketNr);
+                                                          //    CheckFloatFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Kost-Betrag-5', 'KoSt5Betrag',
+                                                          //                   mWIPdata.KostBetrag5);
 
-        mWIPdata.PA_Status := CsvReader.GetValue('PA-Status',mZeile);
-    //    if(mWIPdata.PA_Status <> fWorkInProgressData.qrWIP.FieldByName('PA_StatusTxt').AsString)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   Format('CSV--PA-Status %s ungleich DB--PA-Status %s!',[mWIPdata.PA_Status,fWorkInProgressData.qrWIP.FieldByName('PA_StatusTxt').AsString]));
+                                                          //    CheckIntFeld(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   'Paket-Nr.', 'Paket',
+                                                          //                   mWIPdata.PaketNr);
 
-        mWIPdata.PB_Status := CsvReader.GetValue('PB-Status',mZeile);
-    //    if(mWIPdata.PB_Status <> fWorkInProgressData.qrWIP.FieldByName('PB_StatusTxt').AsString)
-    //    then DoFehler(mWIPdata.PI_Nr,
-    //                   mPB_Nr,
-    //                   Format('CSV--PB-Status %s ungleich DB--PB-Status %s!',[mWIPdata.PA_Status,fWorkInProgressData.qrWIP.FieldByName('PB_StatusTxt').AsString]));
+                                                          //    if(mWIPdata.PA_Status <> fWorkInProgressData.qrWIP.FieldByName('PA_StatusTxt').AsString)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   Format('CSV--PA-Status %s ungleich DB--PA-Status %s!',[mWIPdata.PA_Status,fWorkInProgressData.qrWIP.FieldByName('PA_StatusTxt').AsString]));
 
-        SuchePI_Eintraege('PI' + mWIPdata.PI_Nr, mProtPI_Eintraege, mDateiname);
-        WorkInProgressData.NewWIP_Entry( mWIPdata.PI_Nr,
-                                         mProtPI_Eintraege.Text,
-                                         mDateiname,
-                                         mWIPdata.fAnalyseName,
-                                         mWIPdata.fAnalyseNr,
-                                         mWIPdata.fEndpreis,
-                                         TConvertDatum.StaticDateStringToDate(mWIPdata.fFaktuDat),
-                                         mWIPdata.Konto,
-                                         mWIPdata.Kost1,
-                                         mWIPdata.Kost2,
-                                         mWIPdata.Kost3,
-                                         mWIPdata.Kost4,
-                                         mWIPdata.Kost5,
-                                         mWIPdata.KostBetrag1,
-                                         mWIPdata.KostBetrag2,
-                                         mWIPdata.KostBetrag3,
-                                         mWIPdata.KostBetrag4,
-                                         mWIPdata.KostBetrag5,
-                                         mWIPdata.KundeName,
-                                         mWIPdata.KundeNr,
-                                         mWIPdata.PaketNr,
-                                         mWIPdata.PA_Nr,
-                                         mWIPdata.PA_Status,
-                                         TConvertDatum.StaticDateStringToDate(mWIPdata.PA_Dat),
-                                         mWIPdata.PB_Nr,
-                                         mWIPdata.PB_Status,
-                                         mWIPdata.Rabatt,
-                                         mWIPdata.VkPreis);
+                                                          //    if(mWIPdata.PB_Status <> fWorkInProgressData.qrWIP.FieldByName('PB_StatusTxt').AsString)
+                                                          //    then DoFehler(mWIPdata.PI_Nr,
+                                                          //                   mPB_Nr,
+                                                          //                   Format('CSV--PB-Status %s ungleich DB--PB-Status %s!',[mWIPdata.PA_Status,fWorkInProgressData.qrWIP.FieldByName('PB_StatusTxt').AsString]));
 
-        if(WorkInProgressData.cdsWIP.RecordCount mod 50 = 0)
-        then Application.ProcessMessages;
-//        if (WorkInProgressData.cdsWIP.RecordCount > 50)
-//        then break;
-      end;//if
-    end;//for
-    fWorkInProgressData.cdsWIP.First;
-    result := true;
-  finally
-    mProtPI_Eintraege.Free;
-  end;
+                                                              SuchePI_EintraegeInProtokoll('PI' + mPI_Nr, mProtPI_Eintraege, mDateiname);
+                                                              WorkInProgressData.NewWIP_Entry( mPI_Nr,
+                                                                                               mProtPI_Eintraege.Text,
+                                                                                               mDateiname,
+                                                                                               Trim(CsvReader.GetValue('Analysenart',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('Analyse',mZeile)),
+                                                                                               GetFloatVal(CsvReader.GetValue('EndPreis',mZeile)),
+                                                                                               TConvertDatum.StaticDateStringToDate(CsvReader.GetValue('FaktuDat',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('Konto',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('KoSt1',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('KoSt2',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('KoSt3',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('KoSt4',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('KoSt5',mZeile)),
+                                                                                               GetFloatVal(CsvReader.GetValue('Betrag1',mZeile)),
+                                                                                               GetFloatVal(CsvReader.GetValue('Betrag2',mZeile)),
+                                                                                               GetFloatVal(CsvReader.GetValue('Betrag3',mZeile)),
+                                                                                               GetFloatVal(CsvReader.GetValue('Betrag4',mZeile)),
+                                                                                               GetFloatVal(CsvReader.GetValue('Betrag5',mZeile)),
+                                                                                               CsvReader.GetValue('Kunde',mZeile),
+                                                                                               GetIntVal(CsvReader.GetValue('KuNr',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('Paket',mZeile)),
+                                                                                               GetIntVal(CsvReader.GetValue('PaNr',mZeile)),
+                                                                                               CsvReader.GetValue('PB-Status',mZeile),
+                                                                                               TConvertDatum.StaticDateStringToDate(CsvReader.GetValue('PaDat',mZeile)),
+                                                                                               Trim(CsvReader.GetValue('PB-Nr',mZeile)),
+                                                                                               CsvReader.GetValue('PA-Status',mZeile),
+                                                                                               GetFloatVal(CsvReader.GetValue('Rabatt',mZeile)),
+                                                                                               GetFloatVal(CsvReader.GetValue('Vk-Preis',mZeile)));
+                                                            end;//if
+                                                          end;//for
+                                                        finally
+                                                          mProtPI_Eintraege.Free;
+                                                        end;
+
+                                                     end // <<< TLadisProgressAction
+                                                    );// <<< TLadisProgressForm.StaticShowProgressSingleNoList
+  fWorkInProgressData.cdsWIP.First;
+  result := true;
 end;
 
 procedure TWIP_PruefeDBgegenCVS.MakeProtList();
@@ -479,12 +471,13 @@ begin
 end;
 
 
-function TWIP_PruefeDBgegenCVS.SuchePI_Eintraege(const aPI: string; aEintraege: TStringlist; var aDateiname: string):Boolean;
+function TWIP_PruefeDBgegenCVS.SuchePI_EintraegeInProtokoll(const aPI: string; aEintraege: TStringlist; var aDateiname: string):Boolean;
 var
   mProtokoll: TStringlist;
   I, mListIndex: Integer;
 begin
   result := false;
+  aDateiname := 'In keiner Protokoll-Datei Einträge gefunden!';
   mProtokoll:= TStringlist.Create;
   try
     for mListIndex := 0 to fAlleProtokolle.Count-1 do
@@ -495,13 +488,13 @@ begin
       for I := 0 to mProtokoll.Count-1 do
       begin
         if (StrFind(aPI,mProtokoll[i]) > 0)
-  //      and (StrFind('wird nicht berücksichtigt',mProtokoll[i]) > 0)
         then aEintraege.Add(mProtokoll[i]);
       end;//for
 
       if(aEintraege.Count > 0)then
       begin
-        aDateiname := TPath.GetFileName(fAlleProtokolle[mListIndex].fDateiname);
+//        aDateiname := TPath.GetFileName(fAlleProtokolle[mListIndex].fDateiname);
+        aDateiname := fAlleProtokolle[mListIndex].fName;
         result := true;
         break;
       end;

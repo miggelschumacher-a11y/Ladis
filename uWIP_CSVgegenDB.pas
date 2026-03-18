@@ -33,11 +33,10 @@ type
     grdWIP_DB: TJvDBGrid;
     srcWIP: TJvDataSource;
     JvDBNavigator1: TJvDBNavigator;
-    Button2: TButton;
     JvPanel3: TJvPanel;
     lbGridDB: TLabel;
     DBMemo1: TDBMemo;
-    DBText1: TDBText;
+    lbDB_ProtText: TDBText;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure FormDestroy(Sender: TObject);
     function CustomDateToStr(const aDateText: string): string;
@@ -48,6 +47,7 @@ type
     procedure srcWIPDataSetScrolled(Sender: TObject);
     procedure btnCheckClick(Sender: TObject);
     procedure grdWIP_DBDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
   private
     fWIP_Manager: TWIP_Manager;
     procedure OnPruefeDBgegenCVS(var Msg: TMessage); message cPruefeDBgegenCVS;
@@ -110,6 +110,15 @@ begin
   WIP_CSVgegenDB_Form := nil;
 end;
 
+procedure TWIP_CSVgegenDB_Form.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if fWIP_Manager.WIP_PruefeDBgegenCVS.LadisProgressForm.InProgress
+  then begin
+    CanClose := LadisJaNein('Laden der CSV-Daten abbrechen?', TMsgDlgBtn.mbNo);
+    fWIP_Manager.WIP_PruefeDBgegenCVS.LadisProgressForm.BringToFront;
+  end;
+end;
+
 procedure TWIP_CSVgegenDB_Form.FormCreate(Sender: TObject);
 begin
   fWIP_Manager := TWIP_Manager.Create;
@@ -148,8 +157,11 @@ begin
 //      lbDateiCSV.Caption := edCSV.Text;
 //    end;
 
+
+    lbDB_ProtText.Visible := false;
     fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, Handle);
     lbDateiCSV.Caption := edCSV.Text;
+    lbDB_ProtText.Visible := true;
     LadisMessage('Laden der CSV-Daten ist fertig!');
   finally
     Cursor := crDefault;

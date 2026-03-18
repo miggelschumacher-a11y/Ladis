@@ -3,7 +3,7 @@ Coordinates=10,78,67,58
 Visible=True
 
 []
-Coordinates=199,147,53,51
+Coordinates=190,140,59,58
 Visible=True
 LayerNames="EndPreis;AnalyseNr;AnalyseName"
 
@@ -113,9 +113,6 @@ Coordinates=495,265,56,36
 
 [btnCheck]
 Coordinates=455,133,53,51
-
-[Button2]
-Coordinates=190,140,59,58
 
 [JvPanel6]
 Coordinates=0,0,67,58

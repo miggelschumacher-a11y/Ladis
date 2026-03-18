@@ -1,7 +1,7 @@
 object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
   Left = 0
   Top = 0
-  Caption = 'WIP_CSVgegenDB_Form'
+  Caption = 'WIP --- CSV gegen DB'
   ClientHeight = 649
   ClientWidth = 1276
   Color = clBtnFace
@@ -12,6 +12,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
   Font.Style = []
   Position = poDesktopCenter
   OnClose = FormClose
+  OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   TextHeight = 15
@@ -20,15 +21,15 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
     Left = 10
     Top = 0
     Width = 1256
-    Height = 649
+    Height = 639
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
-    Margins.Bottom = 0
+    Margins.Bottom = 10
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitHeight = 639
+    ExplicitHeight = 649
     object JvSplitter1: TJvSplitter
       Left = 0
       Top = 369
@@ -48,7 +49,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 40
       object lbDateiCSV: TLabel
         Left = 0
         Top = 0
@@ -227,12 +227,12 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       Left = 0
       Top = 374
       Width = 1256
-      Height = 275
+      Height = 265
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitHeight = 238
-      object DBText1: TDBText
+      ExplicitHeight = 275
+      object lbDB_ProtText: TDBText
         Left = 0
         Top = 0
         Width = 1256
@@ -246,13 +246,13 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
       end
       object JvPanel3: TJvPanel
         Left = 0
-        Top = 249
+        Top = 239
         Width = 1256
         Height = 26
         Align = alBottom
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitTop = 239
+        ExplicitTop = 249
         object lbGridDB: TLabel
           AlignWithMargins = True
           Left = 3
@@ -262,8 +262,7 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           Margins.Top = 7
           Align = alLeft
           Caption = 'lbGridDB'
-          ExplicitTop = 10
-          ExplicitHeight = 20
+          ExplicitHeight = 15
         end
         object JvDBNavigator1: TJvDBNavigator
           Left = 53
@@ -274,22 +273,19 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
           VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
           Align = alClient
           TabOrder = 0
-          ExplicitLeft = 0
-          ExplicitTop = 199
-          ExplicitWidth = 1256
-          ExplicitHeight = 25
         end
       end
       object DBMemo1: TDBMemo
         Left = 0
         Top = 17
         Width = 1256
-        Height = 232
+        Height = 222
         Align = alClient
         BorderStyle = bsNone
         DataField = 'Text'
         DataSource = srcWIP
         TabOrder = 1
+        ExplicitHeight = 232
       end
     end
     object JvPanel2: TJvPanel
@@ -383,15 +379,6 @@ object WIP_CSVgegenDB_Form: TWIP_CSVgegenDB_Form
         ShowHint = True
         TabOrder = 1
         OnClick = JvBitBtn1Click
-      end
-      object Button2: TButton
-        Left = 435
-        Top = 10
-        Width = 75
-        Height = 25
-        Caption = 'Check'
-        TabOrder = 2
-        OnClick = btnCheckClick
       end
     end
   end

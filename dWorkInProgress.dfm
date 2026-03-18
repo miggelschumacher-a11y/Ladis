@@ -90,7 +90,7 @@ object WorkInProgressData: TWorkInProgressData
     end
     object cdsWIPDatei: TStringField
       FieldName = 'Datei'
-      Size = 50
+      Size = 250
     end
     object cdsWIPAnalysename: TStringField
       FieldName = 'Analysename'
