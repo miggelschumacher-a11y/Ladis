@@ -172,9 +172,6 @@ type
     function LadeProbenPruefauftragPI_Ulfd(const aPI: string; aUlfd: Integer): Boolean;
     function LadeFehlendeSafePA(const aVonPI: string): Boolean;
     function LadeProbeExID(aID: Integer; aLockType: TADOLockType = ltOptimistic): Boolean;
-    {{
-    Laedt alle PI-Nummern aus ProbeEx ab PI-Datum
-    }
     function LadeProbeExNurPIabPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
     function LadeProbeExPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
     function LadeProbeExAbPI(const aAbPI: string; aLockType: TADOLockType = ltOptimistic): Boolean; overload;
@@ -200,10 +197,6 @@ type
     function SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
     function SetPA_PI(const aPI: string; aSafePAPIAnalyse_ID: Integer): Integer;
     function SetPA_PIPABemerkung(const aPIPABemerkung: string; aSafePAPIAnalyse_ID: Integer): Integer;
-    {{
-    Es wird in der Datenbank die Routine „U_SafePA_RgNr“  aufgerufen,
-    in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
-    }
     procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
     function SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer; overload;
     function SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
@@ -218,9 +211,6 @@ type
     function LadePA_MD_PaNr(aPANr: integer): Boolean;
     function LadePA_MD_PA_Status(aPANr, aAktiv: integer): Boolean;
     function LadePA_MD_PI_PaNr_Ulfd(const aPI: string; aPANr, aUlfd: integer): Boolean;
-    {{
-    Lade Daten mit der PI, Analyse und Ulfd
-    }
     function LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
     function LadePA_MD_PI(const aPI: string): Boolean;
     function LadePA_MD_PI_IsActive(const aPI: string; aIsActive: Integer): Boolean;
@@ -236,18 +226,9 @@ type
     function LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
     function LadePruef_PA(aPA_Nr: Integer): Boolean;
     function LadePruef_PU(const aPI: string; aUlfd: Integer): Boolean;
-    {{
-    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-    }
     function LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
     function LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
-    {{
-    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-    }
     function LadeProbenAnalysePI(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
-    {{
-    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-    }
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
     function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer;
         aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
@@ -261,21 +242,10 @@ type
     function GetMaxVersion(aPA: Integer): Integer;
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
-    {{
-    Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
-    die in die Honeytrace-Tabelle eingetragen werden.
-    }
     procedure U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string); overload;
     procedure U_HoneytraceStatus(aID: Integer; aHoneytraceStatus: THoneytraceStatus); overload;
-    {{
-    Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
-    die in die Honeytrace-Tabelle eingetragen werden.
-    }
     procedure U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string; aHoneytraceStatus: THoneytraceStatus); overload;
     function LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceFields): Boolean;
-    {{
-    Lade alle aktiven Honeytrace-Datansätze
-    }
     function LadeHoneytraceForTilkal: Boolean;
     procedure LoescheProbeExID(aID: Integer);
     procedure LoescheProbePI(const aPI, aBenutzer: string);
@@ -285,9 +255,6 @@ type
     procedure LoescheProbeExPI(const aPI: string);
     function IU_ProbeEx(aID: Integer; const aPI: string; aAngelegtAm: TDateTime; const aAngelegtVon, aProduktbezeichnung3, aHoneytraceBatch: string; aPruefauftragGedrucktAm, aPIDat: TDateTime; aPI_Lfd, aKundenNummer0, aKundenNummer1, aKundenNummer2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDatum, aTerminDatum: TDateTime; const aTerminZeit: string; aPVLfd, aErfassKz: Integer; aProbenEingangDatum, aVerfallDatum: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahlStr, aTemperaturStr, aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aCharge3, aProbenentnahme, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aHistorie, aVersenderLand: string; aSicherung: Integer; const aSiegelnummer: string; aProbenlagerzeit: Integer): Integer; overload;
     procedure LadeTagesStatistik(aDatum: TDateTime; aAbKundeGroesser: Integer = 10000);
-    {{
-    Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
-    }
     function LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
     function LadePA_NichtGedruckt(const aVonPI: string): Boolean;
     function HoleProbenAnalyseMinTermin(aPI: Int64): TDateTime;
@@ -1039,9 +1006,6 @@ begin
   end;
 end;
 
-{{
-Lade alle aktiven Honeytrace-Datansätze
-}
 function TProbeData.LadeHoneytraceForTilkal: Boolean;
 begin
   fProbenAnalyseWhere.clear;
@@ -1059,9 +1023,6 @@ begin
 //  THoneytraceFields = (pampMitPB_PDF, pampMitJson);
 end;
 
-{{
-Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-}
 function TProbeData.LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
 begin
   try
@@ -1150,9 +1111,6 @@ begin
                            );
 end;
 
-{{
-Lade Daten mit der PI, Analyse und Ulfd
-}
 function TProbeData.LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
 begin
   fSafePA_MD_Where.Clear;
@@ -1475,9 +1433,6 @@ begin
                        );
 end;
 
-{{
-Laedt alle PI-Nummern aus ProbeEx ab PI-Datum
-}
 function TProbeData.LadeProbeExNurPIabPI(const aPI: string; aLockType: TADOLockType = ltOptimistic): Boolean;
 begin
   fProbeExWhere.clear;
@@ -1582,9 +1537,6 @@ begin
                                );
 end;
 
-{{
-Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-}
 function TProbeData.LadeProbenAnalysePI(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
@@ -1598,9 +1550,6 @@ begin
                                );
 end;
 
-{{
-Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-}
 function TProbeData.LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
@@ -1753,9 +1702,6 @@ begin
   end;
 end;
 
-{{
-Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
-}
 function TProbeData.LadeProbePruefauftragNotExistInProbeEx(aPI_Datum: TDateTime): Boolean;
 begin
   try
@@ -3040,10 +2986,6 @@ begin
   end;
 end;
 
-{{
-Es wird in der Datenbank die Routine „U_SafePA_RgNr“  aufgerufen,
-in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
-}
 procedure TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer);
 begin
   try
@@ -3290,9 +3232,9 @@ begin
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTempSnr').Value := aPruefauftrag.TempSnr;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMABSent').Value := aPruefauftrag.ABSent;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMStatusLabor').Value := aPruefauftrag.StatusLabor;
-    { TODO : @PRMFuerKundeZ1 }
+// TODO -cTProbeData.SpeicherProbePruefauftrag: @PRMFuerKundeZ1
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ1').Value := 0;
-    { TODO : @PRMFuerKundeZ2 }
+// TODO -cTProbeData.SpeicherProbePruefauftrag: @PRMFuerKundeZ2
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKundeZ2').Value := 0;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMGenehmigt').Value := aPruefauftrag.Genehmigt;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMZusatzPB4KundNr').Value := aPruefauftrag.ZusatzPB4KundNr;
@@ -3366,10 +3308,6 @@ begin
   end;
 end;
 
-{{
-Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
-die in die Honeytrace-Tabelle eingetragen werden.
-}
 procedure TProbeData.U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string);
 begin
   U_HoneytraceResponseFields(aID,
@@ -3378,10 +3316,6 @@ begin
                              htsDatenAnTilkalVersendet);
 end;
 
-{{
-Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
-die in die Honeytrace-Tabelle eingetragen werden.
-}
 procedure TProbeData.U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string; aHoneytraceStatus: THoneytraceStatus);
 begin
   try
@@ -3439,6 +3373,39 @@ begin
   end;
 end;
 
+{{
+Lade alle aktiven Honeytrace-Datansätze
+}
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+{{
+Lade Daten mit der PI, Analyse und Ulfd
+}
+{{
+Laedt alle PI-Nummern aus ProbeEx ab PI-Datum
+}
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+{{
+Lade alle PI-Nummern aus Probe_Prueftrag, die nicht in ProbeEx existieren.
+}
+{{
+Es wird in der Datenbank die Routine „U_SafePA_RgNr“  aufgerufen,
+in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
+}
+{{
+Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
+die in die Honeytrace-Tabelle eingetragen werden.
+}
+{{
+Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
+die in die Honeytrace-Tabelle eingetragen werden.
+}
 end.
 
 

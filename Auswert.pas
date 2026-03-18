@@ -3792,10 +3792,6 @@ var
   // MS 23.01.2024
   mExportParameterList: TExportParameterList;
   mExportParameter: IExportParameter;
-  { TODO :
-    Wird erstmal nicht gebraucht
-    mExportEigeneFeldnamen: Boolean;
-  }
   mHoneytraceExport, mCsvExport: TExportKategorie;
   mPolleCSV: Boolean;
   mKundePI: TStringlist;
@@ -4012,10 +4008,6 @@ begin
           Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' +
             Trim(Strip(AnSatz.Oberbegriff));
 
-        { TODO :
-          Wird erstmal nicht gebraucht
-          mExportEigeneFeldnamen := mKundeEx.ExportEigeneFeldnamen
-        }
         mCsvExport := mKundeEx.CsvExport;
         mPolleCSV := mKundeEx.PolleCSV;
 

@@ -1958,7 +1958,7 @@ var i,j : integer;
           if Copy(Ups(ParamStr(i)),1,6)='/PCNR='   //##
             then
               begin
-                { TODO : J = /PCNR ? }
+                // TODO -cTMain.FormCreate: J = /PCNR ?
                 if (Length(ParamStr(i)) >= 9) then
                   j:=Vali(Copy(ParamStr(i),7,3)) // Wir nehmen nur 3 Stelle
                 else if (Length(ParamStr(i)) = 8) then

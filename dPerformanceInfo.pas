@@ -655,7 +655,7 @@ var
 begin
   mGLIMS_MitarbeiterNrGefunden := TMitarbeiterOrdnerData.StaticSucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr,
                                                                                        aLadisMitarbeiterNr);
-{ TODO : Diesen Code-Block nur im Test deaktivieren. }
+{ Diesen Code-Block nur im Test deaktivieren. }
 //  if not mGLIMS_MitarbeiterNrGefunden
 //  then begin
 //    mFehler:= TStringlist.Create;

@@ -2619,7 +2619,6 @@ begin
                 mLadisProbe.PruefAuftrag[i].StatusLabor := ProbeData.qrProbePruefauftrag.FieldByName('StatusLabor').AsInteger;
                 mLadisProbe.PruefAuftrag[i].Genehmigt := ProbeData.qrProbePruefauftrag.FieldByName('Genehmigt').AsInteger;
                 mLadisProbe.PruefAuftrag[i].ZusatzPB4KundNr := ProbeData.qrProbePruefauftrag.FieldByName('ZusatzPB4KundNr').AsInteger;
-                { TODO : POA probe_pruefauftrag }
                 FillChar(mLadisPruefsatz,SizeOf(mLadisPruefsatz),0);
                 mLadisPruefsatz.PiDat := mLadisProbe.PIDat;
                 mLadisPruefsatz.PiLfd := mLadisProbe.PILfd;
@@ -2947,7 +2946,7 @@ begin
   // Es gibt noch keinen Eintrag.
   // Daher jetzt einen erzeugen mit dem Ergebnis der zuvor gemachten Prüfung, ob „Honeytrace“ vorgesehen ist oder nicht.
   then begin
-    { TODO : Honeytrace }
+    // TODO -cHoneytrace:  Muss hier noch was gemacht werden?
 //    if (result = THoneytraceActive.htaAktiv)
 //    then mHoneytraceModus := THoneytraceModus(fKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger)
 //    else mHoneytraceModus := THoneytraceModus.htmNoCreate;
@@ -3371,7 +3370,7 @@ begin
                                                           mNeuerSatz
                                                         );
     mRefresh := mRefresh or mNeuerSatz;
-// TODO:
+// TODO -cHoneytrace: DB-ProbenAnalyse anlegeb oder ändern
 //  if fKundeEx.isHoneytrace(KuSatz.Nummer)
 //  and fAnalysDB.isHoneytrace(mProbenAnalysPtr.AnalyseAsInt)
 //  then begin
@@ -4807,7 +4806,8 @@ begin
         for j := 0 to mSuchListe.Count - 1
         do begin
           mProbenAnalysePtr := TProbenAnalyse(mSuchListe[j]);
-          { TODO : Honeytrace? }
+
+          // TODO -cHoneytrace:  Muss hier noch was gemacht werden?
           // In mSuchliste und in ProbeData.qrProbenAnalyse sind nur Daten mit der PI = mPI64
           // Gibt es in ProbeData.qrProbenAnalyse einen Datensatz mit Ulfd = mProbenAnalysePtr.ULfd?
           if ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
