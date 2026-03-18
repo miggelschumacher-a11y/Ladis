@@ -3264,8 +3264,6 @@ begin
 end;
 
 function TProbeData.SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer): Boolean;
-var
-  mPB_Dat, mTermin : astring;
 begin
   try
     IU_ProbePruefauftrag.Parameters.Refresh;
@@ -3273,13 +3271,7 @@ begin
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPULfd').Value := aUlfd;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMArt').Value := aPruefauftrag.Art;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPANr').Value := aPruefauftrag.PaNr;
-
-    mPB_Dat:= DatumStri(aPruefauftrag.PBDat);
-
-    if (Copy(mPB_Dat,7,4)<>'0000')
-    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := Copy(mPB_Dat,7,4)+'/'+Copy(mPB_Dat,4,2)+'/'+Copy(mPB_Dat,1,2)
-    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
-
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBDat').Value := TConvertDatum.StaticIntDateToDateTime(aPruefAuftrag.PBDat);
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMPBLfd').Value := aPruefauftrag.PBLfd;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMULfd').Value := aPruefauftrag.ULfd;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMStatus').Value := aPruefauftrag.Status;
@@ -3289,12 +3281,7 @@ begin
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMFuerKunde').Value := aPruefauftrag.FuerKunde;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMNachuntersuchNr').Value := aPruefauftrag.NachuntersuchNr;
     IU_ProbePruefauftrag.Parameters.ParamByName('@PRMWennDannTabNr').Value := aPruefauftrag.WennDannTabNr;
-
-    mTermin := DatumStri(aPruefauftrag.TerminDat);
-
-    if (Copy(mTermin,7,4)<>'0000')
-    then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := Copy(mTermin,7,4)+'/'+Copy(mTermin,4,2)+'/'+Copy(mTermin,1,2)
-    else IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := TConvertDatum.Static_GetMinDateTimeStr;
+    IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminDat').Value := TConvertDatum.StaticIntDateToDateTime(aPruefauftrag.TerminDat);
 
     if(aPruefauftrag.TerminZeit > 0)
     then IU_ProbePruefauftrag.Parameters.ParamByName('@PRMTerminZeit').Value := ZeitStri(aPruefauftrag.TerminZeit)
