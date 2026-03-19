@@ -22,7 +22,7 @@ type
   TWIP_CSVgegenDB_Form = class(TForm)
     JvPanel1: TJvPanel;
     JvPanel4: TJvPanel;
-    JvPanel5: TJvPanel;
+    pnProt: TJvPanel;
     JvPanel2: TJvPanel;
     JvSplitter1: TJvSplitter;
     lbDateiCSV: TLabel;
@@ -148,22 +148,17 @@ procedure TWIP_CSVgegenDB_Form.LadeCSV;
 begin
   Cursor := crHourGlass;
   try
-//    if fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, fWIPdataWorkList, Handle)
-//    then begin
-//      fWIPdataList.Clear;
-//      fWIPdataWorkList.SortPIundPB;
-//      fWIPdataList.AddRange(fWIPdataWorkList);
-//      AdapterBindSource2.Adapter.Refresh;
-//      FuelleCombos;
-//      lbDateiCSV.Caption := edCSV.Text;
-//    end;
-
-
+    lbGridDB.Visible := false;
     lbDB_ProtText.Visible := false;
     fWIP_Manager.WIP_PruefeDBgegenCVS.Execute(edCSV.Text, Handle);
     lbDateiCSV.Caption := edCSV.Text;
     lbDB_ProtText.Visible := true;
-    LadisMessage('Laden der CSV-Daten ist fertig!');
+    lbGridDB.Visible := true;
+    srcWIPDataSetScrolled(nil);
+
+    if(grdWIP_DB.DataSource.DataSet.IsEmpty)
+    then LadisMessage('Laden der CSV-Daten ist fertig!'+#13#10+'Konnte keine Fehler finden!')
+    else LadisMessage('Laden der CSV-Daten ist fertig!'+#13#10+Format('%d Fehler gefunden!',[grdWIP_DB.DataSource.DataSet.RecordCount]))
   finally
     Cursor := crDefault;
   end;
@@ -186,7 +181,8 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.srcWIPDataSetScrolled(Sender: TObject);
 begin
-  lbGridDB.Caption := Format('%d/%d',[grdWIP_DB.DataSource.DataSet.RecNo, grdWIP_DB.DataSource.DataSet.RecordCount]);
+  if lbGridDB.Visible
+  then lbGridDB.Caption := Format('%d/%d',[grdWIP_DB.DataSource.DataSet.RecNo, grdWIP_DB.DataSource.DataSet.RecordCount]);
 end;
 
 end.
