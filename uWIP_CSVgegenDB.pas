@@ -157,7 +157,7 @@ begin
     srcWIPDataSetScrolled(nil);
 
     if(grdWIP_DB.DataSource.DataSet.IsEmpty)
-    then LadisMessage('Laden der CSV-Daten ist fertig!'+#13#10+'Konnte keine Fehler finden!')
+    then LadisMessage('Laden der CSV-Daten ist fertig!'+#13#10+'Keine Fehler gefunden!')
     else LadisMessage('Laden der CSV-Daten ist fertig!'+#13#10+Format('%d Fehler gefunden!',[grdWIP_DB.DataSource.DataSet.RecordCount]))
   finally
     Cursor := crDefault;
