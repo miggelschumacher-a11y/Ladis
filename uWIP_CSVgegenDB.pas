@@ -112,7 +112,8 @@ end;
 
 procedure TWIP_CSVgegenDB_Form.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
-  if fWIP_Manager.WIP_PruefeDBgegenCVS.LadisProgressForm.InProgress
+  if Assigned(fWIP_Manager.WIP_PruefeDBgegenCVS.LadisProgressForm)
+  and fWIP_Manager.WIP_PruefeDBgegenCVS.LadisProgressForm.InProgress
   then begin
     CanClose := LadisJaNein('Laden der CSV-Daten abbrechen?', TMsgDlgBtn.mbNo);
     fWIP_Manager.WIP_PruefeDBgegenCVS.LadisProgressForm.BringToFront;
