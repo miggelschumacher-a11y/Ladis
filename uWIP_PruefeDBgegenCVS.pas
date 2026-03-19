@@ -100,6 +100,7 @@ type
       fCsvReader: TCsvReader;
       fWorkInProgressData: TWorkInProgressData;
       fAlleProtokolle: TProtlist;
+      fProtokollDateiListe: TObjectDictionary<string,TStringlist>;
       function GetProtokollOrdner():string;
       procedure MakeProtList();
       function SuchePI_EintraegeInProtokoll(const aPI: string; aEintraege: TStringlist; var aDateiname: string):Boolean;
@@ -154,10 +155,12 @@ begin
   fCsvReader := TCsvReader.Create(nil);
   fWorkInProgressData := aWorkInProgressData;
   fAlleProtokolle:= TProtList.Create;
+  fProtokollDateiListe:= TObjectDictionary<string,TStringlist>.Create();
 end;
 
 destructor TWIP_PruefeDBgegenCVS.Destroy;
 begin
+  FreeAndNil(fProtokollDateiListe);
   FreeAndNil(fAlleProtokolle);
   FreeAndNil(fCsvReader);
 end;
@@ -168,6 +171,8 @@ begin
 end;
 
 function TWIP_PruefeDBgegenCVS.Execute(const aDateinameCSV: string; aMessageWin: THandle = 0):Boolean;
+var
+  mUTF8_Text: TStringlist;
 begin
   result := false;
   MakeProtList();
@@ -182,7 +187,14 @@ begin
 //    end;
 
   CsvReader.CommaSeparator := ';';
-  CsvReader.LoadFromFilename(aDateinameCSV);
+//  mUTF8_Text:= TStringlist.Create;
+  try
+//    mUTF8_Text.LoadFromFile(aDateinameCSV, TEncoding.UTF8);
+    CsvReader.LoadFromFilename(aDateinameCSV);
+//    CsvReader.LoadFromString(mUTF8_Text.Text);
+  finally
+//    mUTF8_Text.Free;
+  end;
 
   // Speicher wird automatisch freigegeben
   TLadisProgressForm.StaticShowProgressSingleNoList('Prüfe CSV-Daten gegen DB-Daten'
@@ -457,6 +469,7 @@ begin
         mProt.fName := ProtokollOrdner + mSuchRec.Name;
         mProt.fDateiname := mSuchRec.Name;
         fAlleProtokolle.Add(mProt);
+        fProtokollDateiListe.Add(ProtokollOrdner + mSuchRec.Name, TStringlist.Create);
       finally
         mDateiHandle := FindNext(mSuchRec);
       end;
@@ -475,14 +488,30 @@ function TWIP_PruefeDBgegenCVS.SuchePI_EintraegeInProtokoll(const aPI: string; a
 var
   mProtokoll: TStringlist;
   I, mListIndex: Integer;
+  mKeys: TArray<string>;
 begin
   result := false;
   aDateiname := 'In keiner Protokoll-Datei Einträge gefunden!';
-  mProtokoll:= TStringlist.Create;
+//  mProtokoll:= TStringlist.Create;
+
   try
-    for mListIndex := 0 to fAlleProtokolle.Count-1 do
+//    for mListIndex := 0 to fAlleProtokolle.Count-1 do
+    mKeys := fProtokollDateiListe.Keys.ToArray();
+    for mListIndex := 0 to Length(mKeys)-1 do
     begin
-      mProtokoll.LoadFromFile(fAlleProtokolle[mListIndex].fName);
+      fProtokollDateiListe.TryGetValue(mKeys[mListIndex],mProtokoll);
+
+      if(mProtokoll.Count <= 0)
+      then mProtokoll.LoadFromFile(mKeys[mListIndex]);
+
+//      if not fProtokollDateiListe.ContainsKey(fAlleProtokolle[mListIndex].fDateiname)
+//      then begin
+//        mProtokoll:= TStringlist.Create;
+//        mProtokoll.LoadFromFile(fAlleProtokolle[mListIndex].fName);
+//        fProtokollDateiListe.Add(fAlleProtokolle[mListIndex].fDateiname,mProtokoll);
+//      end
+//      else fProtokollDateiListe.TryGetValue(fAlleProtokolle[mListIndex].fDateiname,mProtokoll);
+
       aEintraege.Clear;
 
       for I := 0 to mProtokoll.Count-1 do
@@ -500,7 +529,7 @@ begin
       end;
     end;//for
   finally
-    mProtokoll.Free;
+//    mProtokoll.Free;
   end;
 end;
 
