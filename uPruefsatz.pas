@@ -570,7 +570,7 @@ begin
       CloseArchiv;
     end; //finally
   end;
-// TODO:
+// TODO -cLoeschePruefsatz: Muss hier noch was gemacht werden?
 //if (Laufend)
 //then begin
 //  PruefVz.Lock;

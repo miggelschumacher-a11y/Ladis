@@ -9804,12 +9804,9 @@ begin                        // Bedingung: vorher muss PiSnr per Netlock gesperr
   // abgeschlossen?
   if PbSatz.Status = 2 then
   begin
-    { TODO : FTP - PB hier prüfen }
     TryStrToInt64(GetPIKey(PbSatz.PIDat,PbSatz.PiLfd),mPI);
-    { DONE : Heristo - PB hier prüfen. }
     // Ändere den Status von "nicht_abgeschlossen" zu "nicht_versendet".
     THeristoData.AendereStatus( mPI,PbSatz.Analyseart, PbSatz.ULfd, THeristoVorgang.AnHeristo, THeristoStatus.nicht_abgeschlossen, THeristoStatus.nicht_versendet);
-    { TODO -cHeristo : Heristo - Jeden PB sofort nach AbschlusPB in einer eigenen Email versenden?  }
 //    THeristoData.Versenden();
     // MS 26.08.2019
     TPerformanceInfoData.StaticProbeAbschliessen(mPI,
@@ -9973,7 +9970,7 @@ begin
                   OpenArchiv(GetMjAusDat(PiSatz.PiDat));
                   if not AddArchiv(PiSatz,PrArr)
                   then begin
-                    { TODO :  AddArchiv hat nicht geklappt }
+                    // TODO -cPbAbschliessen: hat nicht geklappt
                   end;//if
 
                   DelOffen(snr,PiSatz,PrArr);

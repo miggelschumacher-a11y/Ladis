@@ -62,6 +62,7 @@ type
       cBrukerErsteWiederholung = 'w_BrukerReport';
       cBrukerZweiteWiederholung = 'ww_BrukerReport';
       cBrukerDritteWiederholung = 'www_BrukerReport';
+    function GetBrukerOrdner: string;
     var
       fProbe: TProbe;
       fVersandData: TVersandData;
@@ -98,7 +99,6 @@ type
       fFehlerForm: TFehlerForm;
       /// werden sollen. Diese Entscheidung wird vom Anwender
       fPB_NichtmehrPruefenListe: TStringlist;
-      fBrukerOrdner: string;
       fGreenFlag: TMemoryStream;
       fRedFlag: TMemoryStream;
       fArchivEmailAdressen: TStringlist;
@@ -380,7 +380,7 @@ type
     property GestartetWann: TDateTime read fGestartetWann;
     property KomplettTimeInfo: string read GetKomplettTimeInfo;
     property MailList: TList<TMailItem> read fMailList;
-    property BrukerOrdner: string read fBrukerOrdner;
+    property BrukerOrdner: string read GetBrukerOrdner;
     property PbVersandFehler: IFehler read fPbVersandFehler;
     property SyncData: TSyncData read fSyncData;
     property VersandData: TVersandData read fVersandData;
@@ -923,7 +923,7 @@ begin
       try
         CheckBrukerOrdner();
         mInfo.Add('Es wurde keine relevante Bruker-Datei');
-        mInfo.Add(Format('im Verzeichnis "%s" gefunden!',[fBrukerOrdner]));
+        mInfo.Add(Format('im Verzeichnis "%s" gefunden!',[BrukerOrdner]));
       except
         on E : EBrukerOrdner
         do begin
@@ -988,7 +988,7 @@ begin
     if (mPrtPbVersand.Status in [TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsNeuOhneDatei])
     and TAnalyseDB.StaticIsBruker(mPrtPbVersand.AnalyseAsInt)
     then begin
-      if FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
+      if FindBrukerPDF(mPrtPbVersand.PI, BrukerOrdner, mKomplettDateiname)
       then begin
          mPrtPbVersand.BrukerFehlt := false;
          aDateiListe.Add(mKomplettDateiname);
@@ -1002,17 +1002,21 @@ function TPbVersandManager.CheckBrukerOrdner: Boolean;
 var
   s : string;
 begin
-  result := false;
-  s := TKonfig.StaticHoleBrukerOrdner();
-
-  if(s= '')
-  then raise EBrukerOrdner.Create('Bruker-Ordner ist nicht gesetzt');
-
-  if not DirectoryExists(s)
-  then raise EBrukerOrdner.Create('Bruker-Ordner nicht gefunden');
-
-  fBrukerOrdner := s;
+  // MS 18.03.2026
+  // Die Bruker-Dateien sind jetzt auch im OUT-Ordner
   result := true;
+
+//  result := false;
+//  s := TKonfig.StaticHoleBrukerOrdner();
+//
+//  if(s= '')
+//  then raise EBrukerOrdner.Create('Bruker-Ordner ist nicht gesetzt');
+//
+//  if not DirectoryExists(s)
+//  then raise EBrukerOrdner.Create('Bruker-Ordner nicht gefunden');
+//
+//  fBrukerOrdner := s;
+//  result := true;
 end;
 
 /// Es wird geprueft, ob fuer Datei-Eintraege der Datensaetze entsprechende Dateien vorhanden sind.
@@ -1893,7 +1897,6 @@ begin
       then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [mDatei]);
 
       mPDFdm.ExtractPruefbericht(VersandListe, i, mDateiListe.Count, cSucheInKeywords);
-      KopiereInOutOrdner(mDatei);
     end;//for
   finally
     mDateiListe.Free;
@@ -2078,12 +2081,15 @@ begin
                                                               s1 := IncludeTrailingPathDelimiter(OutOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
                                                               if not FileExists(s1)
                                                               then begin
-                                                                // Nein, sie ist auch nicht im OutOrdner
+                                                                // MS 18.03.2026
+                                                                // Bruker-Oordner nicht mehr prüfen
+                                                                // Die Bruker-Dateien sind jetzt auch im OUT-Ordner
                                                                 // Ist die Datei im Bruker-Ordner?
-                                                                s2 := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
-                                                                if not FileExists(s2)
-                                                                then begin
-                                                                  // Nein, sie ist auch nicht im Bruker-Ordner?
+                                                                //s2 := IncludeTrailingPathDelimiter(BrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+                                                                //if not FileExists(s2)
+                                                                //then
+                                                                begin
+                                                                  // Nein, sie ist auch nicht im OutOrdner
                                                                   // Ist die Datei im Kunden-Ordner?
                                                                   s3 := ExpandUNCFileName(TPI_XML_Data.StaticKundeXmlOrdner(mKunde.LadisKunde.Nummer));
                                                                   s3 := IncludeTrailingPathDelimiter(s3) + TPath.GetFileName(mDateiAnhaenge[I]);
@@ -2092,14 +2098,14 @@ begin
                                                                     // Fehlermeldung für die verschiedenen Pfade erzeugen.
                                                                     mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
                                                                     mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
-                                                                    mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
+                                                                    //mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
                                                                     mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s3]));
                                                                     LadisMessage(mFehlendeDateien.Text);
                                                                     continue;
                                                                   end
                                                                   else s := s3;
-                                                                end
-                                                                else s := s2;
+                                                                end;
+                                                                //else s := s2;
                                                               end else s := s1;
                                                             end;//if
 
@@ -3613,6 +3619,13 @@ begin
   end;
 end;
 
+function TPbVersandManager.GetBrukerOrdner: string;
+begin
+  // MS 18.03.2026
+  // Die Bruker-Dateien sind jetzt auch im OUT-Ordner
+  result := OutOrdner;
+end;
+
 function TPbVersandManager.GetDuration: string;
 var
   mSek: integer;
@@ -4245,8 +4258,7 @@ begin
           // Die Honeytrace-Json-Daten werden nicht per Mail versendet
           // Honeytrace-Dateien suchen
 //          SucheHoneytraceDateien(mInfoListe);
-          //DB-Einträge für die Bruker-Dateien werden beim Erzeugen des PDFs erstellt.
-//          DoBrukerDateien;
+          DoBrukerDateien;
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular

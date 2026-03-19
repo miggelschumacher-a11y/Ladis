@@ -626,7 +626,7 @@ uses
   dKalender, uPollenanalyse01, Math, uNevis, uNevisDB, uException,
   uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara,
   uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose,
-  System.Generics.Collections,
+  System.Generics.Collections,uBrukerPDF,
   uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,uReturnCheck,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
@@ -4157,6 +4157,7 @@ procedure TProbeEin.CheckBruker(aEvalData: TEvalData; aPruefsatz: PruefType; aDr
 var
   mPbVersand: TPbVersand;
   mVersion: TVersion;
+  mBrukerPBA: TBrukerPBA;
 begin
   TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
                                       aPruefsatz,
@@ -4178,54 +4179,60 @@ begin
                                         TryStrToInt64(GetPiKey(aPruefsatz.PiDat, aPruefsatz.PiLfd), mPi);
                                         TryStrToInt64(GetPiKey(aPruefsatz.PBDat, aPruefsatz.PBLfd), mPB);
 
+                                        // DONE -cBruker-Berichte mit in den OUT-Ordner: TPbVersandManager.StaticCheckBruker
+                                        // MS 02.02.2026
+                                        // Die Bruker-Datei auf Wunsch von Klaus Beckmann in den OUT-Ordner kopieren
                                         if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon,
                                                                                  mPi,
                                                                                  mBrukerDateiname)
                                         then begin
-                                          aDrucker.BrukerListPDF.Add(TBrukerPBA.create(mBrukerDateiname,
-                                                                                       aAnSatz.Nummer,
-                                                                                       mPB,
-                                                                                       mPi,
-                                                                                       TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,
-                                                                                       aPruefsatz.PBLfd)),
-                                                                     aPruefsatz.ULfd,
-                                                                     aKunde.Nummer,
-                                                                     aPruefsatz.PaNr));
-                                          // DONE -cBruker-Berichte mit in den OUT-Ordner: TPbVersandManager.StaticCheckBruker
-                                          // MS 02.02.2026
-                                          // Die Bruker-Datei auf Wunsch von Klaus Beckmann in den OUT-Ordner kopieren
+                                          // Die Bruker-Datei wird von dem Original-Bruker-Ordner in den OUT-Ordner kopiert
+                                          // und der vollstaendige Dateipfad zurückgegeben
+                                          mBrukerPBA:= TBrukerPBA.create(mBrukerDateiname,
+                                                                         aAnSatz.Nummer,
+                                                                         mPB,
+                                                                         mPi,
+                                                                         TProbenAnalyse.StaticGetVersion(GetPiKey(aPruefsatz.PBDat,aPruefsatz.PBLfd)),
+                                                                         aPruefsatz.ULfd,
+                                                                         aKunde.Nummer,
+                                                                         aPruefsatz.PaNr);
+                                          //aDrucker.BrukerListPDF.Add(mBrukerPBA);
+                                          TBrukerPDF.StaticDoIdentData(ztPDF,
+                                                                       mBrukerPBA,
+                                                                       TSprache.Englisch);
                                           Main.PbVersandManager.KopiereInOutOrdner(mBrukerDateiname);
-                                          mVersion := TVersion.create;
-                                          try
-                                            mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
-                                            // mPbVersand wird weiter unten an Liste gehängt, die den Speicher freigibt.
-                                            mPbVersand := TPbVersand.create(mBrukerDateiname,
-                                                                            IntToStr(mPB) + mVersion.PbVersion,
-                                                                            mPi,
-                                                                            IntToStr(aAnSatz.Nummer),
-                                                                            Strip(aAnSatz.Oberbegriff),
-                                                                            0, // DatasetRowID
-                                                                            aKunde.Nummer,
-                                                                            Strip(aKunde.Firma),
-                                                                            false, // EigeneMail
-                                                                            TPbVersandStatus.pbvsNeu,
-                                                                            true, // aOk,
-                                                                            aPruefsatz.ULfd,
-                                                                            '', // mBemerkungPI.Text,
-                                                                            '', // BemerkungFileOpen(mLadisProbe, false)
-                                                                            0, // DbID
-                                                                            FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
-                                                                            TFormularTyp.ftBruker,
-                                                                            TProbe.StaticGenehmigt(Data, aPruefsatz.ULfd),
-                                                                            aPruefsatz.PaNr,
-                                                                            '', // Portal-Notizen
-                                                                            TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[aPruefsatz.ULfd].TerminDat)
-                                                                            );
-                                          finally
-                                            mVersion.Free;
-                                          end;
 
-                                          aEvalData.PbVersandListe.Add(mPbVersand);
+//                                          mVersion := TVersion.create;
+//                                          try
+//                                            mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
+//                                            // mPbVersand wird weiter unten an Liste gehängt, die den Speicher freigibt.
+//                                            mPbVersand := TPbVersand.create(mBrukerDateiname,
+//                                                                            IntToStr(mPB) + mVersion.PbVersion,
+//                                                                            mPi,
+//                                                                            IntToStr(aAnSatz.Nummer),
+//                                                                            Strip(aAnSatz.Oberbegriff),
+//                                                                            0, // DatasetRowID
+//                                                                            aKunde.Nummer,
+//                                                                            Strip(aKunde.Firma),
+//                                                                            false, // EigeneMail
+//                                                                            TPbVersandStatus.pbvsNeu,
+//                                                                            true, // aOk,
+//                                                                            aPruefsatz.ULfd,
+//                                                                            '', // mBemerkungPI.Text,
+//                                                                            '', // BemerkungFileOpen(mLadisProbe, false)
+//                                                                            0, // DbID
+//                                                                            FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
+//                                                                            TFormularTyp.ftBruker,
+//                                                                            TProbe.StaticGenehmigt(Data, aPruefsatz.ULfd),
+//                                                                            aPruefsatz.PaNr,
+//                                                                            '', // Portal-Notizen
+//                                                                            TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[aPruefsatz.ULfd].TerminDat)
+//                                                                            );
+//                                          finally
+//                                            mVersion.Free;
+//                                          end;
+
+                                          //aEvalData.PbVersandListe.Add(mPbVersand);
                                         end; // if
                                       end // <- TBrukerOkFn
                                       ); // <- TPbVersandManager.StaticCheckBruker
