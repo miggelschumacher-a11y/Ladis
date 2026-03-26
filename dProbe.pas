@@ -89,6 +89,7 @@ type
     mtProbenAnalysePB: TLargeintField;
     mtProbenAnalysePBmitVersionsNr: TStringField;
     mtProbenAnalysePAausFaktu: TIntegerField;
+    prcU_ProbenAnalyseAbschluss: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -233,6 +234,7 @@ type
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
     function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer;
         aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
+    procedure U_ProbenAnalyseAbschluss(aPI: int64; aUlfd: Integer; aAbschluss_Datum: TDateTime; aStatus: Integer; aID: Integer = 0);
     procedure D_SafePAFixPara(aSafePAPIAnalyse_ID: Integer);
     function IU_SafePAFixPara(aSafePAPIAnalyse_ID, aParaNummer, aListenNr: Integer; aID: Integer = 0): Integer;
     function U_ProbenAnalysePB_VersionNR(aID: Integer; const aPB_Nr: string; aVersionNr: Integer): Integer;
@@ -3342,6 +3344,24 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.U_HoneytraceStatus'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.U_ProbenAnalyseAbschluss(aPI: int64; aUlfd: Integer; aAbschluss_Datum: TDateTime; aStatus: Integer; aID: Integer = 0);
+begin
+  try
+    prcU_ProbenAnalyseAbschluss.Parameters.Refresh;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@ID').Value := aID;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@Status').Value := aStatus;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@AbschlussDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aAbschluss_Datum),
+                                                                                                                                true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                                );
+    prcU_ProbenAnalyseAbschluss.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_ProbenAnalyseAbschluss'+#13#10+E.Message);
   end;
 end;
 

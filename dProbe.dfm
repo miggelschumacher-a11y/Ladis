@@ -312,7 +312,7 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_ProbenAnalyse'
     Parameters = <>
-    Left = 320
+    Left = 327
     Top = 392
   end
   object qrProbenAnalyse: TADOQuery
@@ -325,7 +325,7 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_ProbenAnalyse'
     Parameters = <>
-    Left = 432
+    Left = 446
     Top = 392
   end
   object prcInc_SafePA_Version: TADOStoredProc
@@ -354,14 +354,14 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_Honeytrace'
     Parameters = <>
-    Left = 320
+    Left = 327
     Top = 448
   end
   object prcU_HoneytraceAktiv: TADOStoredProc
     Connection = Connection
     ProcedureName = 'U_HoneytraceAktiv'
     Parameters = <>
-    Left = 432
+    Left = 446
     Top = 448
   end
   object qrHoneytrace: TADOQuery
@@ -691,5 +691,13 @@ object ProbeData: TProbeData
     Prepared = True
     Left = 928
     Top = 472
+  end
+  object prcU_ProbenAnalyseAbschluss: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_ProbenAnalyseAbschluss'
+    Parameters = <>
+    Prepared = True
+    Left = 328
+    Top = 512
   end
 end
