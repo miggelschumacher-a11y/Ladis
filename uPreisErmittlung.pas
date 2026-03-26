@@ -811,7 +811,7 @@ begin
       if (mFaktuSatzNr <= 0) then
         continue;
 
-
+      FillChar(mPA_Ptr.fFaktuSatz,SizeOf(mPA_Ptr.fFaktuSatz),0);
       fSeek(fFaktu, mFaktuSatzNr);
       fRead(fFaktu, mPA_Ptr.fFaktuSatz);
       // Kundensatz für mit der Kunden-Nr aus dem Faktusatz laden.
