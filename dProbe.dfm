@@ -237,21 +237,12 @@ object ProbeData: TProbeData
     object mtProbenAnalyseUlfd: TIntegerField
       FieldName = 'Ulfd'
     end
-    object mtProbenAnalysePB: TLargeintField
-      FieldName = 'PB'
-      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
-    end
     object mtProbenAnalysePA: TIntegerField
       FieldName = 'PA'
       Visible = False
     end
     object mtProbenAnalyseVersionNr: TSmallintField
       FieldName = 'VersionNr'
-    end
-    object mtProbenAnalysePBmitVersionsNr: TStringField
-      FieldName = 'PBmitVersionsNr'
-      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
-      Size = 12
     end
     object mtProbenAnalyseInfo: TMemoField
       FieldName = 'Info'
@@ -264,6 +255,9 @@ object ProbeData: TProbeData
     object mtProbenAnalyseSelect: TSmallintField
       FieldName = 'Select'
       OnGetText = mtPASelectGetText
+    end
+    object mtProbenAnalysePAausFaktu: TIntegerField
+      FieldName = 'PAausFaktu'
     end
     object mtProbenAnalyseNeuePA: TIntegerField
       FieldName = 'NeuePA'
@@ -298,6 +292,13 @@ object ProbeData: TProbeData
     object mtProbenAnalyseFaktuDatum: TDateTimeField
       FieldName = 'FaktuDatum'
       OnGetText = mtProbenAnalyseFaktuPiDatumGetText
+    end
+    object mtProbenAnalysePB: TLargeintField
+      FieldName = 'PB'
+    end
+    object mtProbenAnalysePBmitVersionsNr: TStringField
+      FieldName = 'PBmitVersionsNr'
+      Size = 12
     end
   end
   object qrPA: TADOQuery

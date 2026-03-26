@@ -3568,6 +3568,7 @@ begin
             ProbeData.mtProbenAnalyse['FaktuPiDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.PiDat);
             ProbeData.mtProbenAnalyse['FaktuPaDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.PaDat);
             ProbeData.mtProbenAnalyse['FaktuDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.FaktuDat);
+            ProbeData.mtProbenAnalyse['PAausFaktu'] := mFaktuSatz.LadisLafaktuSatz.PaNr;
           end;//if
 
           if(not aUpdateMode)

@@ -39,11 +39,9 @@ type
     prcU_SafePA_RgNr: TADOStoredProc;
     mtProbenAnalyse: TClientDataSet;
     mtProbenAnalyseAnalyseNr: TIntegerField;
-    mtProbenAnalysePB: TLargeintField;
     mtProbenAnalyseAnalysename: TStringField;
     mtProbenAnalysePA: TIntegerField;
     mtProbenAnalyseVersionNr: TSmallintField;
-    mtProbenAnalysePBmitVersionsNr: TStringField;
     qrPA: TADOQuery;
     mtProbenAnalyseInfo: TMemoField;
     mtProbenAnalyseUlfd: TIntegerField;
@@ -88,6 +86,9 @@ type
     qrSafePA_FixPara: TADOQuery;
     prcD_SafePA_FixPara: TADOStoredProc;
     prcIU_SafePA_FixPara: TADOStoredProc;
+    mtProbenAnalysePB: TLargeintField;
+    mtProbenAnalysePBmitVersionsNr: TStringField;
+    mtProbenAnalysePAausFaktu: TIntegerField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
