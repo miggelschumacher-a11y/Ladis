@@ -253,8 +253,8 @@ const
   cID_String_Start = 'ID_Start' + cTextStart;
   cID_String_Ende = cTextende + 'ID_Ende';
   cStrTimeStamp = 'ddmmyyyyhhnnss';
-
-
+  cPA_DruckSlot = 7;
+  cArchivierung = $10;
 type
   TRecordIdentifikation = record
     lfd,snr : integer;
