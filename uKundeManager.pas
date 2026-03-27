@@ -130,8 +130,8 @@ begin
     if LadisKundeData.qrAlleKunden.Locate('Nummer',aKunde.Nummer,[])
     then mRecID := LadisKundeData.qrAlleKunden.FieldByName('REC_ID').AsInteger
   end
-  else if LadeKunde(aKunde.Nummer)
-  then mRecID := fKundeEx.KundeSelectQuery.FieldByName('ID').AsInteger;
+  else if LadisKundeData.LadeKundeNr()(aKunde.Nummer)
+  then mRecID := LadisKundeData.qrKunde.FieldByName('REC_ID').AsInteger;
 
   if (aKunde.RechZeit_u_koPBn > 4) then
   begin

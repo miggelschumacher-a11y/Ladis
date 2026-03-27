@@ -30,7 +30,7 @@ object LadisKundeData: TLadisKundeData
     Left = 48
     Top = 152
   end
-  object prcD_Kunde: TADOStoredProc
+  object prcD_LadisKunde: TADOStoredProc
     Connection = Conn
     ProcedureName = 'D_Kunde'
     Parameters = <>
