@@ -2287,11 +2287,16 @@ begin
 
   vz:=GetCurrentDir;
   if (WFixNr<=0) or (WFixNr>4)            // ungültiger Eintrag ?
-    then if WFixNr = 8 then                                                     //MD 23.02.2012
-            //st:= Ups(Strip('HP LaserJet P2015 Series  WD-Probe'))             //MD 23.02.2012
-            st:= searchWD_Druckername                                           //XF 21.01.2016
-         else  st:=Ups(Strip(WFix.DruckerAnschluss[1]))                         // Standarddrucker für Listen usw.         //MD 23.02.2012
-    else  st:=Ups(Strip(WFix.DruckerAnschluss[WFixNr]));                        //MD 23.02.2012
+  then begin
+    if WFixNr = 8
+    then st:= searchWD_Druckername //XF 21.01.2016
+    else if WFixNr = cPA_DruckSlot
+    // PA-Drucker
+    then st:=Ups(Strip(WFix.DruckerAnschluss[cPA_DruckSlot]))
+    // Standarddrucker für Listen usw.         //MD 23.02.2012
+    else st:=Ups(Strip(WFix.DruckerAnschluss[1]))
+  end
+  else  st:=Ups(Strip(WFix.DruckerAnschluss[WFixNr]));                        //MD 23.02.2012
   //if Drucker<>nil
   //  then Drucker.FilePcnr:=PcNr;                 // neu ab 8.1.2004, PrintXX.yyy aufbauen
   if Length(st)=0 then exit;              // fehlerhafter Eintrag, nichts einstellen
