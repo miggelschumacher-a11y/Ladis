@@ -23,6 +23,7 @@ type
     procedure Button1Click(Sender: TObject);
   private
     { Private-Deklarationen }
+   procedure DoSelect;
    procedure DoUpdate;
    procedure DoSP_Body;
    procedure Execute(aBuildFn: TBuildFn);
@@ -40,7 +41,7 @@ implementation
 procedure TForm1.Button1Click(Sender: TObject);
 begin
   case TSQL_Action(RadioGroup1.ItemIndex) of
-    acSelect: ;
+    acSelect: DoSelect;
     acInsert: ;
     acUpdate: DoUpdate;
     acSP_Body: DoSP_Body;
@@ -48,6 +49,39 @@ begin
 end;
 
 
+
+procedure TForm1.DoSelect;
+var
+  I: Integer;
+begin
+  Execute(function(const aText: string):string
+          begin
+            result := Format('  mSQL.Add('',%s.%s'');',[edVorgabe.Text,aText]);
+          end
+         );
+
+  if(Output.Lines.Count > 0)
+  then begin
+    Output.Lines.Delete(0);
+    Output.Lines.Insert(0,'mSQL := TStringlist.Create;');
+    Output.Lines.Insert(1,'try');
+    Output.Lines.Insert(2,'  mSql.Add(''select'');');
+    for I := 0 to Input.Lines.Count-1 do
+    begin
+      if(Trim(Input.Lines[i]) <> '')
+      then begin
+        Output.Lines.Insert(3,Format('  mSQL.Add(''%s.%s'');',[edVorgabe.Text,Trim(Input.Lines[1])]));
+        break;
+      end;
+    end;
+
+    Output.Lines.Add(Format('  mSQL.Add(''from %s'');',[edVorgabe.Text]));
+    Output.Lines.Add('  mSQL.Add(''where 1=1'');');
+    Output.Lines.Add('finally');
+    Output.Lines.Add('  mSQL.Free');
+    Output.Lines.Add('end;');
+  end;
+end;
 
 procedure TForm1.DoSP_Body;
 begin
