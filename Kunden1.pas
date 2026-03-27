@@ -101,7 +101,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Film, InfoText, Kunden2, Match;
+uses Druck1, Funktion, Film, InfoText, Kunden2, Match, uKundeManager;
 
 {$R *.DFM}
 
@@ -242,11 +242,14 @@ begin
   Data.KeineGedruckteRg := true;
   Data.NettoTage := 14;
   SaveKunde(NeuSnr,Data);
-  if Length(Strip(Data.KKuerzel))>0
-    then KundenSuVz.InsertStr(Data.KKuerzel,NeuSnr);
-  if Length(Strip(Data.Firma))>0
-    then KundenFiVz.InsertStr(Data.Firma,NeuSnr);
 
+  if Length(Strip(Data.KKuerzel))>0
+  then KundenSuVz.InsertStr(Data.KKuerzel,NeuSnr);
+
+  if Length(Strip(Data.Firma))>0
+  then KundenFiVz.InsertStr(Data.Firma,NeuSnr);
+
+  TKundeManager.StaticSpeicherKunde(Data);
   //trace('Neukunde korrigieren');
     //MD 07.09.2011
   SatzEingabe(NeuNr, true); // true -> Neu
@@ -259,7 +262,8 @@ var Prg : TKundenStamm;
     MMState: TMemoryManagerState;   //MD 05.08.2011
     MSize: Cardinal;                //MD 05.08.2011
 begin
-  if CheckZugriffT(21)=false then exit;
+  if CheckZugriffT(21)=false
+  then exit;
   //trace('Mem='+Stri(AllocMemSize)+' belegt');
   try
     Prg := nil;
@@ -345,6 +349,7 @@ begin
                   then KundenIsVz.DeleteStr(st,snr);
               end; 24.05.07}
 
+        TKundeManager.StaticLoescheKunde(Data.Nummer);
         DeleteDatenSatz(fKunden,snr);
       end;
   NetUnlock(fKunden,snr,NetJobNr);

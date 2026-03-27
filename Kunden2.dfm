@@ -2226,8 +2226,8 @@ object KundenStamm: TKundenStamm
                 AlignWithMargins = True
                 Left = 3
                 Top = 3
-                Width = 107
-                Height = 16
+                Width = 322
+                Height = 20
                 Align = alClient
                 Alignment = taCenter
                 Caption = 'Analysen mit AI'
@@ -2237,6 +2237,8 @@ object KundenStamm: TKundenStamm
                 Font.Name = 'MS Sans Serif'
                 Font.Style = [fsBold]
                 ParentFont = False
+                ExplicitWidth = 107
+                ExplicitHeight = 16
               end
             end
             object grdAnalyseAI: TJvDBUltimGrid
@@ -2414,8 +2416,8 @@ object KundenStamm: TKundenStamm
                   AlignWithMargins = True
                   Left = 3
                   Top = 3
-                  Width = 239
-                  Height = 16
+                  Width = 722
+                  Height = 20
                   Align = alClient
                   Alignment = taCenter
                   Caption = 'Bei diesen Analysen AI weglassen'
@@ -2425,6 +2427,8 @@ object KundenStamm: TKundenStamm
                   Font.Name = 'MS Sans Serif'
                   Font.Style = [fsBold]
                   ParentFont = False
+                  ExplicitWidth = 239
+                  ExplicitHeight = 16
                 end
               end
               object grdAnalyseWeglassen: TJvDBUltimGrid

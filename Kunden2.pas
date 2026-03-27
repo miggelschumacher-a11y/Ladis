@@ -399,7 +399,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, uException, uExport, uHoneytrace, uHoneytraceManager, dChangeLog, Variants, uEMail;
+uses Druck1, Funktion, uException, uExport, uHoneytrace, uHoneytraceManager, dChangeLog, Variants, uEMail, uKundeManager;
 
 {$R *.DFM}
 
@@ -1463,7 +1463,7 @@ begin
           then
             begin
               Close;
-              exit;      // keine Korrektur mцglich
+              exit;      // keine Korrektur möglich
             end;
       end;
   OpenZusatz(5,fs);     // Herkunftsland
@@ -1858,6 +1858,8 @@ begin
 
       fKundeEx.Kunde_AnalyseAI_Query.Next;
     end;//while
+
+    TKundeManager.StaticSpeicherKunde(Data);
     FuelleWegAnalysenCmp(fWegAnalysenList);
   finally
     cdsAnalysenWeglassen.EnableControls;

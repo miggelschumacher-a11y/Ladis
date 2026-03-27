@@ -5,6 +5,7 @@
   Projekt-Datei mit dem einzigen Aufruf der Hauptdatei in Funktion.pas}
 
 program Ladis;
+
 uses
   Forms,
   CSVReader in 'CSV-Reader\source\CSVReader.pas',
@@ -321,11 +322,8 @@ uses
   uWorkInProgress in 'uWorkInProgress.pas',
   dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule},
   dStruktur in 'dStruktur.pas' {StrukturData: TDataModule},
-  uPreisErmittlung in 'uPreisErmittlung.pas',
-  uStruktur in 'uStruktur.pas',
   dLadisKunde in 'dLadisKunde.pas' {LadisKundeData: TDataModule},
-  uWIP_PruefeDBgegenCVS in 'uWIP_PruefeDBgegenCVS.pas',
-  uWIP_CSVgegenDB in 'uWIP_CSVgegenDB.pas' {WIP_CSVgegenDB_Form};
+  uKundeManager in 'uKundeManager.pas';
 
 {$R *.RES}
 

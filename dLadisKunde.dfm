@@ -27,8 +27,14 @@ object LadisKundeData: TLadisKundeData
     Connection = Conn
     ProcedureName = 'IU_LadisKunde'
     Parameters = <>
-    Prepared = True
     Left = 48
     Top = 152
+  end
+  object prcD_LadisKunde: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'D_Kunde'
+    Parameters = <>
+    Left = 48
+    Top = 216
   end
 end

@@ -11,6 +11,7 @@ type
     qrKunde: TADOQuery;
     qrAlleKunden: TADOQuery;
     prcIU_LadisKunde: TADOStoredProc;
+    prcD_LadisKunde: TADOStoredProc;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -19,6 +20,7 @@ type
     procedure PrepKundeWhereNummer;
     procedure PrepKundeWhereREC_ID;
   public
+    procedure LoescheKunde(aNummer: Integer);
     procedure LadeAlleKunden;
     function LadeKunde(aREC_ID, aNummer: Integer): Boolean;
     function LadeKundeNr(aNummer: Integer): Boolean;
@@ -227,6 +229,21 @@ begin
     result := mSQL.Text;
   finally
     mSQL.Free
+  end;
+end;
+
+/// <summary>
+/// Löscht den Kunden mit der aNummer aus der Tabelle "Kunden"
+/// </summary>
+procedure TLadisKundeData.LoescheKunde(aNummer: Integer);
+begin
+  try
+    prcD_LadisKunde.Parameters.Refresh;
+    prcD_LadisKunde.Parameters.ParamByName('@KundeNr').Value := aNummer;
+    prcD_LadisKunde.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TLadisKundeData.LoescheKunde-> '+E.Message);
   end;
 end;
 

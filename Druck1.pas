@@ -129,7 +129,7 @@ procedure TDru.Reset(WFixDruckerNr:integer);  {##}
 var i : integer;
     mFileName : string;
 begin
-  fArchivierungsDoppel:=($10 and WFixDruckerNr)>0;  // ab 18.02.06
+  fArchivierungsDoppel:=(cArchivierung and WFixDruckerNr)>0;  // ab 18.02.06
   WFixDruckerNr:=WFixDruckerNr and $0f;            // Archivierungsbit ausblenden
   DruckerNummer:=WFixDruckerNr;
   if (DruckerNummer<1) or (DruckerNummer>8) then DruckerNummer:=1;
@@ -620,7 +620,7 @@ begin
     then
       begin
         d:=DruckerNummer;
-        if fArchivierungsDoppel then d:=d or $10;  // für Archivierung ab 18.01.07
+        if fArchivierungsDoppel then d:=d or cArchivierung;  // für Archivierung ab 18.01.07
         Application.CreateForm(TDruckDialog,DruckDialog);
         Self.WirkstoffListPDF.Copy(DruckDialog.WirkstoffListPDF);
         Self.BrukerListPDF.Copy(DruckDialog.BrukerListPDF);
@@ -646,7 +646,7 @@ begin
     then
       begin
         d:=DruckerNummer;
-        if fArchivierungsDoppel then d:=d or $10;  // für Archivierung ab 18.01.07
+        if fArchivierungsDoppel then d:=d or cArchivierung;  // für Archivierung ab 18.01.07
         Application.CreateForm(TDruckDialog,DruckDialog);
         DruckDialog.Titel:=Titel;
         DruckDialog.Init(d,FileName,self.POA_Liste, Sprachen); // übernimmt den Namen der Datei für eigenen Stream
@@ -753,7 +753,7 @@ begin
     then
       begin
         d:=DruckerNummer;
-        if fArchivierungsDoppel then d:=d or $10;  // für Archivierung ab 18.01.07
+        if fArchivierungsDoppel then d:=d or cArchivierung;  // für Archivierung ab 18.01.07
         Application.CreateForm(TDruckDialog,DruckDialog);
         DruckDialog.Titel:=Titel;
         DruckDialog.Init(d,FileName,self.POA_Liste, Sprachen); // übernimmt den Namen der Datei für eigenen Stream

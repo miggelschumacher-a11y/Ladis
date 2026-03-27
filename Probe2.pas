@@ -11006,12 +11006,13 @@ begin
       try
         Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         Drucker.Titel := gx('2808:Prüfauftrag ') + Strip(Data.Charge1);
-        Drucker.Reset($10); // mit Archivierung $10
-
+        // MS 27.03.2026
+        // In den Systemeinstellungen wurde ein eigener Druck-Slot für PA eingestellt, der auf das Array WFix.DruckerAnschluss zielt.
+        // Mit Archivierung $10
+        Drucker.Reset(cArchivierung or cPA_DruckSlot);
         fPA_ProbenAnalyseListe.Clear;
         mtPA.DisableControls;
         fMerkPA := mtPA.FieldByName('PA').AsInteger;
-
           //MS 06.03.2025
 //            „DruckeProbenPruefauftrag“ wird nachfolgend zweimal aufgerufen.
 //            Dabei werden alle PI-Datensätze, die zu FaSatz.PaNr gehören, ermittelt.
