@@ -3355,9 +3355,9 @@ begin
     prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
     prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@Ulfd').Value := aUlfd;
     prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@Status').Value := aStatus;
-    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@AbschlussDat').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aAbschluss_Datum),
-                                                                                                                                true // Gibt null zurueck bei ungültigem Datum
-                                                                                                                                );
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aAbschluss_Datum),
+                                                                                                                                  true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                                  );
     prcU_ProbenAnalyseAbschluss.ExecProc;
   except
     on E: Exception
