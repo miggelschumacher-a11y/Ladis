@@ -131,6 +131,8 @@ type
     JvDBNavigator1: TJvDBNavigator;
     OpenDialog2: TOpenDialog;
     Button4: TButton;
+    Label23: TLabel;
+    cbxPA_Drucker: TComboBox;
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure Merke;
     procedure JobEintragen(Sender: TObject);
@@ -232,6 +234,7 @@ begin
   SetStr(Drucker4Box.Text,WFix.DruckerAnschluss[4],SizeOf(WFix.DruckerAnschluss[1]));
   SetStr(Com1Name.Text,WFix.DruckerAnschluss[5],SizeOf(WFix.DruckerAnschluss[5]));
   SetStr(cbxEtikettenDrucker.Text,WFix.DruckerAnschluss[6],SizeOf(WFix.DruckerAnschluss[1]));
+  SetStr(cbxPA_Drucker.Text,WFix.DruckerAnschluss[7],SizeOf(WFix.DruckerAnschluss[1]));
   WFix.DruckerGrafikArt[1]:=ValNr(GrafikArt1.Text);
   WFix.DruckerGrafikArt[2]:=ValNr(GrafikArt2.Text);
 
@@ -474,24 +477,34 @@ begin
   Drucker3Box.Items:=Stl;
   Drucker4Box.Items:=Stl;
   cbxEtikettenDrucker.Items := Stl;
+  cbxPA_Drucker.Items := Stl;
   Drucker1Box.ItemIndex:=-1;
   Drucker2Box.ItemIndex:=-1;
   Drucker3Box.ItemIndex:=-1;
   Drucker4Box.ItemIndex:=-1;
   cbxEtikettenDrucker.ItemIndex := -1;
+  cbxPA_Drucker.ItemIndex := -1;
   for i:=0 to Stl.Count-1 do
     begin
       st:=Copy(Strip(Stl[i]),1,Sizeof(WFix.DruckerAnschluss[1]));
+
       if Strip(WFix.DruckerAnschluss[1])=st
         then Drucker1Box.ItemIndex:=i;
+
       if Strip(WFix.DruckerAnschluss[2])=st
         then Drucker2Box.ItemIndex:=i;
+
       if Strip(WFix.DruckerAnschluss[3])=st
         then Drucker3Box.ItemIndex:=i;
+
       if Strip(WFix.DruckerAnschluss[4])=st
         then Drucker4Box.ItemIndex:=i;
+
       if Strip(WFix.DruckerAnschluss[6])=st
         then cbxEtikettenDrucker.ItemIndex:=i;
+
+      if Strip(WFix.DruckerAnschluss[7])=st
+        then cbxPA_Drucker.ItemIndex:=i;
     end;
 
 
@@ -579,6 +592,7 @@ begin
   SetFeld(Drucker3Box,1,0);
   SetFeld(Drucker4Box,1,0);
   SetFeld(cbxEtikettenDrucker,1,0);
+  SetFeld(cbxPA_Drucker,1,0);
   SetFeld(DruckerYOffset1,1,1);
   SetFeld(DruckerXOffset1,1,1);
   SetFeld(DruckerYOffset2,1,1);
