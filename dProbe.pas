@@ -199,6 +199,15 @@ type
     function SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
     function SetPA_PI(const aPI: string; aSafePAPIAnalyse_ID: Integer): Integer;
     function SetPA_PIPABemerkung(const aPIPABemerkung: string; aSafePAPIAnalyse_ID: Integer): Integer;
+    /// <summary>
+    /// Rechnungs-Nr. in SafePA setzen
+    /// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+    /// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+    /// Es wird der Wert aus dem ersten Eintrag verwendet
+    /// Ein PA wird immer in einer Rechnung abgerechnet. 
+    /// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
+    /// Ansonsten liegt ein Fehler vor.
+    /// </summary>
     procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
     function SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer; overload;
     function SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
@@ -2989,6 +2998,15 @@ begin
   end;
 end;
 
+/// <summary>
+/// Rechnungs-Nr. in SafePA setzen
+/// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+/// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+/// Es wird der Wert aus dem ersten Eintrag verwendet
+/// Ein PA wird immer in einer Rechnung abgerechnet. 
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
 procedure TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer);
 begin
   try

@@ -10778,7 +10778,7 @@ begin
     LadisMessage('Diese Funktion ist noch nicht fertig!');
     exit;
   end;//if
-  TProbeManager.StaticAdd_ProbePruefauftrag_Exc_ProbeEx;
+  TProbeManager.StaticAdd_ProbePruefauftrag_Exc_ProbeEx(now);
 //  TProbeManager.StaticErstelleProbenAusDB_Daten;
 end;
 
