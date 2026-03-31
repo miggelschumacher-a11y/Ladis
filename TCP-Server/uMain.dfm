@@ -10,12 +10,10 @@ object MainForm: TMainForm
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
-  OldCreateOrder = False
   Position = poScreenCenter
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnResize = FormResize
-  PixelsPerInch = 96
   TextHeight = 13
   object pnProbe: TJvPanel
     AlignWithMargins = True
@@ -97,7 +95,6 @@ object MainForm: TMainForm
           DataSource = srcClient
           VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
           Align = alClient
-          Kind = dbnHorizontal
           TabOrder = 0
         end
         object JvDBUltimGrid1: TJvDBUltimGrid
@@ -188,6 +185,7 @@ object MainForm: TMainForm
           Height = 21
           Style = csDropDownList
           TabOrder = 0
+          Text = ''
           OnChange = cmbPcNrChange
         end
       end

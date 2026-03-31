@@ -5,7 +5,7 @@ package TcpPackage;
 {$ALIGN 8}
 {$ASSERTIONS ON}
 {$BOOLEVAL OFF}
-{$DEBUGINFO ON}
+{$DEBUGINFO OFF}
 {$EXTENDEDSYNTAX ON}
 {$IMPORTEDDATA ON}
 {$IOCHECKS ON}
@@ -37,10 +37,7 @@ requires
   dsnap,
   dbrtl,
   vclimg,
-  websnap,
-  webdsnap,
   IndyProtocols,
-  Intraweb_120_160,
   JvCore,
   JvCustom,
   LoginUser;
@@ -51,7 +48,6 @@ contains
   uTcpClientManager in 'uTcpClientManager.pas',
   uTcpManager in 'uTcpManager.pas',
   uTcpMessage in 'uTcpMessage.pas',
-  uTcpServerManager in 'uTcpServerManager.pas',
-  uBasisThreads in '..\uBasisThreads.pas';
+  uTcpServerManager in 'uTcpServerManager.pas';
 
 end.

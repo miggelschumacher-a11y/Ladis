@@ -112,7 +112,7 @@
         <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
-        <DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\HtmlViewer\HtmlViewer-11.9\source;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\HtmlViewer\HtmlViewer-11.9\source;C:\Projekte\LaDIS_Test\TCP-Server;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_StrictVarStrings>true</DCC_StrictVarStrings>
         <BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
         <DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
@@ -445,7 +445,6 @@
         <DCCReference Include="uConvertDatum.pas"/>
         <DCCReference Include="uDatei.pas"/>
         <DCCReference Include="uDatenCheck.pas"/>
-        <DCCReference Include="uBasisThreads.pas"/>
         <DCCReference Include="uDatumForm.pas">
             <Form>DatumForm</Form>
         </DCCReference>

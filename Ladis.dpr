@@ -133,7 +133,6 @@ uses
   uConvertDatum in 'uConvertDatum.pas',
   uDatei in 'uDatei.pas',
   uDatenCheck in 'uDatenCheck.pas',
-  uBasisThreads in 'uBasisThreads.pas',
   uDatumForm in 'uDatumForm.pas' {DatumForm},
   uDBGridExtras in 'uDBGridExtras.pas',
   uDocumentTyp in 'uDocumentTyp.pas',
@@ -324,6 +323,9 @@ uses
   dStruktur in 'dStruktur.pas' {StrukturData: TDataModule},
   dLadisKunde in 'dLadisKunde.pas' {LadisKundeData: TDataModule},
   uKundeManager in 'uKundeManager.pas';
+//  uBasisThreads in 'uBasisThreads.pas';
+//  uTcpClientManager in 'TCP-Server\uTcpClientManager.pas',
+//  uTcpManager in 'TCP-Server\uTcpManager.pas';
 
 {$R *.RES}
 
