@@ -10524,7 +10524,6 @@ var
   mInfo : TStringlistEx;
   mMonatJahr : Integer;
   mProbenSatz: ProbenType;
-
   mPiListe : TStringlistEx;
   mMonateReorgListe : TStringlistEx;
   mProbensatzFile: integer;
@@ -10535,12 +10534,13 @@ var
   mProbe : TProbe;
   mAnzOk: Integer;
   mAnzFehler: Integer;
-  I: Integer;
+  I,j: Integer;
   mProbeManager: TProbeManager;
   mProbenAnalyseListe: TProbenAnalysenListe;
   mProbenAnalyse: TProbenAnalyse;
   mKuSatz: KundenType;
-  mPI64: Int64;
+  mProbenListe: TProbenListe;
+  mPrognose: TPrognose;
 begin
   if not CheckUniqueUser then
     exit;
@@ -10551,9 +10551,10 @@ begin
   mMonateReorgListe.Sorted := true;
   mMonateReorgListe.Duplicates := TDuplicates.dupIgnore;
   mInfo := TStringlistEx.Create;
-  mProbe := TProbe.Create();
   mProbeManager:= TProbeManager.Create();
   mProbenAnalyseListe:= TProbenAnalysenListe.Create;
+  mProbenListe:= TProbenListe.Create;
+  mPrognose:= TPrognose.Create;
   try
     if (FindFirst(cOrdner + 'PROB*.TMP', faAnyFile, mSuchProbeRec) = 0) then
     begin
@@ -10592,8 +10593,9 @@ begin
               while mProbeFileStream.Position < mProbeFileStream.Size do
               begin
                 mProbeFileStream.Read(mProbenSatz,Sizeof(mProbenSatz));
-                if mProbe.LoadProbe(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd))
-                then raise Exception.CreateFmt('PI%s ist bereits vorhanden!',[mProbe.GetPI]);
+
+                if TProbe.StaticProbeExists(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd))
+                then raise Exception.CreateFmt('PI%s ist bereits vorhanden!',[GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd)]);
 
                 InsertIntegerSatz(mProbensatzFile,mProbenSatz.KundenNummer0,mProbensatzNr);
 
@@ -10610,24 +10612,9 @@ begin
                   ArProbPiVz.InsertStr(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr);
                 end;
 
+                mProbe := TProbe.Create();
                 mProbe.LadisProbe := mProbenSatz;
-                // Aus DB loeschen
-                mProbeManager.ProbeData.LoescheProbeExPI(mProbe.GetPI());
-                // Neu in DB anlegen
-                mProbeManager.SpeicherProbeDB(mProbenSatz);
-                mProbenAnalyseListe.Clear;
-                for i := 1 to Length(mProbenSatz.PruefAuftrag)
-                do begin
-                  if(mProbenSatz.PruefAuftrag[i].Art <= 0)
-                  then continue;
-
-                  GetKunde(GetKuNrFuerAuftrag(i, mProbenSatz), mKuSatz);
-                  mProbenAnalyseListe.AddProbenAnalyse( mProbe.GetPI()
-                                                       ,i // ulfd
-                                                       ,mKuSatz.Nummer
-                                                       ,mProbenSatz.PruefAuftrag[i]);
-                end;//for
-                mProbeManager.SpeicherProbenAnalyse(mProbenAnalyseListe);
+                mProbenListe.Add(mProbe);
                 mInfo.Add(Format('PI: %s Probensatz mit Nr: %d geschrieben',[GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr]));
               end;//while
             finally
@@ -10652,6 +10639,7 @@ begin
             finally
               mPruefFileStream.Free;
             end;
+
             Inc(mAnzOk);
           end;//if
         except
@@ -10683,15 +10671,46 @@ begin
       end;
     end;
 
+    // Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+    // Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+    // Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+    for i := 0 to mProbenListe.Count-1
+    do begin
+      mProbenSatz := mProbenListe[i].LadisProbe;
+      // Aus DB loeschen
+      mProbeManager.ProbeData.LoescheProbeExPI(mProbenListe[i].GetPI());
+      // Neu in DB anlegen
+      mProbeManager.SpeicherProbeDB(mProbenSatz);
+      mProbenAnalyseListe.Clear;
+      for j := 1 to Length(mProbenSatz.PruefAuftrag)
+      do begin
+        if(mProbenSatz.PruefAuftrag[j].Art <= 0)
+        then continue;
+
+        GetKunde(GetKuNrFuerAuftrag(j, mProbenSatz), mKuSatz);
+        mProbenAnalyseListe.AddProbenAnalyse( mProbenListe[i].GetPI()
+                                             ,j // ulfd
+                                             ,mKuSatz.Nummer
+                                             ,mProbenSatz.PruefAuftrag[i]);
+      end;//for
+      mProbeManager.SpeicherProbenAnalyse(mProbenAnalyseListe);
+      TPrognose.StaticDoPrognose(mProbenListe[i],
+                                 Zugriff.Nummer,
+                                 false // false ->  // Ohne Prognose-Protokoll
+                                 );
+    end;//for
+
+
     mInfo.Insert(0,FormatDateTime('dd.mm.yyyy hh:nn:ss', now));
     mInfo.Insert(1,Format('Anzahl-Ok: %d',[mAnzOk]));
     mInfo.Insert(2,Format('Anzahl-Fehler: %d',[mAnzFehler]));
     mInfo.SaveToFile(cOrdner + 'Einlesen-Log.txt');
     LadisMessage('Aktion abgeschlossen! -> Siehe: '+ cOrdner + 'Einlesen-Log.txt');
   finally
+    mPrognose.Free;
+    mProbenListe.Free;
     mProbenAnalyseListe.Free;
     mProbeManager.Free;
-    mProbe.Free;
     mInfo.Free;
     mMonateReorgListe.Free;
   end;
