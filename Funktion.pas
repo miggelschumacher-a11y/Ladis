@@ -10534,13 +10534,10 @@ var
   mProbe : TProbe;
   mAnzOk: Integer;
   mAnzFehler: Integer;
-  I,j: Integer;
+  I: Integer;
   mProbeManager: TProbeManager;
-  mProbenAnalyseListe: TProbenAnalysenListe;
   mProbenAnalyse: TProbenAnalyse;
-  mKuSatz: KundenType;
   mProbenListe: TProbenListe;
-  mPrognose: TPrognose;
 begin
   if not CheckUniqueUser then
     exit;
@@ -10552,9 +10549,7 @@ begin
   mMonateReorgListe.Duplicates := TDuplicates.dupIgnore;
   mInfo := TStringlistEx.Create;
   mProbeManager:= TProbeManager.Create();
-  mProbenAnalyseListe:= TProbenAnalysenListe.Create;
   mProbenListe:= TProbenListe.Create;
-  mPrognose:= TPrognose.Create;
   try
     if (FindFirst(cOrdner + 'PROB*.TMP', faAnyFile, mSuchProbeRec) = 0) then
     begin
@@ -10670,46 +10665,15 @@ begin
         end;
       end;
     end;
-
-    // Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
-    // Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
-    // Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
-    for i := 0 to mProbenListe.Count-1
-    do begin
-      mProbenSatz := mProbenListe[i].LadisProbe;
-      // Aus DB loeschen
-      mProbeManager.ProbeData.LoescheProbeExPI(mProbenListe[i].GetPI());
-      // Neu in DB anlegen
-      mProbeManager.SpeicherProbeDB(mProbenSatz);
-      mProbenAnalyseListe.Clear;
-      for j := 1 to Length(mProbenSatz.PruefAuftrag)
-      do begin
-        if(mProbenSatz.PruefAuftrag[j].Art <= 0)
-        then continue;
-
-        GetKunde(GetKuNrFuerAuftrag(j, mProbenSatz), mKuSatz);
-        mProbenAnalyseListe.AddProbenAnalyse( mProbenListe[i].GetPI()
-                                             ,j // ulfd
-                                             ,mKuSatz.Nummer
-                                             ,mProbenSatz.PruefAuftrag[i]);
-      end;//for
-      mProbeManager.SpeicherProbenAnalyse(mProbenAnalyseListe);
-      TPrognose.StaticDoPrognose(mProbenListe[i],
-                                 Zugriff.Nummer,
-                                 false // false ->  // Ohne Prognose-Protokoll
-                                 );
-    end;//for
-
-
+    // DB-Daten der Proben neu anlegen
+    mProbeManager.ProbenNeuAnlegen(mProbenListe);
     mInfo.Insert(0,FormatDateTime('dd.mm.yyyy hh:nn:ss', now));
     mInfo.Insert(1,Format('Anzahl-Ok: %d',[mAnzOk]));
     mInfo.Insert(2,Format('Anzahl-Fehler: %d',[mAnzFehler]));
     mInfo.SaveToFile(cOrdner + 'Einlesen-Log.txt');
     LadisMessage('Aktion abgeschlossen! -> Siehe: '+ cOrdner + 'Einlesen-Log.txt');
   finally
-    mPrognose.Free;
     mProbenListe.Free;
-    mProbenAnalyseListe.Free;
     mProbeManager.Free;
     mInfo.Free;
     mMonateReorgListe.Free;
