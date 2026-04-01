@@ -608,7 +608,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
 
 
 {$R *.DFM}
@@ -10536,6 +10536,11 @@ var
   mAnzOk: Integer;
   mAnzFehler: Integer;
   I: Integer;
+  mProbeManager: TProbeManager;
+  mProbenAnalyseListe: TProbenAnalysenListe;
+  mProbenAnalyse: TProbenAnalyse;
+  mKuSatz: KundenType;
+  mPI64: Int64;
 begin
   if not CheckUniqueUser then
     exit;
@@ -10547,6 +10552,8 @@ begin
   mMonateReorgListe.Duplicates := TDuplicates.dupIgnore;
   mInfo := TStringlistEx.Create;
   mProbe := TProbe.Create();
+  mProbeManager:= TProbeManager.Create();
+  mProbenAnalyseListe:= TProbenAnalysenListe.Create;
   try
     if (FindFirst(cOrdner + 'PROB*.TMP', faAnyFile, mSuchProbeRec) = 0) then
     begin
@@ -10561,8 +10568,8 @@ begin
           StrReplace(s,'.TMP', '',[]);
           Trim(s);
           s := Copy(s,Pos('_', s) + 1, Length(s));
-          if not TryStrToInt(s,mMonatJahr) then
-            raise Exception.CreateFmt('Datei: ' + mSuchProbeRec.Name + ' Fehler ->Monat-Jahr  ',[]);
+          if not TryStrToInt(s,mMonatJahr)
+          then raise Exception.CreateFmt('Datei: ' + mSuchProbeRec.Name + ' Fehler ->Monat-Jahr  ',[]);
 
           if mMonatJahr > 0 then
           begin
@@ -10585,10 +10592,11 @@ begin
               while mProbeFileStream.Position < mProbeFileStream.Size do
               begin
                 mProbeFileStream.Read(mProbenSatz,Sizeof(mProbenSatz));
-                if mProbe.LoadProbe(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd)) then
-                  raise Exception.CreateFmt('PI%s ist bereits vorhanden!',[mProbe.GetPI]);
+                if mProbe.LoadProbe(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd))
+                then raise Exception.CreateFmt('PI%s ist bereits vorhanden!',[mProbe.GetPI]);
 
                 InsertIntegerSatz(mProbensatzFile,mProbenSatz.KundenNummer0,mProbensatzNr);
+
                 if mMonatJahr = 0 then
                 begin
                   SaveProbe(mProbensatzNr,mProbenSatz);
@@ -10601,6 +10609,25 @@ begin
                   ArProbenVz.InsertStr(GetProbenKey(mProbenSatz.KundenNummer0,mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr);
                   ArProbPiVz.InsertStr(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr);
                 end;
+
+                mProbe.LadisProbe := mProbenSatz;
+                // Aus DB loeschen
+                mProbeManager.ProbeData.LoescheProbeExPI(mProbe.GetPI());
+                // Neu in DB anlegen
+                mProbeManager.SpeicherProbeDB(mProbenSatz);
+                mProbenAnalyseListe.Clear;
+                for i := 1 to Length(mProbenSatz.PruefAuftrag)
+                do begin
+                  if(mProbenSatz.PruefAuftrag[i].Art <= 0)
+                  then continue;
+
+                  GetKunde(GetKuNrFuerAuftrag(i, mProbenSatz), mKuSatz);
+                  mProbenAnalyseListe.AddProbenAnalyse( mProbe.GetPI()
+                                                       ,i // ulfd
+                                                       ,mKuSatz.Nummer
+                                                       ,mProbenSatz.PruefAuftrag[i]);
+                end;//for
+                mProbeManager.SpeicherProbenAnalyse(mProbenAnalyseListe);
                 mInfo.Add(Format('PI: %s Probensatz mit Nr: %d geschrieben',[GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr]));
               end;//while
             finally
@@ -10616,10 +10643,9 @@ begin
                 fSeek(mPruefsatzFile,mPruefsatzNr);
                 fWrite(mPruefsatzFile, mPruefSatz);
 
-                if mMonatJahr = 0 then
-                  PruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr)
-                else
-                  ArPruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr);
+                if mMonatJahr = 0
+                then PruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr)
+                else ArPruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr);
 
                 mInfo.Add(Format('PI: %s Prüfsatz mit Nr: %d geschrieben',[GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mPruefsatzNr]));
               end;//while
@@ -10663,6 +10689,8 @@ begin
     mInfo.SaveToFile(cOrdner + 'Einlesen-Log.txt');
     LadisMessage('Aktion abgeschlossen! -> Siehe: '+ cOrdner + 'Einlesen-Log.txt');
   finally
+    mProbenAnalyseListe.Free;
+    mProbeManager.Free;
     mProbe.Free;
     mInfo.Free;
     mMonateReorgListe.Free;
