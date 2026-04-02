@@ -2368,7 +2368,7 @@ begin
       // In CheckLastWriteTime wird geprüft, ob die Datei in fBackupVersandList vorhanden ist.
       // Falls nicht gibt CheckLastWriteTime eqNotExists zurück.
       mCheckLastWriteTimeResult := CheckLastWriteTime(mSuchOrdner + mSuchRec.Name);
-      if (mCheckLastWriteTimeResult = eqEqual)
+      if (mCheckLastWriteTimeResult = eqNotExists)
       then mCheckLastWriteTimeResult := CheckLastWriteTime(LokalOut + mSuchRec.Name);
 
       if (mCheckLastWriteTimeResult = eqEqual)
