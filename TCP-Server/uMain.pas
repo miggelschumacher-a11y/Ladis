@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uTcpServerManager,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.ComCtrls, JvExComCtrls,
-  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvComponentBase, JvThreadTimer, JvTrayIcon, JvExStdCtrls, JvCombobox;
+  uTcpMessage, JvStatusBar, Vcl.StdCtrls, Vcl.DBCtrls, JvDBControls, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, JvComponentBase, JvThreadTimer, JvTrayIcon, JvExStdCtrls, JvCombobox, Vcl.Buttons;
 
 type
   TMainForm = class(TForm)

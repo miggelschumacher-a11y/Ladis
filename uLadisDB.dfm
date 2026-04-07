@@ -1,5 +1,4 @@
 object LadisDB: TLadisDB
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 478

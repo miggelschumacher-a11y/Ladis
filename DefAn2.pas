@@ -1553,8 +1553,6 @@ begin
   Application.OnHint:=MerkHint;
   DelJob(NetJobNr);
   Action:=caFree;
-  // Refresh der Analysenliste
-  gAnalysenListe.FuelleAusLadis();
 end;
 
 procedure TAnalyseDef.JobEintragen(Sender: TObject);

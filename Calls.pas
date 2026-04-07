@@ -3705,6 +3705,7 @@ end;
 procedure SavePruef(Nr : integer; var Satz : PruefType);
 begin
   WriteDatenSatz(fPruef,Nr,Satz);
+
 end;
 
 procedure SaveArPruef(Nr : integer; var Satz : PruefType);
@@ -9806,13 +9807,23 @@ begin                        // Bedingung: vorher muss PiSnr per Netlock gesperr
   begin
     TryStrToInt64(GetPIKey(PbSatz.PIDat,PbSatz.PiLfd),mPI);
     // Ändere den Status von "nicht_abgeschlossen" zu "nicht_versendet".
-    THeristoData.AendereStatus( mPI,PbSatz.Analyseart, PbSatz.ULfd, THeristoVorgang.AnHeristo, THeristoStatus.nicht_abgeschlossen, THeristoStatus.nicht_versendet);
+    THeristoData.AendereStatus( mPI,
+                                PbSatz.Analyseart,
+                                PbSatz.ULfd,
+                                THeristoVorgang.AnHeristo,
+                                THeristoStatus.nicht_abgeschlossen,
+                                THeristoStatus.nicht_versendet);
 //    THeristoData.Versenden();
     // MS 26.08.2019
     TPerformanceInfoData.StaticProbeAbschliessen(mPI,
                                                  PbSatz.Analyseart,
                                                  PbSatz.ULfd,
                                                  DataDB.MainCon);
+    // MS 26.03.2026
+    TProbeManager.StaticDoProbenAnalyseAbschluss(TProbe.Static_GetPI(PiSatz),
+                                                 PbSatz.ULfd,
+                                                 TPruefStatus.psZu,
+                                                 now);
   end;
 end;
 

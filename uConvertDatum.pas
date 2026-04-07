@@ -19,6 +19,7 @@ type
     function GetFileLastModifiedUnix(const aDateiname: string): Int64;
     class function StaticGetFileLastModified(const aDateiname: string): TDatetime;
     class function StaticGetFileLastModifiedUnix(const aDateiname: string): Int64;
+    class function StaticExtractTimeStr(const aDatum: TDateTime): string; static;
     class function StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime; static;
     class function StaticIntDateToDateTimeStr(const aIntDatum: Integer; const aFormatLand: TFormatLand = Deutschland): string; static;
     class function Static_DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer; static;
@@ -36,7 +37,6 @@ type
     class function StaticPrepDateForDB(aValue: TDateTime): Variant; static;
     class function StaticPrepDateIntForDB(aDateInt: Integer; aNullDateOnNoDate: Boolean = true): Variant; static;
     class function StaticPrepDateTimeForDB(aValue: TDateTime): Variant; static;
-    function FormatDateTimeStr(const aDateTimeStr: string): string;
   end;
 
 implementation
@@ -134,10 +134,6 @@ begin
   result := FormatDateTime(aFormat, aTime);
 end;
 
-function TConvertDatum.FormatDateTimeStr(const aDateTimeStr: string): string;
-begin
-end;
-
 function TConvertDatum.GetFileLastModified(const aDateiname: string): TDatetime;
 var
   SR: TSearchRec;
@@ -194,6 +190,11 @@ begin
     else result := mDatum;
   end
   else result := mDatum;
+end;
+
+class function TConvertDatum.StaticExtractTimeStr(const aDatum: TDateTime): string;
+begin
+  result := FormatDateTime('00:00:00.000',aDatum);
 end;
 
 class function TConvertDatum.StaticGetFileLastModified(const aDateiname: string): TDatetime;

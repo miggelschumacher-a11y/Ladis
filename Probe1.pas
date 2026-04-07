@@ -226,7 +226,7 @@ uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
      Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst,uReturnCheck,
      JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager, dProbe,
-     dWorkInProgress, uLafaktu, System.Generics.Collections,uLadisProgressForm, uMessageReceiver;
+     dWorkInProgress, uLafaktu, System.Generics.Collections,uLadisProgressForm, uMessageReceiver, uConvertDatum, uPruefsatz;
 
 {$R *.DFM}
 
@@ -2859,6 +2859,10 @@ var j,snr,sn,control,l,i : integer;                                             
         then begin
           Data.PruefAuftrag[j].Status:=1;  // fertig, entschieden, druckbar
           Data.PruefAuftrag[j].FibuAusgegeben_:=0;
+          TProbeManager.StaticDoProbenAnalyseAbschluss(TProbe.Static_GetPI(Data),
+                                                       j, // ulfd
+                                                       TPruefStatus.psFertig,
+                                                       TConvertDatum.Static_GetLadisMinDateTime);
         end; //if
         sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
 

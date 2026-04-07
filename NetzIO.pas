@@ -182,7 +182,8 @@ function NetLock(qFnr:integer; qSatznr:integer; qJobNr:integer; aMsgWin : THandl
 
 implementation
 
-uses Funktion,Calls, uStapelVerarbeitung, Math;
+uses
+Calls, uStapelVerarbeitung, Math;
 
 
 {$R *.DFM}
@@ -325,8 +326,8 @@ begin
       end
     else
       begin
-        Top:=Main.Top+10;
-        Left:=Main.Left+100;
+        Top:= Application.MainForm.Top+10;
+        Left:= Application.MainForm.Left+100;
       end;
   if (Top+Height)*2 div 3>Screen.Height then Top:=(Screen.Height-Height) div 2;
   if (Left+Width)*2 div 3>Screen.Width then Left:=(Screen.Width-Width) div 2;
@@ -526,7 +527,7 @@ begin
   if (Lock and $ffff)=PCnr
     then
       begin
-        NetSub:=TNetSub.Create(Main);
+        NetSub:=TNetSub.Create(Application);
         try
           NetSub.Init(qFnr,qSatznr,qJobNr,false,Lock);    // mit Abbrechen möglich
           NetSub.VersuchTimer.Enabled:=false;        // ohne Timer
@@ -560,7 +561,7 @@ begin
   delay(500); // 1/2 Sekunde warten
   Lock:=NetLockSub(qFnr,qSatznr,qJobNr);
   if Lock=0 then exit;
-  NetSub:=TNetSub.Create(Main);
+  NetSub:=TNetSub.Create(Application);
   try
     NetSub.Init(qFnr,qSatznr,qJobNr,false,Lock);    // mit Abbrechen möglich
     // MS 20.11.2017 Beginn
@@ -617,7 +618,7 @@ begin
          delay(500); // 1/2 Sekunde warten
          Lock:=NetLockSub(qFnr,qSatznr,qJobNr);
          if Lock=0 then exit;
-         NetSub:=TNetSub.Create(Main);
+         NetSub:=TNetSub.Create(Application);
          NetSub.Init(qFnr,qSatznr,qJobNr,true,Lock);  // ohne Abbrechen möglich
          i:=NetSub.Showmodal;
          NetSub.Free;

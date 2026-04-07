@@ -51,9 +51,6 @@ type
     procedure SortErgebnisDarstellung;
   end;
 
-var
-  gAnalysenListe:TAnalysenListe;
-
 implementation
 
 uses
@@ -313,11 +310,5 @@ function TAnalysenListe.TSortErgebnisDarstellung.Compare(const aAnalyse1, aAnaly
 begin
   result := aAnalyse1.LadisAnalyse.ErgebnisDarstellung - aAnalyse2.LadisAnalyse.ErgebnisDarstellung;
 end;
-
-initialization
-  gAnalysenListe:= TAnalysenListe.Create;
-
-finalization
-  gAnalysenListe.Free;
 
 end.

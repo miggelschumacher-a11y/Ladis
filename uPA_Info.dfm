@@ -10,13 +10,11 @@ object PA_InfoForm: TPA_InfoForm
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
-  OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
     AlignWithMargins = True
@@ -31,7 +29,6 @@ object PA_InfoForm: TPA_InfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 1360
     object pnTop: TJvPanel
       AlignWithMargins = True
       Left = 0
@@ -45,7 +42,6 @@ object PA_InfoForm: TPA_InfoForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 1360
       object JvPanel2: TJvPanel
         AlignWithMargins = True
         Left = 0
@@ -59,7 +55,6 @@ object PA_InfoForm: TPA_InfoForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 1360
         object pnProbe: TJvPanel
           AlignWithMargins = True
           Left = 0
@@ -74,7 +69,6 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 0
-          ExplicitWidth = 1360
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 373
@@ -82,7 +76,6 @@ object PA_InfoForm: TPA_InfoForm
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 1357
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
@@ -183,6 +176,13 @@ object PA_InfoForm: TPA_InfoForm
               end
               item
                 Expanded = False
+                FieldName = 'PAausFaktu'
+                ReadOnly = True
+                Title.Caption = 'PA-Faktu'
+                Visible = True
+              end
+              item
+                Expanded = False
                 FieldName = 'NeuePA'
                 Title.Caption = 'Neue PA'
                 Visible = True
@@ -238,9 +238,7 @@ object PA_InfoForm: TPA_InfoForm
             DataSource = srcProbenAnalyse
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
-            Kind = dbnHorizontal
             TabOrder = 2
-            ExplicitWidth = 1357
           end
           object JvEdit1: TJvEdit
             Left = 752
@@ -266,7 +264,6 @@ object PA_InfoForm: TPA_InfoForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitWidth = 1360
       object Label1: TLabel
         Left = 3
         Top = 72
@@ -295,6 +292,7 @@ object PA_InfoForm: TPA_InfoForm
         Height = 21
         Style = csDropDownList
         TabOrder = 0
+        Text = ''
         OnChange = cmbAllgemeinFilterChange
         Items.Strings = (
           ''
@@ -329,6 +327,7 @@ object PA_InfoForm: TPA_InfoForm
         Height = 21
         Style = csDropDownList
         TabOrder = 3
+        Text = ''
         OnChange = cmbPI_FilterChange
       end
       object cmbPA_Filter: TJvComboBox
@@ -338,6 +337,7 @@ object PA_InfoForm: TPA_InfoForm
         Height = 21
         Style = csDropDownList
         TabOrder = 4
+        Text = ''
         OnChange = cmbPA_FilterChange
       end
       object pgcPIoderPA: TJvPageControl
@@ -370,6 +370,7 @@ object PA_InfoForm: TPA_InfoForm
             Height = 21
             MaxLength = 10
             TabOrder = 0
+            Text = ''
             NumbersOnly = True
           end
           object edBisPI: TJvEdit
@@ -379,6 +380,7 @@ object PA_InfoForm: TPA_InfoForm
             Height = 21
             MaxLength = 10
             TabOrder = 1
+            Text = ''
             NumbersOnly = True
           end
         end
@@ -406,6 +408,7 @@ object PA_InfoForm: TPA_InfoForm
             Height = 21
             MaxLength = 7
             TabOrder = 0
+            Text = ''
             NumbersOnly = True
           end
           object edBisPA: TJvEdit
@@ -415,6 +418,7 @@ object PA_InfoForm: TPA_InfoForm
             Height = 21
             MaxLength = 7
             TabOrder = 1
+            Text = ''
             NumbersOnly = True
           end
         end
@@ -427,7 +431,6 @@ object PA_InfoForm: TPA_InfoForm
       Height = 19
       Panels = <>
       SimplePanel = True
-      ExplicitWidth = 1360
     end
   end
   object srcProbenAnalyse: TJvDataSource

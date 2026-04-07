@@ -443,7 +443,7 @@ begin
   fArchivEmailAdressen.Sorted := true;
   fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
   fProbeData := TProbeData.Create(nil);
-  fPerformanceInfoData := TPerformanceInfoData.Create(AConnection);
+  fPerformanceInfoData := TPerformanceInfoData.CreatePerf(AConnection);
   fProbeManager := TProbeManager.Create();
 end;
 

@@ -227,7 +227,7 @@ var
   mAktuelleProbe : TProbe;
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(fConnectionPtr);
+  mPerformanceInfoData := TPerformanceInfoData.CreatePerf(fConnectionPtr);
   try
     for I := 0 to aProben.Count - 1 do
     begin

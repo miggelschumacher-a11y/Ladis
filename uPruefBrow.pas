@@ -296,8 +296,10 @@ procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
   pnMain.Enabled := false;
   fLoading := true;
-  fProbeManager.LadePruef(cmbVonDatum.Date, cmbBisDatum.Date,
-    chbNurLaufende.Checked, Abbruch);
+  fProbeManager.LadePruef(cmbVonDatum.DateTime,
+                          cmbBisDatum.DateTime,
+                          chbNurLaufende.Checked,
+                          Abbruch);
   fLoading := false;
   pnMain.Enabled := true;
   PostMessage(Handle, cOnAfterShow, 0, 0);
@@ -852,13 +854,6 @@ end;
 
 procedure TPruefBrow.OnAftershow(var Msg: TMessage);
 begin
-  // Refresh der globalen Kundenliste
-  gKundenListe.FuelleAusLadis();
-  gKundenListe.SortByKundeNr();
-  // Refresh der globalen Analysenliste
-  gAnalysenListe.FuelleAusLadis();
-  gAnalysenListe.SortByAnalyseNr();
-
   Refresh;
 end;
 

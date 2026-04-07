@@ -81,11 +81,12 @@ interface
 
 uses
   //FastMM4,  deaktiviert
-  Windows, Messages, SysUtils, Classes, Graphics, Controls, //MD 05.08.2011
+  Windows,
+  {$SetPEFlags IMAGE_FILE_REMOVABLE_RUN_FROM_SWAP or IMAGE_FILE_NET_RUN_FROM_SWAP}
+  Messages, SysUtils, Classes, Graphics, Controls, //MD 05.08.2011
   Forms, Dialogs, StdCtrls, ExtCtrls, Menus, ComCtrls, Buttons, Mask, FileCtrl,
   MPlayer, Printers, WinSpool, ComObj, ShlObj, ActiveX,    uLogUser,
   TypInfo,
-  Typen,
   Mvz,
   DruFrage,
   Kunden1,
@@ -115,9 +116,9 @@ uses
   uPbVersandManager, uProbenBrow,
   uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
   uPA_Threads,Vcl.Imaging.pngimage ,
-  uProbeDelThread
-  // uTcpClientManager
-  ;
+  uProbeDelThread,
+  uTcpClientManager,
+  Typen;
 
 type
   TOrdnerThreadDoneFn = procedure of object;
@@ -301,6 +302,7 @@ type
     Prognosereparieren1: TMenuItem;
     WIP1: TMenuItem;
     WIP2: TMenuItem;
+    Memorycheckonshutdown1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -469,6 +471,8 @@ type
     procedure Zeitraum1Click(Sender: TObject);
     procedure ErstellefehlendeProbenausDBDaten1Click(Sender: TObject);
     procedure Prognosereparieren1Click(Sender: TObject);
+    procedure Memorycheckonshutdown1Click(Sender: TObject);
+    procedure WIP2Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -604,7 +608,7 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
 
 
 {$R *.DFM}
@@ -646,8 +650,10 @@ begin
 //    end;
   end;
 
-  if(Pos('Module "Vcl.ComCtrls"',s) < 1)then
-    LadisMessage(s);
+  if (Pos('Module "Vcl.ComCtrls"',s) < 1)
+  and (Pos('Module "Vcl.Grids"',s) < 1)
+  and (Pos('Module "Vcl.Forms"',s) < 1)
+  then LadisMessage(s);
 
   try
     mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
@@ -1779,7 +1785,13 @@ end;
 procedure TMain.AbgrenzungoffenePB1Click(Sender: TObject);
 begin
   if CheckZugriffT(287)
-  then TWIP_Manager.StaticDoWorkInProgress();
+  then begin
+    if LadisJaNein('WIP starten?', TMsgDlgBtn.mbNo)
+    then begin
+      TWIP_Manager.StaticDoWorkInProgress();
+      LadisMessage('WIP beendet!');
+    end;
+  end;
 end;
 
 procedure TMain.AktStat(st:string);    // wird aus den einzelnen Prg. aufgerufen
@@ -2079,16 +2091,16 @@ begin
   FExcLog := TStringlist.Create;
   Application.OnException := AppException;
 
-  mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
-  if(FileExists(mFilePath))
-  then begin
-    mInfiFile:= TInifile.Create(mFilePath);
-    try
-      ReportMemoryLeaksOnShutDown := Boolean(mInfiFile.ReadInteger('Ladis','ReportMemoryLeaksOnShutDown', 0));
-    finally
-      mInfiFile.Free;
-    end;
-  end;
+//  mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
+//  if(FileExists(mFilePath))
+//  then begin
+//    mInfiFile:= TInifile.Create(mFilePath);
+//    try
+//      Memorycheckonshutdown1.Checked := Boolean(mInfiFile.ReadInteger('Ladis','ReportMemoryLeaksOnShutDown', 0));
+//    finally
+//      mInfiFile.Free;
+//    end;
+//  end;
 
   JclAddExceptNotifier(LogException);
   setConnectionString;
@@ -3302,11 +3314,11 @@ begin
 
       if(Zugriff.Nummer > 0)
       then begin
-//        gTcpClientManager:= TTcpClientManager.Create(Handle);
-//        gTcpClientManager.Anmelden(Zugriff.Nummer,
-//                                   Strip(Zugriff.Vorname),
-//                                   Strip(Zugriff.Nachname),
-//                                   pcnr);
+        gTcpClientManager:= TTcpClientManager.Create(Handle);
+        gTcpClientManager.Anmelden(Zugriff.Nummer,
+                                   Strip(Zugriff.Vorname),
+                                   Strip(Zugriff.Nachname),
+                                   pcnr);
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
                                                            Strip(Zugriff.Email));
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer,
@@ -3891,6 +3903,8 @@ begin
     fPbVersandManager.DurchsuchenAbbrechen(nil);
     fLogUserData.UnlogUser();
 
+    Sleep(100);
+
     if Assigned(fPbVersandOrdner)
     then ThreadBeenden(fPbVersandOrdner);
 
@@ -4170,16 +4184,16 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
            //WinExec(pc1,sw_showNormal); // zwar alte Funktion, funktioniert aber
           end;
 
-//  if Assigned(gTcpClientManager)
-//  then begin
-//    gTcpClientManager.StopLifeSign;
-//    if (Zugriff.Nummer > 0)
-//    then gTcpClientManager.Abmelden(Zugriff.Nummer,
-//                                    Strip(Zugriff.Vorname),
-//                                    Strip(Zugriff.Nachname),
-//                                    pcnr);
-//    gTcpClientManager.Free;
-//  end;//if
+  if Assigned(gTcpClientManager)
+  then begin
+    gTcpClientManager.StopLifeSign;
+    if (Zugriff.Nummer > 0)
+    then gTcpClientManager.Abmelden(Zugriff.Nummer,
+                                    Strip(Zugriff.Vorname),
+                                    Strip(Zugriff.Nachname),
+                                    pcnr);
+    gTcpClientManager.Free;
+  end;//if
 
   Dispose(SprachenArray);
   fInfoTextListe.Free;
@@ -9785,6 +9799,11 @@ begin
   end;
 end;
 
+procedure TMain.WIP2Click(Sender: TObject);
+begin
+  TWIP_CSVgegenDB_Form.Create(Application).Show;
+end;
+
 procedure TMain.Wirtschaftsprfer1Click(Sender: TObject);
 begin
   if not CheckZugriff(279)
@@ -10505,7 +10524,6 @@ var
   mInfo : TStringlistEx;
   mMonatJahr : Integer;
   mProbenSatz: ProbenType;
-
   mPiListe : TStringlistEx;
   mMonateReorgListe : TStringlistEx;
   mProbensatzFile: integer;
@@ -10517,6 +10535,9 @@ var
   mAnzOk: Integer;
   mAnzFehler: Integer;
   I: Integer;
+  mProbeManager: TProbeManager;
+  mProbenAnalyse: TProbenAnalyse;
+  mProbenListe: TProbenListe;
 begin
   if not CheckUniqueUser then
     exit;
@@ -10527,7 +10548,8 @@ begin
   mMonateReorgListe.Sorted := true;
   mMonateReorgListe.Duplicates := TDuplicates.dupIgnore;
   mInfo := TStringlistEx.Create;
-  mProbe := TProbe.Create();
+  mProbeManager:= TProbeManager.Create();
+  mProbenListe:= TProbenListe.Create;
   try
     if (FindFirst(cOrdner + 'PROB*.TMP', faAnyFile, mSuchProbeRec) = 0) then
     begin
@@ -10542,8 +10564,8 @@ begin
           StrReplace(s,'.TMP', '',[]);
           Trim(s);
           s := Copy(s,Pos('_', s) + 1, Length(s));
-          if not TryStrToInt(s,mMonatJahr) then
-            raise Exception.CreateFmt('Datei: ' + mSuchProbeRec.Name + ' Fehler ->Monat-Jahr  ',[]);
+          if not TryStrToInt(s,mMonatJahr)
+          then raise Exception.CreateFmt('Datei: ' + mSuchProbeRec.Name + ' Fehler ->Monat-Jahr  ',[]);
 
           if mMonatJahr > 0 then
           begin
@@ -10566,10 +10588,12 @@ begin
               while mProbeFileStream.Position < mProbeFileStream.Size do
               begin
                 mProbeFileStream.Read(mProbenSatz,Sizeof(mProbenSatz));
-                if mProbe.LoadProbe(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd)) then
-                  raise Exception.CreateFmt('PI%s ist bereits vorhanden!',[mProbe.GetPI]);
+
+                if TProbe.StaticProbeExists(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd))
+                then raise Exception.CreateFmt('PI%s ist bereits vorhanden!',[GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd)]);
 
                 InsertIntegerSatz(mProbensatzFile,mProbenSatz.KundenNummer0,mProbensatzNr);
+
                 if mMonatJahr = 0 then
                 begin
                   SaveProbe(mProbensatzNr,mProbenSatz);
@@ -10582,6 +10606,10 @@ begin
                   ArProbenVz.InsertStr(GetProbenKey(mProbenSatz.KundenNummer0,mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr);
                   ArProbPiVz.InsertStr(GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr);
                 end;
+
+                mProbe := TProbe.Create();
+                mProbe.LadisProbe := mProbenSatz;
+                mProbenListe.Add(mProbe);
                 mInfo.Add(Format('PI: %s Probensatz mit Nr: %d geschrieben',[GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mProbensatzNr]));
               end;//while
             finally
@@ -10597,16 +10625,16 @@ begin
                 fSeek(mPruefsatzFile,mPruefsatzNr);
                 fWrite(mPruefsatzFile, mPruefSatz);
 
-                if mMonatJahr = 0 then
-                  PruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr)
-                else
-                  ArPruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr);
+                if mMonatJahr = 0
+                then PruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr)
+                else ArPruefVz.InsertStr(GetPiKey(mPruefSatz.PiDat,mPruefSatz.PiLfd),mPruefsatzNr);
 
                 mInfo.Add(Format('PI: %s Prüfsatz mit Nr: %d geschrieben',[GetPiKey(mProbenSatz.PiDat,mProbenSatz.PiLfd),mPruefsatzNr]));
               end;//while
             finally
               mPruefFileStream.Free;
             end;
+
             Inc(mAnzOk);
           end;//if
         except
@@ -10637,14 +10665,16 @@ begin
         end;
       end;
     end;
-
+    // DB-Daten der Proben neu anlegen
+    mProbeManager.ProbenNeuAnlegen(mProbenListe);
     mInfo.Insert(0,FormatDateTime('dd.mm.yyyy hh:nn:ss', now));
     mInfo.Insert(1,Format('Anzahl-Ok: %d',[mAnzOk]));
     mInfo.Insert(2,Format('Anzahl-Fehler: %d',[mAnzFehler]));
     mInfo.SaveToFile(cOrdner + 'Einlesen-Log.txt');
     LadisMessage('Aktion abgeschlossen! -> Siehe: '+ cOrdner + 'Einlesen-Log.txt');
   finally
-    mProbe.Free;
+    mProbenListe.Free;
+    mProbeManager.Free;
     mInfo.Free;
     mMonateReorgListe.Free;
   end;
@@ -10758,7 +10788,7 @@ begin
     LadisMessage('Diese Funktion ist noch nicht fertig!');
     exit;
   end;//if
-  TProbeManager.StaticAdd_ProbePruefauftrag_Exc_ProbeEx;
+  TProbeManager.StaticAdd_ProbePruefauftrag_Exc_ProbeEx(now);
 //  TProbeManager.StaticErstelleProbenAusDB_Daten;
 end;
 
@@ -10785,6 +10815,9 @@ begin
 end;
 
 procedure TMain.est1Click(Sender: TObject);
+var
+  mStruktur: TStruktur;
+  mStrukturData: TStrukturData;
 begin
   if not CheckZugriff(279)
   then begin
@@ -10792,7 +10825,18 @@ begin
     exit;
   end;
 
-  TLafaktuExportForm.StaticShowForm();
+//  TLafaktuExportForm.StaticShowForm();
+
+  TKundeManager.StaticExport;
+//  mStrukturData:= TStrukturData.Create(nil);
+//  mStruktur:= TStruktur.Create(mStrukturData);
+//  try
+//    mStruktur.InitStrukturEx()
+//  finally
+//     mStruktur.Free;
+//     mStrukturData.Free;
+//  end;
+
 //    TLafaktuManager.StaticDoExport(CurrentConString,
 //                                   //  2019,2019,
 //                                   2020,yearof(now),
@@ -11696,6 +11740,12 @@ begin
   if CheckZugriffT(120)=false then exit;
   Application.CreateForm(TAuswertFrage,Prg);
   Prg.Init(8);   // 28.09.2009
+end;
+
+procedure TMain.Memorycheckonshutdown1Click(Sender: TObject);
+begin
+  Memorycheckonshutdown1.Checked := not Memorycheckonshutdown1.Checked;
+  ReportMemoryLeaksOnShutDown := Memorycheckonshutdown1.Checked;
 end;
 
 procedure TMain.DatenexportErgebnisse1Click(Sender: TObject);       {##}

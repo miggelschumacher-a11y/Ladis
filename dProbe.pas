@@ -39,11 +39,9 @@ type
     prcU_SafePA_RgNr: TADOStoredProc;
     mtProbenAnalyse: TClientDataSet;
     mtProbenAnalyseAnalyseNr: TIntegerField;
-    mtProbenAnalysePB: TLargeintField;
     mtProbenAnalyseAnalysename: TStringField;
     mtProbenAnalysePA: TIntegerField;
     mtProbenAnalyseVersionNr: TSmallintField;
-    mtProbenAnalysePBmitVersionsNr: TStringField;
     qrPA: TADOQuery;
     mtProbenAnalyseInfo: TMemoField;
     mtProbenAnalyseUlfd: TIntegerField;
@@ -88,6 +86,10 @@ type
     qrSafePA_FixPara: TADOQuery;
     prcD_SafePA_FixPara: TADOStoredProc;
     prcIU_SafePA_FixPara: TADOStoredProc;
+    mtProbenAnalysePB: TLargeintField;
+    mtProbenAnalysePBmitVersionsNr: TStringField;
+    mtProbenAnalysePAausFaktu: TIntegerField;
+    prcU_ProbenAnalyseAbschluss: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -197,6 +199,15 @@ type
     function SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
     function SetPA_PI(const aPI: string; aSafePAPIAnalyse_ID: Integer): Integer;
     function SetPA_PIPABemerkung(const aPIPABemerkung: string; aSafePAPIAnalyse_ID: Integer): Integer;
+    /// <summary>
+    /// Rechnungs-Nr. in SafePA setzen
+    /// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+    /// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+    /// Es wird der Wert aus dem ersten Eintrag verwendet
+    /// Ein PA wird immer in einer Rechnung abgerechnet. 
+    /// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
+    /// Ansonsten liegt ein Fehler vor.
+    /// </summary>
     procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
     function SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer; overload;
     function SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
@@ -232,6 +243,7 @@ type
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
     function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer;
         aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
+    procedure U_ProbenAnalyseAbschluss(aPI: int64; aUlfd: Integer; aAbschluss_Datum: TDateTime; aStatus: Integer; aID: Integer = 0);
     procedure D_SafePAFixPara(aSafePAPIAnalyse_ID: Integer);
     function IU_SafePAFixPara(aSafePAPIAnalyse_ID, aParaNummer, aListenNr: Integer; aID: Integer = 0): Integer;
     function U_ProbenAnalysePB_VersionNR(aID: Integer; const aPB_Nr: string; aVersionNr: Integer): Integer;
@@ -2986,6 +2998,15 @@ begin
   end;
 end;
 
+/// <summary>
+/// Rechnungs-Nr. in SafePA setzen
+/// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+/// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+/// Es wird der Wert aus dem ersten Eintrag verwendet
+/// Ein PA wird immer in einer Rechnung abgerechnet. 
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
 procedure TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer);
 begin
   try
@@ -3341,6 +3362,24 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.U_HoneytraceStatus'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.U_ProbenAnalyseAbschluss(aPI: int64; aUlfd: Integer; aAbschluss_Datum: TDateTime; aStatus: Integer; aID: Integer = 0);
+begin
+  try
+    prcU_ProbenAnalyseAbschluss.Parameters.Refresh;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@ID').Value := aID;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@Status').Value := aStatus;
+    prcU_ProbenAnalyseAbschluss.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticDateStringToDate(DateToStr(aAbschluss_Datum),
+                                                                                                                                  true // Gibt null zurueck bei ungültigem Datum
+                                                                                                                                  );
+    prcU_ProbenAnalyseAbschluss.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_ProbenAnalyseAbschluss'+#13#10+E.Message);
   end;
 end;
 

@@ -8,24 +8,25 @@ uses
    uPerformanceInfo, System.Generics.Collections;
 
 type
-  TPrognoseDB = class
+  TPrognoseDB = class(TObject)
   private
-      fInfo: TStringlistEx;
-      fPerformanceInfoZeilen: TPerformanceInfoList;
-      fPerformanceInfoData: TPerformanceInfoData;
-      fConnection: TAdoConnection;
-      fConnectionPtr: TAdoConnection;
+    fInfo: TStringlistEx;
+    fPerformanceInfoZeilen: TPerformanceInfoList;
+    fPerformanceInfoData: TPerformanceInfoData;
+    fConnection: TAdoConnection;
+    fConnectionPtr: TAdoConnection;
   public
     constructor Create(aConnection: TAdoConnection = nil); reintroduce;
     destructor Destroy; override;
     function SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;
+    property PerformanceInfoData: TPerformanceInfoData read fPerformanceInfoData;
   end;
 
 
 implementation
 
 uses
-  Typen, uConvertDatum, dDB;
+  Typen, uConvertDatum, dDB, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPrognoseDB **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -36,25 +37,34 @@ begin
 //  Status := TThreadStatus.thrAngehalten;
   fPerformanceInfoZeilen := TPerformanceInfoList.Create;
 
-  fConnection := TAdoConnection.Create(Application);
-  fConnection.ConnectionString := DataDB.MainCon.ConnectionString;
-  fConnection.LoginPrompt := false;
-
   if Assigned(aConnection)
   then fConnectionPtr := aConnection
-  else fConnectionPtr := fConnection;
+  else begin
+    fConnection := TAdoConnection.Create(nil);
+    fConnection.ConnectionString := DataDB.MainCon.ConnectionString;
+    fConnection.LoginPrompt := false;
+    fConnectionPtr := fConnection;
+  end;
 
   if not fConnectionPtr.Connected
   then fConnectionPtr.Open;
 
-  fPerformanceInfoData := TPerformanceInfoData.Create(fConnectionPtr);
+  fPerformanceInfoData := TPerformanceInfoData.CreatePerf(fConnectionPtr);
 end;
 
 destructor TPrognoseDB.Destroy;
 begin
-  FreeAndNil(fPerformanceInfoData);
-  fPerformanceInfoZeilen.Free;
-  inherited Destroy;
+  try
+    if(Assigned(fConnection))
+    then fConnection.Free;
+
+    fPerformanceInfoData.Free;
+    fPerformanceInfoZeilen.Free;
+    inherited Destroy;
+  except
+    on E:Exception
+    do ELadisException.Create('TPrognoseDB.Destroy -> '+E.Message);
+  end;
 end;
 
 function TPrognoseDB.SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;

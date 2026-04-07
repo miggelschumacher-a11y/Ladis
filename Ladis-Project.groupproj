@@ -1,0 +1,48 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{65AE8D54-9926-4751-9115-B1236AC17530}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="Ladis.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="TCP-Server\TcpPackage.dproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="Ladis">
+        <MSBuild Projects="Ladis.dproj"/>
+    </Target>
+    <Target Name="Ladis:Clean">
+        <MSBuild Projects="Ladis.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Ladis:Make">
+        <MSBuild Projects="Ladis.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="TcpPackage">
+        <MSBuild Projects="TCP-Server\TcpPackage.dproj"/>
+    </Target>
+    <Target Name="TcpPackage:Clean">
+        <MSBuild Projects="TCP-Server\TcpPackage.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="TcpPackage:Make">
+        <MSBuild Projects="TCP-Server\TcpPackage.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="Ladis;TcpPackage"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="Ladis:Clean;TcpPackage:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="Ladis:Make;TcpPackage:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>

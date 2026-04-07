@@ -1,0 +1,22 @@
+/* VER360
+  Generiert vom Embarcadero Delphi Pascal Compiler,
+  weil -GD oder --drc an den Compiler übergeben wurde.
+
+  Diese Datei enthält vom Compiler erzeugte Ressourcen, die an die ausführbare Datei gebunden wurden. Wenn diese Datei leer ist, dann wurden keine vom Compiler generierten Ressourcen an die erzeugte ausführbare Datei gebunden.
+*/
+
+STRINGTABLE
+BEGIN
+END
+
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\FindFolder.res */
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\FindFile.res */
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\FindComputer.res */
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\CopyFiles.res */
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\CopyFile.res */
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\RecycleFile.res */
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\EmptyRecycle.res */
+/* c:\program files (x86)\embarcadero\studio\23.0\lib\Win32\release\DeleteFile.res */
+/* c:\projekte\login-controller\uLoginUserData.dfm */
+/* c:\projekte\login-controller\LoginUser.res */
+/* LoginUser.drf */

@@ -5,8 +5,8 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   System.Generics.Collections, System.Generics.Defaults, uProbenAnalysePA,
-  uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress,
-  uProtokoll, Typen;
+  uKostenstelle, uPruefsatz,Data.FmtBCD, uBasisList, dWorkInProgress,Data.DB,
+  uProtokoll, Typen, uPreisermittlung, uWIP_Preisermittlung, uProbe, uWIP_PruefeDBgegenCVS;
 
 type
   TWIP_Manager = class(TObject)
@@ -16,10 +16,6 @@ type
       cPaketNichtDefiniert = -1;
       cPaketNichtVorhanden = 0;
       cAnalyseNichtVorhanden = 0;
-      {{
-      Dateiname für die PI, die ausschließlich importiert werden sollen.
-      Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
-      }
       cNurDiesePI = 'NurDiesePIinWIP.txt';
       cIgnoriereKundenWIP = 'IgnoriereKundenWIP.txt';
       cOperator = 0;
@@ -27,58 +23,45 @@ type
     var
       fGefundenePakete: array [1..MaxPruefAuftrag] of record PaketNr: Integer; lfdNr: Integer; pbnr: char20; end;
       fKostArr: array [1..5] of record Kostenstelle: Integer; Anteil: Integer; Betrag: Integer; end;
-      {{
-      Element-Anzahl entspricht der maximal möglichen Proben-Analysen einer Probe entspricht.
-      Für jede Proben-Analyse kann ein Preis eingetragen werden.
-      }
       fPreisArr: array [1..MaxPruefAuftrag] of  record Preis: Int64; PaketNr: Integer; Belegt: Boolean; end;
-      {{
-      Element-Anzahl entspricht der maximal möglichen Proben-Analysen einer Probe entspricht.
-      Für jede Proben-Analyse kann ein Faktusatz eingetragen werden.
-      }
+      fProbe: TProbe;
       fFaktuArr: array [1..MaxPruefAuftrag] of FaktuType;
       fUlfdArr: array [1..cMaxAnalysenKombination] of integer;
       fTempPreis: Int64;
       fTempPreisBCD: TBCD;
       fWorkInProgressData: TWorkInProgressData;
+      /// Nur Pointer. Es wird kein Speicher alloziert
       fProtokoll: TProtokoll;
       fPreisKategorie: Integer;
-      fNurDieseInPI: TStringlist;
+      fNurDiesePI: TStringlist;
       fDieseKundenNicht: TStringlist;
+      fWIP_Preisermittlung: TWIP_Preisermittlung;
+      fDatum: TTag;
+      fWIP_PruefeDBgegenCVS: TWIP_PruefeDBgegenCVS;
     function GetTempPreisBCD: TBCD;
-    {{
-    Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
-    }
     function IgnorKunde(aKundeNr: Integer): Boolean;
-    {{
-    Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
-    Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
-    }
     function IgnorPI(const aPI: string): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
     property TempPreis: Int64 read fTempPreis write fTempPreis;
+    /// Nur Pointer. Es wird kein Speicher alloziert
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   public
     constructor Create;
     destructor Destroy; override;
-    {{
-    Abgrenzung offener Prüfberichte
-    }
     procedure DoWorkInProgress;
-    {{
-    Abgrenzung offener Prüfberichte
-    }
     class procedure StaticDoWorkInProgress; static;
     function NormalizeBcdWIP(const aWert: TBCD): TBCD;
+    procedure PruefeDBgegenCVS;
     property PreisFixBCD: TBCD read GetTempPreisBCD;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
+    property WIP_PruefeDBgegenCVS: TWIP_PruefeDBgegenCVS read fWIP_PruefeDBgegenCVS;
   end;
 
 
 implementation
 
 uses
-  Sonstig, Calls, NetzIO, uConvertDatum, uException, uProbe, Variants, Inifiles, DateUtils,
+  Sonstig, Calls, NetzIO, uConvertDatum, uException, Variants, Inifiles, DateUtils,
   Math, uLafaktu, uDatei, uEmail, JclStrings;
 
 {
@@ -87,26 +70,22 @@ uses
 constructor TWIP_Manager.Create;
 begin
   inherited Create;
-  fNurDieseInPI := TStringlist.Create;
+  fProbe:= TProbe.Create;
+  fNurDiesePI := TStringlist.Create;
   fDieseKundenNicht := TStringlist.Create;
   fWorkInProgressData := TWorkInProgressData.Create(nil);
-  fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'WIP-Protokolle' //Ordner
-                                   ,'WIP' // Dateiname,
-                                   ,'.prot' // Prot-Datei-Extension
-                                   ,30 // TageZurueck
-                                   ,10000 // MaxProtZeilen
-                                   ,uqfTag
-                                   ,' --- WIP-Start' // HeaderSuffix,
-                                   ,' --- WIP-Ende' // FooterSuffix
-                                   ,TEmail.TEmailTyp.WIP
-                                   ,'Fehler bei Prüfen von "WIP"');
+  fWIP_Preisermittlung:= TWIP_Preisermittlung.Create(fWorkInProgressData);
+  fProtokoll := fWIP_Preisermittlung.Protokoll;
+  fWIP_PruefeDBgegenCVS := TWIP_PruefeDBgegenCVS.Create(fWorkInProgressData);
 end;
 
 destructor TWIP_Manager.Destroy;
 begin
-  FreeAndNil(fNurDieseInPI);
+  FreeAndNil(fWIP_PruefeDBgegenCVS);
+  FreeAndNil(fProbe);
+  FreeAndNil(fWIP_Preisermittlung);
+  FreeAndNil(fNurDiesePI);
   FreeAndNil(fDieseKundenNicht);
-  FreeAndNil(fProtokoll);
   FreeAndNil(fWorkInProgressData);
   inherited Destroy;
 end;
@@ -147,9 +126,6 @@ begin
   end;
 end;
 
-{{
-Abgrenzung offener Prüfberichte
-}
 procedure TWIP_Manager.DoWorkInProgress;
 var i,sn,
     mJahr,mMonat,
@@ -160,7 +136,6 @@ var i,sn,
     mAktuellesJahr,
     mAktuellerMonat: integer;
     mHeute,mOffsetDatum: TDateTime;
-    Dat : TTag;
     found,Testflag : boolean;
     mj : TMonatJahr;
 //    PreisFix,GSum : int64;
@@ -191,46 +166,9 @@ var i,sn,
     var i,j,k,Konto,mAnzKs : integer;
         b,mMitRabatt : boolean;
         mRabatt,rb,mMaxRab : real;
-        AnteilSum,mKostSum : int64;
+        mAnteilSum,mKostSum : int64;
         st : string;
         mPaketSatz : PaketType;
-        //-------------
-        function CheckProbenAnalyse(aZeile: integer):Boolean;
-        begin
-          result := false;
-
-          if(aProbenSatz.PruefAuftrag[aZeile].Art > 0)
-          then result := true
-          else begin
-            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Analysen-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz),aZeile]));
-            result := false;
-          end;
-
-          if(aProbenSatz.PruefAuftrag[aZeile].PaNr > 0)
-          then result := result and true
-          else begin
-            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz),aZeile]));
-            result := false;
-          end;
-
-          if(aProbenSatz.PruefAuftrag[aZeile].PBDat > 0)
-          then result := result and true
-          else begin
-            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aProbenSatz),aZeile]));
-            result := false;
-          end;
-
-          if (aProbenSatz.PruefAuftrag[aZeile].PBDat <= Dat)
-          then result := result and true
-          else begin
-            Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
-                                              [TProbe.Static_GetPI(aProbenSatz),
-                                               aZeile,
-                                               TConvertDatum.StaticIntDateToDateTimeStr(aProbenSatz.PruefAuftrag[k].PBDat),
-                                               TConvertDatum.StaticIntDateToDateTimeStr(Dat)]));
-            result := false;
-          end;
-        end;
         //-------------
         procedure PaketDurchsuchen;
         var i,j,k,l,ze,mAnzGueltigerAnalysen, mAnzAnalysenKombis: integer;
@@ -487,13 +425,18 @@ var i,sn,
       Clear(fPreisArr,Sizeof(fPreisArr));
       Clear(fFaktuArr,Sizeof(fFaktuArr));
 
+      fProbe.LadisProbe := aProbenSatz;
+      fProbe.AlleKundenInKundenListe;
+      fWIP_Preisermittlung.Execute(fProbe,
+                                   true // Protokoll
+                                   );
+exit;
       for k:=1 to MaxPruefAuftrag
       do begin
-        if CheckProbenAnalyse(k)
-//        if (aProbenSatz.PruefAuftrag[k].Art>0) and
-//           (aProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
-//           (aProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
-//           (aProbenSatz.PruefAuftrag[k].PBDat<=Dat)    // aber PB nur bis zum Suchdatum
+        if (aProbenSatz.PruefAuftrag[k].Art>0) and
+           (aProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
+           (aProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
+           (aProbenSatz.PruefAuftrag[k].PBDat<=fDatum)    // aber PB nur bis zum Suchdatum
         then begin
           b:=false;
           j:=FaktuVz.ReadInt(aProbenSatz.PruefAuftrag[k].PaNr);
@@ -505,9 +448,8 @@ var i,sn,
             GetKunde(mFaktuSatz.KuNr,mKuSatz);
 
             if (mFaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
-               (mFaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
-            then b:=true             // dann: mit einrechnen
-            else Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d PA %d wird nicht berücksichtigt -> ist schon in Rechnung %d abgrechnet!',[TProbe.Static_GetPI(aProbenSatz),k,aProbenSatz.PruefAuftrag[k].PaNr,mFaktuSatz.RechNr]));
+               (mFaktuSatz.FaktuDat>fDatum) // die Rechnung erst später geschrieben
+            then b:=true;             // dann: mit einrechnen
 
             if b
             then
@@ -515,6 +457,17 @@ var i,sn,
               //if (mFaktuSatz.KuNr<10000) or (mFaktuSatz.KuNr=29900)
               then b:=false;
           end;//if
+
+          if b
+          then begin
+            j:=FaktuVz.ReadInt(aProbenSatz.PruefAuftrag[k].PaNr);
+            fSeek(fFaktu,j);
+            fRead(fFaktu,mFaktuSatz);
+            fFaktuArr[k]:=mFaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
+            GetKunde(mFaktuSatz.KuNr,mKuSatz);
+          end;//if
+
+//          continue;
 
           if b
           then begin
@@ -527,7 +480,7 @@ var i,sn,
           GetAnalyseart(aProbenSatz.PruefAuftrag[k].Art,AnSatz);
 
           if(j <= 0)
-          then Protokoll.AddFehlerEintrag(Format('PI%s wird nicht berücksichtigt -> Prüfsatz in Zeile %d "%s" nicht gefunden!',[TProbe.Static_GetPI(aProbenSatz),k,Strip(Ansatz.Oberbegriff)]));
+          then Protokoll.AddFehlerEintrag(Format('PI%s -> Prüfsatz in Zeile %d "%s" nicht gefunden!',[TProbe.Static_GetPI(aProbenSatz),k,Strip(Ansatz.Oberbegriff)]));
 
           // Wenn j > 0 ist, wurde der Pruefsatz gefunden.
           // Wenn nicht, kann nicht weiter gemacht werden!
@@ -535,8 +488,8 @@ var i,sn,
           then begin
             if mj=0
             then begin
-                  fSeek(fPruef,j);
-                  fRead(fPruef,PruefSatz);
+              fSeek(fPruef,j);
+              fRead(fPruef,PruefSatz);
             end else
             begin
               fSeek(fArPruef,j);
@@ -596,6 +549,7 @@ var i,sn,
         end;//if
       end;//for
       // 25.10.2017 bisher alles aufgebaut und Preise ausgerechnet, jetzt Pakete suchen
+
       PaketeSuchen; // bei erkennbaren Paketen überschreibt der Paketpreis den Analysenpreis im Array
 
       // 25.10.2017 jetzt denselben Postenteil durchgehen und die Auswertung schreiben
@@ -609,8 +563,6 @@ var i,sn,
           //if j>0
           if mFaktuSatz.PaNr>0
           then begin
-          //fSeek(fFaktu,j);
-          //fRead(fFaktu,FaktuSatz);  wurde eben schon aus dem Speicher belegt
             TempPreis := fPreisArr[k].Preis;
             if mj=0
             then begin
@@ -657,7 +609,7 @@ var i,sn,
               end;//if
 
               mAnzKs:=0;
-              AnteilSum:=0;
+              mAnteilSum:=0;
 
               for i:=1 to 5 do
               begin
@@ -667,16 +619,16 @@ var i,sn,
                   mAnzKs:=mAnzKs+1;
                   fKostArr[mAnzKs].Kostenstelle:=AnSatz.Kostenstellen5[i].Kostenstelle;
                   fKostArr[mAnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
-                  AnteilSum:=AnteilSum+fKostArr[mAnzKs].Anteil;
+                  mAnteilSum:=mAnteilSum+fKostArr[mAnzKs].Anteil;
                 end;
               end;//for
 
               if mAnzKs=0
               then mAnzKs:=1; // Kst=Null übergeben
 
-              if AnteilSum=0
+              if mAnteilSum=0
               then begin
-                AnteilSum:=1;
+                mAnteilSum:=1;
                 fKostArr[mAnzKs].Anteil:=1;
               end; // Faktor 1 vorgeben
 
@@ -690,7 +642,9 @@ var i,sn,
                 mMaxRab:=mPaketSatz.MaxRabatt;
               end
               else begin
-                if AnSatz.MaxRabatt=255 then mMitRabatt:=false; // kein Rabatt
+                if AnSatz.MaxRabatt=255
+                then mMitRabatt:=false; // kein Rabatt
+
                 mMaxRab:=AnSatz.MaxRabatt;
               end;//if
 
@@ -709,8 +663,8 @@ var i,sn,
 
               for i:=1 to mAnzKs do
               begin
-                fKostArr[i].Betrag:=Val64(Rdms(Round(mKostSum/100*fKostArr[i].Anteil/AnteilSum)));
-                AnteilSum:=AnteilSum-fKostArr[i].Anteil;
+                fKostArr[i].Betrag:=Val64(Rdms(Round(mKostSum/100*fKostArr[i].Anteil/mAnteilSum)));
+                mAnteilSum:=mAnteilSum-fKostArr[i].Anteil;
                 mKostSum:=mKostSum-fKostArr[i].Betrag;
               end;//for
 
@@ -825,7 +779,9 @@ begin
   mHeute := now;
 //  mHeute := StrToDate('01.03.2026');
   Protokoll.ProtokollStart;
-  Dat := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
+  fDatum := DatumVali(FormatDateTime('dd.mm.yyyy',mHeute));
+  fWIP_Preisermittlung.Datum := fDatum;
+  fWIP_Preisermittlung.InitPaketListen;
   mPaketStl:=TStringlist.Create;
   try
     try
@@ -853,10 +809,12 @@ begin
       end;
 
       if FileExist(NormDirVz +  cNurDiesePI)
-      then fNurDieseInPI.LoadFromFile(NormDirVz + cNurDiesePI);
+      then fNurDiesePI.LoadFromFile(NormDirVz + cNurDiesePI);
 
       if FileExist(NormDirVz + cIgnoriereKundenWIP)
       then fDieseKundenNicht.LoadFromFile(NormDirVz + cIgnoriereKundenWIP);
+
+      fWIP_Preisermittlung.DieseKundenNicht := fDieseKundenNicht;
 
       for mJahr:=mVonJahr to mAktuellesJahr
       do begin
@@ -881,7 +839,7 @@ begin
               LoadArProbe(sn,ProbenSatz);
               mPI_Str := TProbe.Static_GetPI(ProbenSatz);
 
-              // Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung aufgerufen.
+              // Ist aktuell (07. 01.2026) nur zum Testen in der Entwicklung relevant.
               if IgnorPI(mPI_Str)
               then continue;
 
@@ -907,7 +865,7 @@ begin
         try
           LoadProbe(sn,ProbenSatz);
           mPI_Str := TProbe.Static_GetPI(ProbenSatz);
-          // Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung aufgerufen.
+          // Ist aktuell (07. 01.2026) nur zum Testen in der Entwicklung relevant.
           if IgnorPI(mPI_Str)
           then continue;
 
@@ -937,9 +895,6 @@ begin
   result := fTempPreisBCD;
 end;
 
-{{
-Prüfen, ob die Kunden-Nr in der Liste der zu ignorierenden Kunden-Nr. ist.
-}
 function TWIP_Manager.IgnorKunde(aKundeNr: Integer): Boolean;
 var
   i: integer;
@@ -962,10 +917,6 @@ begin
   end;
 end;
 
-{{
-Prüfen, ob die PI in der Liste der ausschließlich zu berücksichtigen PI ist.
-Wird aktuell (07. 01.2026) nur zum Testen während der Entwicklung verwendet.
-}
 function TWIP_Manager.IgnorPI(const aPI: string): Boolean;
 var
   I: Integer;
@@ -974,19 +925,19 @@ begin
   // PI in aPI erstmal ignorien
   result := true;
 
-  if(fNurDieseInPI.Count = 0)
+  if(fNurDiesePI.Count = 0)
   then begin
     // PI in aPI nicht ignorien
     result := false;
     exit;
   end;
 
-  for I := 0 to fNurDieseInPI.Count - 1 do
+  for I := 0 to fNurDiesePI.Count - 1 do
   begin
     if not TryStrToInt64(aPI,mPI64)
     then continue;
 
-    if CheckPrim(fNurDieseInPI[I], mPI64)
+    if CheckPrim(fNurDiesePI[I], mPI64)
     then begin
       // PI in aPI nicht ignorien
       result := false;
@@ -1004,9 +955,16 @@ begin
   result := mNormalized;
 end;
 
-{{
-Abgrenzung offener Prüfberichte
-}
+procedure TWIP_Manager.PruefeDBgegenCVS;
+begin
+//  if not Assigned(WIP_CSVgegenDB_Form)
+//  then WIP_CSVgegenDB_Form := TWIP_CSVgegenDB_Form.Create(nil);
+//
+//  WIP_CSVgegenDB_Form.WindowState := wsNormal;
+//  WIP_CSVgegenDB_Form.BringToFront;
+
+end;
+
 class procedure TWIP_Manager.StaticDoWorkInProgress;
 var
   mWIP_Manager: TWIP_Manager;

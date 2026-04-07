@@ -3,41 +3,183 @@
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPrognose,
-  uStringlistEx, uProbe, dWorkInProgress;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPreisErmittlung,
+  uStringlistEx, uProbe, dWorkInProgress, Typen;
 
 type
-  TWIP_Preisermittlung = class(TPrognose)
+  TWIP_Preisermittlung = class(TPreisErmittlung)
   private
     fWorkInProgressData: TWorkInProgressData;
+    fPaketNrCmpList: TStringlist;
+    fDatum: TTag;
+    fDieseKundenNicht: TStringlist;
+    const
+      cOperator = 0;
+      cWert = cOperator + 1;
+
+    function IgnorKunde(aKundeNr: Integer): Boolean;
+    function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
   protected
+    procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); override;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
+    function CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean; override;
   public
-    constructor Create;
+    constructor Create(aWorkInProgressData: TWorkInProgressData = nil);
     destructor Destroy; override;
     procedure InitProtokoll; override;
+    procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx); override;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
+    property Datum: TTag read fDatum write fDatum;
+    property DieseKundenNicht: TStringlist read fDieseKundenNicht write fDieseKundenNicht;
   end;
 
 
 implementation
 
 uses
-  uEmail, uDatei, uProtokoll, Sonstig, Calls, uPruefSatz, uException;
+  uEmail, uDatei, uProtokoll, Sonstig, Calls, uPruefSatz, uException, uConvertDatum;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWIP_Preisermittlung *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TWIP_Preisermittlung.Create;
+constructor TWIP_Preisermittlung.Create(aWorkInProgressData: TWorkInProgressData = nil);
 begin
   inherited Create;
-  fWorkInProgressData := TWorkInProgressData.Create(nil);
+  fPaketNrCmpList := TStringlist.Create();
+  fPaketNrCmpList.Sorted := true;
+  fPaketNrCmpList.Duplicates := TDuplicates.dupIgnore;
+  fWorkInProgressData := aWorkInProgressData;
 end;
 
 destructor TWIP_Preisermittlung.Destroy;
 begin
-  FreeAndNil(fWorkInProgressData);
+  FreeAndNil(fPaketNrCmpList);
+//  FreeAndNil(fWorkInProgressData);
   inherited Destroy;
+end;
+
+function TWIP_Preisermittlung.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
+var
+  mWertInt64: int64;
+  mSplit: TStringlist;
+begin
+  result := false;
+  mSplit:= TStringlist.Create;
+  try
+    mSplit.Delimiter := ';';
+    mSplit.DelimitedText := aZeile;
+
+    if(mSplit.Count < 2)
+    then exit;
+
+    if not TryStrToInt64(mSplit[cWert], mWertInt64)
+    then exit;
+
+    if(mSplit[cOperator] = '=')
+    then begin
+      result := (mWertInt64 = aCompWert);
+      exit;
+    end;
+
+    if(mSplit[cOperator] = '>')
+    then begin
+      result := (aCompWert > mWertInt64);
+      exit;
+    end;
+
+    if(mSplit[cOperator] = '<')
+    then result := (aCompWert < mWertInt64);
+  finally
+    mSplit.Free;
+  end;
+end;
+
+
+function TWIP_Preisermittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean;
+begin
+  result := false;
+
+  if (aLadisProbe.PruefAuftrag[aUlfd].Art <=  0) or IgnorKunde(aFaktuSatz.KuNr)
+  then exit;
+
+  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr > 0)
+  then begin
+    result := true;
+
+    if (aLadisProbe.PruefAuftrag[aUlfd].PaNr <> aFaktuSatz.PaNr)
+    then begin
+      Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Probenanalyse-PA-Nr %d ist ungleich Faktusatz-PA-Nr %d !',[TProbe.Static_GetPI(aLadisProbe),
+                                                                                                                                              aUlfd,
+                                                                                                                                              aLadisProbe.PruefAuftrag[aUlfd].PaNr,
+                                                                                                                                              aFaktuSatz.PaNr
+                                                                                                                                              ]));
+      result := false;
+    end;
+  end
+  else begin
+    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aLadisProbe),aUlfd]));
+    result := false;
+  end;
+
+  if(aLadisProbe.PruefAuftrag[aUlfd].PBDat > 0)
+  then result := result and true
+  else begin
+    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aLadisProbe),aUlfd]));
+    result := false;
+  end;
+
+  if (aLadisProbe.PruefAuftrag[aUlfd].PBDat <= Datum)
+  then result := result and true
+  else begin
+    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
+                                      [TProbe.Static_GetPI(aLadisProbe),
+                                       aUlfd,
+                                       TConvertDatum.StaticIntDateToDateTimeStr(aLadisProbe.PruefAuftrag[aUlfd].PBDat),
+                                       TConvertDatum.StaticIntDateToDateTimeStr(Datum)]));
+    result := false;
+  end;
+
+  if((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum))
+  then result := result and true
+  else begin
+    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d PA %d wird nicht berücksichtigt -> ist schon in Rechnung %d abgrechnet!',[TProbe.Static_GetPI(aLadisProbe),aUlfd,aLadisProbe.PruefAuftrag[aUlfd].PaNr,aFaktuSatz.RechNr]));
+    result := false;
+  end;
+end;
+
+procedure TWIP_Preisermittlung.DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer);
+var
+  s: string;
+begin
+  s := IntToStr(aPaketNr);
+
+  if((fPaketNrCmpList.IndexOf(s) < 0)or(aPaketNr = 0))
+  then inherited DoKostenstellen(aAnsatz, aPreis, aPaketNr);
+
+  if(aPaketNr > 0)
+  then fPaketNrCmpList.Add(s);
+end;
+
+function TWIP_Preisermittlung.IgnorKunde(aKundeNr: Integer): Boolean;
+var
+  i: integer;
+begin
+  // Den Kunden mit der Kunden-Nr. in aKundeNr erstmal nicht ignorieren
+  result := false;
+
+  if(DieseKundenNicht.Count = 0)
+  // Es gibt keine Kunden, die ignoriert werden sollen.
+  then exit;
+
+  for I := 0 to DieseKundenNicht.Count - 1
+  do begin
+    if CheckPrim(DieseKundenNicht[I], aKundeNr)
+    then begin
+      // Den Kunden mit der Kunden-Nr. in aKundeNr ignorieren
+      result := true;
+      exit;
+    end;
+  end;
 end;
 
 procedure TWIP_Preisermittlung.InitProtokoll;
@@ -53,6 +195,12 @@ begin
                                    ,' --- WIP-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.WIP
                                    ,'Fehler bei Prüfen von "WIP"');
+end;
+
+procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);
+begin
+  fPaketNrCmpList.Clear;
+  inherited PreiseErmitteln(aProbe, aBuchStl);
 end;
 
 procedure TWIP_Preisermittlung.ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean);

@@ -492,19 +492,21 @@ var
   mPreis : Double;
 begin
   aInfo.Clear;
+  mPaket := nil;
 
-  if(Trim(aCsvDateiname) = '') then
-    raise Exception.Create('TPreisManager.SetzePreisAusDASI -> Dateiname ist nicht gesetzt!');
+  if(Trim(aCsvDateiname) = '')
+  then raise Exception.Create('TPreisManager.SetzePreisAusDASI -> Dateiname ist nicht gesetzt!');
 
-  if (not FileExist(aCsvDateiname)) then
-    raise Exception.CreateFmt('TPreisManager.SetzePreisAusDASI -> Datei "%s" existiert nicht!',[aCsvDateiname]);
+  if (not FileExist(aCsvDateiname))
+  then raise Exception.CreateFmt('TPreisManager.SetzePreisAusDASI -> Datei "%s" existiert nicht!',[aCsvDateiname]);
 
   mCsvReader := TCsvReader.Create(nil);
   try
     mCsvReader.CommaSeparator := cDelimiterCSV;
     mCsvReader.QuoteDelimiter := ' ';
     mCsvReader.LoadFromFilename(aCsvDateiname);
-    for I := 1 to mCsvReader.Linescount-1 do begin
+    for I := 1 to mCsvReader.Linescount-1
+    do begin
       try
         mKategorieText := mCsvReader.GetValue(GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.Kategorie)), i);
         s := mCsvReader.GetValue(GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.Nummer)), i);
@@ -524,10 +526,12 @@ begin
           PostMessage(Application.MainFormHandle, cOnRefeshAnalyse, mLadisAnalyse.Nummer, 0);
         end //if
         // Paket-Zeile?
-        else if(mKategorieText = cPreisKategorie01[TPreisKategorie01.pkago01Paket])then begin
+        else if(mKategorieText = cPreisKategorie01[TPreisKategorie01.pkago01Paket])
+        then begin
           mPaket := PaketList.FindByPaketNr(mNummer);
-          if not Assigned(mPaket) then
-            raise EPreis.CreateFmt('Paket mit Nummer %d nicht in Liste gefunden!',[mNummer]);
+
+          if not Assigned(mPaket)
+          then raise EPreis.CreateFmt('Paket mit Nummer %d nicht in Liste gefunden!',[mNummer]);
 
           mLadisPaket := mPaket.LadisPaket;
           SetzePaketPreisAusDASI(mLadisPaket, mCsvReader, i);
@@ -557,6 +561,9 @@ begin
         on E : EPreis do
           aInfo.Add(Format('Datei "%s" Zeile: %d -> %s'  ,[aCsvDateiname,i+1,E.Message]));
       end;
+
+      if Assigned(mPaket)
+      then FreeAndNil(mPaket);
     end; //for
   finally
     mCsvReader.Free;

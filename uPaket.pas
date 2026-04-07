@@ -7,21 +7,32 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
-  TPaketEx = class(TObject)
+  TPaketEx = class(TInterfacedObject)
   private
+    fLastValidMatrixColumn: Integer;
+    fLastValidMatrixRow: Integer;
+    procedure EvalBoundaries;
+    procedure SetLadisPaket(Value: PaketType);
+  public
     fLadisPaket: PaketType;
     fSatzNr: Integer;
-  public
-    constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
+    fBesterKundenPreisAsInt: Integer;
+    constructor CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0); overload;
+    destructor Destroy; override;
+    function Copy: TPaketEx; virtual;
+    function FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
     function LoadPaket(aPaketNr: Integer): Boolean;
     function PaketExists(aPaketNr: Integer): Boolean; overload;
     procedure SavePaket;
-    property LadisPaket: PaketType read fLadisPaket write fLadisPaket;
+    property LadisPaket: PaketType read fLadisPaket write SetLadisPaket;
     property SatzNr: Integer read fSatzNr;
+    property BesterKundenPreisAsInt: Integer read fBesterKundenPreisAsInt write fBesterKundenPreisAsInt;
+    property LastValidMatrixColumn: Integer read fLastValidMatrixColumn;
+    property LastValidMatrixRow: Integer read fLastValidMatrixRow;
   end;
 
   TPaketExList = class(TBasisList<TPaketEx>)
-  public
+  strict private
     type
       TSortByPaketKuerzel = class(TComparer<TPaketEx>)
       public
@@ -33,15 +44,24 @@ type
         function Compare(const aPaket1, aPaket2: TPaketEx): Integer; override;
       end;
 
+      TSortAnzahlAnalysenDescBesterPreis = class(TComparer<TPaketEx>)
+      public
+        function Compare(const aPaket1, aPaket2: TPaketEx): Integer; override;
+      end;
+
+  public
     function FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
+    function PaketExists(aNummer: integer; aIsSorted: Boolean = false): Boolean;
     procedure SortByPaketKuerzel;
     procedure SortByPaketNr;
+    procedure SortAnzahlAnalysenDescBesterPreis;
+    procedure AddPaket(aLadisPaket: PaketType);
   end;
 
 implementation
 
 uses
-  Calls, Sonstig;
+  Calls, Sonstig, Math, uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -49,8 +69,60 @@ uses
 constructor TPaketEx.CreatePaket(aLadisPaket: PaketType; aSatzNr: Integer = 0);
 begin
   inherited Create;
-  fLadisPaket := aLadisPaket;
+  LadisPaket := aLadisPaket;
   fSatzNr := aSatzNr;
+end;
+
+destructor TPaketEx.Destroy;
+begin
+  inherited Destroy;
+end;
+
+function TPaketEx.Copy: TPaketEx;
+begin
+  result := TPaketEx.CreatePaket(fLadisPaket,fSatzNr);
+end;
+
+procedure TPaketEx.EvalBoundaries;
+var
+  mSpalte,mZeile: Integer;
+begin
+  fLastValidMatrixColumn := 0;
+  for mSpalte := 1 to Length(LadisPaket.AnalyseArr15) do
+  begin
+    if(LadisPaket.AnalyseArr15[mSpalte].e[1] <= 0)
+    then break;
+
+    fLastValidMatrixColumn := mSpalte;
+  end;//for
+
+  fLastValidMatrixRow := 0;
+  for mSpalte := 1 to fLastValidMatrixColumn do
+  begin
+    for mZeile := 1 to Length(LadisPaket.AnalyseArr15[mSpalte].e) do
+    begin
+      if(LadisPaket.AnalyseArr15[mSpalte].e[mZeile] > 0)
+      then fLastValidMatrixRow := Max(fLastValidMatrixRow,mZeile);
+    end;//for
+  end;//for
+end;
+
+function TPaketEx.FindAnalyseInPaketAnalysenListe(aAnalyseNr: integer; aPaketAnalysenListe: TList<Integer>): Boolean;
+var
+  I: Integer;
+  mCmpAnalyse: Integer;
+begin
+  result := false;
+  for I := 0 to aPaketAnalysenListe.Count-1 do
+  begin
+    mCmpAnalyse := aPaketAnalysenListe[i];
+
+    if(mCmpAnalyse = aAnalyseNr)
+    then begin
+      result := true;
+      break;
+    end;
+  end;//for
 end;
 
 function TPaketEx.LoadPaket(aPaketNr: Integer): Boolean;
@@ -78,9 +150,23 @@ begin
   Calls.SavePaket(fSatzNr, fLadisPaket);
 end;
 
-{
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
+procedure TPaketEx.SetLadisPaket(Value: PaketType);
+begin
+  fLadisPaket := Value;
+  EvalBoundaries();
+end;
+
+procedure TPaketExList.AddPaket(aLadisPaket: PaketType);
+var
+  mPaket: TPaketEx;
+begin
+  if (aLadisPaket.Nummer <= 0)
+  then exit;
+
+  mPaket:= TPaketEx.CreatePaket(aLadisPaket);
+  Add(mPaket);
+end;
+
 function TPaketExList.FindByPaketNr(aNummer: Integer; aIsSorted: Boolean = false): TPaketEx;
 var
   mPaket: TPaketEx;
@@ -100,11 +186,36 @@ begin
              mFindList,
              mSortByPaketNr,
              aIsSorted)
-     then result := mFindList.First;
+     then result := mFindList.First.Copy;
   finally
     mFindList.Free;
     mSortByPaketNr.Free;
     mPaket.Free;
+  end;
+end;
+
+function TPaketExList.PaketExists(aNummer: integer; aIsSorted: Boolean = false): Boolean;
+var
+  mPaket: TPaketEx;
+begin
+  mPaket := FindByPaketNr(aNummer,aIsSorted);
+  if(Assigned(mPaket))
+  then begin
+    result := true;
+    FreeAndNil(mPaket);
+  end
+  else result := false;
+end;
+
+procedure TPaketExList.SortAnzahlAnalysenDescBesterPreis;
+var
+  mSorter: TSortAnzahlAnalysenDescBesterPreis;
+begin
+  mSorter := TSortAnzahlAnalysenDescBesterPreis.Create;
+  try
+    Sort(mSorter);
+  finally
+    mSorter.Free;
   end;
 end;
 
@@ -131,6 +242,18 @@ begin
     mSorter.Free;
   end;
 end;
+
+{
+******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPaketExList.TSortAnzahlAnalysenDescBesterPreis ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TPaketExList.TSortAnzahlAnalysenDescBesterPreis.Compare(const aPaket1, aPaket2: TPaketEx): Integer;
+begin
+  result := aPaket2.LastValidMatrixColumn - aPaket1.LastValidMatrixColumn;
+
+  if(result = 0)
+  then result := aPaket1.BesterKundenPreisAsInt - aPaket2.BesterKundenPreisAsInt;
+end;
+
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPaketExList.TSortByPaketKuerzel ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -146,7 +269,5 @@ function TPaketExList.TSortByPaketNr.Compare(const aPaket1, aPaket2: TPaketEx): 
 begin
   result := aPaket1.LadisPaket.Nummer - aPaket2.LadisPaket.Nummer;
 end;
-
-
 
 end.

@@ -281,7 +281,7 @@ type
 implementation
 
 uses
-  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math, dKonfig;
+  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math, dKonfig, uException;
 
 { TEvalDB }
 
@@ -304,23 +304,28 @@ destructor TEvalData.Destroy;
 var
   I: Integer;
 begin
-  if Assigned(fBarCode)
-  then FreeAndNil(fBarcode);
+  try
+    if Assigned(fBarCode)
+    then FreeAndNil(fBarcode);
 
-  FreeAndNil(fPA_DelProbenAnalyseListe);
-  FreeAndNil(fPA_ProbenAnalyseListe);
-  FreeAndNil(fLoeschPruefsatzListe);
-  FreeAndNil(fPbVersandListe);
-  FreeAndNil(fPruefsatz);
-  for I := 0 to PruefListe.Count-1 do
-  begin
-    if Assigned(PruefListe.Objects[i])
-    then PruefListe.Objects[i].Free;
+    FreeAndNil(fPA_DelProbenAnalyseListe);
+    FreeAndNil(fPA_ProbenAnalyseListe);
+    FreeAndNil(fLoeschPruefsatzListe);
+    FreeAndNil(fPbVersandListe);
+    FreeAndNil(fPruefsatz);
+    for I := 0 to PruefListe.Count-1 do
+    begin
+      if Assigned(PruefListe.Objects[i])
+      then PruefListe.Objects[i].Free;
+    end;
+
+    PruefListe.Free;
+    fProbe.Free;
+    inherited Destroy;
+  except
+     on E:Exception
+     do raise ELadisException.Create('TEvalData.Destroy');
   end;
-
-  PruefListe.Free;
-  fProbe.Free;
-  inherited Destroy;
 end;
 
 function TEvalData.Copy: TEvalData;
@@ -397,7 +402,7 @@ begin
     do raise EEvalDB.Create('TEvalDB.CreateEvalDB'+#13#10+E.Message);
   end;
 
-  fPerformanceInfoData := TPerformanceInfoData.Create(fConnection);
+  fPerformanceInfoData := TPerformanceInfoData.CreatePerf(fConnection);
 
   fBenutzer := aBenutzer;
   fBenutzerNr := aBenutzerNr;
@@ -687,20 +692,21 @@ begin
   fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
-fProbeData := TProbeData.Create(nil);
+  fProbeData := TProbeData.Create(nil);
 end;
 
 destructor TEvalDB.Destroy;
 begin
-FreeAndNil(fProbeData);
+  FreeAndNil(fProbeData);
   FreeAndNil(fPA_ProbenAnalyseListe);
   fPerformanceInfoData.Free;
   FreeAndNil(fprcD_Pruef);
   FreeAndNil(fprcD_Probe);
   FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatzListeEx);
-  if Assigned(fPbVersandManager)then
-    fPbVersandManager.Free;
+
+  if Assigned(fPbVersandManager)
+  then fPbVersandManager.Free;
 
   fPbVersandDB.Free;
 //  ClearListe(fProbenliste);
@@ -2172,6 +2178,7 @@ begin
     begin
       result := false;
       fInfo.Add('TEvalDB.LadeMesswerte' +#13#10+ E.Message);
+      raise Exception.Create('TEvalDB.LadeMesswerte -> '+E.Message);
     end;
   end;
 end;
@@ -2241,6 +2248,7 @@ begin
     begin
       result := false;
       fInfo.Add(E.Message);
+      raise Exception.Create('TEvalDB.LadePruefSatz -> '+E.Message);
     end;
   end;
 end;
@@ -2416,24 +2424,29 @@ procedure TEvalDB.SyncDB(aEvalData: TEvalData);
 var
   mPruefsatz : PruefType;
 begin
-  // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
-  // Damit keine Probleme auftreten, unbedingt sperren!
-  // Siehe Methode "ExecutePrim"
-  StaticLock.Acquire;
   try
-    // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
-    AddProbeZuBearbeitungsListe(aEvalData);
-    // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
-    FuellePruefsatzliste(aEvalData.PruefListe);
-    FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
-    FuelleVersandListe(aEvalData.PbVersandListe);
-    FuelleBarcode(aEvalData.Barcode);
-  finally
-    StaticLock.Release;
-  end;
+    // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
+    // Damit keine Probleme auftreten, unbedingt sperren!
+    // Siehe Methode "ExecutePrim"
+    StaticLock.Acquire;
+    try
+      // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
+      AddProbeZuBearbeitungsListe(aEvalData);
+      // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
+      FuellePruefsatzliste(aEvalData.PruefListe);
+      FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
+      FuelleVersandListe(aEvalData.PbVersandListe);
+      FuelleBarcode(aEvalData.Barcode);
+    finally
+      StaticLock.Release;
+    end;
 
-  if (Status = TThreadStatus.thrAngehalten)
-  then ContinueWork;
+    if (Status = TThreadStatus.thrAngehalten)
+    then ContinueWork;
+  except
+    on E: Exception
+    do raise Exception.Create('TEvalDB.SyncDB ->'+E.Message);
+  end;
 end;
 
 function TEvalDB.WertGeaendert(const aWert1, aWert2: variant): Boolean;

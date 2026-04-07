@@ -237,21 +237,12 @@ object ProbeData: TProbeData
     object mtProbenAnalyseUlfd: TIntegerField
       FieldName = 'Ulfd'
     end
-    object mtProbenAnalysePB: TLargeintField
-      FieldName = 'PB'
-      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
-    end
     object mtProbenAnalysePA: TIntegerField
       FieldName = 'PA'
       Visible = False
     end
     object mtProbenAnalyseVersionNr: TSmallintField
       FieldName = 'VersionNr'
-    end
-    object mtProbenAnalysePBmitVersionsNr: TStringField
-      FieldName = 'PBmitVersionsNr'
-      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
-      Size = 12
     end
     object mtProbenAnalyseInfo: TMemoField
       FieldName = 'Info'
@@ -264,6 +255,9 @@ object ProbeData: TProbeData
     object mtProbenAnalyseSelect: TSmallintField
       FieldName = 'Select'
       OnGetText = mtPASelectGetText
+    end
+    object mtProbenAnalysePAausFaktu: TIntegerField
+      FieldName = 'PAausFaktu'
     end
     object mtProbenAnalyseNeuePA: TIntegerField
       FieldName = 'NeuePA'
@@ -299,6 +293,13 @@ object ProbeData: TProbeData
       FieldName = 'FaktuDatum'
       OnGetText = mtProbenAnalyseFaktuPiDatumGetText
     end
+    object mtProbenAnalysePB: TLargeintField
+      FieldName = 'PB'
+    end
+    object mtProbenAnalysePBmitVersionsNr: TStringField
+      FieldName = 'PBmitVersionsNr'
+      Size = 12
+    end
   end
   object qrPA: TADOQuery
     Parameters = <>
@@ -311,7 +312,7 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_ProbenAnalyse'
     Parameters = <>
-    Left = 320
+    Left = 327
     Top = 392
   end
   object qrProbenAnalyse: TADOQuery
@@ -324,7 +325,7 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_ProbenAnalyse'
     Parameters = <>
-    Left = 432
+    Left = 446
     Top = 392
   end
   object prcInc_SafePA_Version: TADOStoredProc
@@ -353,14 +354,14 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_Honeytrace'
     Parameters = <>
-    Left = 320
+    Left = 327
     Top = 448
   end
   object prcU_HoneytraceAktiv: TADOStoredProc
     Connection = Connection
     ProcedureName = 'U_HoneytraceAktiv'
     Parameters = <>
-    Left = 432
+    Left = 446
     Top = 448
   end
   object qrHoneytrace: TADOQuery
@@ -690,5 +691,13 @@ object ProbeData: TProbeData
     Prepared = True
     Left = 928
     Top = 472
+  end
+  object prcU_ProbenAnalyseAbschluss: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_ProbenAnalyseAbschluss'
+    Parameters = <>
+    Prepared = True
+    Left = 328
+    Top = 512
   end
 end
