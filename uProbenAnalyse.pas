@@ -3,7 +3,7 @@ unit uProbenAnalyse;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uHoneytrace,
+  SysUtils, Windows, Messages, Classes, VCL.Graphics, VCL.Controls, VCL.Forms, VCL.Dialogs, uHoneytrace,
   System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen, uPruefsatz;
 
 
@@ -2620,7 +2620,7 @@ begin
     if(result <> 0)
     then begin
       TryStrToInt(aProbenAnalyse1.Analyse,mAnalyse1);
-      TryStrToInt(aProbenAnalyse1.Analyse,mAnalyse2);
+      TryStrToInt(aProbenAnalyse2.Analyse,mAnalyse2);
       result := TAnalyse.StaticNurAnalyseNr(mAnalyse1) - TAnalyse.StaticNurAnalyseNr(mAnalyse2);
     end;
   end;
