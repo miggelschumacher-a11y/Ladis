@@ -3660,9 +3660,7 @@ end;
 function TPbVersandManager.IsPbPDF(const aDatei: string): Boolean;
 begin
   result := not IgnorBeiSuchePbPDF(aDatei)
-            and not (SameText(TPath.GetExtension(aDatei),'.' + cExelExtension))
-            and not (SameText(TPath.GetExtension(aDatei),'.XML'))
-            and not (SameText(TPath.GetExtension(aDatei),'.XMLS'));
+            and (SameText(TPath.GetExtension(aDatei),'.PDF'));
 end;
 
 //1 Laden des E-Mail-Templates je nach Sprache.
