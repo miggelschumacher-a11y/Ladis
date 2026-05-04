@@ -146,6 +146,7 @@ type
       cmbAkk: TJvComboBox;
       Label15: TLabel;
       chkGenehmigt: TJvCheckBox;
+    btnA_Version: TButton;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -203,6 +204,7 @@ type
     procedure PruefGridGetEditText(Sender: TObject; ACol, ARow: integer; var Value: string);
     procedure PruefGridSetEditText(Sender: TObject; ACol, ARow: integer; const Value: string);
     procedure chkGenehmigtClick(Sender: TObject);
+    procedure btnA_VersionClick(Sender: TObject);
   private
     type
       TAendereStatus = procedure (aMail: TStrings) of object;
@@ -562,6 +564,12 @@ begin
   EndeButtonImLabor.Enabled := false;
   BeginnPersonImLaborKuerzelBox.Enabled := false;
   EndePersonImLaborKuerzelBox.Enabled := false;
+end;
+
+procedure TPruefEinzel.btnA_VersionClick(Sender: TObject);
+begin
+  if CheckZugriffT(288)=false
+  then exit;
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -3406,7 +3414,7 @@ begin
     exit;
   end; // kein Zugriff möglich oder fehlerhaft
 
-  // Digits
+  btnA_Version.Visible := PSatz.PbKorrNr > 0;
   StatusAnzeige;
   MaxIn := 0;
 
