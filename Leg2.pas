@@ -613,6 +613,8 @@ begin
   PrgZugriff.Items.Add('286=Barcode-Etikett ändern');
   // MS 16.01.2025
   PrgZugriff.Items.Add('287=WIP-Daten erzeugen');
+  // MS 04.05.2026
+  PrgZugriff.Items.Add('288=A-Version-Text');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);
