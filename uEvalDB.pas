@@ -402,6 +402,7 @@ begin
     do raise EEvalDB.Create('TEvalDB.CreateEvalDB'+#13#10+E.Message);
   end;
 
+  fEvalDataList := TEvalDataList.Create();
   fPerformanceInfoData := TPerformanceInfoData.CreatePerf(fConnection);
 
   fBenutzer := aBenutzer;
@@ -689,7 +690,6 @@ begin
   then fPbVersandManager := TPbVersandManager.Create(fConnection,aOutOrdner);
 
   fPruefsatzListeEx := TPruefsatzListe.Create();
-  fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
   fProbeData := TProbeData.Create(nil);
