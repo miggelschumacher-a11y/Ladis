@@ -1265,6 +1265,9 @@ var
 begin
   mFindList := TEvalDataList.Create;
   try
+    if not Assigned(fEvalDataList)
+    then fEvalDataList := TEvalDataList.Create();
+
     if EvalDataList.FindPI(aSuchPI, mFindList)
     then begin
       for I := 0 to mFindList.Count - 1
