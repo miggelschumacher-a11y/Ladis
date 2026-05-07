@@ -656,11 +656,6 @@
         <DCCReference Include="uString.pas"/>
         <DCCReference Include="uStringlistEx.pas"/>
         <DCCReference Include="uTCP.pas"/>
-        <DCCReference Include="uTextbausteinData.pas">
-            <Form>TextbausteinData</Form>
-            <DesignClass>TDataModule</DesignClass>
-        </DCCReference>
-        <DCCReference Include="uTextbausteinManager.pas"/>
         <DCCReference Include="uUniLabCSV.pas"/>
         <DCCReference Include="uUniLabFertigware.pas"/>
         <DCCReference Include="uUniLabInfo.pas"/>
@@ -790,10 +785,15 @@
         </DCCReference>
         <DCCReference Include="dLadisKunde.pas">
             <Form>LadisKundeData</Form>
-            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uKundeManager.pas"/>
+        <DCCReference Include="dTextbaustein.pas">
+            <Form>TextbausteinDB</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uTextbausteinManager.pas"/>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

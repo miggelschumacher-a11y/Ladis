@@ -264,8 +264,6 @@ uses
   uString in 'uString.pas',
   uStringlistEx in 'uStringlistEx.pas',
   uTCP in 'uTCP.pas',
-  uTextbausteinData in 'uTextbausteinData.pas' {TextbausteinData: TDataModule},
-  uTextbausteinManager in 'uTextbausteinManager.pas',
   uUniLabCSV in 'uUniLabCSV.pas',
   uUniLabFertigware in 'uUniLabFertigware.pas',
   uUniLabInfo in 'uUniLabInfo.pas',
@@ -322,7 +320,10 @@ uses
   dWorkInProgress in 'dWorkInProgress.pas' {WorkInProgressData: TDataModule},
   dStruktur in 'dStruktur.pas' {StrukturData: TDataModule},
   dLadisKunde in 'dLadisKunde.pas' {LadisKundeData: TDataModule},
-  uKundeManager in 'uKundeManager.pas';
+  uKundeManager in 'uKundeManager.pas',
+  dTextbaustein in 'dTextbaustein.pas' {TextbausteinDB: TDataModule},
+  uTextbausteinManager in 'uTextbausteinManager.pas';
+
 //  uBasisThreads in 'uBasisThreads.pas';
 //  uTcpClientManager in 'TCP-Server\uTcpClientManager.pas',
 //  uTcpManager in 'TCP-Server\uTcpManager.pas';
