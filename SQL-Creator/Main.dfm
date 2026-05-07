@@ -39,20 +39,21 @@ object Form1: TForm1
       object RadioGroup1: TRadioGroup
         Left = 12
         Top = 1
-        Width = 557
+        Width = 757
         Height = 59
         Caption = 'RadioGroup1'
-        Columns = 2
+        Columns = 3
         ItemIndex = 2
         Items.Strings = (
           'Select'
           'Insert'
-          'Update'
+          'Delphi-Update'
+          'SP-Update-Parameter'
           'SP - Parameter')
         TabOrder = 1
       end
       object edVorgabe: TEdit
-        Left = 648
+        Left = 792
         Top = 32
         Width = 193
         Height = 23

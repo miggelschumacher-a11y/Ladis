@@ -7,7 +7,11 @@ uses
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls, JvExStdCtrls, JvMemo, JvExExtCtrls, JvExtComponent, JvPanel;
 
 type
-  TSQL_Action = (acSelect, acInsert, acUpdate, acSP_Body);
+  TSQL_Action = (acSelect,
+                 acInsert,
+                 acDelphi_Parameter,
+                 acSP_Update,
+                 acSP_Parameter);
   TBuildFn = reference to function(const aText: string):string;
 
   TForm1 = class(TForm)
@@ -26,6 +30,7 @@ type
    procedure DoSelect;
    procedure DoUpdate;
    procedure DoSP_Body;
+   procedure DoSP_Parameter;
    procedure Execute(aBuildFn: TBuildFn);
   public
     { Public-Deklarationen }
@@ -38,13 +43,16 @@ implementation
 
 {$R *.dfm}
 
+uses JclStrings;
+
 procedure TForm1.Button1Click(Sender: TObject);
 begin
   case TSQL_Action(RadioGroup1.ItemIndex) of
     acSelect: DoSelect;
     acInsert: ;
-    acUpdate: DoUpdate;
-    acSP_Body: DoSP_Body;
+    acSP_Update: DoUpdate;
+    acDelphi_Parameter: DoSP_Body;
+    acSP_Parameter: DoSP_Parameter;
   end;
 end;
 
@@ -96,6 +104,43 @@ begin
   then begin
     Output.Lines.Insert(0,Format('%s.Parameters.Refresh;',[edVorgabe.Text]));
   end;
+end;
+
+procedure TForm1.DoSP_Parameter;
+var
+  s: string;
+begin
+  Execute(function(const aText: string):string
+          begin
+            result := Trim(aText);
+
+            if(Trim(result) = '')
+            then exit;
+
+            result := StringReplace(result,'<','@',[rfReplaceAll, rfIgnoreCase]);
+            result := StringReplace(result,'>','',[rfReplaceAll, rfIgnoreCase]);
+            result := StringReplace(result,',','',[rfReplaceAll, rfIgnoreCase]);
+            result := Trim(result);
+
+            if(result[1] <> '@')
+            then result := '@' + result;
+
+            if (Trim(edVorgabe.Text) <> '')
+            then result := result + ' = ' + Trim(edVorgabe.Text);
+
+            result := ',' + result;
+          end
+         );
+
+   if(Output.Lines.Count > 0)
+   then begin
+     s := Output.Lines[0];
+
+     if(Trim(s) <> '')
+     then Delete(s,1,1);
+
+     Output.Lines[0] := s;
+   end;
 end;
 
 procedure TForm1.DoUpdate;
