@@ -89,7 +89,7 @@ begin
 
     DoFirstOutputline;
     mInsertText.AddStrings(Output.Lines);
-    mInsertText.Insert(0,'insert into ' + Trim(edVorgabe.Text)+ '(');
+    mInsertText.Insert(0,'insert into ' + Trim(edVorgabe.Text) + ' (');
     mInsertText.Add(')values(');
     // Jetzt die Values
     Execute(function(const aText: string):string
@@ -99,8 +99,8 @@ begin
               if (result = '')
               then exit;
 
-              result := StringReplace(result,',<','@',[rfReplaceAll, rfIgnoreCase]);
-              result := StringReplace(result,'<','@',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,',<','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,'<','',[rfReplaceAll, rfIgnoreCase]);
               result := StrBefore(',',result);
               result := StringReplace(result,'>','',[rfReplaceAll, rfIgnoreCase]);
               result := StringReplace(result,',','',[rfReplaceAll, rfIgnoreCase]);
@@ -108,7 +108,7 @@ begin
               result := StringReplace(result,')','',[rfReplaceAll, rfIgnoreCase]);
               result := StringReplace(result,'[','',[rfReplaceAll, rfIgnoreCase]);
               result := StringReplace(result,']','',[rfReplaceAll, rfIgnoreCase]);
-              result := ',' + result;
+              result := ',@' + result;
             end
            );
 
