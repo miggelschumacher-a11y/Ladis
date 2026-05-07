@@ -31,7 +31,9 @@ type
    procedure DoUpdate;
    procedure DoSP_Body;
    procedure DoSP_Parameter;
+   procedure DoInsert;
    procedure Execute(aBuildFn: TBuildFn);
+   procedure DoFirstOutputline;
   public
     { Public-Deklarationen }
   end;
@@ -49,7 +51,7 @@ procedure TForm1.Button1Click(Sender: TObject);
 begin
   case TSQL_Action(RadioGroup1.ItemIndex) of
     acSelect: DoSelect;
-    acInsert: ;
+    acInsert: DoInsert;
     acSP_Update: DoUpdate;
     acDelphi_Parameter: DoSP_Body;
     acSP_Parameter: DoSP_Parameter;
@@ -57,6 +59,83 @@ begin
 end;
 
 
+
+procedure TForm1.DoInsert;
+var
+  mInsertText: TStringlist;
+begin
+  mInsertText:= TStringlist.Create;
+  try
+    // Feldnamen
+    Execute(function(const aText: string):string
+            begin
+              result := Trim(aText);
+
+              if (result = '')
+              then exit;
+
+              result := StringReplace(result,',<','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,'<','',[rfReplaceAll, rfIgnoreCase]);
+              result := StrBefore(',',result);
+              result := StringReplace(result,'>','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,',','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,'(','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,')','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,'[','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,']','',[rfReplaceAll, rfIgnoreCase]);
+              result := ',' + result;
+            end
+           );
+
+    DoFirstOutputline;
+    mInsertText.AddStrings(Output.Lines);
+    mInsertText.Insert(0,'insert into ' + Trim(edVorgabe.Text)+ '(');
+    mInsertText.Add(')values(');
+    // Jetzt die Values
+    Execute(function(const aText: string):string
+            begin
+              result := Trim(aText);
+
+              if (result = '')
+              then exit;
+
+              result := StringReplace(result,',<','@',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,'<','@',[rfReplaceAll, rfIgnoreCase]);
+              result := StrBefore(',',result);
+              result := StringReplace(result,'>','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,',','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,'(','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,')','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,'[','',[rfReplaceAll, rfIgnoreCase]);
+              result := StringReplace(result,']','',[rfReplaceAll, rfIgnoreCase]);
+              result := ',' + result;
+            end
+           );
+
+    DoFirstOutputline;
+    mInsertText.AddStrings(Output.Lines);
+    Output.Lines.Clear;
+    Output.Lines.AddStrings(mInsertText);
+    Output.Lines.Add(')');
+  finally
+    mInsertText.Free;
+  end;
+end;
+
+procedure TForm1.DoFirstOutputline;
+var
+  s: string;
+begin
+   if(Output.Lines.Count > 0)
+   then begin
+     s := Output.Lines[0];
+
+     if(Trim(s) <> '')
+     then Delete(s,1,1);
+
+     Output.Lines[0] := s;
+   end;
+end;
 
 procedure TForm1.DoSelect;
 var
@@ -107,8 +186,6 @@ begin
 end;
 
 procedure TForm1.DoSP_Parameter;
-var
-  s: string;
 begin
   Execute(function(const aText: string):string
           begin
@@ -132,15 +209,7 @@ begin
           end
          );
 
-   if(Output.Lines.Count > 0)
-   then begin
-     s := Output.Lines[0];
-
-     if(Trim(s) <> '')
-     then Delete(s,1,1);
-
-     Output.Lines[0] := s;
-   end;
+   DoFirstOutputline;
 end;
 
 procedure TForm1.DoUpdate;
@@ -156,7 +225,7 @@ begin
 
   if(Output.Lines.Count > 0)
   then begin
-    Output.Lines.Insert(0,'update aTabel set');
+    Output.Lines.Insert(0,'update '+ edVorgabe.Text +' set');
     Output.Lines.Add('where ID = @ID');
   end;
 end;
@@ -167,6 +236,7 @@ var
   s : string;
 begin
   Output.Lines.Clear;
+
   for I := 0 to Input.Lines.Count-1 do
   begin
     s := Trim(Input.Lines[i]);
