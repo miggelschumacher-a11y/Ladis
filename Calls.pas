@@ -1143,8 +1143,35 @@ begin
   PaketVz.UnAssign;
   fUnAssign(fPaket);
 //  LagerNrVz.Unassign;
-  LagerNrVz.Free;
   LagerSuVz.Unassign;
+  KundenNrVz.Free;
+  KundenSuVz.Free;
+  KundenNaVz.Free;
+  KundenFiVz.Free;
+  LieferNrVz.Free;
+  LieferSuVz.Free;
+  AdressNrVz.Free;
+  AdressSuVz.Free;
+  ZugriffNrVz.Free;
+  ZugriffSuVz.Free;
+  InfoVz.Free;
+  ProbenVz.Free;
+  ProbPiVz.Free;
+  ProbPbVz.Free;
+  AvProbenVz.Free;
+  AvProbPiVz.Free;
+  PvProbenVz.Free;
+  PvProbPiVz.Free;
+  PruefVz.Free;
+  StrukturVz.Free;
+  AnalyseVz.Free;
+  MethodeNrVz.Free;
+  MethodeSuVz.Free;
+  FaktuVz.Free;
+  PaketVz.Free;
+  LagerNrVz.Free;
+  LagerSuVz.Free;
+
   if ArMj>0 then CloseArchiv;
 end;
 
@@ -13389,7 +13416,6 @@ begin
     Info.Close;
   end;
 end;
-
 
 {s. d. g.}
 end.
