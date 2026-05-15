@@ -42,6 +42,7 @@ type
     procedure ServerOnConnect(AContext: TIdContext);
     procedure ServerOnDisConnect(AContext: TIdContext);
     function GetIP_of_PC(const HostName: string): string;
+    procedure DataModuleDestroy(Sender: TObject);
   private
       fWinHandle: Integer;
       fClientList: TClientList;
@@ -173,7 +174,12 @@ procedure TTCPdata.DataModuleCreate(Sender: TObject);
 begin
   cdsClient.Close;
   cdsClient.CreateDataSet;
-  ClientList := TClientList.Create;
+  fClientList := TClientList.Create;
+end;
+
+procedure TTCPdata.DataModuleDestroy(Sender: TObject);
+begin
+  fClientList.Free;
 end;
 
 function TTCPdata.DeleteClient(const aIP: string; aPC_Nr: Integer): Boolean;
