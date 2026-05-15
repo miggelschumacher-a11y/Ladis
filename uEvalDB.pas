@@ -22,6 +22,7 @@ type
 //  TOnCmpPruefsaetze = function (aPruefsatz1, aPruefsatz2: PruefType): Boolean of object;
   TEvalEinenDatenDatensatzPrc = procedure of object;
   //1 Enthaelt die Probe und die Pr�fauftrage, die an den Synchronisations-Thread uebergeben werden.
+  //1 Enthaelt die Probe und die Pr�fauftrage, die an den Synchronisations-Thread uebergeben werden.
   TEvalData = class(TObject)
   private
     fAnwender: string;
@@ -97,6 +98,12 @@ type
   ProbenType hat hat in seiner Struktur das Array �PruefAuftrag�, dessen Daten in der DB in der Tabelle �probe_pruefauftrag� abgebildet werden.
   Die Ladis-Struktur �PruefType� hat in seiner Struktur das Array �Messwert� , dessen Daten in der DB in der Tabelle �messwert_pruef� abgebildet werden.
   }
+  /// MS
+  /// Stand: 31.03.2020
+  /// Diese Klasse dient der Synchronisation der DB-Aequivalente mit den entsprechenden Ladis-Strukturen.
+  /// Die Daten von �ProbenType� werden in der DB in der Tabelle �proben� , von �PruefType� in der Tabelle �pruef� gespeichert.
+  /// ProbenType hat hat in seiner Struktur das Array �PruefAuftrag�, dessen Daten in der DB in der Tabelle �probe_pruefauftrag� abgebildet werden.
+  /// Die Ladis-Struktur �PruefType� hat in seiner Struktur das Array �Messwert� , dessen Daten in der DB in der Tabelle �messwert_pruef� abgebildet werden.
   TEvalDB = class(TBasisThread)
   private
       fArbeitPruefSatz: PruefType;
@@ -147,33 +154,29 @@ type
     procedure CopyProbenPruefauftraege(var aProbe: ProbenType);
     procedure DoErstellZeitpunktPBS;
     procedure DoLoescheProbenPruefauftrag(aRecID: Integer);
-    {{
-    Stand 31.05.2023
-    In der Stored-Procedure sind folgende Befehle gelistet.
-    delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
-    delete from Pruef where PiNr = @PI and ulfd = @ulfd;
-    delete from PruefEx where Pi = @PI and ulfd = @ulfd;
-    delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
-    delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-    exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
-    delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
-    delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
-    delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
-    delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-    delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
-    delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
-    delete from ImpMesswertInfo_V where Pi = @PI;
-    delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
-    delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
-    }
+    /// Stand 31.05.2023
+    /// In der Stored-Procedure sind folgende Befehle gelistet.
+    /// delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
+    /// delete from Pruef where PiNr = @PI and ulfd = @ulfd;
+    /// delete from PruefEx where Pi = @PI and ulfd = @ulfd;
+    /// delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
+    /// delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+    /// exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
+    /// delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
+    /// delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
+    /// delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
+    /// delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+    /// delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
+    /// delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
+    /// delete from ImpMesswertInfo_V where Pi = @PI;
+    /// delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
+    /// delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
     procedure DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
     function DoMesswerte(const aPiNr: string; aPruefsatz: PruefType): Boolean;
-    {{
-    Prueft, ob NU angelegt werden müssen.
-    WICHTIG!
-    Die Routine darf erst aufgerufen werden nachdem die
-    Proben-Pruefauftraege abgehandelt sind!
-    }
+    /// Prueft, ob NU angelegt werden müssen.
+    /// WICHTIG!
+    /// Die Routine darf erst aufgerufen werden nachdem die
+    /// Proben-Pruefauftraege abgehandelt sind!
     procedure DoNachuntersuchung(aProbe: ProbenType);
     procedure DoppelteProbenEntfernen(const aSuchPI: string);
     procedure DoppeltePruefsaetzeEntfernen(const aSuchPara: string);
@@ -183,12 +186,10 @@ type
     procedure DoPruefGeloeschte(aLoeschListe: TPruefsatzListe);
     function DoProbePruefauftrag(aProbe: ProbenType): Boolean;
     function DoPruefsatz(aPruefsatz: PruefType): Boolean;
-    {{
-    Prueft, ob WD angelegt oder geändert werden müssen.
-    WICHTIG!
-    Die Routine darf erst aufgerufen werden nachdem die
-    Proben-Pruefauftraege abgehandelt sind!
-    }
+    /// Prueft, ob WD angelegt oder geändert werden müssen.
+    /// WICHTIG!
+    /// Die Routine darf erst aufgerufen werden nachdem die
+    /// Proben-Pruefauftraege abgehandelt sind!
     procedure DoWennDann(aProbe: ProbenType);
     procedure EvalEinenDatensatz(aEvalEinenDatenDatensatzPrc: TEvalEinenDatenDatensatzPrc);
     procedure ExecuteProbe;
@@ -208,22 +209,16 @@ type
     function ProbeGeaendert(aProbe, aProbeDB: ProbenType): Boolean;
     function ProbenPruefauftraegeGeandert(aProbe, aProbeDB: ProbenType): Boolean;
     procedure ProbenPruefauftraegeInListe(aProbe: ProbenType);
-    {{
-    Prueft, ob es noch Pruefauftraege mit der entsprechenden NU-Nr gibt.
-    fqNU muss geoeffnet sein.
-    }
+    /// Prueft, ob es noch Pruefauftraege mit der entsprechenden NU-Nr gibt.
+    /// fqNU muss geoeffnet sein.
     procedure PruefeLoeschenNU(const aPI : string);
-    {{
-    Erzeugt Einträge oder ändert diese für Tabelle "proben_nachuntersuch".
-    fqNU muss geoeffnet sein.
-    }
+    /// Erzeugt Einträge oder ändert diese für Tabelle "proben_nachuntersuch".
+    /// fqNU muss geoeffnet sein.
     procedure DoNachuntersuchungDB(aProbe: ProbenType);
-    {{
-    Prueft, ob WD angelegt oder geändert werden müssen.
-    WICHTIG!
-    Die Routine darf erst aufgerufen werden nachdem die
-    Proben-Pruefauftraege abgehandelt sind!
-    }
+    /// Prueft, ob WD angelegt oder geändert werden müssen.
+    /// WICHTIG!
+    /// Die Routine darf erst aufgerufen werden nachdem die
+    /// Proben-Pruefauftraege abgehandelt sind!
     procedure DoWennDannDB(aProbe: ProbenType);
     function WertGeaendert(const aWert1, aWert2: variant): Boolean;
     procedure FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
@@ -242,28 +237,26 @@ type
     class function MakePruefsatzIndex(aPruefsatz: PruefType): string; static;
     procedure PruefeProbe;
     procedure SyncDB(aEvalData: TEvalData);
-    {{
-    Stand 31.05.2023
-    In der Stored-Procedure sind folgende Befehle gelistet.
-    delete from Proben where PiNr = @PI;
-    delete from Probe_Pruefauftrag where PiNr = @PI;
-    delete from Pruef where PiNr = @PI;
-    delete from PruefEx where Pi = @PI;
-    delete from NMR_Messung_V where PI = @PI;
-    delete from PbVersand_V where PI = @PI;
-    exec I_DeletedPerformanceInfo @PI, null, null, @LoeschWer ;
-    delete from PerformanceInfo_V where PI = @PI;
-    delete from proben_extrafields where PiNr = @PI;
-    delete from proben_nachuntersuch where PiNr = @PI;
-    delete from proben_wenndann where PiNr = @PI;
-    delete from WirkstoffProbenAnalyse_V where Pi = @PI;
-    delete from wpbverlauf where PiNr = @PI;
-    delete from wpruef_inout where PiNr = @PI;
-    delete from ZusatzText_V where Pi = @PI;
-    delete from ImpMesswertInfo_V where Pi = @PI;
-    delete from Heristo_V where Pi = @PI;
-    delete from MesswertEx_V where Pi = @PI;
-    }
+    /// Stand 31.05.2023
+    /// In der Stored-Procedure sind folgende Befehle gelistet.
+    /// delete from Proben where PiNr = @PI;
+    /// delete from Probe_Pruefauftrag where PiNr = @PI;
+    /// delete from Pruef where PiNr = @PI;
+    /// delete from PruefEx where Pi = @PI;
+    /// delete from NMR_Messung_V where PI = @PI;
+    /// delete from PbVersand_V where PI = @PI;
+    /// exec I_DeletedPerformanceInfo @PI, null, null, @LoeschWer ;
+    /// delete from PerformanceInfo_V where PI = @PI;
+    /// delete from proben_extrafields where PiNr = @PI;
+    /// delete from proben_nachuntersuch where PiNr = @PI;
+    /// delete from proben_wenndann where PiNr = @PI;
+    /// delete from WirkstoffProbenAnalyse_V where Pi = @PI;
+    /// delete from wpbverlauf where PiNr = @PI;
+    /// delete from wpruef_inout where PiNr = @PI;
+    /// delete from ZusatzText_V where Pi = @PI;
+    /// delete from ImpMesswertInfo_V where Pi = @PI;
+    /// delete from Heristo_V where Pi = @PI;
+    /// delete from MesswertEx_V where Pi = @PI;
     procedure DelProbe(const aPiNr, aLoeschWer: string);
     procedure DoEvalProbe;
     procedure DoEvalPruefSatz;
@@ -374,8 +367,15 @@ begin
 end;
 
 procedure TEvalDataList.SortPI;
+var
+  mSortPI: TEvalDataList.TSortPI;
 begin
-  Sort((TComparer<TEvalData>(TEvalDataList.TSortPI.Create)));
+  mSortPI := TEvalDataList.TSortPI.Create();
+  try
+    Sort((TComparer<TEvalData>(mSortPI)));
+  finally
+    mSortPI.Free;
+  end;
 end;
 
 {
@@ -975,28 +975,26 @@ begin
   end; // while not fqProbePruefauftrag.Eof do
 end;
 
-{{
-Stand 31.05.2023
-In der Stored-Procedure sind folgende Befehle gelistet.
-delete from Proben where PiNr = @PI;
-delete from Probe_Pruefauftrag where PiNr = @PI;
-delete from Pruef where PiNr = @PI;
-delete from PruefEx where Pi = @PI;
-delete from NMR_Messung_V where PI = @PI;
-delete from PbVersand_V where PI = @PI;
-exec I_DeletedPerformanceInfo @PI, null, null, @LoeschWer ;
-delete from PerformanceInfo_V where PI = @PI;
-delete from proben_extrafields where PiNr = @PI;
-delete from proben_nachuntersuch where PiNr = @PI;
-delete from proben_wenndann where PiNr = @PI;
-delete from WirkstoffProbenAnalyse_V where Pi = @PI;
-delete from wpbverlauf where PiNr = @PI;
-delete from wpruef_inout where PiNr = @PI;
-delete from ZusatzText_V where Pi = @PI;
-delete from ImpMesswertInfo_V where Pi = @PI;
-delete from Heristo_V where Pi = @PI;
-delete from MesswertEx_V where Pi = @PI;
-}
+/// Stand 31.05.2023
+/// In der Stored-Procedure sind folgende Befehle gelistet.
+/// delete from Proben where PiNr = @PI;
+/// delete from Probe_Pruefauftrag where PiNr = @PI;
+/// delete from Pruef where PiNr = @PI;
+/// delete from PruefEx where Pi = @PI;
+/// delete from NMR_Messung_V where PI = @PI;
+/// delete from PbVersand_V where PI = @PI;
+/// exec I_DeletedPerformanceInfo @PI, null, null, @LoeschWer ;
+/// delete from PerformanceInfo_V where PI = @PI;
+/// delete from proben_extrafields where PiNr = @PI;
+/// delete from proben_nachuntersuch where PiNr = @PI;
+/// delete from proben_wenndann where PiNr = @PI;
+/// delete from WirkstoffProbenAnalyse_V where Pi = @PI;
+/// delete from wpbverlauf where PiNr = @PI;
+/// delete from wpruef_inout where PiNr = @PI;
+/// delete from ZusatzText_V where Pi = @PI;
+/// delete from ImpMesswertInfo_V where Pi = @PI;
+/// delete from Heristo_V where Pi = @PI;
+/// delete from MesswertEx_V where Pi = @PI;
 procedure TEvalDB.DelProbe(const aPiNr, aLoeschWer: string);
 begin
   try
@@ -1063,25 +1061,23 @@ begin
   end;
 end;
 
-{{
-Stand 31.05.2023
-In der Stored-Procedure sind folgende Befehle gelistet.
-delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
-delete from Pruef where PiNr = @PI and ulfd = @ulfd;
-delete from PruefEx where Pi = @PI and ulfd = @ulfd;
-delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
-delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
-delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
-delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
-delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
-delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
-delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
-delete from ImpMesswertInfo_V where Pi = @PI;
-delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
-delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
-}
+/// Stand 31.05.2023
+/// In der Stored-Procedure sind folgende Befehle gelistet.
+/// delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
+/// delete from Pruef where PiNr = @PI and ulfd = @ulfd;
+/// delete from PruefEx where Pi = @PI and ulfd = @ulfd;
+/// delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
+/// delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+/// exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
+/// delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
+/// delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
+/// delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
+/// delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+/// delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
+/// delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
+/// delete from ImpMesswertInfo_V where Pi = @PI;
+/// delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
+/// delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
 procedure TEvalDB.DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
 begin
   try
@@ -1153,12 +1149,10 @@ begin
   end;
 end;
 
-{{
-Prueft, ob NU angelegt werden müssen.
-WICHTIG!
-Die Routine darf erst aufgerufen werden nachdem die
-Proben-Pruefauftraege abgehandelt sind!
-}
+/// Prueft, ob NU angelegt werden müssen.
+/// WICHTIG!
+/// Die Routine darf erst aufgerufen werden nachdem die
+/// Proben-Pruefauftraege abgehandelt sind!
 procedure TEvalDB.DoNachuntersuchung(aProbe: ProbenType);
 var
   i : integer;
@@ -1180,10 +1174,8 @@ begin
   end;
 end;
 
-{{
-Erzeugt Einträge oder ändert diese für Tabelle "proben_nachuntersuch".
-fqNU muss geoeffnet sein.
-}
+/// Erzeugt Einträge oder ändert diese für Tabelle "proben_nachuntersuch".
+/// fqNU muss geoeffnet sein.
 procedure TEvalDB.DoNachuntersuchungDB(aProbe: ProbenType);
 var
   I: Integer;
@@ -1676,12 +1668,10 @@ begin
   end;
 end;
 
-{{
-Prueft, ob WD angelegt oder geändert werden müssen.
-WICHTIG!
-Die Routine darf erst aufgerufen werden nachdem die
-Proben-Pruefauftraege abgehandelt sind!
-}
+/// Prueft, ob WD angelegt oder geändert werden müssen.
+/// WICHTIG!
+/// Die Routine darf erst aufgerufen werden nachdem die
+/// Proben-Pruefauftraege abgehandelt sind!
 procedure TEvalDB.DoWennDann(aProbe: ProbenType);
 var
   i : integer;
@@ -1703,12 +1693,10 @@ begin
   end;
 end;
 
-{{
-Prueft, ob WD angelegt oder geändert werden müssen.
-WICHTIG!
-Die Routine darf erst aufgerufen werden nachdem die
-Proben-Pruefauftraege abgehandelt sind!
-}
+/// Prueft, ob WD angelegt oder geändert werden müssen.
+/// WICHTIG!
+/// Die Routine darf erst aufgerufen werden nachdem die
+/// Proben-Pruefauftraege abgehandelt sind!
 procedure TEvalDB.DoWennDannDB(aProbe: ProbenType);
 var
   I: Integer;
@@ -2388,10 +2376,8 @@ begin
   end;
 end;
 
-{{
-Prueft, ob es noch Pruefauftraege mit der entsprechenden NU-Nr gibt.
-fqNU muss geoeffnet sein.
-}
+/// Prueft, ob es noch Pruefauftraege mit der entsprechenden NU-Nr gibt.
+/// fqNU muss geoeffnet sein.
 procedure TEvalDB.PruefeLoeschenNU(const aPI : string);
 begin
   if not fqNU.Active then
@@ -2457,6 +2443,73 @@ begin
   result := (aWert1 <> aWert2);
 end;
 
+{{
+Stand 31.05.2023
+In der Stored-Procedure sind folgende Befehle gelistet.
+delete from Proben where PiNr = @PI;
+delete from Probe_Pruefauftrag where PiNr = @PI;
+delete from Pruef where PiNr = @PI;
+delete from PruefEx where Pi = @PI;
+delete from NMR_Messung_V where PI = @PI;
+delete from PbVersand_V where PI = @PI;
+exec I_DeletedPerformanceInfo @PI, null, null, @LoeschWer ;
+delete from PerformanceInfo_V where PI = @PI;
+delete from proben_extrafields where PiNr = @PI;
+delete from proben_nachuntersuch where PiNr = @PI;
+delete from proben_wenndann where PiNr = @PI;
+delete from WirkstoffProbenAnalyse_V where Pi = @PI;
+delete from wpbverlauf where PiNr = @PI;
+delete from wpruef_inout where PiNr = @PI;
+delete from ZusatzText_V where Pi = @PI;
+delete from ImpMesswertInfo_V where Pi = @PI;
+delete from Heristo_V where Pi = @PI;
+delete from MesswertEx_V where Pi = @PI;
+}
+{{
+Stand 31.05.2023
+In der Stored-Procedure sind folgende Befehle gelistet.
+delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
+delete from Pruef where PiNr = @PI and ulfd = @ulfd;
+delete from PruefEx where Pi = @PI and ulfd = @ulfd;
+delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
+delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
+delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
+delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
+delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
+delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
+delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
+delete from ImpMesswertInfo_V where Pi = @PI;
+delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
+delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
+}
+{{
+Prueft, ob NU angelegt werden müssen.
+WICHTIG!
+Die Routine darf erst aufgerufen werden nachdem die
+Proben-Pruefauftraege abgehandelt sind!
+}
+{{
+Erzeugt Einträge oder ändert diese für Tabelle "proben_nachuntersuch".
+fqNU muss geoeffnet sein.
+}
+{{
+Prueft, ob WD angelegt oder geändert werden müssen.
+WICHTIG!
+Die Routine darf erst aufgerufen werden nachdem die
+Proben-Pruefauftraege abgehandelt sind!
+}
+{{
+Prueft, ob WD angelegt oder geändert werden müssen.
+WICHTIG!
+Die Routine darf erst aufgerufen werden nachdem die
+Proben-Pruefauftraege abgehandelt sind!
+}
+{{
+Prueft, ob es noch Pruefauftraege mit der entsprechenden NU-Nr gibt.
+fqNU muss geoeffnet sein.
+}
 initialization
   TEvalDB.StaticLock := TCriticalSection.Create;
 
