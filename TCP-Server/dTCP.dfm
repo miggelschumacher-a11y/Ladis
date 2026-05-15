@@ -1,12 +1,11 @@
 object TCPdata: TTCPdata
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 336
   Width = 577
   object Client: TIdTCPClient
     IOHandler = IdIOHandlerStack1
     ConnectTimeout = 0
-    IPVersion = Id_IPv4
     Port = 0
     ReadTimeout = -1
     Left = 96
