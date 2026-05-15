@@ -51,10 +51,46 @@ object A_VersionData: TA_VersionData
   end
   object cdsA_VersionText: TClientDataSet
     Aggregates = <>
+    FieldDefs = <>
+    IndexDefs = <
+      item
+        Name = 'cdsA_VersionTextIndex1'
+        Fields = 'Nummer'
+        Options = [ixUnique]
+      end>
     Params = <>
     ProviderName = 'dpA_VersionText'
+    StoreDefs = True
     Left = 528
     Top = 112
+    object cdsA_VersionTextID: TIntegerField
+      FieldName = 'ID'
+      ReadOnly = True
+    end
+    object cdsA_VersionTextNummer: TIntegerField
+      FieldName = 'Nummer'
+    end
+    object cdsA_VersionTextFK_Textbaustein: TIntegerField
+      FieldName = 'FK_Textbaustein'
+    end
+    object cdsA_VersionTextAngelegtAm: TDateTimeField
+      FieldName = 'AngelegtAm'
+    end
+    object cdsA_VersionTextAngelegtVon: TStringField
+      FieldName = 'AngelegtVon'
+      Size = 25
+    end
+    object cdsA_VersionTextInhaltDE: TStringField
+      FieldName = 'InhaltDE'
+      Size = 2000
+    end
+    object cdsA_VersionTextInhaltEN: TStringField
+      FieldName = 'InhaltEN'
+      Size = 2000
+    end
+    object cdsA_VersionTextKategorie: TStringField
+      FieldName = 'Kategorie'
+    end
   end
   object dpA_VersionText: TDataSetProvider
     DataSet = qrA_VersionText

@@ -16,6 +16,14 @@ type
     prcD_A_VersionProbenAnalyse: TADOStoredProc;
     cdsA_VersionText: TClientDataSet;
     dpA_VersionText: TDataSetProvider;
+    cdsA_VersionTextID: TIntegerField;
+    cdsA_VersionTextNummer: TIntegerField;
+    cdsA_VersionTextFK_Textbaustein: TIntegerField;
+    cdsA_VersionTextAngelegtAm: TDateTimeField;
+    cdsA_VersionTextAngelegtVon: TStringField;
+    cdsA_VersionTextInhaltDE: TStringField;
+    cdsA_VersionTextInhaltEN: TStringField;
+    cdsA_VersionTextKategorie: TStringField;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
