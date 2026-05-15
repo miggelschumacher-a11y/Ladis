@@ -244,6 +244,10 @@ object Main: TMain
         Caption = 'Definition von zus'#228'tzlichen Ergebnistexten'
         OnClick = DefinitionvonzustzlichenErgebnistexten1Click
       end
+      object DefinitionvonAVersionsTexten1: TMenuItem
+        Caption = 'Definition von A-Versions-Texten'
+        OnClick = DefinitionvonAVersionsTexten1Click
+      end
       object DefinitionvonMethoden1: TMenuItem
         Caption = 'Definition von Methoden'
         OnClick = DefinitionvonMethoden1Click

@@ -322,7 +322,10 @@ uses
   dLadisKunde in 'dLadisKunde.pas' {LadisKundeData: TDataModule},
   uKundeManager in 'uKundeManager.pas',
   dTextbaustein in 'dTextbaustein.pas' {TextbausteinDB: TDataModule},
-  uTextbausteinManager in 'uTextbausteinManager.pas';
+  uTextbausteinManager in 'uTextbausteinManager.pas',
+  dA_Version in 'dA_Version.pas' {A_VersionData: TDataModule},
+  uA_VersionManager in 'uA_VersionManager.pas',
+  uA_VersionTextForm in 'uA_VersionTextForm.pas' {A_VersionTextForm};
 
 //  uBasisThreads in 'uBasisThreads.pas';
 //  uTcpClientManager in 'TCP-Server\uTcpClientManager.pas',

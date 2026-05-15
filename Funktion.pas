@@ -303,6 +303,7 @@ type
     WIP1: TMenuItem;
     WIP2: TMenuItem;
     Memorycheckonshutdown1: TMenuItem;
+    DefinitionvonAVersionsTexten1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -473,6 +474,7 @@ type
     procedure Prognosereparieren1Click(Sender: TObject);
     procedure Memorycheckonshutdown1Click(Sender: TObject);
     procedure WIP2Click(Sender: TObject);
+    procedure DefinitionvonAVersionsTexten1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -608,7 +610,8 @@ uses
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse,
+  uA_VersionTextForm;
 
 
 {$R *.DFM}
@@ -13263,6 +13266,23 @@ begin
 end;
 
 
+
+procedure TMain.DefinitionvonAVersionsTexten1Click(Sender: TObject);
+var
+  I: integer;
+begin
+  for I := 0 to Screen.FormCount-1 do
+  begin
+    if (Screen.Forms[i] is TA_VersionTextForm) then
+    begin
+      Screen.Forms[i].BringToFront;
+      Screen.Forms[i].WindowState := TWindowState.wsNormal;
+      exit;
+    end;
+  end;
+
+  TA_VersionTextForm.Create(Application).Show;
+end;
 
 procedure TMain.DefinitionvonMethoden1Click(Sender: TObject);
 var Prg : TDefMethodenAuswahl;
