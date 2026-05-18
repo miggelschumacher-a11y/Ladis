@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, uA_VersionManager, Vcl.Buttons, Vcl.DBCtrls, JvDBControls, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Data.DB, JvDataSource,
-  Vcl.StdCtrls, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, Typen, JvSplit;
+  Vcl.StdCtrls, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, Typen, JvSplit, JvExStdCtrls, JvEdit;
 
 type
   TA_VersionTextForm = class(TForm)
@@ -21,12 +21,15 @@ type
     DBMemo2: TDBMemo;
     Label2: TLabel;
     Label3: TLabel;
-    Label1: TLabel;
     JvxSplitter1: TJvxSplitter;
+    JvPanel6: TJvPanel;
+    Label1: TLabel;
+    edNummer: TJvEdit;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure edNummerChange(Sender: TObject);
   private
     fA_VersionManager: TA_VersionManager;
   protected
@@ -41,6 +44,13 @@ implementation
 {$R *.dfm}
 
 { TA_VersionTextForm }
+
+procedure TA_VersionTextForm.edNummerChange(Sender: TObject);
+begin
+  srcA_VersionText.DataSet.Filtered := false;
+  srcA_VersionText.DataSet.Filter := 'Nummer = ' + Trim(edNummer.Text);
+  srcA_VersionText.DataSet.Filtered := Trim(edNummer.Text) <> '';
+end;
 
 procedure TA_VersionTextForm.FormClose(Sender: TObject; var Action: TCloseAction);
 begin

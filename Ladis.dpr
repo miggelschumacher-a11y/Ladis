@@ -325,7 +325,8 @@ uses
   uTextbausteinManager in 'uTextbausteinManager.pas',
   dA_Version in 'dA_Version.pas' {A_VersionData: TDataModule},
   uA_VersionManager in 'uA_VersionManager.pas',
-  uA_VersionTextForm in 'uA_VersionTextForm.pas' {A_VersionTextForm};
+  uA_VersionTextForm in 'uA_VersionTextForm.pas' {A_VersionTextForm},
+  uA_VersionProbenAnalyse in 'uA_VersionProbenAnalyse.pas' {A_VersionProbenAnalyseForm};
 
 //  uBasisThreads in 'uBasisThreads.pas';
 //  uTcpClientManager in 'TCP-Server\uTcpClientManager.pas',

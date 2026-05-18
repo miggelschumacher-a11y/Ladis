@@ -785,6 +785,7 @@
         </DCCReference>
         <DCCReference Include="dLadisKunde.pas">
             <Form>LadisKundeData</Form>
+            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uKundeManager.pas"/>
@@ -800,6 +801,10 @@
         <DCCReference Include="uA_VersionManager.pas"/>
         <DCCReference Include="uA_VersionTextForm.pas">
             <Form>A_VersionTextForm</Form>
+        </DCCReference>
+        <DCCReference Include="uA_VersionProbenAnalyse.pas">
+            <Form>A_VersionProbenAnalyseForm</Form>
+            <FormType>dfm</FormType>
         </DCCReference>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>

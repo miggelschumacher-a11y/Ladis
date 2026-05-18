@@ -51,27 +51,11 @@ object A_VersionTextForm: TA_VersionTextForm
       Align = alLeft
       BevelOuter = bvNone
       TabOrder = 1
-      object Label1: TLabel
-        Left = 0
-        Top = 0
-        Width = 313
-        Height = 21
-        Align = alTop
-        Alignment = taCenter
-        Caption = 'Nummer'
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -16
-        Font.Name = 'Segoe UI'
-        Font.Style = []
-        ParentFont = False
-        ExplicitWidth = 63
-      end
       object grdA_VersionText: TJvDBGrid
         Left = 0
-        Top = 21
+        Top = 30
         Width = 313
-        Height = 495
+        Height = 486
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcA_VersionText
@@ -114,6 +98,33 @@ object A_VersionTextForm: TA_VersionTextForm
             Visible = True
           end>
       end
+      object JvPanel6: TJvPanel
+        Left = 0
+        Top = 0
+        Width = 313
+        Height = 30
+        Align = alTop
+        BevelOuter = bvNone
+        TabOrder = 1
+        object Label1: TLabel
+          Left = 16
+          Top = 8
+          Width = 77
+          Height = 15
+          Caption = 'Such Nummer'
+        end
+        object edNummer: TJvEdit
+          Left = 100
+          Top = 5
+          Width = 69
+          Height = 23
+          MaxLength = 5
+          TabOrder = 0
+          Text = ''
+          OnChange = edNummerChange
+          NumbersOnly = True
+        end
+      end
     end
     object JvPanel3: TJvPanel
       AlignWithMargins = True
@@ -127,8 +138,6 @@ object A_VersionTextForm: TA_VersionTextForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 2
-      ExplicitLeft = 86
-      ExplicitWidth = 743
       object JvPanel4: TJvPanel
         AlignWithMargins = True
         Left = 3
@@ -141,12 +150,11 @@ object A_VersionTextForm: TA_VersionTextForm
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 740
         object Label3: TLabel
           Left = 0
           Top = 0
           Width = 510
-          Height = 21
+          Height = 30
           Align = alTop
           Alignment = taCenter
           Caption = 'Deutsch'
@@ -156,20 +164,20 @@ object A_VersionTextForm: TA_VersionTextForm
           Font.Name = 'Segoe UI'
           Font.Style = []
           ParentFont = False
-          ExplicitWidth = 56
         end
         object DBMemo1: TDBMemo
           Left = 0
-          Top = 21
+          Top = 30
           Width = 510
-          Height = 236
+          Height = 227
           Align = alClient
           BevelInner = bvNone
           BorderStyle = bsNone
           DataField = 'InhaltDE'
           DataSource = srcA_VersionText
           TabOrder = 0
-          ExplicitWidth = 740
+          ExplicitTop = 21
+          ExplicitHeight = 236
         end
       end
       object JvPanel5: TJvPanel
@@ -184,12 +192,11 @@ object A_VersionTextForm: TA_VersionTextForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 1
-        ExplicitWidth = 740
         object Label2: TLabel
           Left = 0
           Top = 0
           Width = 510
-          Height = 21
+          Height = 30
           Align = alTop
           Alignment = taCenter
           Caption = 'Englisch'
@@ -199,20 +206,20 @@ object A_VersionTextForm: TA_VersionTextForm
           Font.Name = 'Segoe UI'
           Font.Style = []
           ParentFont = False
-          ExplicitWidth = 57
         end
         object DBMemo2: TDBMemo
           Left = 0
-          Top = 21
+          Top = 30
           Width = 510
-          Height = 235
+          Height = 226
           Align = alClient
           BevelInner = bvNone
           BorderStyle = bsNone
           DataField = 'InhaltEN'
           DataSource = srcA_VersionText
           TabOrder = 0
-          ExplicitWidth = 740
+          ExplicitTop = 21
+          ExplicitHeight = 235
         end
       end
       object JvxSplitter1: TJvxSplitter
@@ -223,7 +230,6 @@ object A_VersionTextForm: TA_VersionTextForm
         ControlFirst = JvPanel4
         ControlSecond = JvPanel5
         Align = alTop
-        ExplicitWidth = 743
       end
     end
   end
