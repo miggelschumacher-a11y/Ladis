@@ -58,38 +58,42 @@ object A_VersionData: TA_VersionData
         Fields = 'Nummer'
         Options = [ixUnique]
       end>
+    IndexName = 'cdsA_VersionTextIndex1'
     Params = <>
     ProviderName = 'dpA_VersionText'
     StoreDefs = True
+    AfterPost = cdsA_VersionTextAfterPost
+    OnNewRecord = cdsA_VersionTextNewRecord
     Left = 528
     Top = 112
     object cdsA_VersionTextID: TIntegerField
       FieldName = 'ID'
-      ReadOnly = True
     end
     object cdsA_VersionTextNummer: TIntegerField
       FieldName = 'Nummer'
+      Required = True
+      MaxValue = 99999
     end
     object cdsA_VersionTextFK_Textbaustein: TIntegerField
       FieldName = 'FK_Textbaustein'
     end
-    object cdsA_VersionTextAngelegtAm: TDateTimeField
-      FieldName = 'AngelegtAm'
+    object cdsA_VersionTextKategorie: TStringField
+      FieldName = 'Kategorie'
     end
-    object cdsA_VersionTextAngelegtVon: TStringField
-      FieldName = 'AngelegtVon'
-      Size = 25
-    end
-    object cdsA_VersionTextInhaltDE: TStringField
+    object cdsA_VersionTextInhaltDE: TWideStringField
       FieldName = 'InhaltDE'
       Size = 2000
     end
-    object cdsA_VersionTextInhaltEN: TStringField
+    object cdsA_VersionTextInhaltEN: TWideStringField
       FieldName = 'InhaltEN'
       Size = 2000
     end
-    object cdsA_VersionTextKategorie: TStringField
-      FieldName = 'Kategorie'
+    object cdsA_VersionTextAngelegtAm: TDateTimeField
+      FieldName = 'AngelegtAm'
+    end
+    object cdsA_VersionTextAngelegtVon: TWideStringField
+      FieldName = 'AngelegtVon'
+      Size = 25
     end
   end
   object dpA_VersionText: TDataSetProvider

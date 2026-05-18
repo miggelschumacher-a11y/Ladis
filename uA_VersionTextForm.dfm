@@ -29,25 +29,20 @@ object A_VersionTextForm: TA_VersionTextForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = 336
-    ExplicitTop = 232
-    ExplicitWidth = 185
-    ExplicitHeight = 41
     object JvDBNavigator1: TJvDBNavigator
       Left = 0
       Top = 516
       Width = 829
       Height = 25
       DataSource = srcA_VersionText
-      VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbInsert, nbDelete, nbEdit]
+      VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbInsert, nbDelete, nbPost, nbCancel]
       Align = alBottom
       TabOrder = 0
-      ExplicitTop = 521
     end
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
-      Width = 83
+      Width = 313
       Height = 516
       Margins.Left = 10
       Margins.Top = 0
@@ -59,7 +54,7 @@ object A_VersionTextForm: TA_VersionTextForm
       object Label1: TLabel
         Left = 0
         Top = 0
-        Width = 83
+        Width = 313
         Height = 21
         Align = alTop
         Alignment = taCenter
@@ -75,7 +70,7 @@ object A_VersionTextForm: TA_VersionTextForm
       object grdA_VersionText: TJvDBGrid
         Left = 0
         Top = 21
-        Width = 83
+        Width = 313
         Height = 495
         Align = alClient
         BorderStyle = bsNone
@@ -101,14 +96,30 @@ object A_VersionTextForm: TA_VersionTextForm
             Expanded = False
             FieldName = 'Nummer'
             Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'AngelegtVon '
+            ReadOnly = True
+            Title.Caption = 'Angelegt von '
+            Width = 100
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'AngelegtAm'
+            ReadOnly = True
+            Title.Caption = 'Angelegt am'
+            Width = 110
+            Visible = True
           end>
       end
     end
     object JvPanel3: TJvPanel
       AlignWithMargins = True
-      Left = 86
+      Left = 316
       Top = 0
-      Width = 743
+      Width = 513
       Height = 516
       Margins.Top = 0
       Margins.Right = 0
@@ -116,15 +127,13 @@ object A_VersionTextForm: TA_VersionTextForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 2
-      ExplicitLeft = 256
-      ExplicitTop = 216
-      ExplicitWidth = 185
-      ExplicitHeight = 41
+      ExplicitLeft = 86
+      ExplicitWidth = 743
       object JvPanel4: TJvPanel
         AlignWithMargins = True
         Left = 3
         Top = 0
-        Width = 740
+        Width = 510
         Height = 257
         Margins.Top = 0
         Margins.Right = 0
@@ -132,11 +141,11 @@ object A_VersionTextForm: TA_VersionTextForm
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 723
+        ExplicitWidth = 740
         object Label3: TLabel
           Left = 0
           Top = 0
-          Width = 740
+          Width = 510
           Height = 21
           Align = alTop
           Alignment = taCenter
@@ -152,7 +161,7 @@ object A_VersionTextForm: TA_VersionTextForm
         object DBMemo1: TDBMemo
           Left = 0
           Top = 21
-          Width = 740
+          Width = 510
           Height = 236
           Align = alClient
           BevelInner = bvNone
@@ -160,15 +169,14 @@ object A_VersionTextForm: TA_VersionTextForm
           DataField = 'InhaltDE'
           DataSource = srcA_VersionText
           TabOrder = 0
-          ExplicitWidth = 682
-          ExplicitHeight = 297
+          ExplicitWidth = 740
         end
       end
       object JvPanel5: TJvPanel
         AlignWithMargins = True
         Left = 3
         Top = 260
-        Width = 740
+        Width = 510
         Height = 256
         Margins.Top = 0
         Margins.Right = 0
@@ -176,13 +184,11 @@ object A_VersionTextForm: TA_VersionTextForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 1
-        ExplicitTop = 0
-        ExplicitWidth = 318
-        ExplicitHeight = 584
+        ExplicitWidth = 740
         object Label2: TLabel
           Left = 0
           Top = 0
-          Width = 740
+          Width = 510
           Height = 21
           Align = alTop
           Alignment = taCenter
@@ -198,7 +204,7 @@ object A_VersionTextForm: TA_VersionTextForm
         object DBMemo2: TDBMemo
           Left = 0
           Top = 21
-          Width = 740
+          Width = 510
           Height = 235
           Align = alClient
           BevelInner = bvNone
@@ -206,21 +212,18 @@ object A_VersionTextForm: TA_VersionTextForm
           DataField = 'InhaltEN'
           DataSource = srcA_VersionText
           TabOrder = 0
-          ExplicitWidth = 682
-          ExplicitHeight = 270
+          ExplicitWidth = 740
         end
       end
       object JvxSplitter1: TJvxSplitter
         Left = 0
         Top = 257
-        Width = 743
+        Width = 513
         Height = 3
         ControlFirst = JvPanel4
         ControlSecond = JvPanel5
         Align = alTop
-        ExplicitLeft = 10
-        ExplicitTop = 327
-        ExplicitWidth = 726
+        ExplicitWidth = 743
       end
     end
   end

@@ -19,17 +19,20 @@ type
     cdsA_VersionTextID: TIntegerField;
     cdsA_VersionTextNummer: TIntegerField;
     cdsA_VersionTextFK_Textbaustein: TIntegerField;
-    cdsA_VersionTextAngelegtAm: TDateTimeField;
-    cdsA_VersionTextAngelegtVon: TStringField;
-    cdsA_VersionTextInhaltDE: TStringField;
-    cdsA_VersionTextInhaltEN: TStringField;
     cdsA_VersionTextKategorie: TStringField;
+    cdsA_VersionTextInhaltDE: TWideStringField;
+    cdsA_VersionTextInhaltEN: TWideStringField;
+    cdsA_VersionTextAngelegtAm: TDateTimeField;
+    cdsA_VersionTextAngelegtVon: TWideStringField;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure cdsA_VersionTextAfterPost(DataSet: TDataSet);
+    procedure cdsA_VersionTextNewRecord(DataSet: TDataSet);
   private
     fA_VersionProbenAnalyseWhere: TStringlist;
     fA_VersionTextWhere: TStringlist;
+    fMsgWin: THandle;
     function MakeSqlA_VersionText: string;
     procedure PrepA_VersionProbenAnalyse_ID;
     procedure PrepA_VersionProbenAnalyse_KorrekturNr;
@@ -76,12 +79,13 @@ type
     procedure D_A_VersionProbenAnalyse(aPI, aUlfd, aKorrekturNr: Integer); overload;
     procedure D_A_VersionText_ID(aID: Integer);
     procedure D_A_VersionText_Nummer(aNummer: Integer);
+    property MsgWin: THandle read fMsgWin write fMsgWin;
   end;
 
 implementation
 
 uses
-  Funktion;
+  Funktion, Calls, Windows, Typen;
 
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
@@ -90,6 +94,27 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TA_VersionData ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TA_VersionData.cdsA_VersionTextAfterPost(DataSet: TDataSet);
+begin
+  IU_A_VersionText( Dataset.FieldByName('ID').AsInteger,
+                    Dataset.FieldByName('Nummer').AsInteger,
+                    Dataset.FieldByName('FK_Textbaustein').AsInteger,
+                    Dataset.FieldByName('AngelegtAm').AsDatetime,
+                    Dataset.FieldByName('AngelegtVon').AsString,
+                    Dataset.FieldByName('InhaltDE').AsString,
+                    Dataset.FieldByName('InhaltEN').AsString);
+  PostMessage( MsgWin
+              ,cA_VersionTextAfterPost
+              ,Dataset.FieldByName('Nummer').AsInteger
+              ,0);
+end;
+
+procedure TA_VersionData.cdsA_VersionTextNewRecord(DataSet: TDataSet);
+begin
+  DataSet['AngelegtAm'] := now;
+  DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
+end;
+
 procedure TA_VersionData.ConnBeforeConnect(Sender: TObject);
 begin
   Conn.ConnectionString := Main.CurrentConString;
@@ -183,7 +208,7 @@ begin
   try
     prcIU_A_VersionText.Parameters.Refresh;
     prcIU_A_VersionText.Parameters.ParamByName('@id').Value := aID;
-    prcIU_A_VersionText.Parameters.ParamByName('@FK_Textbaustein int').Value := aFK_Textbaustein;
+    prcIU_A_VersionText.Parameters.ParamByName('@FK_Textbaustein').Value := aFK_Textbaustein;
     prcIU_A_VersionText.Parameters.ParamByName('@InhaltEN').Value := aInhaltEN;
     prcIU_A_VersionText.Parameters.ParamByName('@InhaltDE').Value := aInhaltDE;
     prcIU_A_VersionText.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
@@ -470,7 +495,7 @@ begin
     mSQL.Add(',A_VersionText_V.InhaltEN');
     mSQL.Add(',A_VersionText_V.Kategorie');
     mSQL.Add('from A_VersionText_V');
-    mSQL.Add('where 1=1');
+    mSQL.Add('where Nummer > 0');
     result := mSQL.Text;
   finally
     mSQL.Free

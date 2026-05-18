@@ -790,19 +790,16 @@
         <DCCReference Include="uKundeManager.pas"/>
         <DCCReference Include="dTextbaustein.pas">
             <Form>TextbausteinDB</Form>
-            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uTextbausteinManager.pas"/>
         <DCCReference Include="dA_Version.pas">
             <Form>A_VersionData</Form>
-            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uA_VersionManager.pas"/>
         <DCCReference Include="uA_VersionTextForm.pas">
             <Form>A_VersionTextForm</Form>
-            <FormType>dfm</FormType>
         </DCCReference>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
