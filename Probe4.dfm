@@ -669,10 +669,10 @@ object PruefEinzel: TPruefEinzel
       OnExit = edWirkstoffExit
     end
     object btnA_Version: TButton
-      Left = 330
-      Top = 98
-      Width = 78
-      Height = 25
+      Left = 310
+      Top = 102
+      Width = 166
+      Height = 22
       Caption = 'A-Version-Text'
       TabOrder = 23
       Visible = False

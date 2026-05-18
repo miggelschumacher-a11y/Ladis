@@ -2,7 +2,7 @@ object A_VersionData: TA_VersionData
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 332
-  Width = 685
+  Width = 782
   object Conn: TADOConnection
     LoginPrompt = False
     BeforeConnect = ConnBeforeConnect
@@ -102,5 +102,33 @@ object A_VersionData: TA_VersionData
     DataSet = qrA_VersionText
     Left = 408
     Top = 112
+  end
+  object dpA_VersionProbenAnalyse: TDataSetProvider
+    DataSet = qrA_VersionProbenAnalyse
+    Left = 424
+    Top = 186
+  end
+  object cdsA_VersionProbenAnalyse: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 582
+    Top = 186
+    object cdsA_VersionProbenAnalysePI: TWideStringField
+      FieldName = 'PI'
+      Size = 10
+    end
+    object cdsA_VersionProbenAnalyseKorrekturNr: TByteField
+      FieldName = 'KorrekturNr'
+    end
+    object cdsA_VersionProbenAnalyseUlfd: TByteField
+      FieldName = 'Ulfd'
+    end
+    object cdsA_VersionProbenAnalyseAngelegtAm: TDateTimeField
+      FieldName = 'AngelegtAm'
+    end
+    object cdsA_VersionProbenAnalyseAngelegtVon: TStringField
+      FieldName = 'AngelegtVon'
+      Size = 25
+    end
   end
 end

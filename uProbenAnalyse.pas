@@ -171,6 +171,8 @@ type
     procedure SetFixListe(Value: TStringlist); stdcall;
     function GetLadisPruef: PruefType; stdcall;
     procedure SetLadisPruef(Value: PruefType); stdcall;
+    function GetRefVersionText: Integer; stdcall;
+    procedure SetRefVersionText(Value: Integer); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -250,6 +252,7 @@ type
     property PbVersion: string read GetPbVersion write SetPbVersion;
     property FixListe: TStringlist read GetFixListe write SetFixListe;
     property LadisPruef: PruefType read GetLadisPruef write SetLadisPruef;
+    property RefVersionText: Integer read GetRefVersionText write SetRefVersionText;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -351,6 +354,7 @@ type
       fPbVersionObject: TVersion;
       fFixListe: TStringlist;
       fLadisPruef: PruefType;
+      fRefVersionText: Integer;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -529,6 +533,8 @@ type
     class function StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; aExtension: string): string; overload; static;
     function GetFixListe: TStringlist; stdcall;
     procedure SetFixListe(Value: TStringlist); stdcall;
+    function GetRefVersionText: Integer; stdcall;
+    procedure SetRefVersionText(Value: Integer); stdcall;
     property AltPA: Integer read GetAltPA write SetAltPA;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
@@ -615,6 +621,7 @@ type
     property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
     property FixListe: TStringlist read GetFixListe write SetFixListe;
     property LadisPruef: PruefType read GetLadisPruef write SetLadisPruef;
+    property RefVersionText: Integer read GetRefVersionText write SetRefVersionText;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -716,25 +723,17 @@ type
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
     function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
-    {{
-    Prüft, ob in den List-Items der gesamten Liste
-    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-    }
+    /// Prüft, ob in den List-Items der gesamten Liste
+    /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     function CheckHoneytraceErzeugen: Boolean; overload;
-    {{
-    Prüft, ob in den List-Items der gesamten Liste
-    oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
-    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-    }
+    /// Prüft, ob in den List-Items der gesamten Liste
+    /// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+    /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     function CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean; overload;
-    {{
-    Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
-    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-    }
+    /// Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+    /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     function CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean; overload;
-    {{
-    Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
-    }
+    /// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
     procedure AddPruefSaetze(aLadisProbe: ProbenType);
   end;
 
@@ -810,6 +809,7 @@ begin
                                   Boolean(Genehmigt),
                                   PortalNotizen,
                                   Termindatum);
+  result.RefVersionText := RefVersionText;
 end;
 
 function TProbenAnalyse.GetAbgesendet: Integer;
@@ -1163,6 +1163,11 @@ end;
 function TProbenAnalyse.GetPruefErgebnis: Integer;
 begin
   result := fPruefErgebnis;
+end;
+
+function TProbenAnalyse.GetRefVersionText: Integer;
+begin
+  result := fRefVersionText;
 end;
 
 function TProbenAnalyse.GetStandardTextVerwenden: Integer;
@@ -1570,6 +1575,11 @@ begin
   fPruefErgebnis := value;
 end;
 
+procedure TProbenAnalyse.SetRefVersionText(Value: Integer);
+begin
+  fRefVersionText := Value;
+end;
+
 procedure TProbenAnalyse.SetStandardTextVerwenden(Value: Integer);
 begin
   fStandardTextVerwenden := value;
@@ -1706,9 +1716,7 @@ begin
   result := Add(mProbenAnalyse);
 end;
 
-{{
-Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
-}
+/// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
 procedure TProbenAnalysenListe.AddPruefSaetze(aLadisProbe: ProbenType);
 var
   i: integer;
@@ -1765,10 +1773,8 @@ begin
   end;
 end;
 
-{{
-Prüft, ob in den List-Items der gesamten Liste
-mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-}
+/// Prüft, ob in den List-Items der gesamten Liste
+/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 function TProbenAnalysenListe.CheckHoneytraceErzeugen: Boolean;
 var
   I: Integer;
@@ -1785,11 +1791,9 @@ begin
   end;//for
 end;
 
-{{
-Prüft, ob in den List-Items der gesamten Liste
-oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
-mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-}
+/// Prüft, ob in den List-Items der gesamten Liste
+/// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean;
 var
   mSuchListe: TProbenAnalysenListe;
@@ -1809,10 +1813,8 @@ begin
   end;
 end;
 
-{{
-Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
-mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-}
+/// Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean;
 var
   I: Integer;
@@ -2738,6 +2740,30 @@ begin
   result := aProbenAnalyse1.KundeNr - aProbenAnalyse2.KundeNr;
 end;
 
+/// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
+/// Prüft, ob in den List-Items der gesamten Liste
+/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+/// Prüft, ob in den List-Items der gesamten Liste
+/// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+/// Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+{{
+Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
+}
+{{
+Prüft, ob in den List-Items der gesamten Liste
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+{{
+Prüft, ob in den List-Items der gesamten Liste
+oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+{{
+Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
 { TProbenAnalysenListe.TSortPI_Termin }
 
 end.

@@ -242,7 +242,7 @@ type
     function LadeProbenAnalysePI(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
     function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn: Integer;
-        aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
+        aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr, aRefA_VersionText, aID: Integer): Integer;
     procedure U_ProbenAnalyseAbschluss(aPI: int64; aUlfd: Integer; aAbschluss_Datum: TDateTime; aStatus: Integer; aID: Integer = 0);
     procedure D_SafePAFixPara(aSafePAPIAnalyse_ID: Integer);
     function IU_SafePAFixPara(aSafePAPIAnalyse_ID, aParaNummer, aListenNr: Integer; aID: Integer = 0): Integer;
@@ -504,7 +504,7 @@ begin
 end;
 
 function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_Nr: string; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status, aPiInLabor_WerIn:
-    Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr: Integer; aID: Integer = 0): Integer;
+    Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aKundeNr, aRefA_VersionText, aID: Integer): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
@@ -593,6 +593,8 @@ begin
     prcIU_ProbenAnalyse.Parameters.ParamByName('@ErgebnisTextNr5').Value := aErgebnisTextNr5;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_Lfd').Value := aPI_Lfd;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PbNr').Value := aPb_Nr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefA_VersionText').Value := aRefA_VersionText;
+
     prcIU_ProbenAnalyse.ExecProc;
     result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -2548,6 +2550,7 @@ begin
     mSql.Add(',P.HoneytraceBatch');
     mSql.Add(',P.PruefauftragGedrucktAm');
     mSql.Add(',P.KundeNr');
+    mSql.Add(',P.RefA_VersionText');
     mSql.Add('FROM ProbenAnalyse_V P');
     mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
 
@@ -3412,6 +3415,24 @@ begin
   end;
 end;
 
+/// <summary>
+/// Rechnungs-Nr. in SafePA setzen
+/// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+/// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+/// Es wird der Wert aus dem ersten Eintrag verwendet
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Rechnungs-Nr. in SafePA setzen
+/// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+/// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+/// Es wird der Wert aus dem ersten Eintrag verwendet
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
 {{
 Lade alle aktiven Honeytrace-Datansätze
 }

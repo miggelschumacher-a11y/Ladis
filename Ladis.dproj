@@ -802,7 +802,7 @@
         <DCCReference Include="uA_VersionTextForm.pas">
             <Form>A_VersionTextForm</Form>
         </DCCReference>
-        <DCCReference Include="uA_VersionProbenAnalyse.pas">
+        <DCCReference Include="uA_VersionProbenAnalyseForm.pas">
             <Form>A_VersionProbenAnalyseForm</Form>
             <FormType>dfm</FormType>
         </DCCReference>

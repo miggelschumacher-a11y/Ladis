@@ -24,6 +24,13 @@ type
     cdsA_VersionTextInhaltEN: TWideStringField;
     cdsA_VersionTextAngelegtAm: TDateTimeField;
     cdsA_VersionTextAngelegtVon: TWideStringField;
+    dpA_VersionProbenAnalyse: TDataSetProvider;
+    cdsA_VersionProbenAnalyse: TClientDataSet;
+    cdsA_VersionProbenAnalysePI: TWideStringField;
+    cdsA_VersionProbenAnalyseKorrekturNr: TByteField;
+    cdsA_VersionProbenAnalyseUlfd: TByteField;
+    cdsA_VersionProbenAnalyseAngelegtAm: TDateTimeField;
+    cdsA_VersionProbenAnalyseAngelegtVon: TStringField;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);

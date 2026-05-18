@@ -4,7 +4,7 @@ interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx,
-     dKonfig, Messages, dCheck, uProtokollSharedTypes, Data.DB, uFixParaManager, uFixPara;
+     dKonfig, Messages, dCheck, uProtokollSharedTypes, Data.DB, uFixParaManager, uFixPara, uA_VersionManager;
 
 type
   TLadisActionContext = (lacOhne,
@@ -70,6 +70,7 @@ type
       fKonfigData: TKonfigData;
       fCheckData: TCheckData;
       fFehlerInfo: TStringlist;
+      fA_VersionManager: TA_VersionManager;
     procedure SetAbbruch(Value: Boolean);
     /// <summary>
     /// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
@@ -187,7 +188,7 @@ type
     procedure InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
     procedure InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
     function HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aPA: Integer; const aPA_Bemerkung, aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_PDF_Name, aPB_Nr: string; aPDF_DB_Ref: Integer; aHoneytraceModus: THoneytraceModus; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status,
-        aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
+        aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aRefA_VersionText: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
     procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
     /// <summary>
     /// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
@@ -284,6 +285,7 @@ type
     property KonfigData: TKonfigData read fKonfigData;
     property CheckData: TCheckData read fCheckData;
     property FixParaListe: TFixParaList read GetFixParaListe;
+    property A_VersionManager: TA_VersionManager read fA_VersionManager write fA_VersionManager;
   end;
 
 implementation
@@ -360,10 +362,12 @@ begin
   fKonfigData := TKonfigData.Create(nil);
   fKonfigData.LadeKonfig();
   fCheckData := TCheckData.Create(nil);
+  fA_VersionManager := TA_VersionManager.Create();
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fA_VersionManager);
   FreeAndNil(fFehlerInfo);
   FreeAndNil(fCheckData);
   FreeAndNil(fKonfigData);
@@ -2964,7 +2968,7 @@ begin
 end;
 
 function TProbeManager.HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aPA: Integer; const aPA_Bemerkung, aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_PDF_Name, aPB_Nr: string; aPDF_DB_Ref: Integer; aHoneytraceModus: THoneytraceModus; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status,
-    aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
+    aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aRefA_VersionText: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
 var
   mHoneytraceModus: THoneytraceModus;
 begin
@@ -3047,6 +3051,7 @@ begin
                                aErgebnisTextNr5,
                                aPI_Lfd, //
                                aKundeNr,
+                               aRefA_VersionText,
                                0 // ID --- 0 > Neuer Datensatz
                                );
 
@@ -3143,6 +3148,7 @@ begin
                                                             mProbenAnalysPtr.ErgebnisTextNr[4],
                                                             mProbenAnalysPtr.ErgebnisTextNr[5],
                                                             mProbenAnalysPtr.PI_Lfd,
+                                                            mProbenAnalysPtr.RefVersionText,
                                                             mNeuerSatz
                                                           );
       TryStrToInt64(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, mPI64);
@@ -3397,6 +3403,7 @@ begin
                                                           mProbenAnalysPtr.ErgebnisTextNr[4],
                                                           mProbenAnalysPtr.ErgebnisTextNr[5],
                                                           mProbenAnalysPtr.PI_Lfd,
+                                                          mProbenAnalysPtr.RefVersionText,
                                                           mNeuerSatz
                                                         );
     mRefresh := mRefresh or mNeuerSatz;
@@ -4907,6 +4914,7 @@ begin
                                       mProbenAnalysePtr.ErgebnisTextNr[5],
                                       mProbenAnalysePtr.PI_Lfd,
                                       mProbenAnalysePtr.KundeNr,
+                                      mProbenAnalysePtr.RefVersionText,
                                       mDB_ID
                                       );
         end;//for
@@ -5639,6 +5647,192 @@ begin
   end;
 end;
 
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Löscht die selektierten Daten aus mtPruef.
+/// Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
+/// Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
+/// Wenn nicht, werden sie angelegt.
+/// </summary>
+/// <summary>
+/// Speichert PA-Daten in die SafePA-DB-Tabellen
+/// </summary>
+/// <summary>
+/// Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+/// lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
+/// und setzt diesen in die Tabelle „ProbenAnalyse”.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Eventuell müssen diese Listen aufgefrischt werden!
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Die Listen müssen vor Aufruf der Routine sortiert werden!
+/// </summary>
+/// <summary>
+/// Es wird die Stored-Procedure "U_SafePA_RgNr" aufgerufen, die wie folgt funktioniert:
+/// Alle Datensätze der View FakturPA_V mit @PaNr erhalten die Rechnungs-Nr. aus dem ersten Eintrag, der mit @PaNr übereinstimmt.
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Löscht die selektierten Daten aus mtPruef.
+/// Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
+/// Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
+/// Wenn nicht, werden sie angelegt.
+/// </summary>
+/// <summary>
+/// Speichert PA-Daten in die SafePA-DB-Tabellen
+/// </summary>
+/// <summary>
+/// Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+/// lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
+/// und setzt diesen in die Tabelle „ProbenAnalyse”.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Eventuell müssen diese Listen aufgefrischt werden!
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Die Listen müssen vor Aufruf der Routine sortiert werden!
+/// </summary>
+/// <summary>
+/// Es wird die Stored-Procedure "U_SafePA_RgNr" aufgerufen, die wie folgt funktioniert:
+/// Alle Datensätze der View FakturPA_V mit @PaNr erhalten die Rechnungs-Nr. aus dem ersten Eintrag, der mit @PaNr übereinstimmt.
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
 /// <summary>
 /// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
 /// Wenn, nicht wird der Ladis-Datensatz geladen.

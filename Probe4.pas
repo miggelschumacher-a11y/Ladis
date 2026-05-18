@@ -44,7 +44,8 @@ uses
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
   JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,uProbenAnalyse,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
-  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse, dParameter;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse, dParameter,
+  uA_VersionProbenAnalyseForm;
 
 type
   TPruefEinzelModus = (pemNormal, pemCheckOhneBefund);
@@ -259,6 +260,7 @@ type
       fProbenAnalysenListe: TProbenAnalysenListe;
       fParameterData: TParameterData;
       fProbeManager: TProbeManager;
+      fA_VersionProbenAnalyseForm: TA_VersionProbenAnalyseForm;
     procedure FuellUnterschriftCombo;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
@@ -567,9 +569,30 @@ begin
 end;
 
 procedure TPruefEinzel.btnA_VersionClick(Sender: TObject);
+var
+  I: Integer;
 begin
   if CheckZugriffT(288)=false
   then exit;
+
+  for I := 0 to Screen.FormCount-1 do
+  begin
+    if (Screen.Forms[i] is TA_VersionProbenAnalyseForm)
+    and(TA_VersionProbenAnalyseForm(Screen.Forms[i]).PI = TProbe.Static_GetPI(Data))
+    and(TA_VersionProbenAnalyseForm(Screen.Forms[i]).Ulfd = Ulfd)
+    then begin
+      Screen.Forms[i].BringToFront;
+      Screen.Forms[i].WindowState := wsNormal;
+      exit;
+    end;
+  end;
+
+  fA_VersionProbenAnalyseForm := TA_VersionProbenAnalyseForm.Create(self);
+  fA_VersionProbenAnalyseForm.PI := TProbe.Static_GetPI(Data);
+  fA_VersionProbenAnalyseForm.Ulfd := Ulfd;
+  fA_VersionProbenAnalyseForm.Probe4Handle := Handle;
+  fA_VersionProbenAnalyseForm.Caption := Format('A-Version-Text für PI%s --- Lfd-Nr: %d --- Analyse: %s',[TProbe.Static_GetPI(Data),Ulfd,Strip(Ansatz.Oberbegriff)]);
+  fA_VersionProbenAnalyseForm.Show;
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -3414,7 +3437,10 @@ begin
     exit;
   end; // kein Zugriff möglich oder fehlerhaft
 
-  btnA_Version.Visible := PSatz.PbKorrNr > 0;
+  { TODO : btnA_Version.Visible := PSatz.PbKorrNr }
+ // btnA_Version.Visible := PSatz.PbKorrNr > 0;
+  btnA_Version.Visible := true;
+
   StatusAnzeige;
   MaxIn := 0;
 
