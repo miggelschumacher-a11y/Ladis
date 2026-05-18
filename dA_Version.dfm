@@ -63,6 +63,7 @@ object A_VersionData: TA_VersionData
     ProviderName = 'dpA_VersionText'
     StoreDefs = True
     AfterPost = cdsA_VersionTextAfterPost
+    BeforeDelete = cdsA_VersionTextBeforeDelete
     OnNewRecord = cdsA_VersionTextNewRecord
     Left = 528
     Top = 112
@@ -73,6 +74,7 @@ object A_VersionData: TA_VersionData
       FieldName = 'Nummer'
       Required = True
       MaxValue = 99999
+      MinValue = 1
     end
     object cdsA_VersionTextFK_Textbaustein: TIntegerField
       FieldName = 'FK_Textbaustein'
