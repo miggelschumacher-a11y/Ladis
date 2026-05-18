@@ -29,6 +29,7 @@ type
     procedure DataModuleDestroy(Sender: TObject);
     procedure cdsA_VersionTextAfterPost(DataSet: TDataSet);
     procedure cdsA_VersionTextNewRecord(DataSet: TDataSet);
+    procedure cdsA_VersionTextBeforeDelete(DataSet: TDataSet);
   private
     fA_VersionProbenAnalyseWhere: TStringlist;
     fA_VersionTextWhere: TStringlist;
@@ -109,6 +110,12 @@ begin
               ,0);
 end;
 
+procedure TA_VersionData.cdsA_VersionTextBeforeDelete(DataSet: TDataSet);
+begin
+  if (Dataset.FieldByName('ID').AsInteger > 0)
+  then D_A_VersionText_ID(Dataset.FieldByName('ID').AsInteger);
+end;
+
 procedure TA_VersionData.cdsA_VersionTextNewRecord(DataSet: TDataSet);
 begin
   DataSet['AngelegtAm'] := now;
@@ -163,7 +170,7 @@ begin
   try
    prcD_A_VersionText.Parameters.Refresh;
    prcD_A_VersionText.Parameters.ParamByName('@ID').Value := aID;
-   prcD_A_VersionText.Refresh;
+   prcD_A_VersionText.ExecProc;
   except
     on E:Exception
     do raise Exception.CreateFmt('TA_VersionData.D_A_VersionText_ID'+#13#10+'%s',[E.Message]);
@@ -175,7 +182,7 @@ begin
   try
    prcD_A_VersionText.Parameters.Refresh;
    prcD_A_VersionText.Parameters.ParamByName('@Nummer').Value := aNummer;
-   prcD_A_VersionText.Refresh;
+   prcD_A_VersionText.ExecProc;
   except
     on E:Exception
     do raise Exception.CreateFmt('TA_VersionData.D_A_VersionText_Nummer'+#13#10+'%s',[E.Message]);
