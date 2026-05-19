@@ -30,7 +30,10 @@ type
     cdsA_VersionProbenAnalyseKorrekturNr: TByteField;
     cdsA_VersionProbenAnalyseUlfd: TByteField;
     cdsA_VersionProbenAnalyseAngelegtAm: TDateTimeField;
-    cdsA_VersionProbenAnalyseAngelegtVon: TStringField;
+    cdsA_VersionProbenAnalyseAngelegtVon: TWideStringField;
+    cdsA_VersionProbenAnalyseNummer: TIntegerField;
+    cdsA_VersionProbenAnalyseInhaltDE: TWideStringField;
+    cdsA_VersionProbenAnalyseInhaltEN: TWideStringField;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -472,20 +475,20 @@ begin
   mSQL := TStringlist.Create;
   try
     mSql.Add('select');
-    mSQL.Add(' A_Version.ID');
-    mSQL.Add(',A_Version.FK_A_VersionText');
-    mSQL.Add(',A_Version.PI');
-    mSQL.Add(',A_Version.ULfd');
-    mSQL.Add(',A_Version.KorrekturNr');
-    mSQL.Add(',A_Version.AngelegtVon');
-    mSQL.Add(',A_Version.AngelegtAm');
-    mSQL.Add(',A_Version.KorrekturNrText');
-    mSQL.Add(',A_Version.Nummer');
-    mSQL.Add(',A_Version.InhaltDE');
-    mSQL.Add(',A_Version.InhaltEN');
-    mSQL.Add(',A_Version.FK_Textbaustein');
-    mSQL.Add(',A_Version.Kategorie');
-    mSQL.Add('from A_Version');
+    mSQL.Add(' AV.ID');
+    mSQL.Add(',AV.FK_A_VersionText');
+    mSQL.Add(',AV.PI');
+    mSQL.Add(',AV.ULfd');
+    mSQL.Add(',AV.KorrekturNr');
+    mSQL.Add(',AV.AngelegtVon');
+    mSQL.Add(',AV.AngelegtAm');
+    mSQL.Add(',AV.KorrekturNrText');
+    mSQL.Add(',AV.Nummer');
+    mSQL.Add(',AV.InhaltDE');
+    mSQL.Add(',AV.InhaltEN');
+    mSQL.Add(',AV.FK_Textbaustein');
+    mSQL.Add(',AV.Kategorie');
+    mSQL.Add('from A_Version_V AV');
     mSQL.Add('where 1=1');
     result := mSQL.Text;
   finally
@@ -518,27 +521,27 @@ end;
 
 procedure TA_VersionData.PrepA_VersionProbenAnalyse_ID;
 begin
-  fA_VersionProbenAnalyseWhere.Add('and A_Version.ID = :ID');
+  fA_VersionProbenAnalyseWhere.Add('and AV.ID = :ID');
 end;
 
 procedure TA_VersionData.PrepA_VersionProbenAnalyse_KorrekturNr;
 begin
-  fA_VersionProbenAnalyseWhere.Add('and A_Version.KorrekturNr = :KorrekturNr');
+  fA_VersionProbenAnalyseWhere.Add('and AV.KorrekturNr = :KorrekturNr');
 end;
 
 procedure TA_VersionData.PrepA_VersionProbenAnalyse_Nummer;
 begin
-  fA_VersionProbenAnalyseWhere.Add('and A_Version.Nummer = :Nummer');
+  fA_VersionProbenAnalyseWhere.Add('and AV.Nummer = :Nummer');
 end;
 
 procedure TA_VersionData.PrepA_VersionProbenAnalyse_PI;
 begin
-  fA_VersionProbenAnalyseWhere.Add('and A_Version.PI = :PI');
+  fA_VersionProbenAnalyseWhere.Add('and AV.PI = :PI');
 end;
 
 procedure TA_VersionData.PrepA_VersionProbenAnalyse_Ulfd;
 begin
-  fA_VersionProbenAnalyseWhere.Add('and A_Version.Ulfd = :Ulfd');
+  fA_VersionProbenAnalyseWhere.Add('and AV.Ulfd = :Ulfd');
 end;
 
 procedure TA_VersionData.PrepA_VersionText_ID;
@@ -550,6 +553,5 @@ procedure TA_VersionData.PrepA_VersionText_Nummer;
 begin
   fA_VersionTextWhere.Add('and A_VersionText_V.ID = :Nummer');
 end;
-
 
 end.

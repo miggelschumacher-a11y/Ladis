@@ -13,7 +13,11 @@ type
     constructor Create;
     destructor Destroy; override;
     function LadeA_VersionTextAll: Boolean;
-    function LadeA_VersionProbenAnalyse(aNummer: Integer): Boolean;
+    function LadeA_VersionProbenAnalyse(aNummer: Integer): Boolean; overload;
+    /// <summary>
+    /// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr 
+    /// </summary>
+    function LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer): Boolean; overload;
     property A_VersionData: TA_VersionData read fA_VersionData;
   end;
 
@@ -40,6 +44,16 @@ end;
 function TA_VersionManager.LadeA_VersionProbenAnalyse(aNummer: Integer): Boolean;
 begin
   result := A_VersionData.LadeA_VersionProbenAnalyse_Nummer(aNummer);
+  A_VersionData.cdsA_VersionProbenAnalyse.Open;
+end;
+
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr
+/// </summary>
+function TA_VersionManager.LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer): Boolean;
+begin
+  result := A_VersionData.LadeA_VersionProbenAnalyse(aPI,aUlfd,aKorrekturNr);
+  A_VersionData.cdsA_VersionProbenAnalyse.Open;
 end;
 
 function TA_VersionManager.LadeA_VersionTextAll: Boolean;

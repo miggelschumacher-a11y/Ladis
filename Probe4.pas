@@ -587,9 +587,13 @@ begin
     end;
   end;
 
+  ProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(TProbe.Static_GetPI(Data),
+                                                           Ulfd,
+                                                           PSatz.PbKorrNr);
   fA_VersionProbenAnalyseForm := TA_VersionProbenAnalyseForm.Create(self);
   fA_VersionProbenAnalyseForm.PI := TProbe.Static_GetPI(Data);
   fA_VersionProbenAnalyseForm.Ulfd := Ulfd;
+  fA_VersionProbenAnalyseForm.KorrekturNr := PSatz.PbKorrNr;
   fA_VersionProbenAnalyseForm.Probe4Handle := Handle;
   fA_VersionProbenAnalyseForm.Caption := Format('A-Version-Text für PI%s --- Lfd-Nr: %d --- Analyse: %s',[TProbe.Static_GetPI(Data),Ulfd,Strip(Ansatz.Oberbegriff)]);
   fA_VersionProbenAnalyseForm.Show;

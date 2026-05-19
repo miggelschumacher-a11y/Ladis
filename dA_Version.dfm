@@ -111,6 +111,8 @@ object A_VersionData: TA_VersionData
   object cdsA_VersionProbenAnalyse: TClientDataSet
     Aggregates = <>
     Params = <>
+    ProviderName = 'dpA_VersionProbenAnalyse'
+    OnNewRecord = cdsA_VersionTextNewRecord
     Left = 582
     Top = 186
     object cdsA_VersionProbenAnalysePI: TWideStringField
@@ -126,9 +128,20 @@ object A_VersionData: TA_VersionData
     object cdsA_VersionProbenAnalyseAngelegtAm: TDateTimeField
       FieldName = 'AngelegtAm'
     end
-    object cdsA_VersionProbenAnalyseAngelegtVon: TStringField
+    object cdsA_VersionProbenAnalyseAngelegtVon: TWideStringField
       FieldName = 'AngelegtVon'
       Size = 25
+    end
+    object cdsA_VersionProbenAnalyseNummer: TIntegerField
+      FieldName = 'Nummer'
+    end
+    object cdsA_VersionProbenAnalyseInhaltDE: TWideStringField
+      FieldName = 'InhaltDE'
+      Size = 2000
+    end
+    object cdsA_VersionProbenAnalyseInhaltEN: TWideStringField
+      FieldName = 'InhaltEN'
+      Size = 2000
     end
   end
 end
