@@ -71,8 +71,8 @@
 
 {$WARN UNIT_PLATFORM OFF}
 {$WARN SYMBOL_PLATFORM OFF}
-{ $FullDebugMode On}
-{ $LogMemoryLeakDetailToFile}
+{ $define FullDebugMode On}
+{ $define LogMemoryLeakDetailToFile}
 
 
 unit Funktion;
@@ -80,7 +80,7 @@ unit Funktion;
 interface
 
 uses
-  //FastMM4,  deaktiviert
+  //FastMM4,  // deaktiviert
   Windows,
   {$SetPEFlags IMAGE_FILE_REMOVABLE_RUN_FROM_SWAP or IMAGE_FILE_NET_RUN_FROM_SWAP}
   Messages, SysUtils, Classes, Graphics, Controls, //MD 05.08.2011
@@ -303,6 +303,7 @@ type
     WIP1: TMenuItem;
     WIP2: TMenuItem;
     Memorycheckonshutdown1: TMenuItem;
+    DoppeltePrfstzesuchen1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -473,6 +474,7 @@ type
     procedure Prognosereparieren1Click(Sender: TObject);
     procedure Memorycheckonshutdown1Click(Sender: TObject);
     procedure WIP2Click(Sender: TObject);
+    procedure DoppeltePrfstzesuchen1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -9915,6 +9917,11 @@ begin
     end;
   ProbPbVz.SetQuickFlag(false);
   ZurInfo(Stri(z)+gx('326: PBs waren am ')+DatumStri(Dat)+gx('327: doppelt vorhanden.'));
+end;
+
+procedure TMain.DoppeltePrfstzesuchen1Click(Sender: TObject);
+begin
+  TProbeManager.StaticDoppeltePruefsaetze;
 end;
 
 procedure TMain.ExcelAusgabevonWerteneinerAnalyse1Click(Sender: TObject);
