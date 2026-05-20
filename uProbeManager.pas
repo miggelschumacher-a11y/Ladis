@@ -5025,7 +5025,8 @@ end;
 class procedure TProbeManager.StaticDoppeltePruefsaetze;
 var
   mProbenAnalysenListe: TProbenAnalysenListe;
-  i,mSatzNr: Integer;
+  i,j,mSatzNr,mJahr,mMonat: Integer;
+  mHeute: TDatetime;
   mFound: Boolean;
   mPruef: PruefType;
   mCmpPruefSatzKeys: TObjectDictionary<string,string>;
@@ -5034,36 +5035,60 @@ var
   mPruefKey, mHeader, mPath: string;
   mKey, mCSV_Zeile: aString;
   mPair: TPair<string,string>;
+  mPruefVzPtr: TMVerz;
 begin
   mCmpPruefSatzKeys:= TObjectDictionary<string,string>.Create;
   mDoppelte:= TStringlist.Create;
   try
-    PruefVz.FirstStr(mKey,mSatzNr,mFound);
-    while mFound do
+    mHeute := now;
+    mJahr := DateUtils.YearOf(mHeute);
+    mMonat := DateUtils.MonthOf(mHeute);
+
+    for j := 0 to 2 do
     begin
-      LoadPruef(mSatzNr,mPruef);
-      LoadAnalyseart(AnalyseVz.ReadInt(mPruef.Analyseart), mAnSatz);
-      mPruefKey := TPruefSatz.StaticGetPI(mPruef)+';'+IntToStr(mPruef.ULfd);
-      mCSV_Zeile := IntToStr(mSatzNr)+';'+mPruefKey +';'+IntToStr(mAnSatz.Nummer)+';'+Strip(mAnSatz.Oberbegriff)+';'+IntToStr(mPruef.PaNr)+';'+cPruefStatus[TPruefStatus(mPruef.Status)];
+      if (j = 0)
+      then mPruefVzPtr := PruefVz
+      else begin
+        OpenArchiv(GetMJ(mMonat-j,mJahr));
+        mPruefVzPtr := ArPruefVz;
+      end;
 
-      for I := 1 to Length(mPruef.Messwert)
-      do mCSV_Zeile := mCSV_Zeile+';'+ FormatFloat('0.00000',mPruef.Messwert[i].Wert);
+      mPruefVzPtr.FirstStr(mKey,mSatzNr,mFound);
+      while mFound do
+      begin
+        if(j = 0)
+        then begin
+          LoadPruef(mSatzNr,mPruef);
+          mCSV_Zeile := 'Laufend';
+        end
+        else begin
+          LoadArPruef(mSatzNr,mPruef);
+          mCSV_Zeile := Format('Archiv %d/%d',[mMonat-j,mJahr]);
+        end;
 
-      if mCmpPruefSatzKeys.ContainsKey(mPruefKey)
-      then begin
-        FillChar(mAnSatz,SizeOf(mAnSatz),0);
-        mPair := mCmpPruefSatzKeys.ExtractPair(mPruefKey);
-        mDoppelte.Add(mPair.Value);
-        mDoppelte.Add(mCSV_Zeile);
-      end
-      else mCmpPruefSatzKeys.Add(mPruefKey,mCSV_Zeile);
+        LoadAnalyseart(AnalyseVz.ReadInt(mPruef.Analyseart), mAnSatz);
+        mPruefKey := TPruefSatz.StaticGetPI(mPruef)+';'+IntToStr(mPruef.ULfd);
+        mCSV_Zeile := mCSV_Zeile+';'+IntToStr(mSatzNr)+';'+mPruefKey +';'+IntToStr(mAnSatz.Nummer)+';'+Strip(mAnSatz.Oberbegriff)+';'+IntToStr(mPruef.PaNr)+';'+cPruefStatus[TPruefStatus(mPruef.Status)];
 
-      PruefVz.NextStr(mKey,mSatzNr,mFound);
-    end;//while
+        for I := 1 to Length(mPruef.Messwert)
+        do mCSV_Zeile := mCSV_Zeile+';'+ FormatFloat('0.00000',mPruef.Messwert[i].Wert);
+
+        if mCmpPruefSatzKeys.ContainsKey(mPruefKey)
+        then begin
+          FillChar(mAnSatz,SizeOf(mAnSatz),0);
+          mPair := mCmpPruefSatzKeys.ExtractPair(mPruefKey);
+          mDoppelte.Add(mPair.Value);
+          mDoppelte.Add(mCSV_Zeile);
+        end
+        else mCmpPruefSatzKeys.Add(mPruefKey,mCSV_Zeile);
+
+        mPruefVzPtr.NextStr(mKey,mSatzNr,mFound);
+      end;//while
+    end;//for
 
     if(mDoppelte.Count > 0)
     then begin
-      mHeader := 'SatzNr;PI;ULfd;Analyse-Nr;Analyse;PA-Nr;Status';
+      mHeader := 'Archiv;SatzNr;PI;ULfd;Analyse-Nr;Analyse;PA-Nr;Status';
       for I := 1 to Length(mPruef.Messwert)
       do mHeader := mHeader+';'+'Messwert '+IntToStr(i);
 
