@@ -8041,8 +8041,7 @@ begin
       // Hier die Zuweisung der Event-Handler
       mPruefEinzel.SaveButton.OnClick := VermerkeKorrekturPruefsatzClick;
       mPruefEinzel.OkButton.OnClick := VermerkeKorrekturPruefsatzClick;
-      mPruefEinzel.PruefberichtSofortdruck.OnClick :=
-        VermerkeKorrekturPruefsatzClick;
+      mPruefEinzel.PruefberichtSofortdruck.OnClick := VermerkeKorrekturPruefsatzClick;
       mPruefEinzel.ErrButton.OnClick := PruefEinzelAbbruchButtonClick;
       mPruefEinzel.OnCloseQuery := PruefEinzelFormCloseQuery;
       mPruefEinzel.ShowModal;
@@ -11667,6 +11666,9 @@ begin
     // Analyse-Ergebnis auch im Original-Satz setzen.
     fOrgProbenSatz.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis := mPruefEinzel.PSatz.Gesamtergebnis;
     Data.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis := mPruefEinzel.PSatz.Gesamtergebnis;
+    // Die PA-Nummern fehlt öfters im ProbePruefAuftrag.
+    // Daher hier jetzt setzen.
+    Data.PruefAuftrag[ErgebnisGrid.Row].PaNr := mPruefEinzel.PSatz.PaNr;
     // Prüfsatz speichern.
     if fArchivMj > 0 then
     begin
