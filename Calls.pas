@@ -149,7 +149,7 @@ procedure SaveWFix;
 procedure CreateVars;
 procedure CloseFiles;   // alle in Openfiles geöffneten Dateien wieder schließen
 function  OpenFiles(aLetztenProgStartPruefen : Boolean = true) : boolean;  // true=alles ok, false=reorganisieren notwendig
-function Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean;Quiet:Boolean):Boolean;
+function Reorganisieren(aZeitpunkt: TDateTime; aMitFrage, aMitCheck, aQuiet:Boolean; aProtokoll: TStringlist = nil):Boolean;
 procedure CheckKonsistenz;
 procedure KillDir  (st:string);
 function  FileExist(st:string) : boolean;
@@ -1445,7 +1445,7 @@ begin
   Fix.Load(aLetztenProgStartPruefen);
 end;                          {##}
 
-function Reorganisieren(aZeitpunkt: TDateTime; MitFrage,MitCheck:boolean; Quiet:Boolean):Boolean;             //MD 20.03.2013
+function Reorganisieren(aZeitpunkt: TDateTime; aMitFrage, aMitCheck, aQuiet:Boolean; aProtokoll: TStringlist = nil):Boolean;             //MD 20.03.2013
 var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     b,GenauFlag,FehlerBehoben : boolean;
     st,sh : string;
@@ -1467,148 +1467,92 @@ var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     s,mProtDatei,Path    : String;                                                           //XF
     PathR   : String;                                                           //XF
     SR      : TSearchRec;                                                       //XF
-    mProtokoll : TStringlist;
     mDatum, mCmpDatum: TDatetime;
+    //-----
+    procedure ProtStartReorganisation(const aDateiname: string);
+    begin
+      if Assigned(aProtokoll)
+      then aProtokoll.Add('Starte Reorganisation der Datei '+Trim(aDateiname));
+    end;
+    //-----
+    procedure ProtEndeReorganisation(const aDateiname: string);
+    begin
+      if Assigned(aProtokoll)
+      then aProtokoll.Add('Beende Reorganisation der Datei '+Trim(aDateiname));
+    end;
+    //-----
 begin
   result := true;
-  mProtokoll := TStringlist.Create;
-  try
-    //XF 18.12.2014 Beginn
-    Path := OrigDirVz + 'LAB-IMPORT\AMPEL.ROT'; //Get the path of the selected file
-    if FindFirst(Path, faArchive, SR) = 0
+  //XF 18.12.2014 Beginn
+  Path := OrigDirVz + 'LAB-IMPORT\AMPEL.ROT'; //Get the path of the selected file
+  if FindFirst(Path, faArchive, SR) = 0
+  then begin
+    if aMitFrage=true
     then begin
-      if MitFrage=true
-      then begin
-        WinClr('Reorganisierung ist jetzt nicht möglich weil...');
-        WinSet('- Probenbegleitschein sind gerade importiert');
-        WinSet('- Andere Reorganisierung läuft gerade');
-        WinSet(' ');
-        WinSet('Ampel-Datei ist ROT');
-        WinSet('Bis GRUEN müssen wir warten');
-        WinSet(' ');
-        WinSet('Bitte, noch Mal versuchen');
-        WinShowIcon(0,1,i);
-      end;  // Anzeige nicht notwendig
-      //
-      result := false;
-      exit;  //Dürfen nichr reorganisieren
-    end;//if
+      WinClr('Reorganisierung ist jetzt nicht möglich weil...');
+      WinSet('- Probenbegleitschein sind gerade importiert');
+      WinSet('- Andere Reorganisierung läuft gerade');
+      WinSet(' ');
+      WinSet('Ampel-Datei ist ROT');
+      WinSet('Bis GRUEN müssen wir warten');
+      WinSet(' ');
+      WinSet('Bitte, noch Mal versuchen');
+      WinShowIcon(0,1,i);
+    end;  // Anzeige nicht notwendig
+    //
+    result := false;
+    exit;  //Dürfen nichr reorganisieren
+  end;//if
 
-    Path := OrigDirVz + 'LAB-IMPORT\AMPEL.GRUEN'; //Get the path of the selected file
-    if FindFirst(Path, faArchive, SR) = 0 then  // Beschildern die Reorganisierung
-    begin
-      PathR := ChangeFileExt(Path, '.ROT');
-      RenameFile(Path, PathR);
-    end;
-    //XF 18.12.2014 Ende
-    Clear(anz,SizeOf(anz));
-    if not quiet
-      then
-        begin
-          Application.CreateForm(TInfoTextanzeige,Info);
-          Info.ObenText.Caption:=gx('847:Die Datenverzeichnisse werden neu aufgebaut.');
-          Info.SetMax(fFileSize(fKunden) div 128+
-                      fFileSize(fLiefer) div 128+
-                      fFileSize(fAdress) div 128+
-                      fFileSize(fInfoblock) div 128+
-                      fFileSize(fProben) div 128+
-                      fFileSize(fPvProben) div 128+
-                      fFileSize(fPruef) div 128+
-                      fFileSize(fFaktu) div 128+
-                      fFileSize(fAnalyseart) div 128,gx('848:Auf keinen Fall abbrechen !'));
-        end;
-
-    if NetLock(fKunden,-1,0)
+  Path := OrigDirVz + 'LAB-IMPORT\AMPEL.GRUEN'; //Get the path of the selected file
+  if FindFirst(Path, faArchive, SR) = 0 then  // Beschildern die Reorganisierung
+  begin
+    PathR := ChangeFileExt(Path, '.ROT');
+    RenameFile(Path, PathR);
+  end;
+  //XF 18.12.2014 Ende
+  Clear(anz,SizeOf(anz));
+  if not aQuiet
     then
-    begin
-      KundenNrVz.Init;
-      KundenSuVz.Init;
-      //KundenIsVz.Init;
-      KundenNaVz.Init;
-      KundenFiVz.Init;
-      KundenNrVz.Lock;
-      KundenSuVz.Lock;
-      //KundenIsVz.Lock;
-      KundenNaVz.Lock;
-      KundenFiVz.Lock;
-      Stl:=TStringlist.Create;
-      j:=fFileSize(fKunden);
-      z:=0;
-      for h:=1 to j-1 do
-        begin
-          if not quiet then if (h and $7f)=$7f then Info.Up;
-          fSeek(fKunden,h);
-          fRead(fKunden,KuSatz);
-          if (KuSatz.Nummer>0) and (KuSatz.Nummer<=99999999)
-            then
-              begin
-                z:=z+1;
-                if z<h
-                  then
-                    begin
-                      fSeek(fKunden,z);
-                      fWrite(fKunden,KuSatz);
-                    end;
-                KundenNrVz.InsertIntTemp(KuSatz.Nummer,z);
-                KundenSuVz.InsertStrTemp(KuSatz.KKuerzel,z);
-                KundenFiVz.InsertStrTemp(KuSatz.Firma,z);
-                for m:=1 to 10 do
-                  if Length(Strip(KuSatz.Ansprechpartner[m].Name))>0
-                    then KundenNaVz.InsertStrTemp(KuSatz.Ansprechpartner[m].Name,z);
-               {Stl.Clear;
-                st:=TelStringAufbereiten(KuSatz.Telefon);
-                if Length(st)>0
-                  then Stl.Add(st);
-                for i:=1 to 10 do
-                  begin
-                    st:=TelStringAufbereiten(KuSatz.IsdnZugriff[i].IsdnNummer);
-                    if (Length(st)>0) and (Stl.IndexOf(st)<0)
-                      then Stl.Add(st);
-                  end;
-                for i:=1 to 10 do
-                  begin
-                    st:=TelStringAufbereiten(KuSatz.Ansprechpartner[i].Telefon);
-                    if (Length(st)>0) and (Stl.IndexOf(st)<0)
-                      then Stl.Add(st);
-                  end;
-                for i:=0 to Stl.Count-1 do
-                  KundenIsVz.InsertStrTemp(Stl[i],z);  {ohne ISDN ab 22.05.05}
-              end;
-        end;
-      if z<j-1 then ftruncate(fKunden,z+1);  // Rest der Datei abschneiden
-      Stl.Free;
-      Clear(KuSatz,SizeOf(KuSatz));
-      fSeek(fKunden,0);
-      fWrite(fKunden,KuSatz);
-      KundenNrVz.Save;
-      KundenSuVz.Save;
-      //KundenIsVz.Save;
-      KundenNaVz.Save;
-      KundenFiVz.Save;
-      KundenNrVz.Unlock;
-      KundenSuVz.Unlock;
-      //KundenIsVz.Unlock;
-      KundenNaVz.Unlock;
-      KundenFiVz.Unlock;
-      anz[3]:=z;
-      NetUnlock(fKunden,-1,0);
-    end;
+      begin
+        Application.CreateForm(TInfoTextanzeige,Info);
+        Info.ObenText.Caption:=gx('847:Die Datenverzeichnisse werden neu aufgebaut.');
+        Info.SetMax(fFileSize(fKunden) div 128+
+                    fFileSize(fLiefer) div 128+
+                    fFileSize(fAdress) div 128+
+                    fFileSize(fInfoblock) div 128+
+                    fFileSize(fProben) div 128+
+                    fFileSize(fPvProben) div 128+
+                    fFileSize(fPruef) div 128+
+                    fFileSize(fFaktu) div 128+
+                    fFileSize(fAnalyseart) div 128,gx('848:Auf keinen Fall abbrechen !'));
+      end;
 
-    if NetLock(fLiefer,-1,0)
-    then
-    begin
-    LieferNrVz.Init;
-    LieferSuVz.Init;
-    LieferNrVz.Lock;
-    LieferSuVz.Lock;
+  if NetLock(fKunden,-1,0)
+  then
+  begin
+    ProtStartReorganisation('Kunden.des');
+    KundenNrVz.Init;
+    KundenSuVz.Init;
+    //KundenIsVz.Init;
+    KundenNaVz.Init;
+    KundenFiVz.Init;
+    KundenNrVz.Lock;
+    KundenSuVz.Lock;
+    //KundenIsVz.Lock;
+    KundenNaVz.Lock;
+    KundenFiVz.Lock;
     Stl:=TStringlist.Create;
-    j:=fFileSize(fLiefer);
+    j:=fFileSize(fKunden);
     z:=0;
     for h:=1 to j-1 do
       begin
-        if not quiet then  if (h and $7f)=$7f then Info.Up;
-        fSeek(fLiefer,h);
-        fRead(fLiefer,KuSatz);
+        if not aQuiet
+        then if (h and $7f)=$7f
+          then Info.Up;
+
+        fSeek(fKunden,h);
+        fRead(fKunden,KuSatz);
         if (KuSatz.Nummer>0) and (KuSatz.Nummer<=99999999)
           then
             begin
@@ -1616,704 +1560,837 @@ begin
               if z<h
                 then
                   begin
-                    fSeek(fLiefer,z);
-                    fWrite(fLiefer,KuSatz);
+                    fSeek(fKunden,z);
+                    fWrite(fKunden,KuSatz);
                   end;
-              LieferNrVz.InsertIntTemp(KuSatz.Nummer,z);
-              LieferSuVz.InsertStrTemp(KuSatz.LKuerzel,z);
+              KundenNrVz.InsertIntTemp(KuSatz.Nummer,z);
+              KundenSuVz.InsertStrTemp(KuSatz.KKuerzel,z);
+              KundenFiVz.InsertStrTemp(KuSatz.Firma,z);
+              for m:=1 to 10 do
+                if Length(Strip(KuSatz.Ansprechpartner[m].Name))>0
+                  then KundenNaVz.InsertStrTemp(KuSatz.Ansprechpartner[m].Name,z);
+             {Stl.Clear;
+              st:=TelStringAufbereiten(KuSatz.Telefon);
+              if Length(st)>0
+                then Stl.Add(st);
+              for i:=1 to 10 do
+                begin
+                  st:=TelStringAufbereiten(KuSatz.IsdnZugriff[i].IsdnNummer);
+                  if (Length(st)>0) and (Stl.IndexOf(st)<0)
+                    then Stl.Add(st);
+                end;
+              for i:=1 to 10 do
+                begin
+                  st:=TelStringAufbereiten(KuSatz.Ansprechpartner[i].Telefon);
+                  if (Length(st)>0) and (Stl.IndexOf(st)<0)
+                    then Stl.Add(st);
+                end;
+              for i:=0 to Stl.Count-1 do
+                KundenIsVz.InsertStrTemp(Stl[i],z);  {ohne ISDN ab 22.05.05}
             end;
       end;
-    if z<j-1 then ftruncate(fLiefer,z+1);  // Rest der Datei abschneiden
+    if z<j-1 then ftruncate(fKunden,z+1);  // Rest der Datei abschneiden
+    ProtEndeReorganisation('Kunden.des');
     Stl.Free;
     Clear(KuSatz,SizeOf(KuSatz));
-    fSeek(fLiefer,0);
-    fWrite(fLiefer,KuSatz);
-    LieferNrVz.Save;
-    LieferSuVz.Save;
-    LieferNrVz.Unlock;
-    LieferSuVz.Unlock;
-    anz[6]:=z;
-    NetUnlock(fLiefer,-1,0);
-    end;
+    fSeek(fKunden,0);
+    fWrite(fKunden,KuSatz);
+    KundenNrVz.Save;
+    KundenSuVz.Save;
+    //KundenIsVz.Save;
+    KundenNaVz.Save;
+    KundenFiVz.Save;
+    KundenNrVz.Unlock;
+    KundenSuVz.Unlock;
+    //KundenIsVz.Unlock;
+    KundenNaVz.Unlock;
+    KundenFiVz.Unlock;
+    anz[3]:=z;
+    NetUnlock(fKunden,-1,0);
+  end;
 
-    if NetLock(fAdress,-1,0)
-    then
-      begin
-        AdressNrVz.Init;
-        AdressSuVz.Init;
-        AdressNrVz.Lock;
-        AdressSuVz.Lock;
-        Stl:=TStringlist.Create;
-        j:=fFileSize(fAdress);
-        z:=0;
-        for h:=1 to j-1 do
+  if NetLock(fLiefer,-1,0)
+  then
+  begin
+  LieferNrVz.Init;
+  LieferSuVz.Init;
+  LieferNrVz.Lock;
+  LieferSuVz.Lock;
+  Stl:=TStringlist.Create;
+  j:=fFileSize(fLiefer);
+  z:=0;
+  ProtStartReorganisation('Liefer.des');
+  for h:=1 to j-1 do
+    begin
+      if not aQuiet
+      then if (h and $7f)=$7f
+        then Info.Up;
+
+      fSeek(fLiefer,h);
+      fRead(fLiefer,KuSatz);
+      if (KuSatz.Nummer>0) and (KuSatz.Nummer<=99999999)
+        then
           begin
-            if not quiet then if (h and $7f)=$7f then Info.Up;
-            fSeek(fAdress,h);
-            fRead(fAdress,KuSatz);
-            if (KuSatz.Nummer>0) and (KuSatz.Nummer<=99999999)
+            z:=z+1;
+            if z<h
               then
                 begin
-                  z:=z+1;
-                  if z<h
-                    then
-                      begin
-                        fSeek(fAdress,z);
-                        fWrite(fAdress,KuSatz);
-                      end;
-                  AdressNrVz.InsertIntTemp(KuSatz.Nummer,z);
-                  AdressSuVz.InsertStrTemp(KuSatz.LKuerzel,z);
+                  fSeek(fLiefer,z);
+                  fWrite(fLiefer,KuSatz);
                 end;
+            LieferNrVz.InsertIntTemp(KuSatz.Nummer,z);
+            LieferSuVz.InsertStrTemp(KuSatz.LKuerzel,z);
           end;
-        if z<j-1 then ftruncate(fAdress,z+1);  // Rest der Datei abschneiden
-        Stl.Free;
-        Clear(KuSatz,SizeOf(KuSatz));
-        fSeek(fAdress,0);
-        fWrite(fAdress,KuSatz);
-        AdressNrVz.Save;
-        AdressSuVz.Save;
-        AdressNrVz.Unlock;
-        AdressSuVz.Unlock;
-        anz[7]:=z;
-        NetUnlock(fAdress,-1,0);
-      end;
+    end;
+  if z<j-1 then ftruncate(fLiefer,z+1);  // Rest der Datei abschneiden
+  ProtEndeReorganisation('Liefer.des');
+  Stl.Free;
+  Clear(KuSatz,SizeOf(KuSatz));
+  fSeek(fLiefer,0);
+  fWrite(fLiefer,KuSatz);
+  LieferNrVz.Save;
+  LieferSuVz.Save;
+  LieferNrVz.Unlock;
+  LieferSuVz.Unlock;
+  anz[6]:=z;
+  NetUnlock(fLiefer,-1,0);
+  end;
 
-    if NetLock(fZugriff,-1,0) then
+  if NetLock(fAdress,-1,0)
+  then
     begin
-      ZugriffNrVz.Init;
-      ZugriffSuVz.Init;
-      ZugriffNrVz.Lock;
-      ZugriffSuVz.Lock;
+      AdressNrVz.Init;
+      AdressSuVz.Init;
+      AdressNrVz.Lock;
+      AdressSuVz.Lock;
       Stl:=TStringlist.Create;
-      j:=fFileSize(fZugriff);
+      j:=fFileSize(fAdress);
       z:=0;
+      ProtStartReorganisation('Adress.des');
       for h:=1 to j-1 do
         begin
-          if not quiet then if (h and $7f)=$7f then Info.Up;
-          fSeek(fZugriff,h);
-          fRead(fZugriff,ZuSatz);
-          if (ZuSatz.Nummer>0) and (ZuSatz.Nummer<=99999999)
+          if not aQuiet
+            then if (h and $7f)=$7f
+            then Info.Up;
+
+          fSeek(fAdress,h);
+          fRead(fAdress,KuSatz);
+          if (KuSatz.Nummer>0) and (KuSatz.Nummer<=99999999)
             then
               begin
                 z:=z+1;
                 if z<h
                   then
                     begin
-                      fSeek(fZugriff,z);
-                      fWrite(fZugriff,ZuSatz);
+                      fSeek(fAdress,z);
+                      fWrite(fAdress,KuSatz);
                     end;
-                ZugriffNrVz.InsertIntTemp(ZuSatz.Nummer,z);
-                ZugriffSuVz.InsertStrTemp(ZuSatz.Kurzname,z);
+                AdressNrVz.InsertIntTemp(KuSatz.Nummer,z);
+                AdressSuVz.InsertStrTemp(KuSatz.LKuerzel,z);
               end;
         end;
-      if z<j-1 then ftruncate(fZugriff,z+1);  // Rest der Datei abschneiden
+      if z<j-1 then ftruncate(fAdress,z+1);  // Rest der Datei abschneiden
       Stl.Free;
-      Clear(ZuSatz,SizeOf(ZuSatz));
-      fSeek(fZugriff,0);
-      fWrite(fZugriff,ZuSatz);
-      ZugriffNrVz.Save;
-      ZugriffSuVz.Save;
-      ZugriffNrVz.Unlock;
-      ZugriffSuVz.Unlock;
-      anz[13]:=z;
-      NetUnlock(fZugriff,-1,0);
+      ProtEndeReorganisation('Adress.des');
+      Clear(KuSatz,SizeOf(KuSatz));
+      fSeek(fAdress,0);
+      fWrite(fAdress,KuSatz);
+      AdressNrVz.Save;
+      AdressSuVz.Save;
+      AdressNrVz.Unlock;
+      AdressSuVz.Unlock;
+      anz[7]:=z;
+      NetUnlock(fAdress,-1,0);
     end;
 
-    if NetLock(fMethode,-1,0) then
-    begin
-      MethodeNrVz.Init;
-      MethodeSuVz.Init;
-      MethodeNrVz.Lock;
-      MethodeSuVz.Lock;
-      j:=fFileSize(fMethode);
-      z:=0;
-      for h:=1 to j-1 do
-        begin
-          if not quiet then if (h and $7f)=$7f then Info.Up;
-          fSeek(fMethode,h);
-          fRead(fMethode,MethodeSatz);
-          if (MethodeSatz.Nummer>0) and (MethodeSatz.Nummer<=99999999)
-            then
-              begin
-                z:=z+1;
-                if z<h
-                  then
-                    begin
-                      fSeek(fMethode,z);
-                      fWrite(fMethode,MethodeSatz);
-                    end;
-                MethodeNrVz.InsertIntTemp(MethodeSatz.Nummer,z);
-                MethodeSuVz.InsertStrTemp(MethodeSatz.Bezeichnung,z);
-              end;
-        end;
-      if z<j-1 then ftruncate(fMethode,z+1);  // Rest der Datei abschneiden
-      Clear(MethodeSatz,SizeOf(MethodeSatz));
-      fSeek(fMethode,0);
-      fWrite(fMethode,MethodeSatz);
-      MethodeNrVz.Save;
-      MethodeSuVz.Save;
-      MethodeNrVz.Unlock;
-      MethodeSuVz.Unlock;
-      anz[11]:=z;
-      NetUnlock(fMethode,-1,0);
-    end;
-
-    if NetLock(fInfoblock,-1,0) then
-    begin
-      InfoVz.Init;
-      InfoVz.Lock;
-      j:=fFileSize(fInfoblock);
-      z:=0;
-      for i:=1 to j-1 do
-        begin
-          if not quiet then if (i and $7f)=$7f then Info.Up;
-          fSeek(fInfoblock,i);
-          fRead(fInfoblock,InfoSatz);
-          if (InfoSatz.KuNr>0) and (InfoSatz.KuNr<=99999999)
-            then
-              begin
-                z:=z+1;
-                if z<i
-                  then
-                    begin
-                      fSeek(fInfoblock,z);
-                      fWrite(fInfoblock,InfoSatz);
-                    end;
-                InfoVz.InsertStrTemp(GetInfoKey(InfoSatz.KuNr,InfoSatz.Dat),z);
-              end;
-        end;
-      if z<j-1 then ftruncate(fInfoblock,z+1);  // Rest der Datei abschneiden
-      Clear(InfoSatz,SizeOf(InfoSatz));
-      fSeek(fInfoblock,0);
-      fWrite(fInfoblock,InfoSatz);
-      InfoVz.Save;
-      InfoVz.Unlock;
-      anz[2]:=z;
-      NetUnlock(fInfoblock,-1,0);
-    end;
-
-    if NetLock(fStruktur,-1,0) then
-    begin
-      StrukturVz.Init;
-      StrukturVz.Lock;
-      Clear(StrukturFeld,Sizeof(StrukturFeld));
-      j:=fFileSize(fStruktur);
-      z:=0;
-      for i:=1 to j-1 do
-        begin
-          fSeek(fStruktur,i);
-          fRead(fStruktur,Struktur);
-          k:=0;
-          for m:=1 to 5 do
-            if Struktur.IP[m]>0 then k:=m else break;
-          if (Struktur.Nummer>0) and (k>0)
-            then
-              begin
-                z:=z+1;
-                b:=z<i;
-                if Struktur.Nummer<>i
-                  then
-                    begin
-                      Struktur.Nummer:=i;  // ist kein Schlüssel! nur lokal intern verwenden
-                      b:=true;
-                    end;
-                if Struktur.Stufe<>k
-                  then
-                    begin
-                      Struktur.Stufe:=k;
-                      b:=true;
-                    end;
-                st:=calls.GetStrukturKey(Struktur); // aus IP lesen
-                if Struktur.Kennung<>st
-                  then
-                    begin
-                      SetStr(st,Struktur.Kennung,Sizeof(Struktur.Kennung));
-                      b:=true;
-                    end;
-                if b
-                  then
-                    begin
-                      fSeek(fStruktur,z);
-                      fWrite(fStruktur,Struktur);
-                    end;
-                StrukturVz.InsertStrTemp(Struktur.Kennung,z);
-                if (Struktur.Punkt>=100) and (Struktur.Punkt<=999)
-                  then SetFlag(Struktur.Punkt,StrukturFeld);
-              end;
-        end;
-      if z<j-1 then ftruncate(fStruktur,z+1);  // Rest der Datei abschneiden
-      StrukturVz.Save;
-      StrukturVz.Unlock;
-      anz[12]:=z;
-      NetUnlock(fStruktur,-1,0);
-    end;
-
-    if NetLock(fAnalyseart,-1,0) then
-    begin
-      StrukturVz.SetQuickFlag(true);
-      AnalyseVz.Init;
-      AnalyseVz.Lock;
-      j:=fFileSize(fAnalyseart);
-      z:=0;
-      for k:=1 to j-1 do
-        begin
-          if not quiet then if (k and $7f)=$7f then Info.Up;
-          fSeek(fAnalyseart,k);
-          fRead(fAnalyseart,AnSatz);
-          if (AnSatz.Nummer>0) and (Length(Strip(AnSatz.Oberbegriff))>0) and
-             //(AnSatz.StrukturArt_>0) and (AnSatz.StrukturArt_<=999) and (AnSatz.StrukturArt_ mod 100<>0) and
-             //(Isset(AnSatz.StrukturArt_,StrukturFeld)) and
-             //(StrukturVz.ReadStr(AnSatz.StrukturKey[1])>0) and  // erster Eintrag
-             (AnSatz.AnzahlWerte>0)
-            then
-              begin
-                for i:=AnSatz.AnzahlWerte+1 to MaxPruefItems do
-                  begin
-                    Blank(AnSatz.Teil[i].BezeichnungD,Sizeof(AnSatz.Teil[i].BezeichnungD));
-                    Blank(AnSatz.Teil[i].BezeichnungE,Sizeof(AnSatz.Teil[i].BezeichnungE));
-                    Blank(AnSatz.Teil[i].EinheitV,Sizeof(AnSatz.Teil[i].EinheitV));
-                  end;
-                z:=z+1;
-                if (z<k) or true  // Fehler ausgleichen
-                  then
-                    begin
-                      fSeek(fAnalyseart,z);
-                      fWrite(fAnalyseart,AnSatz);
-                    end;
-                AnalyseVz.InsertIntTemp(AnSatz.Nummer,z);
-                //if MitDatenCheck then AnStl.Add(Stri(AnSatz.Nummer));
-              end;
-        end;
-      if z<j-1 then ftruncate(fAnalyseart,z+1);  // Rest der Datei abschneiden
-      Clear(AnSatz,SizeOf(AnSatz));
-      fSeek(fAnalyseart,0);
-      fWrite(fAnalyseart,AnSatz);
-      AnalyseVz.Save;
-      AnalyseVz.Unlock;
-      StrukturVz.SetQuickFlag(false);
-      anz[4]:=z;
-      NetUnlock(fAnalyseart,-1,0);
-    end;
-
-    if Netlock(fProben,-1,0) then
-    begin
-      ProbenVz.Init;
-      ProbPiVz.Init;
-      ProbPbVz.Init;
-      ProbenVz.Lock;
-      ProbPiVz.Lock;
-      ProbPbVz.Lock;
-      LastLeer:=0;
-      AnalyseVz.SetQuickFlag(true);
-      j:=fFileSize(fProben);
-      z:=0;
-      for i:=1 to j-1 do
-        begin
-          if not quiet then if (i and $7f)=$7f then Info.Up;
-          fSeek(fProben,i);
-          fRead(fProben,ProbenSatz);
-          if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
-             and
-             (ProbenSatz.PiDat<>0)                     // am 30.04.04 hinzugefügt
-            then
-              begin
-                if MitCheck=false
-                  then z:=i
-                  else
-                    begin
-                      z:=z+1;
-                      if z<i
-                        then
-                          begin
-                            fSeek(fProben,z);
-                            fWrite(fProben,ProbenSatz);
-                          end;
-                    end;
-                ProbPiVz.InsertStrTemp(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-                ProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-                if ProbenSatz.KundenNummer1>0
-                  then ProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-                if ProbenSatz.KundenNummer2>0
-                  then ProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-                for k:=1 to MaxPruefAuftrag do
-                  with ProbenSatz.PruefAuftrag[k] do
-                    if Art>0
-                      then
-                        begin
-                          if MitCheck and (AnalyseVz.ReadInt(Art)=0)
-                            then
-                              begin
-                                Art:=0; PBDat:=0;
-                                //Art:=ValNr(InputBox('Art ist fehlerhaft','Analyseart bei PI'+GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd)+'-'+stri(k),stri(art)));
-                                fSeek(fProben,z);
-                                fWrite(fProben,ProbenSatz);
-                              end;
-                          if PBDat>0
-                            then ProbPbVz.InsertStrTemp(GetPiKey(PBDat,PBLfd),z);
-                        end;
-              end
-            else
-              begin
-                if MitCheck=false
-                  then
-                    begin
-                      Clear(ProbenSatz,Sizeof(ProbenSatz));
-                      ProbenSatz.KundenNummer0:=LastLeer;
-                      fSeek(fProben,i);
-                      fWrite(fProben,ProbenSatz);
-                      LastLeer:=i;
-                    end;
-              end;
-        end;
-      if (z<j-1) and MitCheck then ftruncate(fProben,z+1);  // Rest der Datei abschneiden, falls "mit Änderung"
-      Clear(ProbenSatz,SizeOf(ProbenSatz));
-      ProbenSatz.KundenNummer0:=LastLeer;
-      fSeek(fProben,0);
-      fWrite(fProben,ProbenSatz);
-      AnalyseVz.SetQuickFlag(false);
-      ProbenVz.Save;
-      ProbPiVz.Save;
-      ProbPbVz.Save;
-      ProbenVz.Unlock;
-      ProbPiVz.Unlock;
-      ProbPbVz.Unlock;
-      anz[1]:=z;
-      NetUnlock(fProben,-1,0);
-    end;
-
-    if Netlock(fPruef,-1,0)
-      then
-        begin
-          PruefVz.Init;
-          PruefVz.Lock;
-          //PruefPaVz.Init;
-          //PruefPaVz.Lock;
-          ProbPiVz.SetQuickFlag(true);
-          z:=0;
-          j:=fFilesize(fPruef);
-          for i:=1 to j-1 do
-            begin
-              if not quiet then if (i and $7f)=$7f then Info.Up;
-              fSeek(fPruef,i);
-              fRead(fPruef,PSatz);
-              if PSatz.PiDat>0
-                then
-                  if (MitCheck=false) or (ProbPiVz.ReadStr(GetPiKey(PSatz.PiDat,PSatz.PiLfd))>0)
-                    then
-                      begin
-                        if MitCheck=false
-                          then z:=i
-                          else
-                            begin
-                              z:=z+1;
-                              if z<i
-                                then
-                                  begin
-                                    fSeek(fPruef,z);
-                                    fWrite(fPruef,PSatz);
-                                  end;
-                              //** 29.06.2011 Beginn Fehlerprüfung in der Anfangsphase
-                              if false
-                              then
-                              begin
-                               sn:=ProbPiVz.ReadStr(GetPiKey(PSatz.PiDat,PSatz.PiLfd));
-                               fSeek(fProben,sn);
-                               fRead(fProben,Probensatz);
-                               if (Probensatz.PruefAuftrag[PSatz.ULfd].Art<>PSatz.Analyseart) or
-                                 (Probensatz.PruefAuftrag[PSatz.ULfd].PaNr<>PSatz.PaNr)
-                                then
-                                  begin
-                                    trace('Fehler bei PI'+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+' : lfd.'+Stri(PSatz.ULfd)+
-                                          ' PA'+Stri(PSatz.PaNr)+'  PB'+GetPiKey(PSatz.PbDat,PSatz.PbLfd)+'(PB)'+
-                                          ' PB'+GetPiKey(Probensatz.PruefAuftrag[PSatz.ULfd].PBDat,Probensatz.PruefAuftrag[PSatz.ULfd].PBLfd)+'(PI)'+
-                                          ' An'+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art)+'(PI)'+
-                                          ' An'+Stri(PSatz.Analyseart)+'(PB)');
-  //MD 20.03.2013 auch wenn nicht mehr aktiv
-                                    if not Quiet
-                                      then
-                                        begin
-                                          WinClr('Lfd.Proben reorganisieren');
-                                          WinSet('Zuordnungs-Fehler in PI'+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+' gefunden:');
-                                          WinSet('im PI-Datensatz steht Analyseart '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art));
-                                          WinSet('im PB-Datensatz steht Analyseart '+Stri(PSatz.Analyseart));
-                                          WinSet('im PI-Datensatz steht PA-Nr '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr));
-                                          WinSet('im PB-Datensatz steht PA-Nr '+Stri(PSatz.PaNr));
-                                          WinSet('Sollen die Sätze angepasst werden ?');
-                                          WinShowIcon(3,3,control);
-                                        end
-                                      else
-                                        begin
-                                          Trace('Lfd.Proben reorganisieren');
-                                          Trace('Zuordnungs-Fehler in PI'+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+' gefunden:');
-                                          Trace('im PI-Datensatz steht Analyseart '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art));
-                                          Trace('im PB-Datensatz steht Analyseart '+Stri(PSatz.Analyseart));
-                                          Trace('im PI-Datensatz steht PA-Nr '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr));
-                                          Trace('im PB-Datensatz steht PA-Nr '+Stri(PSatz.PaNr));
-                                          Trace('Diese Sätze wurden angepasst !');
-                                          control:= 0;
-                                        end;
-                                    if control=0
-                                      then
-                                        begin
-                                          FehlerBehoben:=true;
-                                          PSatz.Analyseart:=Probensatz.PruefAuftrag[PSatz.ULfd].Art;
-                                          PSatz.PaNr:=Probensatz.PruefAuftrag[PSatz.ULfd].PaNr;
-                                          PSatz.Status:=Probensatz.PruefAuftrag[PSatz.ULfd].Status;
-                                          PSatz.GesamtErgebnis:=Probensatz.PruefAuftrag[PSatz.ULfd].PruefErgebnis;
-                                          PSatz.PbDat:=Probensatz.PruefAuftrag[PSatz.ULfd].PBDat;
-                                          PSatz.PbLfd:=Probensatz.PruefAuftrag[PSatz.ULfd].PBLfd;
-                                          fSeek(fPruef,z);
-                                          fWrite(fPruef,PSatz);
-                                         end;
-  //MD 20.03.2013
-                                  end;
-                              end;
-                            end;
-                        //** Ende 29.06.2011 Fehlerprüfung in der Anfangsphase
-                        PruefVz.InsertStrTemp(GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd),z);
-                        //if PSatz.PaNr>0
-                        //then
-                        //PruefPaVz.InsertStrTemp(Rights('00000000'+Stri(PSatz.PaNr),8)+GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd),z);
-                        anz[5]:=anz[5]+1;
-                      end
-                    else
-  //MD 20.03.2013 Beginn
-                      if Quiet
-                        then
-                          trace(sx1(gx('849:Probe %1 ex. nicht mehr'),cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)))
-                        else begin
-                          Zurinfo(sx1(gx('849:Probe %1 ex. nicht mehr'),cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)));
-                        end;
-  //MD 20.03.2013 Ende
-            end;
-          if z<j-1 then ftruncate(fPruef,z+1);  // Rest der Datei abschneiden
-          ProbPiVz.SetQuickFlag(false);
-          PruefVz.Save;
-          PruefVz.Unlock;
-          //PruefPaVz.Save;
-          //PruefPaVz.Unlock;
-          Clear(PSatz,Sizeof(PSatz));
-          fSeek(fPruef,0);
-          fWrite(fPruef,PSatz);
-          Netunlock(fPruef,-1,0);
-        end;
-    if not quiet then Info.Up;
-    if Netlock(fFaktu,-1,0)
-      then
-        begin
-          // MS: 23.05.2024
-          // Nur Datensätze ab 2022 in der Datei belassen.
-          // Sonst wird sie zu groß.
-          //mCmpDatum := StrToDateTime('01.01.2022 00:00:00:0000');
-          FaktuVz.Init;
-          FaktuVz.Lock;
-          z:=0;
-          j:=fFilesize(fFaktu);
-          for i:=1 to j-1 do
-            begin
-              if not quiet then if (i and $7f)=$7f then Info.Up;
-              fSeek(fFaktu,i);
-              fRead(fFaktu,FaSatz);
-//              s := DatumStri(FaSatz.PiDat);
-//              TryStrToDateTime(s,mDatum);
-              if (FaSatz.PaNr>0)
-              //and (mDatum >= mCmpDatum) )
-              then begin
-                z:=z+1;
-                if (z<i)
-                then begin
-                  fSeek(fFaktu,z);
-                  fWrite(fFaktu,FaSatz);
-                end;//if
-                FaktuVz.InsertIntTemp(FaSatz.PaNr,z);
-                anz[8]:=anz[8]+1;
-              end;//if
-            end;
-          if z<j-1 then ftruncate(fFaktu,z+1);  // Rest der Datei abschneiden
-          FaktuVz.Save;
-          FaktuVz.Unlock;
-          Clear(FaSatz,Sizeof(FaSatz));
-          fSeek(fFaktu,0);
-          fWrite(fFaktu,FaSatz);
-          Netunlock(fFaktu,-1,0);
-        end;
-
-    if Netlock(fAvProben,-1,0)
-    then
-    begin
-    AvProbenVz.Init;
-    AvProbPiVz.Init;
-    AvProbenVz.Lock;
-    AvProbPiVz.Lock;
-    j:=fFileSize(fAvProben);
+  if NetLock(fZugriff,-1,0) then
+  begin
+    ZugriffNrVz.Init;
+    ZugriffSuVz.Init;
+    ZugriffNrVz.Lock;
+    ZugriffSuVz.Lock;
+    Stl:=TStringlist.Create;
+    j:=fFileSize(fZugriff);
     z:=0;
-    for i:=1 to j-1 do
-      begin
-        if not quiet then if (i and $7f)=$7f then Info.Up;
-        fSeek(fAvProben,i);
-        fRead(fAvProben,ProbenSatz);
-        if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
-           and
-           (ProbenSatz.PiDat<>0)                     // am 30.04.04 hinzugefügt
-          then
-            begin
-              z:=z+1;
-              if z<i
-                then
-                  begin
-                    fSeek(fAvProben,z);
-                    fWrite(fAvProben,ProbenSatz);
-                  end;
-              AvProbPiVz.InsertStrTemp(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-              AvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-              if ProbenSatz.KundenNummer1>0
-                then AvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-              if ProbenSatz.KundenNummer2>0
-                then AvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-            end;
-      end;
-    if z<j-1 then ftruncate(fAvProben,z+1);  // Rest der Datei abschneiden
-    Clear(ProbenSatz,SizeOf(ProbenSatz));
-    fSeek(fAvProben,0);
-    fWrite(fAvProben,ProbenSatz);
-    AvProbenVz.Save;
-    AvProbPiVz.Save;
-    AvProbenVz.Unlock;
-    AvProbPiVz.Unlock;
-    anz[14]:=z;
-    NetUnlock(fAvProben,-1,0);
-    end;
-
-    if Netlock(fPvProben,-1,0)
-    then
-    begin
-    PvProbenVz.Init;
-    PvProbPiVz.Init;
-    PvProbenVz.Lock;
-    PvProbPiVz.Lock;
-    j:=fFileSize(fPvProben);
-    z:=0;
-    for i:=1 to j-1 do
-      begin
-        if not quiet then if (i and $7f)=$7f then Info.Up;
-        fSeek(fPvProben,i);
-        fRead(fPvProben,ProbenSatz);
-        if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
-           and
-           (ProbenSatz.PiDat<>0)                     // am 30.04.04 hinzugefügt
-          then
-            begin
-              z:=z+1;
-              if z<i
-                then
-                  begin
-                    fSeek(fPvProben,z);
-                    fWrite(fPvProben,ProbenSatz);
-                  end;
-              PvProbPiVz.InsertStrTemp(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-              PvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-              if ProbenSatz.KundenNummer1>0
-                then PvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-              if ProbenSatz.KundenNummer2>0
-                then PvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
-            end;
-      end;
-    if z<j-1 then ftruncate(fPvProben,z+1);  // Rest der Datei abschneiden
-    Clear(ProbenSatz,SizeOf(ProbenSatz));
-    fSeek(fPvProben,0);
-    fWrite(fPvProben,ProbenSatz);
-    PvProbenVz.Save;
-    PvProbPiVz.Save;
-    PvProbenVz.Unlock;
-    PvProbPiVz.Unlock;
-    anz[10]:=z;
-    NetUnlock(fPvProben,-1,0);
-    end;
-
-    if NetLock(fPaket,-1,0)
-    then
-    begin
-    PaketVz.Init;
-    PaketVz.Lock;
-    j:=fFileSize(fPaket);
-    z:=0;
+    ProtStartReorganisation('Person.des');
     for h:=1 to j-1 do
       begin
-        if not quiet then if (h and $7f)=$7f then Info.Up;
-        fSeek(fPaket,h);
-        fRead(fPaket,PaketSatz);
-        if (PaketSatz.Nummer>0) and (PaketSatz.Nummer<=99999999)
+        if not aQuiet
+          then if (h and $7f)=$7f
+          then Info.Up;
+
+        fSeek(fZugriff,h);
+        fRead(fZugriff,ZuSatz);
+        if (ZuSatz.Nummer>0) and (ZuSatz.Nummer<=99999999)
           then
             begin
               z:=z+1;
               if z<h
                 then
                   begin
-                    fSeek(fPaket,z);
-                    fWrite(fPaket,PaketSatz);
+                    fSeek(fZugriff,z);
+                    fWrite(fZugriff,ZuSatz);
                   end;
-              PaketVz.InsertIntTemp(PaketSatz.Nummer,z);
+              ZugriffNrVz.InsertIntTemp(ZuSatz.Nummer,z);
+              ZugriffSuVz.InsertStrTemp(ZuSatz.Kurzname,z);
             end;
       end;
-    if z<j-1 then ftruncate(fPaket,z+1);  // Rest der Datei abschneiden
-    Clear(PaketSatz,SizeOf(PaketSatz));
-    fSeek(fPaket,0);
-    fWrite(fPaket,PaketSatz);
-    PaketVz.Save;
-    PaketVz.Unlock;
-    anz[9]:=z;
-    NetUnlock(fPaket,-1,0);
-    end;
-
-    if not quiet then Info.Close;
-
-
-    //XF 18.12.2014 Ende
-    if FindFirst(PathR, faArchive, SR) = 0 then  // Beschildern die Reorganisierung
-    begin
-      RenameFile(PathR, Path);
-    end;
-    //XF 18.12.2014 Ende
-
-    TReorgLog.StaticInsertLog(aZeitpunkt);
-
-    if (mProtokoll.Count > 0)
-    then begin
-      s := IncludeTrailingPathDelimiter(NormDirVz) + 'Reorganisation-Protokolle\';
-      ForceDirectories(s);
-      mProtokoll.Insert(0,FormatDateTime('dd.mm.yyyy hh:nn',aZeitpunkt));
-      mProtokoll.Add('');
-      mProtDatei := TDatei.StaticUniqueFileName(s,'Reorganisation', '.prot',uqfTag);
-      TFile.AppendAllText(mProtDatei,mProtokoll.Text);
-      TDatei.StaticCheckProtokollOrdner(s, '.prot');
-    end;//if
-
-    if MitFrage=false then exit;  // Anzeige nicht notwendig
-
-    if not Quiet
-    then begin
-      WinClr(gx('851:Indexdateien neu angelegt.'));
-      WinSet(gx('852:Die Verzeichnisse sind neu aufgebaut worden.'));
-      WinSet(gx('853:Folgende Datenmengen sind zur Zeit vorhanden:'));
-      WinSet(stri(anz[3])+gx('854: Kunden'));
-      WinSet(stri(anz[6])+gx('855: Lieferanten'));
-      WinSet(stri(anz[7])+gx('856: Adressen'));
-      WinSet(stri(anz[13])+gx('857: Mitarbeiter'));
-      WinSet(stri(anz[4])+gx('858: Analysearten'));
-      WinSet(stri(anz[11])+gx('859: Methoden'));
-      WinSet(stri(anz[10])+gx('860: PV-Proben'));
-      WinSet(stri(anz[14])+'API-Proben');
-      WinSet(stri(anz[1])+gx('861: Proben'));
-      WinSet(stri(anz[5])+gx('862: Einzelanalysen'));
-      WinSet(stri(anz[8])+gx('863: Fakturierungs-Datensätze'));
-      WinSet(stri(anz[2])+gx('864: Info-Datensätze'));
-      WinSet(stri(anz[9])+gx('865: Paketpreis-Datensätze'));
-      WinSet(stri(anz[12])+gx('866: Strukturen'));
-      WinShowIcon(0,1,i);
-    end; //if
-  finally
-    mProtokoll.Free;
+    if z<j-1 then ftruncate(fZugriff,z+1);  // Rest der Datei abschneiden
+    Stl.Free;
+    ProtEndeReorganisation('Person.des');
+    Clear(ZuSatz,SizeOf(ZuSatz));
+    fSeek(fZugriff,0);
+    fWrite(fZugriff,ZuSatz);
+    ZugriffNrVz.Save;
+    ZugriffSuVz.Save;
+    ZugriffNrVz.Unlock;
+    ZugriffSuVz.Unlock;
+    anz[13]:=z;
+    NetUnlock(fZugriff,-1,0);
   end;
+
+  if NetLock(fMethode,-1,0) then
+  begin
+    MethodeNrVz.Init;
+    MethodeSuVz.Init;
+    MethodeNrVz.Lock;
+    MethodeSuVz.Lock;
+    j:=fFileSize(fMethode);
+    ProtStartReorganisation('Methode.des');
+    z:=0;
+    for h:=1 to j-1 do
+      begin
+        if not aQuiet
+        then if (h and $7f)=$7f
+          then Info.Up;
+
+        fSeek(fMethode,h);
+        fRead(fMethode,MethodeSatz);
+        if (MethodeSatz.Nummer>0) and (MethodeSatz.Nummer<=99999999)
+          then
+            begin
+              z:=z+1;
+              if z<h
+                then
+                  begin
+                    fSeek(fMethode,z);
+                    fWrite(fMethode,MethodeSatz);
+                  end;
+              MethodeNrVz.InsertIntTemp(MethodeSatz.Nummer,z);
+              MethodeSuVz.InsertStrTemp(MethodeSatz.Bezeichnung,z);
+            end;
+      end;
+    if z<j-1 then ftruncate(fMethode,z+1);  // Rest der Datei abschneiden
+    Clear(MethodeSatz,SizeOf(MethodeSatz));
+    fSeek(fMethode,0);
+    fWrite(fMethode,MethodeSatz);
+    MethodeNrVz.Save;
+    MethodeSuVz.Save;
+    MethodeNrVz.Unlock;
+    MethodeSuVz.Unlock;
+    anz[11]:=z;
+    NetUnlock(fMethode,-1,0);
+    ProtEndeReorganisation('Methode.des');
+  end;
+
+  if NetLock(fInfoblock,-1,0) then
+  begin
+    InfoVz.Init;
+    InfoVz.Lock;
+    j:=fFileSize(fInfoblock);
+    ProtStartReorganisation('Info.des');
+    z:=0;
+    for i:=1 to j-1 do
+      begin
+        if not aQuiet
+        then if (i and $7f)=$7f
+          then Info.Up;
+        fSeek(fInfoblock,i);
+        fRead(fInfoblock,InfoSatz);
+        if (InfoSatz.KuNr>0) and (InfoSatz.KuNr<=99999999)
+          then
+            begin
+              z:=z+1;
+              if z<i
+                then
+                  begin
+                    fSeek(fInfoblock,z);
+                    fWrite(fInfoblock,InfoSatz);
+                  end;
+              InfoVz.InsertStrTemp(GetInfoKey(InfoSatz.KuNr,InfoSatz.Dat),z);
+            end;
+      end;
+    if z<j-1 then ftruncate(fInfoblock,z+1);  // Rest der Datei abschneiden
+    Clear(InfoSatz,SizeOf(InfoSatz));
+    fSeek(fInfoblock,0);
+    fWrite(fInfoblock,InfoSatz);
+    InfoVz.Save;
+    InfoVz.Unlock;
+    anz[2]:=z;
+    NetUnlock(fInfoblock,-1,0);
+    ProtEndeReorganisation('Info.des');
+  end;
+
+  if NetLock(fStruktur,-1,0) then
+  begin
+    StrukturVz.Init;
+    StrukturVz.Lock;
+    Clear(StrukturFeld,Sizeof(StrukturFeld));
+    ProtStartReorganisation('Defstruk.des');
+    j:=fFileSize(fStruktur);
+    z:=0;
+    for i:=1 to j-1 do
+      begin
+        fSeek(fStruktur,i);
+        fRead(fStruktur,Struktur);
+        k:=0;
+        for m:=1 to 5 do
+          if Struktur.IP[m]>0 then k:=m else break;
+        if (Struktur.Nummer>0) and (k>0)
+          then
+            begin
+              z:=z+1;
+              b:=z<i;
+              if Struktur.Nummer<>i
+                then
+                  begin
+                    Struktur.Nummer:=i;  // ist kein Schlüssel! nur lokal intern verwenden
+                    b:=true;
+                  end;
+              if Struktur.Stufe<>k
+                then
+                  begin
+                    Struktur.Stufe:=k;
+                    b:=true;
+                  end;
+              st:=calls.GetStrukturKey(Struktur); // aus IP lesen
+              if Struktur.Kennung<>st
+                then
+                  begin
+                    SetStr(st,Struktur.Kennung,Sizeof(Struktur.Kennung));
+                    b:=true;
+                  end;
+              if b
+                then
+                  begin
+                    fSeek(fStruktur,z);
+                    fWrite(fStruktur,Struktur);
+                  end;
+              StrukturVz.InsertStrTemp(Struktur.Kennung,z);
+              if (Struktur.Punkt>=100) and (Struktur.Punkt<=999)
+                then SetFlag(Struktur.Punkt,StrukturFeld);
+            end;
+      end;
+    if z<j-1 then ftruncate(fStruktur,z+1);  // Rest der Datei abschneiden
+    StrukturVz.Save;
+    StrukturVz.Unlock;
+    anz[12]:=z;
+    NetUnlock(fStruktur,-1,0);
+    ProtEndeReorganisation('Defstruk.des');
+  end;
+
+  if NetLock(fAnalyseart,-1,0) then
+  begin
+    StrukturVz.SetQuickFlag(true);
+    AnalyseVz.Init;
+    AnalyseVz.Lock;
+    j:=fFileSize(fAnalyseart);
+    ProtStartReorganisation('DefAnalye.des');
+    z:=0;
+    for k:=1 to j-1 do
+      begin
+        if not aQuiet
+        then if (k and $7f)=$7f
+          then Info.Up;
+
+        fSeek(fAnalyseart,k);
+        fRead(fAnalyseart,AnSatz);
+        if (AnSatz.Nummer>0) and (Length(Strip(AnSatz.Oberbegriff))>0) and
+           //(AnSatz.StrukturArt_>0) and (AnSatz.StrukturArt_<=999) and (AnSatz.StrukturArt_ mod 100<>0) and
+           //(Isset(AnSatz.StrukturArt_,StrukturFeld)) and
+           //(StrukturVz.ReadStr(AnSatz.StrukturKey[1])>0) and  // erster Eintrag
+           (AnSatz.AnzahlWerte>0)
+          then
+            begin
+              for i:=AnSatz.AnzahlWerte+1 to MaxPruefItems do
+                begin
+                  Blank(AnSatz.Teil[i].BezeichnungD,Sizeof(AnSatz.Teil[i].BezeichnungD));
+                  Blank(AnSatz.Teil[i].BezeichnungE,Sizeof(AnSatz.Teil[i].BezeichnungE));
+                  Blank(AnSatz.Teil[i].EinheitV,Sizeof(AnSatz.Teil[i].EinheitV));
+                end;
+              z:=z+1;
+              if (z<k) or true  // Fehler ausgleichen
+                then
+                  begin
+                    fSeek(fAnalyseart,z);
+                    fWrite(fAnalyseart,AnSatz);
+                  end;
+              AnalyseVz.InsertIntTemp(AnSatz.Nummer,z);
+              //if MitDatenCheck then AnStl.Add(Stri(AnSatz.Nummer));
+            end;
+      end;
+    if z<j-1 then ftruncate(fAnalyseart,z+1);  // Rest der Datei abschneiden
+    Clear(AnSatz,SizeOf(AnSatz));
+    fSeek(fAnalyseart,0);
+    fWrite(fAnalyseart,AnSatz);
+    AnalyseVz.Save;
+    AnalyseVz.Unlock;
+    StrukturVz.SetQuickFlag(false);
+    anz[4]:=z;
+    NetUnlock(fAnalyseart,-1,0);
+    ProtEndeReorganisation('DefAnalye.des');
+  end;
+
+  if Netlock(fProben,-1,0) then
+  begin
+    ProbenVz.Init;
+    ProbPiVz.Init;
+    ProbPbVz.Init;
+    ProbenVz.Lock;
+    ProbPiVz.Lock;
+    ProbPbVz.Lock;
+    LastLeer:=0;
+    AnalyseVz.SetQuickFlag(true);
+    j:=fFileSize(fProben);
+    ProtStartReorganisation('Proben.des');
+    z:=0;
+    for i:=1 to j-1 do
+      begin
+        if not aQuiet
+        then if (i and $7f)=$7f
+          then Info.Up;
+
+        fSeek(fProben,i);
+        fRead(fProben,ProbenSatz);
+        if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
+           and
+           (ProbenSatz.PiDat<>0)                     // am 30.04.04 hinzugefügt
+          then
+            begin
+              if aMitCheck=false
+                then z:=i
+                else
+                  begin
+                    z:=z+1;
+                    if z<i
+                      then
+                        begin
+                          fSeek(fProben,z);
+                          fWrite(fProben,ProbenSatz);
+                        end;
+                  end;
+              ProbPiVz.InsertStrTemp(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+              ProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+              if ProbenSatz.KundenNummer1>0
+                then ProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+              if ProbenSatz.KundenNummer2>0
+                then ProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+              for k:=1 to MaxPruefAuftrag do
+                with ProbenSatz.PruefAuftrag[k] do
+                  if Art>0
+                    then
+                      begin
+                        if aMitCheck and (AnalyseVz.ReadInt(Art)=0)
+                          then
+                            begin
+                              Art:=0; PBDat:=0;
+                              //Art:=ValNr(InputBox('Art ist fehlerhaft','Analyseart bei PI'+GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd)+'-'+stri(k),stri(art)));
+                              fSeek(fProben,z);
+                              fWrite(fProben,ProbenSatz);
+                            end;
+                        if PBDat>0
+                          then ProbPbVz.InsertStrTemp(GetPiKey(PBDat,PBLfd),z);
+                      end;
+            end
+          else
+            begin
+              if aMitCheck=false
+                then
+                  begin
+                    Clear(ProbenSatz,Sizeof(ProbenSatz));
+                    ProbenSatz.KundenNummer0:=LastLeer;
+                    fSeek(fProben,i);
+                    fWrite(fProben,ProbenSatz);
+                    LastLeer:=i;
+                  end;
+            end;
+      end;
+    if (z<j-1)
+    and aMitCheck
+    then ftruncate(fProben,z+1);  // Rest der Datei abschneiden, falls "mit Änderung"
+
+    Clear(ProbenSatz,SizeOf(ProbenSatz));
+    ProbenSatz.KundenNummer0:=LastLeer;
+    fSeek(fProben,0);
+    fWrite(fProben,ProbenSatz);
+    AnalyseVz.SetQuickFlag(false);
+    ProbenVz.Save;
+    ProbPiVz.Save;
+    ProbPbVz.Save;
+    ProbenVz.Unlock;
+    ProbPiVz.Unlock;
+    ProbPbVz.Unlock;
+    anz[1]:=z;
+    NetUnlock(fProben,-1,0);
+    ProtEndeReorganisation('Proben.des');
+  end;
+
+  if Netlock(fPruef,-1,0)
+    then
+      begin
+        PruefVz.Init;
+        PruefVz.Lock;
+        //PruefPaVz.Init;
+        //PruefPaVz.Lock;
+        ProbPiVz.SetQuickFlag(true);
+        z:=0;
+        j:=fFilesize(fPruef);
+        ProtStartReorganisation('Pruef.des');
+        for i:=1 to j-1 do
+          begin
+            if not aQuiet
+            then if (i and $7f)=$7f
+              then Info.Up;
+            fSeek(fPruef,i);
+            fRead(fPruef,PSatz);
+            if PSatz.PiDat>0
+              then
+                if (aMitCheck=false) or (ProbPiVz.ReadStr(GetPiKey(PSatz.PiDat,PSatz.PiLfd))>0)
+                  then
+                    begin
+                      if aMitCheck=false
+                        then z:=i
+                        else
+                          begin
+                            z:=z+1;
+                            if z<i
+                              then
+                                begin
+                                  fSeek(fPruef,z);
+                                  fWrite(fPruef,PSatz);
+                                end;
+                            //** 29.06.2011 Beginn Fehlerprüfung in der Anfangsphase
+                            if false
+                            then
+                            begin
+                             sn:=ProbPiVz.ReadStr(GetPiKey(PSatz.PiDat,PSatz.PiLfd));
+                             fSeek(fProben,sn);
+                             fRead(fProben,Probensatz);
+                             if (Probensatz.PruefAuftrag[PSatz.ULfd].Art<>PSatz.Analyseart) or
+                               (Probensatz.PruefAuftrag[PSatz.ULfd].PaNr<>PSatz.PaNr)
+                              then
+                                begin
+                                  trace('Fehler bei PI'+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+' : lfd.'+Stri(PSatz.ULfd)+
+                                        ' PA'+Stri(PSatz.PaNr)+'  PB'+GetPiKey(PSatz.PbDat,PSatz.PbLfd)+'(PB)'+
+                                        ' PB'+GetPiKey(Probensatz.PruefAuftrag[PSatz.ULfd].PBDat,Probensatz.PruefAuftrag[PSatz.ULfd].PBLfd)+'(PI)'+
+                                        ' An'+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art)+'(PI)'+
+                                        ' An'+Stri(PSatz.Analyseart)+'(PB)');
+//MD 20.03.2013 auch wenn nicht mehr aktiv
+                                  if not aQuiet
+                                    then
+                                      begin
+                                        WinClr('Lfd.Proben reorganisieren');
+                                        WinSet('Zuordnungs-Fehler in PI'+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+' gefunden:');
+                                        WinSet('im PI-Datensatz steht Analyseart '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art));
+                                        WinSet('im PB-Datensatz steht Analyseart '+Stri(PSatz.Analyseart));
+                                        WinSet('im PI-Datensatz steht PA-Nr '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr));
+                                        WinSet('im PB-Datensatz steht PA-Nr '+Stri(PSatz.PaNr));
+                                        WinSet('Sollen die Sätze angepasst werden ?');
+                                        WinShowIcon(3,3,control);
+                                      end
+                                    else
+                                      begin
+                                        Trace('Lfd.Proben reorganisieren');
+                                        Trace('Zuordnungs-Fehler in PI'+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+' gefunden:');
+                                        Trace('im PI-Datensatz steht Analyseart '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].Art));
+                                        Trace('im PB-Datensatz steht Analyseart '+Stri(PSatz.Analyseart));
+                                        Trace('im PI-Datensatz steht PA-Nr '+Stri(Probensatz.PruefAuftrag[PSatz.ULfd].PaNr));
+                                        Trace('im PB-Datensatz steht PA-Nr '+Stri(PSatz.PaNr));
+                                        Trace('Diese Sätze wurden angepasst !');
+                                        control:= 0;
+                                      end;
+                                  if control=0
+                                    then
+                                      begin
+                                        FehlerBehoben:=true;
+                                        PSatz.Analyseart:=Probensatz.PruefAuftrag[PSatz.ULfd].Art;
+                                        PSatz.PaNr:=Probensatz.PruefAuftrag[PSatz.ULfd].PaNr;
+                                        PSatz.Status:=Probensatz.PruefAuftrag[PSatz.ULfd].Status;
+                                        PSatz.GesamtErgebnis:=Probensatz.PruefAuftrag[PSatz.ULfd].PruefErgebnis;
+                                        PSatz.PbDat:=Probensatz.PruefAuftrag[PSatz.ULfd].PBDat;
+                                        PSatz.PbLfd:=Probensatz.PruefAuftrag[PSatz.ULfd].PBLfd;
+                                        fSeek(fPruef,z);
+                                        fWrite(fPruef,PSatz);
+                                       end;
+//MD 20.03.2013
+                                end;
+                            end;
+                          end;
+                      //** Ende 29.06.2011 Fehlerprüfung in der Anfangsphase
+                      PruefVz.InsertStrTemp(GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd),z);
+                      //if PSatz.PaNr>0
+                      //then
+                      //PruefPaVz.InsertStrTemp(Rights('00000000'+Stri(PSatz.PaNr),8)+GetPruefKey(PSatz.PiDat,PSatz.PiLfd,PSatz.ULfd),z);
+                      anz[5]:=anz[5]+1;
+                    end
+                  else
+//MD 20.03.2013 Beginn
+                    if aQuiet
+                      then
+                        trace(sx1(gx('849:Probe %1 ex. nicht mehr'),cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)))
+                      else begin
+                        Zurinfo(sx1(gx('849:Probe %1 ex. nicht mehr'),cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)));
+                      end;
+//MD 20.03.2013 Ende
+          end;
+        if z<j-1 then ftruncate(fPruef,z+1);  // Rest der Datei abschneiden
+        ProbPiVz.SetQuickFlag(false);
+        PruefVz.Save;
+        PruefVz.Unlock;
+        //PruefPaVz.Save;
+        //PruefPaVz.Unlock;
+        Clear(PSatz,Sizeof(PSatz));
+        fSeek(fPruef,0);
+        fWrite(fPruef,PSatz);
+        Netunlock(fPruef,-1,0);
+        ProtEndeReorganisation('Pruef.des');
+      end;
+  if not aQuiet
+  then Info.Up;
+
+  if Netlock(fFaktu,-1,0)
+    then
+      begin
+        // MS: 23.05.2024
+        // Nur Datensätze ab 2022 in der Datei belassen.
+        // Sonst wird sie zu groß.
+        //mCmpDatum := StrToDateTime('01.01.2022 00:00:00:0000');
+        FaktuVz.Init;
+        FaktuVz.Lock;
+        z:=0;
+        j:=fFilesize(fFaktu);
+        ProtStartReorganisation('Faktu.des');
+        for i:=1 to j-1 do
+          begin
+            if not aQuiet
+            then if (i and $7f)=$7f
+              then Info.Up;
+
+            fSeek(fFaktu,i);
+            fRead(fFaktu,FaSatz);
+//              s := DatumStri(FaSatz.PiDat);
+//              TryStrToDateTime(s,mDatum);
+            if (FaSatz.PaNr>0)
+            //and (mDatum >= mCmpDatum) )
+            then begin
+              z:=z+1;
+              if (z<i)
+              then begin
+                fSeek(fFaktu,z);
+                fWrite(fFaktu,FaSatz);
+              end;//if
+              FaktuVz.InsertIntTemp(FaSatz.PaNr,z);
+              anz[8]:=anz[8]+1;
+            end;//if
+          end;
+        if z<j-1 then ftruncate(fFaktu,z+1);  // Rest der Datei abschneiden
+        FaktuVz.Save;
+        FaktuVz.Unlock;
+        Clear(FaSatz,Sizeof(FaSatz));
+        fSeek(fFaktu,0);
+        fWrite(fFaktu,FaSatz);
+        Netunlock(fFaktu,-1,0);
+        ProtEndeReorganisation('Faktu.des');
+      end;
+
+  if Netlock(fAvProben,-1,0)
+  then
+  begin
+  AvProbenVz.Init;
+  AvProbPiVz.Init;
+  AvProbenVz.Lock;
+  AvProbPiVz.Lock;
+  j:=fFileSize(fAvProben);
+  ProtStartReorganisation('AvProb.des');
+  z:=0;
+  for i:=1 to j-1 do
+    begin
+      if not aQuiet
+      then if (i and $7f)=$7f
+        then Info.Up;
+
+      fSeek(fAvProben,i);
+      fRead(fAvProben,ProbenSatz);
+      if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
+         and
+         (ProbenSatz.PiDat<>0)                     // am 30.04.04 hinzugefügt
+        then
+          begin
+            z:=z+1;
+            if z<i
+              then
+                begin
+                  fSeek(fAvProben,z);
+                  fWrite(fAvProben,ProbenSatz);
+                end;
+            AvProbPiVz.InsertStrTemp(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+            AvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+            if ProbenSatz.KundenNummer1>0
+              then AvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+            if ProbenSatz.KundenNummer2>0
+              then AvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+          end;
+    end;
+  if z<j-1 then ftruncate(fAvProben,z+1);  // Rest der Datei abschneiden
+  Clear(ProbenSatz,SizeOf(ProbenSatz));
+  fSeek(fAvProben,0);
+  fWrite(fAvProben,ProbenSatz);
+  AvProbenVz.Save;
+  AvProbPiVz.Save;
+  AvProbenVz.Unlock;
+  AvProbPiVz.Unlock;
+  anz[14]:=z;
+  NetUnlock(fAvProben,-1,0);
+  ProtEndeReorganisation('AvProb.des');
+  end;
+
+  if Netlock(fPvProben,-1,0)
+  then
+  begin
+  PvProbenVz.Init;
+  PvProbPiVz.Init;
+  PvProbenVz.Lock;
+  PvProbPiVz.Lock;
+  j:=fFileSize(fPvProben);
+  ProtStartReorganisation('PvProb.des');
+  z:=0;
+  for i:=1 to j-1 do
+    begin
+      if not aQuiet
+      then if (i and $7f)=$7f
+        then Info.Up;
+
+      fSeek(fPvProben,i);
+      fRead(fPvProben,ProbenSatz);
+      if (ProbenSatz.KundenNummer0>0) and (ProbenSatz.KundenNummer0<=99999999)
+         and
+         (ProbenSatz.PiDat<>0)                     // am 30.04.04 hinzugefügt
+        then
+          begin
+            z:=z+1;
+            if z<i
+              then
+                begin
+                  fSeek(fPvProben,z);
+                  fWrite(fPvProben,ProbenSatz);
+                end;
+            PvProbPiVz.InsertStrTemp(GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+            PvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer0,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+            if ProbenSatz.KundenNummer1>0
+              then PvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer1,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+            if ProbenSatz.KundenNummer2>0
+              then PvProbenVz.InsertStrTemp(GetProbenKey(ProbenSatz.KundenNummer2,ProbenSatz.PiDat,ProbenSatz.PiLfd),z);
+          end;
+    end;
+  if z<j-1 then ftruncate(fPvProben,z+1);  // Rest der Datei abschneiden
+  Clear(ProbenSatz,SizeOf(ProbenSatz));
+  fSeek(fPvProben,0);
+  fWrite(fPvProben,ProbenSatz);
+  PvProbenVz.Save;
+  PvProbPiVz.Save;
+  PvProbenVz.Unlock;
+  PvProbPiVz.Unlock;
+  anz[10]:=z;
+  NetUnlock(fPvProben,-1,0);
+  ProtEndeReorganisation('PvProb.des');
+  end;
+
+  if NetLock(fPaket,-1,0)
+  then
+  begin
+  PaketVz.Init;
+  PaketVz.Lock;
+  j:=fFileSize(fPaket);
+  ProtStartReorganisation('Paket.des');
+  z:=0;
+  for h:=1 to j-1 do
+    begin
+      if not aQuiet
+      then if (h and $7f)=$7f
+        then Info.Up;
+
+      fSeek(fPaket,h);
+      fRead(fPaket,PaketSatz);
+      if (PaketSatz.Nummer>0) and (PaketSatz.Nummer<=99999999)
+        then
+          begin
+            z:=z+1;
+            if z<h
+              then
+                begin
+                  fSeek(fPaket,z);
+                  fWrite(fPaket,PaketSatz);
+                end;
+            PaketVz.InsertIntTemp(PaketSatz.Nummer,z);
+          end;
+    end;
+  if z<j-1 then ftruncate(fPaket,z+1);  // Rest der Datei abschneiden
+  Clear(PaketSatz,SizeOf(PaketSatz));
+  fSeek(fPaket,0);
+  fWrite(fPaket,PaketSatz);
+  PaketVz.Save;
+  PaketVz.Unlock;
+  anz[9]:=z;
+  NetUnlock(fPaket,-1,0);
+  ProtEndeReorganisation('Paket.des');
+  end;
+
+  if not aQuiet
+  then Info.Close;
+
+  //XF 18.12.2014 Ende
+  if FindFirst(PathR, faArchive, SR) = 0 then  // Beschildern die Reorganisierung
+  begin
+    RenameFile(PathR, Path);
+  end;
+  //XF 18.12.2014 Ende
+
+  TReorgLog.StaticInsertLog(aZeitpunkt);
+
+  if (aProtokoll.Count > 0)
+  then begin
+    s := IncludeTrailingPathDelimiter(NormDirVz) + 'Reorganisation-Protokolle\';
+    ForceDirectories(s);
+    aProtokoll.Insert(0,FormatDateTime('dd.mm.yyyy hh:nn',aZeitpunkt));
+    aProtokoll.Add('');
+    mProtDatei := TDatei.StaticUniqueFileName(s,'Reorganisation', '.prot',uqfTag);
+    TFile.AppendAllText(mProtDatei,aProtokoll.Text);
+    TDatei.StaticCheckProtokollOrdner(s, '.prot');
+  end;//if
+
+  if aMitFrage=false then exit;  // Anzeige nicht notwendig
+
+  if not aQuiet
+  then begin
+    WinClr(gx('851:Indexdateien neu angelegt.'));
+    WinSet(gx('852:Die Verzeichnisse sind neu aufgebaut worden.'));
+    WinSet(gx('853:Folgende Datenmengen sind zur Zeit vorhanden:'));
+    WinSet(stri(anz[3])+gx('854: Kunden'));
+    WinSet(stri(anz[6])+gx('855: Lieferanten'));
+    WinSet(stri(anz[7])+gx('856: Adressen'));
+    WinSet(stri(anz[13])+gx('857: Mitarbeiter'));
+    WinSet(stri(anz[4])+gx('858: Analysearten'));
+    WinSet(stri(anz[11])+gx('859: Methoden'));
+    WinSet(stri(anz[10])+gx('860: PV-Proben'));
+    WinSet(stri(anz[14])+'API-Proben');
+    WinSet(stri(anz[1])+gx('861: Proben'));
+    WinSet(stri(anz[5])+gx('862: Einzelanalysen'));
+    WinSet(stri(anz[8])+gx('863: Fakturierungs-Datensätze'));
+    WinSet(stri(anz[2])+gx('864: Info-Datensätze'));
+    WinSet(stri(anz[9])+gx('865: Paketpreis-Datensätze'));
+    WinSet(stri(anz[12])+gx('866: Strukturen'));
+    WinShowIcon(0,1,i);
+  end; //if
 end;
 
 //MD 27.09.2011 Beginn
