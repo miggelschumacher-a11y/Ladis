@@ -5818,7 +5818,7 @@ end;
 /// </summary>
 procedure TProbeManager.TCheckDoppelte.DoppeltePruefsaetze;
 var
-  i,j,mSatzNr,mJahr,mMonat,mMonateZurueck: Integer;
+  i,j,mJahr,mMonat,mMonateZurueck: Integer;
   mHeute: TDatetime;
   mFound: Boolean;
   mPruef: PruefType;
@@ -5834,7 +5834,7 @@ var
   //----
   procedure Execute(aIsArchiv: Boolean);
   var
-    i: Integer;
+    i,mSatzNr: Integer;
   begin
     // Jede Datei nur einmal prüfen
     if mDateien.IndexOf(mPruefVzPtr.FileName) > -1
@@ -5842,8 +5842,7 @@ var
 
     mDateien.Add(mPruefVzPtr.FileName);
     mMessageText.Add(mArchiv);
-    mPruefVzPtr.FirstStr(mKey,mSatzNr,mFound);
-    while mFound do
+    for mSatzNr := 1 to mPruefVzPtr.Anzahl do
     begin
       FillChar(mPruef,SizeOf(mPruef),0);
 
@@ -5866,9 +5865,7 @@ var
         mDoppelte.Add(mCSV_Zeile);
       end
       else mCmpPruefSatzKeys.Add(mPruefKey,mCSV_Zeile);
-
-      mPruefVzPtr.NextStr(mKey,mSatzNr,mFound);
-    end;//while
+    end;//for
   end;
   //----
 begin
