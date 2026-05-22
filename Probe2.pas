@@ -12044,6 +12044,7 @@ begin
       Data.PiDat := AktDat;
       Data.PiLfd := AktLfd;
       Data.PBSprache := 2;
+
       // KuSatz.Sprache;                                         //MD 27.02.2013
       SaveProbe(fSatzNr,
                 Data,
@@ -12177,8 +12178,7 @@ begin
       end;
     end;
     TraceEx('TProbeEin.Run --- pruefLagerraum --- Ende', gTraceNummern);
-    TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Start',
-      gTraceNummern);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Start', gTraceNummern);
     GetZusatzStl(izuVerpackung, Stl, true); // Verpackung
     TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Ende',gTraceNummern);
     Verpackung.Items.Clear;
