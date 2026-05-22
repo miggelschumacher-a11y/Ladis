@@ -11,8 +11,8 @@ type
   private
     fNummernListe: TNummernListe;
     fDBxxx: TAdoConnection;
-    fSelectZusatzInfoSql: TStringList;
-    fWhereZusatzInfoSql: TStringList;
+    fSelectZusatzInfoSql: TStringlist;
+    fWhereZusatzInfoSql: TStringlist;
     fZusatzInfoDelQuery: TADOQuery;
     fZusatzInfoInsQuery: TADOQuery;
     fZusatzInfoQuery: TADOQuery;
