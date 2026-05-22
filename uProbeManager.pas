@@ -271,7 +271,11 @@ type
     /// </summary>
     procedure ProbenNeuAnlegen(aProbenListe: TProbenListe);
     /// <summary>
-    /// Sucht doppelte Pruef-Datensätze und schreibt diese in eine CSV-Datei.
+    /// Sucht doppelte Proben-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
+    /// </summary>
+    class procedure StaticDoppelteProben; static;
+    /// <summary>
+    /// Sucht doppelte Pruef-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
     /// </summary>
     class procedure StaticDoppeltePruefsaetze; static;
     property LadisDB: TLadisDB read fLadisDB;
@@ -3579,25 +3583,25 @@ begin
     mLadisProbe := mProbe.LadisProbe;
     for I := 1 to Length(mLadisProbe.PruefAuftrag)
     do begin
-      if((mLadisProbe.PruefAuftrag[i].Art > 0)
-      and(mLadisProbe.PruefAuftrag[i].PaNr > 0))
-      then begin
-        mPruefsatz:= TPruefsatz.CreateSimple;
-        try
-          mPruefKey := GetPruefKey(mLadisProbe.PIDat,
-                                   mLadisProbe.PILfd,
-                                   i);
+      mPruefKey := GetPruefKey(mLadisProbe.PIDat,
+                               mLadisProbe.PILfd,
+                               i);
 
-          if not mPruefsatz.LoadPruefsatz(mPruefKey)
-          then Continue;
+      mPruefsatz:= TPruefsatz.CreateSimple;
+      try
+        if not mPruefsatz.LoadPruefsatz(mPruefKey)
+        then Continue;
 
+        if(mLadisProbe.PruefAuftrag[i].Art > 0)
+  //      and(mLadisProbe.PruefAuftrag[i].PaNr > 0))
+        then begin
           if not mAnalyse.LoadAnalyse(mLadisProbe.PruefAuftrag[i].Art,
                                       false // Ganze Analysen-Nr zum laden verwenden
                                      )
           then Continue;
 
           if(        (aVonPA > 0)and(aBisPA > 0)
-             and not (InRange(mLadisProbe.PruefAuftrag[i].PaNr,aVonPA,aBisPA))
+             and not (InRange(mPruefSatz.LadisPruefsatz.PaNr,aVonPA,aBisPA))
              )
           then Continue;
 
@@ -3622,7 +3626,8 @@ begin
           ProbeData.mtProbenAnalyse['PruefPBdatum'] := TConvertDatum.StaticIntDateToDateTime(mLadisPruefSatz.PbDat);
           ProbeData.mtProbenAnalyse['ProbePIdatum'] := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PIDat);
 
-          if mFaktuSatz.LadeFaktuSatzPA(mLadisProbe.PruefAuftrag[i].PaNr)
+          if ((mLadisProbe.PruefAuftrag[i].PaNr > 0)and(mFaktuSatz.LadeFaktuSatzPA(mLadisProbe.PruefAuftrag[i].PaNr)))
+          or ((mLadisPruefSatz.PaNr > 0) and mFaktuSatz.LadeFaktuSatzPA(mLadisPruefSatz.PaNr))
           then begin
             ProbeData.mtProbenAnalyse['FaktuPiDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.PiDat);
             ProbeData.mtProbenAnalyse['FaktuPaDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.PaDat);
@@ -3641,7 +3646,7 @@ begin
           ProbeData.mtProbenAnalyse['PB'] := mPb64;
           ProbeData.mtProbenAnalyse['PBmitVersionsNr']:= TPruefsatz.StaticGetPB(mLadisPruefSatz);
 
-          mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
+          mPaSatzNr := FaktuVz.ReadInt(mLadisPruefSatz.PaNr);
           if (mPaSatzNr = 0)
           then begin
             ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.ExistiertNicht);
@@ -3652,15 +3657,15 @@ begin
                                                            ProbeData.mtProbenAnalyse.FieldByName('Analysename').AsString,
                                                            ProbeData.mtProbenAnalyse.FieldByName('AnalyseNr').AsInteger,
                                                            ProbeData.mtProbenAnalyse.FieldByName('Ulfd').AsInteger,
-                                                           mLadisProbe.PruefAuftrag[i].PaNr]));
+                                                           mLadisPruefSatz.PaNr]));
           end
           else ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.Existiert);
 
           ProbeData.mtProbenAnalyse.Post;
-        finally
-          mPruefsatz.Free;
-        end;
-      end;//if
+        end;//if
+      finally
+        mPruefsatz.Free;
+      end;
     end;//for
   finally
     mFaktuSatz.Free;
@@ -5020,71 +5025,221 @@ begin
 end;
 
 /// <summary>
-/// Sucht doppelte Pruef-Datensätze und schreibt diese in eine CSV-Datei.
+/// Sucht doppelte Proben-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
 /// </summary>
-class procedure TProbeManager.StaticDoppeltePruefsaetze;
+class procedure TProbeManager.StaticDoppelteProben;
 var
-  mProbenAnalysenListe: TProbenAnalysenListe;
-  i,j,mSatzNr,mJahr,mMonat: Integer;
+  j,mSatzNr,mJahr,mMonat, mMonateZurueck: Integer;
   mHeute: TDatetime;
   mFound: Boolean;
-  mPruef: PruefType;
-  mCmpPruefSatzKeys: TObjectDictionary<string,string>;
+  mProbe: ProbenType;
+  mCmpProbenSatzKeys: TDictionary<string,string>;
   mDoppelte: TStringlist;
-  mAnsatz: AnalyseType;
-  mPruefKey, mHeader, mPath: string;
+  mPI_Str,mProbenKey, mHeader, mPath, mArchiv: string;
   mKey, mCSV_Zeile: aString;
   mPair: TPair<string,string>;
-  mPruefVzPtr: TMVerz;
+  mProbenVzPtr: TMVerz;
+  mMessageText: TStringlist;
+  mIniFile: TIniFile;
+  //----
+  procedure Execute(aIsArchiv: Boolean);
+  begin
+    mMessageText.Add(mArchiv);
+    mProbenVzPtr.FirstStr(mKey,mSatzNr,mFound);
+    while mFound do
+    begin
+      FillChar(mProbe,SizeOf(mProbe),0);
+
+      if(not aIsArchiv)
+      then begin
+        fSeek(fProben,mSatzNr);
+        fRead(fProben,mProbe);
+      end else
+      begin
+        fSeek(fArProben,mSatzNr);
+        fRead(fArProben,mProbe);
+      end;//if
+
+      if (mProbe.PIDat > 0)
+      then begin
+        mPI_Str := TProbe.Static_GetPI(mProbe);
+        mProbenKey := mPI_Str + IntToStr(mSatzNr);
+        mCSV_Zeile := mArchiv + ';'+IntToStr(mSatzNr)+';'+mPI_Str;
+
+        if mCmpProbenSatzKeys.ContainsKey(mProbenKey)
+        then begin
+          mPair := mCmpProbenSatzKeys.ExtractPair(mProbenKey);
+          mDoppelte.Add(mPair.Value);
+          mDoppelte.Add(mCSV_Zeile);
+        end
+        else mCmpProbenSatzKeys.Add(mProbenKey,mCSV_Zeile);
+      end;//if
+
+      mProbenVzPtr.NextStr(mKey,mSatzNr,mFound);
+    end;//while
+  end;
+  //----
 begin
-  mCmpPruefSatzKeys:= TObjectDictionary<string,string>.Create;
+  mCmpProbenSatzKeys:= TDictionary<string,string>.Create;
   mDoppelte:= TStringlist.Create;
+  mMessageText:= TStringlist.Create;
   try
     mHeute := now;
     mJahr := DateUtils.YearOf(mHeute);
     mMonat := DateUtils.MonthOf(mHeute);
 
-    for j := 0 to 2 do
+    mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+    try
+      // Nicht mehr als 24 zurück Monate zulassen
+      mMonateZurueck:= Math.Min(24,mInifile.ReadInteger('Doppelte-Suchen','ProbenMonateZurueck',6));
+    finally
+      mInifile.Free;
+    end;
+
+    mProbenVzPtr := ProbenVz;
+    mArchiv := Format('Laufend %d/%d',[mMonat,mJahr]);;
+    Execute(false);
+
+    OpenArchiv(GetMJ(mMonat,mJahr));
+    mProbenVzPtr := ArProbenVz;
+    mArchiv := Format('Archiv %d/%d',[mMonat,mJahr]);;
+    Execute(true);
+
+    for j := 1 to mMonateZurueck do
     begin
-      if (j = 0)
-      then mPruefVzPtr := PruefVz
-      else begin
-        OpenArchiv(GetMJ(mMonat-j,mJahr));
-        mPruefVzPtr := ArPruefVz;
+      mMonat := mMonat-1;
+
+      if(mMonat <= 0)
+      then begin
+        mMonat := 12;
+        mJahr := mJahr - 1;
       end;
 
-      mPruefVzPtr.FirstStr(mKey,mSatzNr,mFound);
-      while mFound do
-      begin
-        if(j = 0)
-        then begin
-          LoadPruef(mSatzNr,mPruef);
-          mCSV_Zeile := 'Laufend';
-        end
-        else begin
-          LoadArPruef(mSatzNr,mPruef);
-          mCSV_Zeile := Format('Archiv %d/%d',[mMonat-j,mJahr]);
-        end;
-
-        LoadAnalyseart(AnalyseVz.ReadInt(mPruef.Analyseart), mAnSatz);
-        mPruefKey := TPruefSatz.StaticGetPI(mPruef)+';'+IntToStr(mPruef.ULfd);
-        mCSV_Zeile := mCSV_Zeile+';'+IntToStr(mSatzNr)+';'+mPruefKey +';'+IntToStr(mAnSatz.Nummer)+';'+Strip(mAnSatz.Oberbegriff)+';'+IntToStr(mPruef.PaNr)+';'+cPruefStatus[TPruefStatus(mPruef.Status)];
-
-        for I := 1 to Length(mPruef.Messwert)
-        do mCSV_Zeile := mCSV_Zeile+';'+ FormatFloat('0.00000',mPruef.Messwert[i].Wert);
-
-        if mCmpPruefSatzKeys.ContainsKey(mPruefKey)
-        then begin
-          FillChar(mAnSatz,SizeOf(mAnSatz),0);
-          mPair := mCmpPruefSatzKeys.ExtractPair(mPruefKey);
-          mDoppelte.Add(mPair.Value);
-          mDoppelte.Add(mCSV_Zeile);
-        end
-        else mCmpPruefSatzKeys.Add(mPruefKey,mCSV_Zeile);
-
-        mPruefVzPtr.NextStr(mKey,mSatzNr,mFound);
-      end;//while
+      OpenArchiv(GetMJ(mMonat,mJahr));
+      mProbenVzPtr := ArProbenVz;
+      mArchiv := Format('Archiv %d/%d',[mMonat,mJahr]);
+      Execute(true);
     end;//for
+
+    mMessageText.Insert(0,'Suche nach doppelten Proben abgeschlossen!');
+    mMessageText.Insert(1,'Gesucht wurde in:');
+
+    if(mDoppelte.Count > 0)
+    then begin
+      mHeader := 'Archiv;SatzNr;PI';
+      mDoppelte.Insert(0,mHeader);
+      mPath := IncludeTrailingPathDelimiter(NormDirVz) + 'Doppelte-Probensätze.csv';
+      mDoppelte.SaveToFile(mPath);
+      mMessageText.Add('Siehe: '+ mPath);
+    end
+    else mMessageText.Add('Keine doppelten Probensätze gefunden!');
+
+    LadisMessage(mMessageText.Text, mtInformation);
+  finally
+    mMessageText.Free;
+    mCmpProbenSatzKeys.Free;
+    mDoppelte.Free;
+  end;
+
+end;
+
+/// <summary>
+/// Sucht doppelte Pruef-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
+/// </summary>
+class procedure TProbeManager.StaticDoppeltePruefsaetze;
+var
+  i,j,mSatzNr,mJahr,mMonat,mMonateZurueck: Integer;
+  mHeute: TDatetime;
+  mFound: Boolean;
+  mPruef: PruefType;
+  mCmpPruefSatzKeys: TDictionary<string,string>;
+  mDoppelte: TStringlist;
+  mAnsatz: AnalyseType;
+  mPruefKey, mHeader, mPath, mArchiv: string;
+  mKey, mCSV_Zeile: aString;
+  mPair: TPair<string,string>;
+  mPruefVzPtr: TMVerz;
+  mMessageText: TStringlist;
+  mInifile : TIniFile;
+  //----
+  procedure Execute(aIsArchiv: Boolean);
+  var
+    i: Integer;
+  begin
+    mMessageText.Add(mArchiv);
+    mPruefVzPtr.FirstStr(mKey,mSatzNr,mFound);
+    while mFound do
+    begin
+      FillChar(mPruef,SizeOf(mPruef),0);
+
+      if(not aIsArchiv)
+      then LoadPruef(mSatzNr,mPruef)
+      else LoadArPruef(mSatzNr,mPruef);
+
+      LoadAnalyseart(AnalyseVz.ReadInt(mPruef.Analyseart), mAnSatz);
+      mPruefKey := TPruefSatz.StaticGetPI(mPruef)+';'+IntToStr(mPruef.ULfd);
+      mCSV_Zeile := mArchiv + ';'+IntToStr(mSatzNr)+';'+mPruefKey +';'+IntToStr(mAnSatz.Nummer)+';'+Strip(mAnSatz.Oberbegriff)+';'+IntToStr(mPruef.PaNr)+';'+cPruefStatus[TPruefStatus(mPruef.Status)];
+
+      for I := 1 to Length(mPruef.Messwert)
+      do mCSV_Zeile := mCSV_Zeile+';'+ FormatFloat('0.00000',mPruef.Messwert[i].Wert);
+
+      if mCmpPruefSatzKeys.ContainsKey(mPruefKey)
+      then begin
+        FillChar(mAnSatz,SizeOf(mAnSatz),0);
+        mPair := mCmpPruefSatzKeys.ExtractPair(mPruefKey);
+        mDoppelte.Add(mPair.Value);
+        mDoppelte.Add(mCSV_Zeile);
+      end
+      else mCmpPruefSatzKeys.Add(mPruefKey,mCSV_Zeile);
+
+      mPruefVzPtr.NextStr(mKey,mSatzNr,mFound);
+    end;//while
+  end;
+  //----
+begin
+  mCmpPruefSatzKeys:= TDictionary<string,string>.Create;
+  mDoppelte:= TStringlist.Create;
+  mMessageText:= TStringlist.Create;
+  try
+    mHeute := now;
+    mJahr := DateUtils.YearOf(mHeute);
+    mMonat := DateUtils.MonthOf(mHeute);
+
+    mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+    try
+      // Nicht mehr als 24 zurück Monate zulassen
+      mMonateZurueck:= Math.Min(24,mInifile.ReadInteger('Doppelte-Suchen','PruefMonateZurueck',6));
+    finally
+      mInifile.Free;
+    end;
+
+    mPruefVzPtr := PruefVz;
+    mArchiv := Format('Laufend %d/%d',[mMonat,mJahr]);;
+    Execute(false);
+
+    OpenArchiv(GetMJ(mMonat,mJahr));
+    mPruefVzPtr := ArPruefVz;
+    mArchiv := Format('Archiv %d/%d',[mMonat,mJahr]);
+    Execute(true);
+
+    for j := 1 to mMonateZurueck do
+    begin
+      mMonat := mMonat-1;
+
+      if(mMonat <= 0)
+      then begin
+        mMonat := 12;
+        mJahr := mJahr - 1;
+      end;
+
+      OpenArchiv(GetMJ(mMonat,mJahr));
+      mPruefVzPtr := ArPruefVz;
+      mArchiv := Format('Archiv %d/%d',[mMonat,mJahr]);
+      Execute(true);
+    end;
+
+    mMessageText.Insert(0,'Suche nach doppelten Prüfsätzen abgeschlossen!');
+    mMessageText.Insert(1,'Gesucht wurde in:');
 
     if(mDoppelte.Count > 0)
     then begin
@@ -5095,10 +5250,13 @@ begin
       mDoppelte.Insert(0,mHeader);
       mPath := IncludeTrailingPathDelimiter(NormDirVz) + 'Doppelte-Prüfsätze.csv';
       mDoppelte.SaveToFile(mPath);
-      LadisMessage('Suche nach doppelten Prüfsätzen abgeschlossen!'+#13#10+'Siehe: '+ mPath);
+      mMessageText.Add('Siehe: '+ mPath);
     end
-    else LadisMessage('Keine doppelten Prüfsätze gefunden!');
+    else mMessageText.Add('Keine doppelten Prüfsätze gefunden!');
+
+    LadisMessage(mMessageText.Text, mtInformation);
   finally
+    mMessageText.Free;
     mCmpPruefSatzKeys.Free;
     mDoppelte.Free;
   end;
@@ -5730,6 +5888,297 @@ begin
   end;
 end;
 
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Löscht die selektierten Daten aus mtPruef.
+/// Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
+/// Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
+/// Wenn nicht, werden sie angelegt.
+/// </summary>
+/// <summary>
+/// Speichert PA-Daten in die SafePA-DB-Tabellen
+/// </summary>
+/// <summary>
+/// Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+/// lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
+/// und setzt diesen in die Tabelle „ProbenAnalyse”.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Eventuell müssen diese Listen aufgefrischt werden!
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Die Listen müssen vor Aufruf der Routine sortiert werden!
+/// </summary>
+/// <summary>
+/// Es wird die Stored-Procedure "U_SafePA_RgNr" aufgerufen, die wie folgt funktioniert:
+/// Alle Datensätze der View FakturPA_V mit @PaNr erhalten die Rechnungs-Nr. aus dem ersten Eintrag, der mit @PaNr übereinstimmt.
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Sucht doppelte Proben-Datensätze in den Laufenden Datensätzen und in den Archiven der letzten zwei Monate und schreibt diese in eine CSV-Datei.
+/// </summary>
+/// <summary>
+/// Sucht doppelte Pruef-Datensätze in den Laufenden Datensätzen und in den Archiven der letzten zwei Monate und schreibt diese in eine CSV-Datei.
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Löscht die selektierten Daten aus mtPruef.
+/// Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
+/// Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
+/// Wenn nicht, werden sie angelegt.
+/// </summary>
+/// <summary>
+/// Speichert PA-Daten in die SafePA-DB-Tabellen
+/// </summary>
+/// <summary>
+/// Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+/// lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
+/// und setzt diesen in die Tabelle „ProbenAnalyse”.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Eventuell müssen diese Listen aufgefrischt werden!
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Die Listen müssen vor Aufruf der Routine sortiert werden!
+/// </summary>
+/// <summary>
+/// Es wird die Stored-Procedure "U_SafePA_RgNr" aufgerufen, die wie folgt funktioniert:
+/// Alle Datensätze der View FakturPA_V mit @PaNr erhalten die Rechnungs-Nr. aus dem ersten Eintrag, der mit @PaNr übereinstimmt.
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Sucht doppelte Pruef-Datensätze in den Laufenden Datensätzen und in den Archiven der letzten zwei Monate und schreibt diese in eine CSV-Datei.
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Löscht die selektierten Daten aus mtPruef.
+/// Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
+/// Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
+/// Wenn nicht, werden sie angelegt.
+/// </summary>
+/// <summary>
+/// Speichert PA-Daten in die SafePA-DB-Tabellen
+/// </summary>
+/// <summary>
+/// Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
+/// lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
+/// und setzt diesen in die Tabelle „ProbenAnalyse”.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Erstellt fehlende Proben aus DB-Daten
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Eventuell müssen diese Listen aufgefrischt werden!
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
+/// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
+/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
+/// </summary>
+/// <summary>
+/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
+/// Die Listen müssen vor Aufruf der Routine sortiert werden!
+/// </summary>
+/// <summary>
+/// Es wird die Stored-Procedure "U_SafePA_RgNr" aufgerufen, die wie folgt funktioniert:
+/// Alle Datensätze der View FakturPA_V mit @PaNr erhalten die Rechnungs-Nr. aus dem ersten Eintrag, der mit @PaNr übereinstimmt.
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
+/// Wenn, nicht wird der Ladis-Datensatz geladen.
+/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
+/// </summary>
+/// <summary>
+/// Prüft, ob der PA gedruckt wurde.
+/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
+/// </summary>
+/// <summary>
+/// Sucht doppelte Pruef-Datensätze und schreibt diese in eine CSV-Datei.
+/// </summary>
+/// <summary>
+/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+/// </summary>
+/// <summary>
+/// Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
+/// </summary>
+/// <summary>
+/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
+/// <summary>
+/// Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
+/// </summary>
 /// <summary>
 /// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
 /// Wenn, nicht wird der Ladis-Datensatz geladen.
