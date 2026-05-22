@@ -5035,15 +5035,35 @@ var
   mProbe: ProbenType;
   mCmpProbenSatzKeys: TDictionary<string,string>;
   mDoppelte: TStringlist;
-  mPI_Str,mProbenKey, mHeader, mPath, mArchiv: string;
+  mProbenKey, mHeader, mPath, mArchiv: string;
   mKey, mCSV_Zeile: aString;
   mPair: TPair<string,string>;
   mProbenVzPtr: TMVerz;
   mMessageText: TStringlist;
   mIniFile: TIniFile;
+  mDateien: TStringlist;
+  //----
+  function GetSatzNr(aCSV_Text: string):string;
+  var
+    mSplit: TStringlist;
+  begin
+    mSplit:= TStringlist.Create;
+    try
+      mSplit.Delimiter := ';';
+      mSplit.DelimitedText := aCSV_Text;
+      result := mSplit[2];
+    finally
+      mSplit.Free;
+    end;
+  end;
   //----
   procedure Execute(aIsArchiv: Boolean);
   begin
+    // Jede Datei nur einmal prüfen
+    if mDateien.IndexOf(mProbenVzPtr.FileName) > -1
+    then exit;
+
+    mDateien.Add(mProbenVzPtr.FileName);
     mMessageText.Add(mArchiv);
     mProbenVzPtr.FirstStr(mKey,mSatzNr,mFound);
     while mFound do
@@ -5062,15 +5082,20 @@ var
 
       if (mProbe.PIDat > 0)
       then begin
-        mPI_Str := TProbe.Static_GetPI(mProbe);
-        mProbenKey := mPI_Str + IntToStr(mSatzNr);
-        mCSV_Zeile := mArchiv + ';'+IntToStr(mSatzNr)+';'+mPI_Str;
+        mProbenKey:= TProbe.Static_GetPI(mProbe);
+        ExtractFileName(mProbenVzPtr.FileName);
+        mCSV_Zeile := mArchiv + ';'+IntToStr(mSatzNr)+';'+mProbenKey;
 
         if mCmpProbenSatzKeys.ContainsKey(mProbenKey)
         then begin
           mPair := mCmpProbenSatzKeys.ExtractPair(mProbenKey);
-          mDoppelte.Add(mPair.Value);
-          mDoppelte.Add(mCSV_Zeile);
+          // Offenbar sind Datensätze mit gleichen SatzNr vorhanden!?
+          // Nur ungleiche Satz-Nummer beachten
+          if(not SameText(GetSatzNr(mPair.Value),IntToStr(mSatzNr)))
+          then begin
+            mDoppelte.Add(mPair.Value);
+            mDoppelte.Add(mCSV_Zeile);
+          end;//if
         end
         else mCmpProbenSatzKeys.Add(mProbenKey,mCSV_Zeile);
       end;//if
@@ -5083,6 +5108,7 @@ begin
   mCmpProbenSatzKeys:= TDictionary<string,string>.Create;
   mDoppelte:= TStringlist.Create;
   mMessageText:= TStringlist.Create;
+  mDateien:= TStringlist.Create;
   try
     mHeute := now;
     mJahr := DateUtils.YearOf(mHeute);
@@ -5136,6 +5162,7 @@ begin
 
     LadisMessage(mMessageText.Text, mtInformation);
   finally
+    mDateien.Free;
     mMessageText.Free;
     mCmpProbenSatzKeys.Free;
     mDoppelte.Free;
@@ -5159,13 +5186,18 @@ var
   mKey, mCSV_Zeile: aString;
   mPair: TPair<string,string>;
   mPruefVzPtr: TMVerz;
-  mMessageText: TStringlist;
+  mDateien,mMessageText: TStringlist;
   mInifile : TIniFile;
   //----
   procedure Execute(aIsArchiv: Boolean);
   var
     i: Integer;
   begin
+    // Jede Datei nur einmal prüfen
+    if mDateien.IndexOf(mPruefVzPtr.FileName) > -1
+    then exit;
+
+    mDateien.Add(mPruefVzPtr.FileName);
     mMessageText.Add(mArchiv);
     mPruefVzPtr.FirstStr(mKey,mSatzNr,mFound);
     while mFound do
@@ -5199,7 +5231,8 @@ var
 begin
   mCmpPruefSatzKeys:= TDictionary<string,string>.Create;
   mDoppelte:= TStringlist.Create;
-  mMessageText:= TStringlist.Create;
+  mMessageText := TStringlist.Create;
+  mDateien := TStringlist.Create;
   try
     mHeute := now;
     mJahr := DateUtils.YearOf(mHeute);
@@ -5256,6 +5289,7 @@ begin
 
     LadisMessage(mMessageText.Text, mtInformation);
   finally
+    mDateien.Free;
     mMessageText.Free;
     mCmpPruefSatzKeys.Free;
     mDoppelte.Free;
