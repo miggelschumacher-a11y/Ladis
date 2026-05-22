@@ -19,10 +19,8 @@ type
     fOnCheckLadis: TCheckLadis;
   protected
     fChangeHistoryKategorie01: TChangeLogKategorie01;
-    {{
-    Kann verschiedenen Werte enthalten.
-    Z.B Kundennummer
-    }
+    /// Kann verschiedenen Werte enthalten.
+    /// Z.B Kundennummer
     fChangeHistoryKategorie02: Variant;
     procedure CheckRttiField(aRttiField: TRttiField; var aAktuelleDaten, aOrigDaten; aDatum: TDateTime);
     property OnCheckLadis: TCheckLadis read fOnCheckLadis write fOnCheckLadis;

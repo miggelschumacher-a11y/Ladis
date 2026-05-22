@@ -10,8 +10,8 @@ type
   TMitarbeiterVerwaltung = class(TInterfacedObject)
   private
     fMitarbeiterOrdnerSelectQuery: TADOQuery;
-    fMitarbeiterOrdnerSelectSql: TStringList;
-    fMitarbeiterOrdnerWhereSql: TStringList;
+    fMitarbeiterOrdnerSelectSql: TStringlist;
+    fMitarbeiterOrdnerWhereSql: TStringlist;
     fEigeneConnection: TAdoConnection;
     //1 Es wird keine Instanz erzeugt
     fConnectionPtr: TAdoConnection;
@@ -23,32 +23,24 @@ type
     destructor Destroy; override;
     procedure FormularGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure FormularSetText(Sender: TField; const Text: string);
-    {{
-    Gibt zurueck, ob Autosave fuer "aDocumentTyp" aktiv ist.
-    Wenn ja, wird der AutoSave-Ordner fuer "aDocumentTyp" des Mitarbeiters gesetzt.
-    }
+    /// Gibt zurueck, ob Autosave fuer "aDocumentTyp" aktiv ist.
+    /// Wenn ja, wird der AutoSave-Ordner fuer "aDocumentTyp" des Mitarbeiters gesetzt.
     function MitarbeiterAutoDoc(aMitarbeiterNr: Integer; aDocumentTyp: TDocumentTyp; out aAutoSaveOrdner: string): Boolean;
-    {{
-    Gibt zurueck, ob Autosave fuer Pruefberichte aktiv ist.
-    Wenn ja, wird der AutoSave-Ordner fuer Pruefberichte des Mitarbeiters gesetzt.
-    }
+    /// Gibt zurueck, ob Autosave fuer Pruefberichte aktiv ist.
+    /// Wenn ja, wird der AutoSave-Ordner fuer Pruefberichte des Mitarbeiters gesetzt.
     function MitarbeiterAutoPB(aMitarbeiterNr: Integer; out aAutoSaveOrdner: string): Boolean;
     class function StaticMitarbeiterAutoPB(aMitarbeiterNr: Integer; out aAutoSaveOrdner: string; aConnection: TAdoConnection = nil): Boolean;
-    {{
-    Laedt den AutoSave-Ordner fuer Pruefberichte des Mitarbeiters.
-    Es wird nicht geprueft ob Autosave fuer Pruefberichte aktiv ist.
-    }
+    /// Laedt den AutoSave-Ordner fuer Pruefberichte des Mitarbeiters.
+    /// Es wird nicht geprueft ob Autosave fuer Pruefberichte aktiv ist.
     function MitarbeiterOrdnerPB(aMitarbeiterNr: Integer): string;
     class function StaticMitarbeiterOrdnerPB(aMitarbeiterNr: Integer; aConnection: TAdoConnection = nil): string;
     function LadeMitarbeiterOrdner(aMitarbeiterNr: Integer): TDataset; overload;
     procedure LadeMitarbeiterOrdner(aMitarbeiterNr: Integer; aDatasource: TDataSource); overload;
-    {{
-    Uebertragen der Daten aus "aDataset", das ein ClientDataset ist,in die DB.
-    Es wird sozusagen im "Cached-Update-Modus" verfahren.
-    Zusaetzlich wird eine Liste der Datensaetze, die aus "aDataset" geloescht wurden, uebergeben.
-    Diese Liste beinhaltet lediglich die IDs der Datensaetze, die aus der DB geloescht werden sollen.
-    "fMitarbeiterOrdnerSelectQuery" und "aDataset" muessen geoeffnet sein!
-    }
+    /// Uebertragen der Daten aus "aDataset", das ein ClientDataset ist,in die DB.
+    /// Es wird sozusagen im "Cached-Update-Modus" verfahren.
+    /// Zusaetzlich wird eine Liste der Datensaetze, die aus "aDataset" geloescht wurden, uebergeben.
+    /// Diese Liste beinhaltet lediglich die IDs der Datensaetze, die aus der DB geloescht werden sollen.
+    /// "fMitarbeiterOrdnerSelectQuery" und "aDataset" muessen geoeffnet sein!
     procedure SaveMitarbeiterOrdnerToDB(aDataset: TDataset; aLoeschListe: TNummernliste);
     property MitarbeiterOrdnerSelectQuery: TADOQuery read fMitarbeiterOrdnerSelectQuery;
   end;
@@ -174,10 +166,8 @@ begin
     fMitarbeiterOrdnerSelectQuery.Close;
 end;
 
-{{
-Gibt zurueck, ob Autosave fuer "aDocumentTyp" aktiv ist.
-Wenn ja, wird der AutoSave-Ordner fuer "aDocumentTyp" des Mitarbeiters gesetzt.
-}
+/// Gibt zurueck, ob Autosave fuer "aDocumentTyp" aktiv ist.
+/// Wenn ja, wird der AutoSave-Ordner fuer "aDocumentTyp" des Mitarbeiters gesetzt.
 function TMitarbeiterVerwaltung.MitarbeiterAutoDoc(aMitarbeiterNr: Integer; aDocumentTyp: TDocumentTyp; out aAutoSaveOrdner: string): Boolean;
 begin
   aAutoSaveOrdner := '';
@@ -204,19 +194,15 @@ begin
   result := true;
 end;
 
-{{
-Gibt zurueck, ob Autosave fuer Pruefberichte aktiv ist.
-Wenn ja, wird der AutoSave-Ordner fuer Pruefberichte des Mitarbeiters gesetzt.
-}
+/// Gibt zurueck, ob Autosave fuer Pruefberichte aktiv ist.
+/// Wenn ja, wird der AutoSave-Ordner fuer Pruefberichte des Mitarbeiters gesetzt.
 function TMitarbeiterVerwaltung.MitarbeiterAutoPB(aMitarbeiterNr: Integer; out aAutoSaveOrdner: string): Boolean;
 begin
   result := MitarbeiterAutoDoc(aMitArbeiterNr, TDocumentTyp.docPruefbericht, aAutoSaveOrdner);
 end;
 
-{{
-Laedt den AutoSave-Ordner fuer Pruefberichte des Mitarbeiters.
-Es wird nicht geprueft ob Autosave fuer Pruefberichte aktiv ist.
-}
+/// Laedt den AutoSave-Ordner fuer Pruefberichte des Mitarbeiters.
+/// Es wird nicht geprueft ob Autosave fuer Pruefberichte aktiv ist.
 function TMitarbeiterVerwaltung.MitarbeiterOrdnerPB(aMitarbeiterNr: Integer): string;
 begin
   if LadeMitarbeiterOrdnerPrim(aMitarbeiterNr, TDocumentTyp.docPruefbericht) then
@@ -235,13 +221,11 @@ begin
   fMitarbeiterOrdnerWhereSql.Add('and MitArbeiterNr = :MitArbeiterNr');
 end;
 
-{{
-Uebertragen der Daten aus "aDataset", das ein ClientDataset ist,in die DB.
-Es wird sozusagen im "Cached-Update-Modus" verfahren.
-Zusaetzlich wird eine Liste der Datensaetze, die aus "aDataset" geloescht wurden, uebergeben.
-Diese Liste beinhaltet lediglich die IDs der Datensaetze, die aus der DB geloescht werden sollen.
-"fMitarbeiterOrdnerSelectQuery" und "aDataset" muessen geoeffnet sein!
-}
+/// Uebertragen der Daten aus "aDataset", das ein ClientDataset ist,in die DB.
+/// Es wird sozusagen im "Cached-Update-Modus" verfahren.
+/// Zusaetzlich wird eine Liste der Datensaetze, die aus "aDataset" geloescht wurden, uebergeben.
+/// Diese Liste beinhaltet lediglich die IDs der Datensaetze, die aus der DB geloescht werden sollen.
+/// "fMitarbeiterOrdnerSelectQuery" und "aDataset" muessen geoeffnet sein!
 procedure TMitarbeiterVerwaltung.SaveMitarbeiterOrdnerToDB(aDataset: TDataset; aLoeschListe: TNummernliste);
 var
   I: Integer;

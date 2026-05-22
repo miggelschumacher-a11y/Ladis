@@ -7,12 +7,10 @@ uses
   SyncObjs, uPbVersandManager, uPbVersandDB, Data.DB, Data.Win.ADODB;
 
 type
-  {{
-  Thread zum Verschieben der Dateien aus QuellOrdner
-  zu ZielOrdner.
-  Quell-Ordner ist normalerweise der OUT-Ordner, der in der Regel im Netzwerk ist, und
-  Ziel-Ordner ist lokal auf dem PC/Laptop des angemeldeten Anwenders.
-  }
+  /// Thread zum Verschieben der Dateien aus QuellOrdner
+  /// zu ZielOrdner.
+  /// Quell-Ordner ist normalerweise der OUT-Ordner, der in der Regel im Netzwerk ist, und
+  /// Ziel-Ordner ist lokal auf dem PC/Laptop des angemeldeten Anwenders.
   TPbVersandOrdner = class(TBasisThread)
   private
       fZielOrdner: string;
