@@ -304,6 +304,7 @@ type
     WIP2: TMenuItem;
     Memorycheckonshutdown1: TMenuItem;
     DoppeltePrfstzesuchen1: TMenuItem;
+    DoppelteProbenstzesuchen1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -475,6 +476,7 @@ type
     procedure Memorycheckonshutdown1Click(Sender: TObject);
     procedure WIP2Click(Sender: TObject);
     procedure DoppeltePrfstzesuchen1Click(Sender: TObject);
+    procedure DoppelteProbenstzesuchen1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -9922,6 +9924,11 @@ end;
 procedure TMain.DoppeltePrfstzesuchen1Click(Sender: TObject);
 begin
   TProbeManager.StaticDoppeltePruefsaetze;
+end;
+
+procedure TMain.DoppelteProbenstzesuchen1Click(Sender: TObject);
+begin
+  TProbeManager.StaticDoppelteProben;
 end;
 
 procedure TMain.ExcelAusgabevonWerteneinerAnalyse1Click(Sender: TObject);
