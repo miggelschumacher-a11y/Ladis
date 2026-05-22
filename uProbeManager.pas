@@ -5751,7 +5751,7 @@ var
         end
         else mCmpProbenSatzKeys.Add(mProbenKey,mCSV_Zeile);
       end;//if
-     end;//for
+    end;//for
   end;
   //----
 begin
