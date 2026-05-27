@@ -12,7 +12,6 @@ object PruefEinzel: TPruefEinzel
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
-  OldCreateOrder = True
   ShowHint = True
   OnActivate = FormActivate
   OnClose = JobAustragen
@@ -22,7 +21,6 @@ object PruefEinzel: TPruefEinzel
   OnKeyDown = MerkeKeyDown
   OnKeyPress = LInput
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object HelpButton: TSpeedButton
     Left = 788
@@ -607,6 +605,7 @@ object PruefEinzel: TPruefEinzel
       Hint = 'Max -> 9999 '
       MaxLength = 4
       TabOrder = 18
+      Text = ''
       NumbersOnly = True
     end
     object edZusatzInfo02: TJvEdit
@@ -618,6 +617,7 @@ object PruefEinzel: TPruefEinzel
       Hint = 'Max -> 9999 '
       MaxLength = 4
       TabOrder = 19
+      Text = ''
       NumbersOnly = True
     end
     object edZusatzInfo03: TJvEdit
@@ -629,6 +629,7 @@ object PruefEinzel: TPruefEinzel
       Hint = 'Max -> 9999 '
       MaxLength = 4
       TabOrder = 20
+      Text = ''
       NumbersOnly = True
     end
     object edZusatzInfo04: TJvEdit
@@ -640,6 +641,7 @@ object PruefEinzel: TPruefEinzel
       Hint = 'Max -> 9999 '
       MaxLength = 4
       TabOrder = 21
+      Text = ''
       NumbersOnly = True
     end
     object edZusatzInfo05: TJvEdit
@@ -651,6 +653,7 @@ object PruefEinzel: TPruefEinzel
       Hint = 'Max -> 9999 '
       MaxLength = 4
       TabOrder = 22
+      Text = ''
       NumbersOnly = True
     end
     object edWirkstoff: TJvEdit
@@ -662,6 +665,7 @@ object PruefEinzel: TPruefEinzel
       EmptyValue = 'Wirkstoffliste'
       PopupMenu = popWirkstoff
       TabOrder = 13
+      Text = ''
       OnExit = edWirkstoffExit
     end
   end

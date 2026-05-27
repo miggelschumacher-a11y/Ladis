@@ -1199,7 +1199,7 @@ begin
                                         ,' ---End---Check-Safe-Detail-PA' // FooterSuffix
                                         ,TEmail.TEmailTyp.PA_Check
                                         ,'Fehler bei Check-Safe-Detail-PA');
-  mDummyReceiver:= TMessageReceiver.Create(CheckSafePA_ReceiverPrc);
+  mDummyReceiver:= TMessageReceiver.CreateMessageReceiver(CheckSafePA_ReceiverPrc);
   mProbe:= TProbe.Create;
   try
     fICheckProtokoll.ShowSMTP_Error := false;
@@ -1314,7 +1314,7 @@ begin
                                         ,TEmail.TEmailTyp.ProbenCheck
                                         ,'Fehler bei Check-Safe-Master-PA');
 
-  mDummyReceiver:= TMessageReceiver.Create(CheckSafePA_ReceiverPrc);
+  mDummyReceiver:= TMessageReceiver.CreateMessageReceiver(CheckSafePA_ReceiverPrc);
   mFehlendePA := TStringList.Create();
   mProbe:= TProbe.Create;
   // Lade Kontroll-Daten
@@ -2447,7 +2447,8 @@ begin
   if not Reorganisieren(now,
                         aQuiet, // MitFrage
                         true, // MitCheck
-                        aQuiet //Quiet
+                        aQuiet,
+                        nil // TMessageReceiverPrc
                         )
   then exit;
 

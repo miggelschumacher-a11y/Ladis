@@ -8145,7 +8145,7 @@ end;
 procedure TProbeEin.NetSubErrInfoFn(aNetSub: TNetSub);
 begin
   if Assigned(prpStapelAbschlussPB) then
-    prpStapelAbschlussPB.addMessage(aNetSub.prpInfoListe.Text, TInfoTyp.Fehler);
+    prpStapelAbschlussPB.addMessage(aNetSub.InfoListe.Text, TInfoTyp.Fehler);
 end;
 
 function TProbeEin.NeueAnalyseZeile(aArt: integer): TStringlist;

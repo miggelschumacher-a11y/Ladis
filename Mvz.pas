@@ -13,14 +13,11 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Typen;
-
 type
-//  TonLockFailPrc = procedure (Sender : TObject; const aInfo : string) of object;
-
   TMVerz = class(TObject)
     procedure Assign(fName:string; fl,fa:byte);
     procedure Unassign;
-    function Lock:Boolean;overload;
+    function Lock(aLockFailFn: TLockFailFn = nil):Boolean;overload;
     function Lock(aQuickFlag : Boolean):Boolean;overload;
     procedure UnLock;overload;
     procedure UnLock(aQuickFlag : Boolean);overload;
@@ -166,7 +163,7 @@ begin
   QuickFlag := true;
 end;
 
-function TMVerz.Lock:Boolean;
+function TMVerz.Lock(aLockFailFn: TLockFailFn = nil):Boolean;
 var i,l,mx,z : integer;
 begin
   result := true;
@@ -189,9 +186,15 @@ begin
             trace('Warte in Mvz.Lock '+Filename);  //##
             result := false;
 
+            if(Assigned(aLockFailFn))
+            then begin
+              aLockFailFn('Lock-Fehler in ' + ExtractFileName(FileName));
+              exit;
+            end;
+
             if (MsgReceiver > 0) then
             begin
-              PostMessage(MsgReceiver, cMsgInfo, Integer(self), Integer(PChar('TMVerz.Lock')));
+              PostMessage(MsgReceiver, cMsgInfo, Integer(self), Integer(PChar(ExtractFileName(FileName))));
               Application.ProcessMessages;
             end
             else

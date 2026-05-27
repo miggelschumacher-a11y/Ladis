@@ -718,6 +718,10 @@ object Main: TMain
           Caption = 'Doppelte Pr'#252'fs'#228'tze suchen'
           OnClick = DoppeltePrfstzesuchen1Click
         end
+        object ReorgCheck1: TMenuItem
+          Caption = 'Reorg-Check'
+          OnClick = ReorgCheck1Click
+        end
       end
       object PIInAusLabImport1: TMenuItem
         Caption = 'PI In/Aus Lab Import'
