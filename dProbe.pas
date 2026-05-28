@@ -90,6 +90,7 @@ type
     mtProbenAnalysePBmitVersionsNr: TStringField;
     mtProbenAnalysePAausFaktu: TIntegerField;
     prcU_ProbenAnalyseAbschluss: TADOStoredProc;
+    prcIU_Proben: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -278,6 +279,7 @@ type
     procedure SetProbenAnalyseKundeNr(const aPI: string; aUlfd, aKundeNr: Integer); overload;
     function AllePIausDB(const aVonPI: string): Boolean;
     function AllePollenAnalysenAusDB(const aVonPI: string): Boolean;
+    function IU_Probe(aID: Integer; const aPI: string; aPI_Dat: TDateTime; aPI_Lfd, aKundeNr0, aKundeNr1, aKundeNr2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDat: TDateTime; aPVLfd, aReserve1, aErfassKz: Integer; aProbenEingang, aVerfallDat: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahl, aTemperatur: string; aSicherung: Integer; const aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme: string; aTerminDat: TDateTime; const aTerminZeit, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aSiegelnummer: string; aProbenlagerzeit: Integer; const aHistorie, aVersenderLand: string): Integer;
   end;
 
 implementation
@@ -428,6 +430,58 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.IU_Honeytrace'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.IU_Probe(aID: Integer; const aPI: string; aPI_Dat: TDateTime; aPI_Lfd, aKundeNr0, aKundeNr1, aKundeNr2, aKopieNr: Integer; const aStrukturKey: string; aAbgeschlossen, aGesamtergebnis, aVorlaeufigKz: Integer; aPVDat: TDateTime; aPVLfd, aReserve1, aErfassKz: Integer; aProbenEingang, aVerfallDat: TDateTime; aEingangPer, aVerpackung: Integer; const aAnzahl, aTemperatur: string; aSicherung: Integer; const aSichtpruefung, aInfos, aProdukt, aCharge1, aCharge2, aProbenentnahme: string; aTerminDat: TDateTime; const aTerminZeit, aIntFirma, aIntLandKz: string; aLagerraumKz: Integer; const aHerkunftslandKz, aIntKopierGrund, aPaBemerkung, aSiegelnummer: string; aProbenlagerzeit: Integer; const aHistorie, aVersenderLand: string): Integer;
+begin
+  try
+    prcIU_Proben.Parameters.Refresh;
+    prcIU_Proben.Parameters.ParamByName('@PiNr').Value := aPI;
+    prcIU_Proben.Parameters.ParamByName('@PIDat').Value := aPI_Dat;
+    prcIU_Proben.Parameters.ParamByName('@PILfd').Value := aPI_Lfd;
+    prcIU_Proben.Parameters.ParamByName('@KundenNummer0').Value := aKundeNr0;
+    prcIU_Proben.Parameters.ParamByName('@KundenNummer1').Value := aKundeNr1;
+    prcIU_Proben.Parameters.ParamByName('@KundenNummer2').Value := aKundeNr2;
+    prcIU_Proben.Parameters.ParamByName('@KopieNr').Value := aKopieNr;
+    prcIU_Proben.Parameters.ParamByName('@StrukturKey').Value := aStrukturKey;
+    prcIU_Proben.Parameters.ParamByName('@Abgeschlossen').Value := aAbgeschlossen;
+    prcIU_Proben.Parameters.ParamByName('@Gesamtergebnis').Value := aGesamtergebnis;
+    prcIU_Proben.Parameters.ParamByName('@VorlaeufigKz').Value := aVorlaeufigKz;
+    prcIU_Proben.Parameters.ParamByName('@PVDat').Value := aPVDat;
+    prcIU_Proben.Parameters.ParamByName('@PVLfd').Value := aPVLfd;
+    prcIU_Proben.Parameters.ParamByName('@Reserve1').Value := aReserve1;
+    prcIU_Proben.Parameters.ParamByName('@ErfassKz').Value := aErfassKz;
+    prcIU_Proben.Parameters.ParamByName('@ProbenEingang').Value := aProbenEingang;
+    prcIU_Proben.Parameters.ParamByName('@VerfallDat').Value := aVerfallDat;
+    prcIU_Proben.Parameters.ParamByName('@EingangPer').Value := aEingangPer;
+    prcIU_Proben.Parameters.ParamByName('@Verpackung').Value := aVerpackung;
+    prcIU_Proben.Parameters.ParamByName('@Anzahl').Value := aAnzahl;
+    prcIU_Proben.Parameters.ParamByName('@Temperatur').Value := aTemperatur;
+    prcIU_Proben.Parameters.ParamByName('@Sicherung').Value := aSicherung;
+    prcIU_Proben.Parameters.ParamByName('@Sichtpruefung').Value := aSichtpruefung;
+    prcIU_Proben.Parameters.ParamByName('@Infos').Value := aInfos;
+    prcIU_Proben.Parameters.ParamByName('@Produkt').Value := aProdukt;
+    prcIU_Proben.Parameters.ParamByName('@Charge1').Value := aCharge1;
+    prcIU_Proben.Parameters.ParamByName('@Charge2').Value := aCharge2;
+    prcIU_Proben.Parameters.ParamByName('@Probenentnahme').Value := aProbenentnahme;
+    prcIU_Proben.Parameters.ParamByName('@TerminDat').Value := aTerminDat;
+    prcIU_Proben.Parameters.ParamByName('@TerminZeit').Value := aTerminZeit;
+    prcIU_Proben.Parameters.ParamByName('@IntFirma').Value := aIntFirma;
+    prcIU_Proben.Parameters.ParamByName('@IntLandKz').Value := aIntLandKz;
+    prcIU_Proben.Parameters.ParamByName('@LagerraumKz').Value := aLagerraumKz;
+    prcIU_Proben.Parameters.ParamByName('@HerkunftslandKz').Value := aHerkunftslandKz;
+    prcIU_Proben.Parameters.ParamByName('@IntKopierGrund').Value := aIntKopierGrund;
+    prcIU_Proben.Parameters.ParamByName('@PaBemerkung').Value := aPaBemerkung;
+    prcIU_Proben.Parameters.ParamByName('@Siegelnummer').Value := aSiegelnummer;
+    prcIU_Proben.Parameters.ParamByName('@Probenlagerzeit').Value := aProbenlagerzeit;
+    prcIU_Proben.Parameters.ParamByName('@Historie').Value := aHistorie;
+    prcIU_Proben.Parameters.ParamByName('@VersenderLand').Value := aVersenderLand;
+    prcIU_Proben.ExecProc;
+    result := prcIU_Proben.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.IU_Probe'+#13#10+E.Message);
   end;
 end;
 
@@ -3412,6 +3466,33 @@ begin
   end;
 end;
 
+/// <summary>
+/// Rechnungs-Nr. in SafePA setzen
+/// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+/// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+/// Es wird der Wert aus dem ersten Eintrag verwendet
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Rechnungs-Nr. in SafePA setzen
+/// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+/// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+/// Es wird der Wert aus dem ersten Eintrag verwendet
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
+/// <summary>
+/// Rechnungs-Nr. in SafePA setzen
+/// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
+/// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
+/// Es wird der Wert aus dem ersten Eintrag verwendet
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
+/// Ansonsten liegt ein Fehler vor.
+/// </summary>
 {{
 Lade alle aktiven Honeytrace-Datansätze
 }
