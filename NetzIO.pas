@@ -338,11 +338,11 @@ begin
   Satznr:=qSatznr;
   Jobnr:=qJobnr;
   st:=DateiKlartext(NetFile[qfnr].FileName,Satznr);
-//  if Length(st)=0 then
-//  begin
+  if Length(st)=0 then
+  begin
     st := Format('Die Datei "%s" muss gesperrt werden.',[NetFile[qfnr].FileName]);
     fInfoListe.Add(st);
-//  end;
+  end;
   LabInfo.Caption:=st;
   MustWait:=HaveToWait;    // unbedingt warten oder abbrechen möglich
   //if HaveToWait then ErrButton.Enabled:=false;  // nicht anwählbar
