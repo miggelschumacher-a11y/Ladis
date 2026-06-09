@@ -273,6 +273,7 @@ begin
     mBuchzeile.Values[cGesamtBrutto] := Rdm64(mAuftragsSatz.GesamtBrutto);
     mBuchzeile.Values[cMwstKz] := Stri(mAuftragsSatz.MwstKz);
     mBuchzeile.Values[cLadisMitarbeiterNr] := IntToStr(LadisMitarbeiterNr);
+    mBuchzeile.Values[cPB_Nummer] := aPB;
     mBuchzeile.Values[cPA_Nummer] := IntToStr(aPA);
     mBuchzeile.Values[cPA_Datum] := DateTimeToStr(aPA_Datum);
     mBuchzeile.Values[cKonto] := IntToStr(aKonto);
@@ -297,6 +298,7 @@ begin
     mBuchzeile.Values[cRabattProzentNeu] := Strr(mAuftragsSatz.RabattProzentNeu);
     mBuchzeile.Values[cAnalysename] := Strip(mAuftragsSatz.Bezeichnung);
     mBuchzeile.Values[cKundeNr] := IntToStr(aKundenSatz.Nummer);
+    mBuchzeile.Values[cKundeKuerzel] := Strip(aKundenSatz.Firma);
     fBuchStlPtr.AddObject(GetPiKey(fProbenSatz.PiDat, fProbenSatz.PiLfd),mBuchzeile);
   end;//if
 end;
@@ -891,9 +893,10 @@ begin
             mPA_Status := TPA_Status.pasOffen;
             mPruefStatus := TPruefStatus.psOffen;
 
-            if (fProbenSatz.PruefAuftrag[ze].PaNr = mPA_Nr) then
-            begin
+            if (fProbenSatz.PruefAuftrag[ze].PaNr = mPA_Nr)
+            then begin
               mPB_Nummer := GetPiKey(fPruefSatz.PBDat, fPruefSatz.PBLfd);
+              mPruefStatus := TPruefStatus(fPruefSatz.Status);
 
               if fAnSatz.Nummer <> fProbenSatz.PruefAuftrag[ze].Art
               then AddInfo('Fehler bei Analysenart: gesucht=' +
@@ -960,7 +963,8 @@ begin
                          ,mPA_Nr
                          ,mPA_Datum
                          ,mKonto
-                         ,mPA_Status, mPruefStatus
+                         ,mPA_Status
+                         ,mPruefStatus
                          ,mFaktuDatum
                          ,mPA_Ptr.fKunde);
                 // Rest einfügen und Preis
