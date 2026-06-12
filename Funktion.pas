@@ -481,7 +481,7 @@ type
     FprpConnectionString02 : string;
     FprpDevMode : Boolean;
     fTagesstatistikInDB : Boolean;
-    fHeristoKonifg: THeristoKonifg;
+    fHeristoKonfig: THeristoKonifg;
     fEvalDB: TEvalDB;
     // Thread
     fPbEmailVersand: TPbEmailVersand;
