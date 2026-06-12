@@ -747,7 +747,7 @@ end;
 
 procedure TMain.OnHeristoKonfigClosed(var Msg : TMessage);
 begin
-  fHeristoKonifg := nil;
+  fHeristoKonfig := nil;
 end;
 
 procedure TMain.OnEvalDB_Call(var Msg : TMessage);
@@ -4554,14 +4554,13 @@ end;
 
 procedure TMain.HeristoKonfigClick(Sender: TObject);
 begin
-  if not Assigned(fHeristoKonifg) then
+  if not Assigned(fHeristoKonfig) then
   begin
-    fHeristoKonifg := THeristoKonifg.Create(Application);
-    fHeristoKonifg.Show;
+    fHeristoKonfig := THeristoKonifg.Create(Application);
+    fHeristoKonfig.Show;
   end
   else
-    fHeristoKonifg.BringToFront;
-
+    fHeristoKonfig.BringToFront;
 end;
 
 procedure TMain.HilfDiskverzClick(Sender: TObject);
