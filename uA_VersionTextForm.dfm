@@ -12,6 +12,7 @@ object A_VersionTextForm: TA_VersionTextForm
   Font.Style = []
   Position = poScreenCenter
   OnClose = FormClose
+  OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
@@ -47,7 +48,6 @@ object A_VersionTextForm: TA_VersionTextForm
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 505
       DesignSize = (
         829
         35)
@@ -72,9 +72,6 @@ object A_VersionTextForm: TA_VersionTextForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 30
-      ExplicitWidth = 321
-      ExplicitHeight = 451
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
         Top = 481
@@ -97,7 +94,6 @@ object A_VersionTextForm: TA_VersionTextForm
         Align = alLeft
         BevelOuter = bvNone
         TabOrder = 1
-        ExplicitHeight = 506
         object grdA_VersionText: TJvDBGrid
           Left = 0
           Top = 30
@@ -185,9 +181,6 @@ object A_VersionTextForm: TA_VersionTextForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 2
-        ExplicitLeft = 3
-        ExplicitWidth = 826
-        ExplicitHeight = 506
         object JvPanel4: TJvPanel
           AlignWithMargins = True
           Left = 3
@@ -200,12 +193,11 @@ object A_VersionTextForm: TA_VersionTextForm
           Align = alTop
           BevelOuter = bvNone
           TabOrder = 0
-          ExplicitWidth = 823
           object Label3: TLabel
             Left = 0
             Top = 0
             Width = 502
-            Height = 30
+            Height = 21
             Align = alTop
             Alignment = taCenter
             Caption = 'Deutsch'
@@ -215,20 +207,19 @@ object A_VersionTextForm: TA_VersionTextForm
             Font.Name = 'Segoe UI'
             Font.Style = []
             ParentFont = False
-            ExplicitWidth = 510
+            ExplicitWidth = 56
           end
           object DBMemo1: TDBMemo
             Left = 0
-            Top = 30
+            Top = 21
             Width = 502
-            Height = 227
+            Height = 236
             Align = alClient
             BevelInner = bvNone
             BorderStyle = bsNone
             DataField = 'InhaltDE'
             DataSource = srcA_VersionText
             TabOrder = 0
-            ExplicitWidth = 823
           end
         end
         object JvPanel5: TJvPanel
@@ -243,13 +234,11 @@ object A_VersionTextForm: TA_VersionTextForm
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 1
-          ExplicitWidth = 823
-          ExplicitHeight = 246
           object Label2: TLabel
             Left = 0
             Top = 0
             Width = 502
-            Height = 30
+            Height = 21
             Align = alTop
             Alignment = taCenter
             Caption = 'Englisch'
@@ -259,21 +248,19 @@ object A_VersionTextForm: TA_VersionTextForm
             Font.Name = 'Segoe UI'
             Font.Style = []
             ParentFont = False
-            ExplicitWidth = 510
+            ExplicitWidth = 57
           end
           object DBMemo2: TDBMemo
             Left = 0
-            Top = 30
+            Top = 21
             Width = 502
-            Height = 191
+            Height = 200
             Align = alClient
             BevelInner = bvNone
             BorderStyle = bsNone
             DataField = 'InhaltEN'
             DataSource = srcA_VersionText
             TabOrder = 0
-            ExplicitWidth = 823
-            ExplicitHeight = 216
           end
         end
         object JvxSplitter1: TJvxSplitter
@@ -284,7 +271,6 @@ object A_VersionTextForm: TA_VersionTextForm
           ControlFirst = JvPanel4
           ControlSecond = JvPanel5
           Align = alTop
-          ExplicitWidth = 826
         end
       end
     end

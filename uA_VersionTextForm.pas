@@ -35,6 +35,7 @@ type
     procedure edNummerChange(Sender: TObject);
     procedure srcA_VersionTextDataSetScrolled(Sender: TObject);
     procedure btnSelectClick(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
   private
     fA_VersionManager: TA_VersionManager;
     fSelectHandle: THandle;
@@ -72,6 +73,18 @@ end;
 procedure TA_VersionTextForm.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   Action := caFree;
+end;
+
+procedure TA_VersionTextForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if srcA_VersionText.DataSet.State in [dsInsert,dsEdit]
+  then begin
+    case MessageDlg('Änderungen verwerfen?',TMsgDlgType.mtConfirmation,[mbNo,mbYes,mbCancel],0, mbNo) of
+      mrNo: srcA_VersionText.DataSet.Post;
+      mrYes: srcA_VersionText.DataSet.Cancel;
+      else CanClose := false;
+    end;//case
+  end;//if
 end;
 
 procedure TA_VersionTextForm.FormCreate(Sender: TObject);
