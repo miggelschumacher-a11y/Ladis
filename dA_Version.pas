@@ -34,12 +34,14 @@ type
     cdsA_VersionProbenAnalyseNummer: TIntegerField;
     cdsA_VersionProbenAnalyseInhaltDE: TWideStringField;
     cdsA_VersionProbenAnalyseInhaltEN: TWideStringField;
+    cdsA_VersionProbenAnalyseFK_Textbaustein: TIntegerField;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure cdsA_VersionTextAfterPost(DataSet: TDataSet);
     procedure cdsA_VersionTextNewRecord(DataSet: TDataSet);
     procedure cdsA_VersionTextBeforeDelete(DataSet: TDataSet);
+    procedure cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
   private
     fA_VersionProbenAnalyseWhere: TStringlist;
     fA_VersionTextWhere: TStringlist;
@@ -105,6 +107,22 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TA_VersionData ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TA_VersionData.cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
+begin
+  IU_A_VersionProbenAnalyse(Dataset.FieldByName('ID').AsInteger,
+                            Dataset.FieldByName('FK_Textbaustein').AsInteger,
+                            Dataset.FieldByName('InhaltDE').AsString,
+                            Dataset.FieldByName('InhaltEN').AsString),
+                            now,
+                            ZugriffKomplettName,
+                            Dataset.FieldByName('KorrekturNr').AsInteger,
+                                                        Dataset.FieldByName('Nummer').AsInteger,
+
+                        ,
+                    Dataset.FieldByName('AngelegtAm').AsDatetime,
+                    Dataset.FieldByName('AngelegtVon').AsString,
+end;
+
 procedure TA_VersionData.cdsA_VersionTextAfterPost(DataSet: TDataSet);
 begin
   IU_A_VersionText( Dataset.FieldByName('ID').AsInteger,
@@ -551,7 +569,7 @@ end;
 
 procedure TA_VersionData.PrepA_VersionText_Nummer;
 begin
-  fA_VersionTextWhere.Add('and A_VersionText_V.ID = :Nummer');
+  fA_VersionTextWhere.Add('and A_VersionText_V.Nummer = :Nummer');
 end;
 
 end.

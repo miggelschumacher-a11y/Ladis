@@ -804,7 +804,6 @@
         </DCCReference>
         <DCCReference Include="uA_VersionProbenAnalyseForm.pas">
             <Form>A_VersionProbenAnalyseForm</Form>
-            <FormType>dfm</FormType>
         </DCCReference>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>

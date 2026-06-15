@@ -112,6 +112,7 @@ object A_VersionData: TA_VersionData
     Aggregates = <>
     Params = <>
     ProviderName = 'dpA_VersionProbenAnalyse'
+    AfterPost = cdsA_VersionProbenAnalyseAfterPost
     OnNewRecord = cdsA_VersionTextNewRecord
     Left = 582
     Top = 186
@@ -142,6 +143,9 @@ object A_VersionData: TA_VersionData
     object cdsA_VersionProbenAnalyseInhaltEN: TWideStringField
       FieldName = 'InhaltEN'
       Size = 2000
+    end
+    object cdsA_VersionProbenAnalyseFK_Textbaustein: TIntegerField
+      FieldName = 'FK_Textbaustein'
     end
   end
 end
