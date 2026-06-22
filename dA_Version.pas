@@ -130,18 +130,23 @@ begin
 end;
 
 procedure TA_VersionData.cdsA_VersionTextAfterPost(DataSet: TDataSet);
+var
+  mID: integer;
 begin
-  IU_A_VersionText( Dataset.FieldByName('ID').AsInteger,
-                    Dataset.FieldByName('Nummer').AsInteger,
-                    Dataset.FieldByName('FK_Textbaustein').AsInteger,
-                    Dataset.FieldByName('AngelegtAm').AsDatetime,
-                    Dataset.FieldByName('AngelegtVon').AsString,
-                    Dataset.FieldByName('InhaltDE').AsString,
-                    Dataset.FieldByName('InhaltEN').AsString);
-  PostMessage( MsgWin
-              ,cA_VersionTextAfterPost
-              ,Dataset.FieldByName('Nummer').AsInteger
-              ,0);
+  mID := IU_A_VersionText(Dataset.FieldByName('ID').AsInteger,
+                          Dataset.FieldByName('Nummer').AsInteger,
+                          Dataset.FieldByName('FK_Textbaustein').AsInteger,
+                          Dataset.FieldByName('AngelegtAm').AsDatetime,
+                          Dataset.FieldByName('AngelegtVon').AsString,
+                          Dataset.FieldByName('InhaltDE').AsString,
+                          Dataset.FieldByName('InhaltEN').AsString);
+  DataSet.AfterPost := nil;
+  DataSet.DisableControls;
+  DataSet.Edit;
+  Dataset['ID'] := mID;
+  DataSet.Post;
+  DataSet.EnableControls;
+  DataSet.AfterPost := cdsA_VersionTextAfterPost;
 end;
 
 procedure TA_VersionData.cdsA_VersionTextBeforeDelete(DataSet: TDataSet);
