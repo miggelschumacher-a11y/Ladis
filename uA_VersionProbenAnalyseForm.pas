@@ -255,8 +255,8 @@ begin
              true // Post
              );
 
-
-//   srcA_VersionProbenAnalyse.OnStateChange := nil;
+   fFreiTextDE.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString;
+   fFreiTextEN.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString;
    chkFreitext.OnClick := nil;
 
    if (srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger <= 0)
@@ -272,7 +272,6 @@ begin
 
   chkFreitext.OnClick := chkFreitextClick;
   srcA_VersionProbenAnalyseStateChange(nil);
-//  srcA_VersionProbenAnalyse.OnStateChange := srcA_VersionProbenAnalyseStateChange;
 end;
 
 procedure TA_VersionProbenAnalyseForm.OnA_VersionAfterPost(var Msg: TMessage);

@@ -42,7 +42,6 @@ type
     fSelectPanelVisible: Boolean;
   protected
     procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
-    procedure OnA_VersionTextAfterPost (var Msg: TMessage); message cA_VersionTextAfterPost;
   public
     property A_VersionManager: TA_VersionManager read fA_VersionManager write fA_VersionManager;
     property SelectHandle: THandle read fSelectHandle write fSelectHandle;
@@ -107,27 +106,6 @@ begin
   fA_VersionManager.LadeA_VersionTextAll;
   fA_VersionManager.A_VersionData.MsgWin := Handle;
   srcA_VersionText.DataSet := fA_VersionManager.A_VersionData.cdsA_VersionText;
-end;
-
-procedure TA_VersionTextForm.OnA_VersionTextAfterPost(var Msg: TMessage);
-var
-  mOrgAfterPost: TDataSetNotifyEvent;
-begin
-  if(srcA_VersionText.Dataset.FieldByName('ID').AsInteger > 0)
-  then exit;
-
-  fA_VersionManager.LadeA_VersionTextAll;
-  fA_VersionManager.A_VersionData.qrA_VersionText.Locate('Nummer',Msg.WParam,[]);
-  mOrgAfterPost := srcA_VersionText.DataSet.AfterPost;
-  srcA_VersionText.DataSet.AfterPost := nil;
-  srcA_VersionText.DataSet.DisableControls;
-  srcA_VersionText.DataSet.Locate('Nummer',Msg.WParam,[]);
-  srcA_VersionText.DataSet.Edit;
-  srcA_VersionText.Dataset['ID'] := fA_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger;
-  srcA_VersionText.Dataset['FK_Textbaustein'] := fA_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_Textbaustein').AsInteger;
-  srcA_VersionText.DataSet.Post;
-  srcA_VersionText.DataSet.EnableControls;
-  srcA_VersionText.DataSet.AfterPost := mOrgAfterPost;
 end;
 
 procedure TA_VersionTextForm.srcA_VersionTextDataSetScrolled(Sender: TObject);
