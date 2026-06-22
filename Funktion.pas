@@ -71,8 +71,8 @@
 
 {$WARN UNIT_PLATFORM OFF}
 {$WARN SYMBOL_PLATFORM OFF}
-{ $FullDebugMode On}
-{ $LogMemoryLeakDetailToFile}
+{ $define FullDebugMode On}
+{ $define LogMemoryLeakDetailToFile}
 
 
 unit Funktion;
@@ -80,7 +80,7 @@ unit Funktion;
 interface
 
 uses
-  //FastMM4,  deaktiviert
+  //FastMM4,  // deaktiviert
   Windows,
   {$SetPEFlags IMAGE_FILE_REMOVABLE_RUN_FROM_SWAP or IMAGE_FILE_NET_RUN_FROM_SWAP}
   Messages, SysUtils, Classes, Graphics, Controls, //MD 05.08.2011
@@ -304,6 +304,9 @@ type
     WIP2: TMenuItem;
     Memorycheckonshutdown1: TMenuItem;
     DefinitionvonAVersionsTexten1: TMenuItem;
+    DoppeltePrfstzesuchen1: TMenuItem;
+    DoppelteProbenstzesuchen1: TMenuItem;
+    ReorgCheck1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -475,6 +478,9 @@ type
     procedure Memorycheckonshutdown1Click(Sender: TObject);
     procedure WIP2Click(Sender: TObject);
     procedure DefinitionvonAVersionsTexten1Click(Sender: TObject);
+    procedure DoppeltePrfstzesuchen1Click(Sender: TObject);
+    procedure DoppelteProbenstzesuchen1Click(Sender: TObject);
+    procedure ReorgCheck1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -536,6 +542,7 @@ type
     function GetIP_Adress:string;
     procedure DoPbVersandEmailDoSend(aPbEmailVersandData : TPbEmailVersandData);
     procedure DoPbVersandEmailError(aPbEmailVersandData : TPbEmailVersandData);
+    procedure SilentReorganisation;
   protected
     procedure WndProc(var msg : TMessage);override;
   public
@@ -572,6 +579,7 @@ type
     fOhneBefund        : boolean;                                               //MS 03.01.2024
     fPrognose          : boolean;                                               //MS 01.02.2024
     fWIP               : boolean;                                               //MS 01.04.2025
+    fReorganisieren    : boolean;                                               //MS 27.05.2025
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -609,9 +617,14 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
+<<<<<<< HEAD
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
   uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse,
   uA_VersionTextForm;
+=======
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,  uMessageReceiver,
+  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
+>>>>>>> Ladis-Test
 
 
 {$R *.DFM}
@@ -2037,7 +2050,7 @@ var i,j : integer;
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
                     or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
                     or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport or fOhneBefund
-                    or fPrognose or fWIP or fCheck_PA_Gedruckt)) //XF 30.09.2016
+                    or fPrognose or fWIP or fCheck_PA_Gedruckt or fReorganisieren)) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -2281,7 +2294,7 @@ begin
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
         fTagesstatistikInDB := false;
-
+        fReorganisieren := false;
 
         for i:=1 to ParamCount do
           begin
@@ -2321,7 +2334,8 @@ begin
             if st='/XML-PDFBATCH' then XML_PDFBATCH := True;                    //XF 12.05.2017
             if st='/SEND-PIS2DB' then SENDTAGPINACHDB := True;                  //XF 18.11.2019
             if st='/CLEAN_RESULTS' then CLEAN_RESULTS := True;                  //MS 02.11.2021
-            if st='/TagesstatistikInBB' then fTagesstatistikInDB := True;        //MS 07.06.2022
+            if SameText(st,'/TagesstatistikInBB') then fTagesstatistikInDB := True;       //MS 07.06.2022
+            if SameText(st,'/Reorganisieren') then fReorganisieren := True;               //MS 27.05.2026
 
             //
             if (st='/?') or (st='/H')  //##
@@ -2371,7 +2385,8 @@ begin
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
-                  and not fTagesstatistikInDB;
+                  and not fTagesstatistikInDB
+                  and not fReorganisieren;
 
   NetDirVz:=NetDirVz+'\';
   NormDirVz:=OrigDirVz;
@@ -2464,6 +2479,7 @@ begin
      (not fEvalPA) and
      not fCheck_PA_Gedruckt and
      not fRepair and
+     not fReorganisieren and
      not fVisioImport and
      not fOhneBefund and
      not fPrognose and
@@ -2472,6 +2488,28 @@ begin
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
     CheckReorganisierung;
+end;
+
+procedure TMain.SilentReorganisation;
+var
+  mMessageReceiver: TMessageReceiver;
+begin
+  mMessageReceiver:= TMessageReceiver.CreateMessageReceiver();
+  try
+    Reorganisieren(now,
+                   false, // aMitFrage,
+                   true, //aMitCheck,
+                   true, //aQuiet
+                   mMessageReceiver // MessageReceiver
+                   );
+  finally
+    mMessageReceiver.Free;
+  end;
+end;
+
+procedure TMain.ReorgCheck1Click(Sender: TObject);
+begin
+  SilentReorganisation;
 end;
 
 procedure TMain.RGAnlagesimulieren1Click(Sender: TObject);
@@ -3270,6 +3308,7 @@ begin
      or PAKET_INIT
      or CLEAN_RESULTS
      or SENDTAGPINACHDB
+     or fReorganisieren
   then begin
       Legitimation:=998;                                                        // Meine Benutzernummer für den Anfang
       found:= False;
@@ -3388,7 +3427,7 @@ begin
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
      and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
      and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund and not fPrognose
-     or not fWIP or not fCheck_PA_Gedruckt then
+     or not fWIP or not fCheck_PA_Gedruckt or not fReorganisieren then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3527,6 +3566,13 @@ begin
     exit;
   end;
 
+  // MS 27.05.20206
+  if fReorganisieren
+  then begin
+    SilentReorganisation;
+    Close;
+    exit;
+  end;
 
   // nun fertig aufgebaut für Anzeige
 //MD 07.05.2012 Beginn
@@ -4258,7 +4304,12 @@ begin
   if (JaNein<>'Ja') and (JaNein<>'ja') then exit;
   //XF 24.09.2014 Ende
   StatusZeile.Panels[1].Text:=gx('101:Es wird reorganisiert...');
-  Reorganisieren(gProgrammStartZeitpunkt, Sender<>nil,Sender=ReorganisierenMitCheck,False);
+  Reorganisieren(gProgrammStartZeitpunkt,
+                 Sender<>nil,
+                 Sender=ReorganisierenMitCheck,
+                 False,
+                 nil // TMessageReceiverPrc
+                 );
   StatusZeile.Panels[1].Text:='';
 end;
 
@@ -4591,7 +4642,12 @@ begin
           end;
     end;
   ZurInfo('Fertig. Die Daten werden jetzt reorganisiert...');
-  Reorganisieren(gProgrammStartZeitpunkt, false,false,false);
+  Reorganisieren(gProgrammStartZeitpunkt,
+                 false,
+                 false,
+                 false,
+                 nil // TMessageReceiverPrc
+                 );
 end;
 procedure PaNrAufbauen;
 var i,sn,KuNr : integer;
@@ -6996,7 +7052,7 @@ var
           GetPruefung(Data.PIDat, Data.PILfd, Vali(pTst), PSatz);
           NetJobNr:=99; // sollte definiert sein 09.01.2016 ES
           //
-          if NetLock(fPruef, sn, NetJobNr) then
+          if NetLock(fPruef,sn,NetJobNr) then
           begin
             { TODO : Hier "try..finally NetUnLock(fPruef,sn,NetJobNr) end" einbauen ? }
             //PIAntStatus := PSatz.PiInLabor.Status;
@@ -7316,7 +7372,8 @@ begin
       if (Vali(strKNr)>0) and (Vali(strKAD)=0) or (Vali(strKAD)=1) then begin
         KNr := Vali(strKNr);
         nr := KundenNrVz.ReadInt(KNr);
-        if NetLock(fKunden, nr, NetJobNr) then begin
+        if NetLock(fKunden,nr,NetJobNr)
+        then begin
           try
             GetKunde(KNr, KuSatz);
             KuSatz.Deaktiviert := Vali(strKAD);
@@ -9919,6 +9976,16 @@ begin
   ZurInfo(Stri(z)+gx('326: PBs waren am ')+DatumStri(Dat)+gx('327: doppelt vorhanden.'));
 end;
 
+procedure TMain.DoppeltePrfstzesuchen1Click(Sender: TObject);
+begin
+  TProbeManager.StaticDoppeltePruefsaetze;
+end;
+
+procedure TMain.DoppelteProbenstzesuchen1Click(Sender: TObject);
+begin
+  TProbeManager.StaticDoppelteProben;
+end;
+
 procedure TMain.ExcelAusgabevonWerteneinerAnalyse1Click(Sender: TObject);
 var Prg : TAuswertFrage;
 begin
@@ -10655,7 +10722,12 @@ begin
       begin
         TryStrToInt(mMonateReorgListe[i],mMonatJahr);
         if mMonatJahr = 0 then
-          Reorganisieren(gProgrammStartZeitpunkt, false,false,false)
+          Reorganisieren(gProgrammStartZeitpunkt,
+                         false,
+                         false,
+                         false,
+                         nil // TMessageReceiverPrc
+                         )
         else
         begin
           OpenArchiv(mMonatJahr);
@@ -19397,7 +19469,12 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
         if Stl.Count < 2 then
         begin
           Trace('Reorganisation');
-          Reorganisieren(gProgrammStartZeitpunkt,false,True,True);
+          Reorganisieren(gProgrammStartZeitpunkt,
+                         false,
+                         True,
+                         True,
+                         nil // TMessageReceiverPrc
+                         );
         end
         else begin
           Trace('Keine Reorganisation, weil die drin sind:');

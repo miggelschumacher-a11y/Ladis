@@ -8041,8 +8041,7 @@ begin
       // Hier die Zuweisung der Event-Handler
       mPruefEinzel.SaveButton.OnClick := VermerkeKorrekturPruefsatzClick;
       mPruefEinzel.OkButton.OnClick := VermerkeKorrekturPruefsatzClick;
-      mPruefEinzel.PruefberichtSofortdruck.OnClick :=
-        VermerkeKorrekturPruefsatzClick;
+      mPruefEinzel.PruefberichtSofortdruck.OnClick := VermerkeKorrekturPruefsatzClick;
       mPruefEinzel.ErrButton.OnClick := PruefEinzelAbbruchButtonClick;
       mPruefEinzel.OnCloseQuery := PruefEinzelFormCloseQuery;
       mPruefEinzel.ShowModal;
@@ -8146,7 +8145,7 @@ end;
 procedure TProbeEin.NetSubErrInfoFn(aNetSub: TNetSub);
 begin
   if Assigned(prpStapelAbschlussPB) then
-    prpStapelAbschlussPB.addMessage(aNetSub.prpInfoListe.Text, TInfoTyp.Fehler);
+    prpStapelAbschlussPB.addMessage(aNetSub.InfoListe.Text, TInfoTyp.Fehler);
 end;
 
 function TProbeEin.NeueAnalyseZeile(aArt: integer): TStringlist;
@@ -11682,6 +11681,9 @@ begin
     // Analyse-Ergebnis auch im Original-Satz setzen.
     fOrgProbenSatz.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis := mPruefEinzel.PSatz.Gesamtergebnis;
     Data.PruefAuftrag[ErgebnisGrid.Row].PruefErgebnis := mPruefEinzel.PSatz.Gesamtergebnis;
+    // Die PA-Nummern fehlt öfters im ProbePruefAuftrag.
+    // Daher hier jetzt setzen.
+    Data.PruefAuftrag[ErgebnisGrid.Row].PaNr := mPruefEinzel.PSatz.PaNr;
     // Prüfsatz speichern.
     if fArchivMj > 0 then
     begin
@@ -12057,6 +12059,7 @@ begin
       Data.PiDat := AktDat;
       Data.PiLfd := AktLfd;
       Data.PBSprache := 2;
+
       // KuSatz.Sprache;                                         //MD 27.02.2013
       SaveProbe(fSatzNr,
                 Data,
@@ -12190,8 +12193,7 @@ begin
       end;
     end;
     TraceEx('TProbeEin.Run --- pruefLagerraum --- Ende', gTraceNummern);
-    TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Start',
-      gTraceNummern);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Start', gTraceNummern);
     GetZusatzStl(izuVerpackung, Stl, true); // Verpackung
     TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Ende',gTraceNummern);
     Verpackung.Items.Clear;

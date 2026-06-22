@@ -184,6 +184,8 @@ type
                    swtKleiner,
                    swtIN // in (1,2,3...)
                    );
+  // MS: 26.05.2026
+  TLockFailFn = reference to function(const aInfo : string):Boolean;
 
   TFormularTyp = (
                ftUnbestimmt,

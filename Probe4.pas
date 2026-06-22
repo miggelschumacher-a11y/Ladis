@@ -1465,7 +1465,7 @@ begin
   mPruefsatz := TPruefsatz.CreateSimple;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
-  mMessageReveiver := TMessageReceiver.Create(DoBefundMessageReceiverPrc);
+  mMessageReveiver := TMessageReceiver.CreateMessageReceiver(DoBefundMessageReceiverPrc);
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);

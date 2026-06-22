@@ -3327,7 +3327,7 @@ var
   mLafaktuSatzListe: TDictionary<integer,integer>;
 begin
   mProbeData := TProbeData.Create(nil);
-  mMessageReveiver:= TMessageReceiver.Create(DoKundeAendernMessageReceiverPrc);
+  mMessageReveiver:= TMessageReceiver.CreateMessageReceiver(DoKundeAendernMessageReceiverPrc);
   mFaktuDatenGeladen := false;
   mEffectedPruef_List:= TStringlist.Create;
   mEffectedPI_List:= TStringlist.Create;

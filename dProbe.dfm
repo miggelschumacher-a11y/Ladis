@@ -161,7 +161,7 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_PKPAU'
     Parameters = <>
-    Left = 720
+    Left = 733
     Top = 216
   end
   object qrPA_Detail: TADOQuery
@@ -332,7 +332,7 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'Inc_SafePA_Version'
     Parameters = <>
-    Left = 720
+    Left = 733
     Top = 264
   end
   object qrMaxVersion: TADOQuery
@@ -347,7 +347,7 @@ object ProbeData: TProbeData
       
         'select Max(PAVersion) as MaxVersion from SafePA_MasterDetail_V w' +
         'here PaNr = :PA;')
-    Left = 712
+    Left = 725
     Top = 24
   end
   object prcIU_Honeytrace: TADOStoredProc
@@ -395,7 +395,7 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_SafePAPIAnalyse_PI_Ulfd'
     Parameters = <>
-    Left = 720
+    Left = 733
     Top = 168
   end
   object qrFehlendeInSafePA: TADOQuery
@@ -425,7 +425,7 @@ object ProbeData: TProbeData
       #9'Kundennummer'
       'FROM dbo.SafePA_V'
       'where isActive = 1')
-    Left = 719
+    Left = 732
     Top = 78
   end
   object qrFehlendeInSafePAPIAnalyse: TADOQuery
@@ -470,7 +470,7 @@ object ProbeData: TProbeData
       '  and isActive = 1'
       ') a'
       'left join ProbeEx Px on Px.PI = a.PI')
-    Left = 720
+    Left = 733
     Top = 124
   end
   object qrProbePruefauftrag: TADOQuery
@@ -489,28 +489,28 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'prcImportLABPruefAuftrag'
     Parameters = <>
-    Left = 720
+    Left = 733
     Top = 320
   end
   object prcTagesStatistik: TADOStoredProc
     Connection = Connection
     ProcedureName = 'prcTagesStatistik'
     Parameters = <>
-    Left = 872
+    Left = 885
     Top = 32
   end
   object qrTagesStatistik: TADOQuery
     Connection = Connection
     Parameters = <>
-    Left = 888
+    Left = 901
     Top = 96
   end
   object prcD_Probe: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_Probe'
     Parameters = <>
-    Left = 888
-    Top = 168
+    Left = 1101
+    Top = 40
   end
   object qrProbePruefauftrag_Exc_ProbeEx: TADOQuery
     Connection = Connection
@@ -529,7 +529,7 @@ object ProbeData: TProbeData
       '    from probeEx'
       ''
       '')
-    Left = 719
+    Left = 732
     Top = 374
   end
   object qrPAnichtGedruckt: TADOQuery
@@ -549,7 +549,7 @@ object ProbeData: TProbeData
       'and pan.PA > 0'
       'and pan.KundeNr > 10'
       'group by pan.PA, x.PI')
-    Left = 888
+    Left = 901
     Top = 216
   end
   object qrProbenAnalyseMinTermin: TADOQuery
@@ -564,21 +564,21 @@ object ProbeData: TProbeData
       
         'select Min(Termindat) MinTermin from probe_pruefauftrag where PI' +
         'Nr = :PI;')
-    Left = 888
+    Left = 901
     Top = 272
   end
   object prcSetProbeExPruefauftragGedrucktAm: TADOStoredProc
     Connection = Connection
     ProcedureName = 'Set_ProbeEx_PruefauftragGedrucktAm'
     Parameters = <>
-    Left = 921
+    Left = 934
     Top = 338
   end
   object prcU_ProbenAnalyseKundeNr: TADOStoredProc
     Connection = Connection
     ProcedureName = 'U_ProbenAnalyseKundeNr'
     Parameters = <>
-    Left = 928
+    Left = 941
     Top = 408
   end
   object qrAllePIs: TADOQuery
@@ -610,7 +610,7 @@ object ProbeData: TProbeData
         'er das aktuelle Tagesdatum hinaus haben.'
       '-- Daher die Begrenzung "BisPI".'
       'where PI between :VonPI and :BisPI')
-    Left = 720
+    Left = 733
     Top = 440
   end
   object qrAlleProbenAnalysen: TADOQuery
@@ -641,20 +641,20 @@ object ProbeData: TProbeData
       '-- Daher die Begrenzung "BisPI".'
       'where PI between :VonPI and :BisPI'
       'and Ulfd between 1 and 30')
-    Left = 720
+    Left = 733
     Top = 496
   end
   object qrSafePA_FixPara: TADOQuery
     Connection = Connection
     Parameters = <>
-    Left = 1168
+    Left = 1181
     Top = 472
   end
   object prcD_SafePA_FixPara: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_SafePA_FixPara_V'
     Parameters = <>
-    Left = 1056
+    Left = 1069
     Top = 472
   end
   object prcIU_SafePA_FixPara: TADOStoredProc
@@ -689,7 +689,7 @@ object ProbeData: TProbeData
         Value = 0
       end>
     Prepared = True
-    Left = 928
+    Left = 941
     Top = 472
   end
   object prcU_ProbenAnalyseAbschluss: TADOStoredProc
@@ -699,5 +699,12 @@ object ProbeData: TProbeData
     Prepared = True
     Left = 328
     Top = 512
+  end
+  object prcIU_Proben: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_Proben'
+    Parameters = <>
+    Left = 1021
+    Top = 40
   end
 end
