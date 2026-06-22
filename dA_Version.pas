@@ -102,7 +102,7 @@ type
 implementation
 
 uses
-  Funktion, Calls, Windows, Typen, Forms;
+  Funktion, Calls, Windows, Typen, Forms, JclStrings, uException;
 
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
@@ -186,7 +186,7 @@ begin
     prcD_A_VersionProbenAnalyse.ExecProc;
   except
     on E:Exception
-    do raise Exception.CreateFmt('TA_VersionData.D_A_VersionProbenAnalyse_ID'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.D_A_VersionProbenAnalyse_ID'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -200,7 +200,7 @@ begin
     prcD_A_VersionProbenAnalyse.ExecProc;
   except
     on E:Exception
-    do raise Exception.CreateFmt('TA_VersionData.D_A_VersionProbenAnalyse_PI_Ulfd_KorrekturNr'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.D_A_VersionProbenAnalyse_PI_Ulfd_KorrekturNr'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -212,7 +212,11 @@ begin
     prcD_A_VersionText.ExecProc;
   except
     on E:Exception
-    do raise Exception.CreateFmt('TA_VersionData.D_A_VersionText_ID'+#13#10+'%s',[E.Message]);
+    do begin
+     if (StrFind('Die DELETE-Anweisung steht in Konflikt mit der REFERENCE-Einschränkung', E.Message ) > -1)
+     then raise ELadisException.Create('Der Text kann nicht gelöscht werden,'+#13#10+'da er mindestens einmal referenziert wird!')
+     else raise ELadisException.CreateFmt('TA_VersionData.D_A_VersionText_ID'+#13#10+'%s',[E.Message]);
+    end;
   end;
 end;
 
@@ -224,7 +228,7 @@ begin
     prcD_A_VersionText.ExecProc;
   except
     on E:Exception
-    do raise Exception.CreateFmt('TA_VersionData.D_A_VersionText_Nummer'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.D_A_VersionText_Nummer'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -246,7 +250,7 @@ begin
     result := prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
     on E:Exception
-    do raise Exception.CreateFmt('TA_VersionData.IU_A_VersionProbenAnalyse'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.IU_A_VersionProbenAnalyse'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -265,7 +269,7 @@ begin
     result := prcIU_A_VersionText.Parameters.ParamByName('@ReturnID').Value;
   except
     on E:Exception
-    do raise Exception.CreateFmt('TA_VersionData.IU_A_VersionText'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.IU_A_VersionText'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -285,7 +289,7 @@ begin
                                          );
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyse -aID'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyse -aID'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -346,12 +350,12 @@ begin
     result := not qrA_VersionProbenAnalyse.IsEmpty;
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyse'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyse'+#13#10+'%s',[E.Message]);
   end;
 end;
 
 /// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr 
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr
 /// </summary>
 function TA_VersionData.LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer): Boolean;
 begin
@@ -387,7 +391,7 @@ begin
                                          );
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyseAll'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyseAll'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -407,7 +411,7 @@ begin
                                          );
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyse -aID'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionProbenAnalyse -aID'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -444,7 +448,7 @@ begin
     result := not qrA_VersionText.IsEmpty;
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionText'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionText'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -460,7 +464,7 @@ begin
                                 );
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionTextAll'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionTextAll'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -477,7 +481,7 @@ begin
                                 );
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionText_ID'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionText_ID'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -494,7 +498,7 @@ begin
                                 );
   except
     on E : Exception
-    do raise Exception.CreateFmt('TA_VersionData.LadeA_VersionText_Nummer'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TA_VersionData.LadeA_VersionText_Nummer'+#13#10+'%s',[E.Message]);
   end;
 end;
 

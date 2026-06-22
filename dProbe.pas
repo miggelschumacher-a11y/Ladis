@@ -593,7 +593,7 @@ begin
     prcIU_ProbenAnalyse.Parameters.ParamByName('@ErgebnisTextNr5').Value := aErgebnisTextNr5;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_Lfd').Value := aPI_Lfd;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PbNr').Value := aPb_Nr;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefA_VersionText').Value := aRefA_VersionText;
+//    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefA_VersionText').Value := aRefA_VersionText;
 
     prcIU_ProbenAnalyse.ExecProc;
     result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
@@ -2550,7 +2550,7 @@ begin
     mSql.Add(',P.HoneytraceBatch');
     mSql.Add(',P.PruefauftragGedrucktAm');
     mSql.Add(',P.KundeNr');
-    mSql.Add(',P.RefA_VersionText');
+//    mSql.Add(',P.RefA_VersionText');
     mSql.Add('FROM ProbenAnalyse_V P');
     mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
 
