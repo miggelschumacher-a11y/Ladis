@@ -617,14 +617,12 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-<<<<<<< HEAD
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
   uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse,
-  uA_VersionTextForm;
-=======
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,  uMessageReceiver,
-  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
->>>>>>> Ladis-Test
+  uMessageReceiver, uA_VersionTextForm;
+//  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,  uMessageReceiver,
+//  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
+
 
 
 {$R *.DFM}

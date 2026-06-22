@@ -785,6 +785,7 @@
         </DCCReference>
         <DCCReference Include="dLadisKunde.pas">
             <Form>LadisKundeData</Form>
+            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uKundeManager.pas"/>
