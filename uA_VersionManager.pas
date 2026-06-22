@@ -15,7 +15,7 @@ type
     function LadeA_VersionTextAll: Boolean;
     function LadeA_VersionProbenAnalyse(aNummer: Integer): Boolean; overload;
     /// <summary>
-    /// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr 
+    /// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
     /// </summary>
     function LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer): Boolean; overload;
     function LadeA_VersionText_Nummer(aNummer: Integer): Boolean;
@@ -49,17 +49,19 @@ begin
 end;
 
 /// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr 
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
 /// </summary>
 function TA_VersionManager.LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer): Boolean;
 begin
   result := A_VersionData.LadeA_VersionProbenAnalyse(aPI,aUlfd,aKorrekturNr);
+  A_VersionData.cdsA_VersionProbenAnalyse.Close;
   A_VersionData.cdsA_VersionProbenAnalyse.Open;
 end;
 
 function TA_VersionManager.LadeA_VersionTextAll: Boolean;
 begin
   A_VersionData.LadeA_VersionTextAll;
+  A_VersionData.cdsA_VersionText.Close;
   A_VersionData.cdsA_VersionText.Open;
 end;
 
@@ -68,6 +70,12 @@ begin
   result := A_VersionData.LadeA_VersionText_Nummer(aNummer);
 end;
 
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,aKorrekturNr und gibt die DB-ID zurück
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr
+/// </summary>
 /// <summary>
 /// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr
 /// </summary>

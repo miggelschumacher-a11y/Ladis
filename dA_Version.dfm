@@ -147,5 +147,11 @@ object A_VersionData: TA_VersionData
     object cdsA_VersionProbenAnalyseFK_Textbaustein: TIntegerField
       FieldName = 'FK_Textbaustein'
     end
+    object cdsA_VersionProbenAnalyseID: TIntegerField
+      FieldName = 'ID'
+    end
+    object cdsA_VersionProbenAnalyseFK_A_VersionText: TIntegerField
+      FieldName = 'FK_A_VersionText'
+    end
   end
 end

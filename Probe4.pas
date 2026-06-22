@@ -3441,10 +3441,7 @@ begin
     exit;
   end; // kein Zugriff möglich oder fehlerhaft
 
-  { TODO : btnA_Version.Visible := PSatz.PbKorrNr }
- // btnA_Version.Visible := PSatz.PbKorrNr > 0;
-  btnA_Version.Visible := true;
-
+  btnA_Version.Visible := PSatz.PbKorrNr > 0;
   StatusAnzeige;
   MaxIn := 0;
 

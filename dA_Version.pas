@@ -6,6 +6,8 @@ uses
   System.SysUtils, System.Classes, Data.Win.ADODB, Data.DB, Datasnap.Provider, Datasnap.DBClient;
 
 type
+  TA_VersionTextKategorie = ( avkVorlage, avkFreiText);
+
   TA_VersionData = class(TDataModule)
     Conn: TADOConnection;
     qrA_VersionText: TADOQuery;
@@ -35,6 +37,8 @@ type
     cdsA_VersionProbenAnalyseInhaltDE: TWideStringField;
     cdsA_VersionProbenAnalyseInhaltEN: TWideStringField;
     cdsA_VersionProbenAnalyseFK_Textbaustein: TIntegerField;
+    cdsA_VersionProbenAnalyseID: TIntegerField;
+    cdsA_VersionProbenAnalyseFK_A_VersionText: TIntegerField;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -98,7 +102,7 @@ type
 implementation
 
 uses
-  Funktion, Calls, Windows, Typen;
+  Funktion, Calls, Windows, Typen, Forms;
 
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
@@ -110,17 +114,19 @@ uses
 procedure TA_VersionData.cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
 begin
   IU_A_VersionProbenAnalyse(Dataset.FieldByName('ID').AsInteger,
-                            Dataset.FieldByName('FK_Textbaustein').AsInteger,
+                            Dataset.FieldByName('FK_A_VersionText').AsInteger,
+                            Dataset.FieldByName('InhaltEN').AsString,
                             Dataset.FieldByName('InhaltDE').AsString,
-                            Dataset.FieldByName('InhaltEN').AsString),
                             now,
                             ZugriffKomplettName,
                             Dataset.FieldByName('KorrekturNr').AsInteger,
-                                                        Dataset.FieldByName('Nummer').AsInteger,
-
-                        ,
-                    Dataset.FieldByName('AngelegtAm').AsDatetime,
-                    Dataset.FieldByName('AngelegtVon').AsString,
+                            Dataset.FieldByName('PI').AsString,
+                            Dataset.FieldByName('Ulfd').AsInteger,
+                            Dataset.FieldByName('Nummer').AsInteger);
+  PostMessage( MsgWin
+              ,cA_VersionAfterPost
+              ,0
+              ,0);
 end;
 
 procedure TA_VersionData.cdsA_VersionTextAfterPost(DataSet: TDataSet);
@@ -196,9 +202,9 @@ end;
 procedure TA_VersionData.D_A_VersionText_ID(aID: Integer);
 begin
   try
-   prcD_A_VersionText.Parameters.Refresh;
-   prcD_A_VersionText.Parameters.ParamByName('@ID').Value := aID;
-   prcD_A_VersionText.ExecProc;
+    prcD_A_VersionText.Parameters.Refresh;
+    prcD_A_VersionText.Parameters.ParamByName('@ID').Value := aID;
+    prcD_A_VersionText.ExecProc;
   except
     on E:Exception
     do raise Exception.CreateFmt('TA_VersionData.D_A_VersionText_ID'+#13#10+'%s',[E.Message]);
@@ -208,9 +214,9 @@ end;
 procedure TA_VersionData.D_A_VersionText_Nummer(aNummer: Integer);
 begin
   try
-   prcD_A_VersionText.Parameters.Refresh;
-   prcD_A_VersionText.Parameters.ParamByName('@Nummer').Value := aNummer;
-   prcD_A_VersionText.ExecProc;
+    prcD_A_VersionText.Parameters.Refresh;
+    prcD_A_VersionText.Parameters.ParamByName('@Nummer').Value := aNummer;
+    prcD_A_VersionText.ExecProc;
   except
     on E:Exception
     do raise Exception.CreateFmt('TA_VersionData.D_A_VersionText_Nummer'+#13#10+'%s',[E.Message]);
@@ -231,6 +237,7 @@ begin
     prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@PI').Value := aPI;
     prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@ULfd').Value := aULfd;
     prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
+    prcIU_A_VersionProbenAnalyse.ExecProc;
     result := prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
     on E:Exception
@@ -297,7 +304,7 @@ begin
       mPara.Value := aID;
     end;
 
-    mPara := qrA_VersionText.Parameters.FindParam('PI');
+    mPara := qrA_VersionProbenAnalyse.Parameters.FindParam('PI');
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
