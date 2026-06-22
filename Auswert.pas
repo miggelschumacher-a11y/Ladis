@@ -117,7 +117,7 @@ procedure DruckePruefBerichtSub2(FormularArt: Integer; KuNr: Integer;
   var aAktuelleSeite: Integer);
 
 procedure DruckePruefBerichtSub3(FormularArt: Integer; KuNr: Integer;
-  MaxSeitenzahl: Integer; var Data: ProbenType; var PSatz: PruefType;
+  MaxSeitenzahl: Integer; var Data: ProbenType; var aLadisPruefSatz: PruefType;
   var AnSatz: AnalyseType; var Drucker: TDru; FuerKunde: Byte; // MD 17.10.2012
   MitKopf: Boolean; xmlPrint: Boolean; // KAF 22.06.2015
   ForcedKunde: Integer; // XF 20.03.2017
@@ -175,7 +175,7 @@ uses Messages, SysUtils, FileCtrl, Dialogs, Math, dC13,
   dKonfig,dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,
   uPruefsatzPara, uParameterDB,
   PDFCreator_TLB, dDB, uConvertDatum, uExport, uExportCSV, dSyncDB,
-  uHoneytraceManager;
+  uHoneytraceManager, uA_VersionManager;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -302,16 +302,13 @@ begin
   //
   xmlResultsParameterMethod := StringReplace(xmlResultsParameterMethod, '(a)','', [rfReplaceAll, rfIgnoreCase]);
   //
-  xmlResultsParameter := xmlResultsParameter + #13#10 + '    [[[PARAMETER ID="'
-    + paramIdStr + '"]]]' + #13#10 + '      [[[PARAM]]]' +
-    xmlResultsParameterParam + '[[[/PARAM]]]' + #13#10 +
-    '      [[[DESCRIPTION]]]' + xmlResultsParameterDescription +
-    '[[[/DESCRIPTION]]]' + #13#10 + '      [[[RESULT]]]' + #13#10 +
-    '        [[[VALUE]]]' + xmlResultsParameterValue + '[[[/VALUE]]]' + #13#10 +
-    '        [[[UNITS]]]' + xmlResultsParameterUnits + '[[[/UNITS]]]' + #13#10 +
-    '      [[[/RESULT]]]' + #13#10 + '      [[[METHOD]]]' +
-    xmlResultsParameterMethod + '[[[/METHOD]]]' + #13#10 +
-    '    [[[/PARAMETER]]]';
+  xmlResultsParameter :=   xmlResultsParameter + #13#10 + '    [[[PARAMETER ID="'
+                         + paramIdStr + '"]]]' + #13#10 + '      [[[PARAM]]]'
+                         + xmlResultsParameterParam + '[[[/PARAM]]]' + #13#10 + '      [[[DESCRIPTION]]]'
+                         + xmlResultsParameterDescription + '[[[/DESCRIPTION]]]' + #13#10 + '      [[[RESULT]]]' + #13#10 +'        [[[VALUE]]]'
+                         + xmlResultsParameterValue + '[[[/VALUE]]]' + #13#10 +'        [[[UNITS]]]'
+                         + xmlResultsParameterUnits + '[[[/UNITS]]]' + #13#10 +'      [[[/RESULT]]]' + #13#10 + '      [[[METHOD]]]'
+                         + xmlResultsParameterMethod + '[[[/METHOD]]]' + #13#10 +'    [[[/PARAMETER]]]';
 
   mPara := TStringList.Create;
   mPara.Values['PARAMETER'] := paramIdStr;
@@ -976,7 +973,7 @@ begin
 end;
 
 procedure DruckePruefBerichtSub3(FormularArt: Integer; KuNr: Integer;
-  MaxSeitenzahl: Integer; var Data: ProbenType; var PSatz: PruefType;
+  MaxSeitenzahl: Integer; var Data: ProbenType; var aLadisPruefSatz: PruefType;
   var AnSatz: AnalyseType; var Drucker: TDru; FuerKunde: Byte; // MD 17.10.2012
   MitKopf: Boolean; xmlPrint: Boolean; ForcedKunde: Integer;
   aSprachen: TStrings; // MS 27.03.2018
@@ -1054,6 +1051,7 @@ var
   mXRechtsbuendig: Integer;
   mKundeEx: TKundeEx;
   mPbNrMitVersion: string;
+  mA_VersionsTextDE, mA_VersionsTextEN: TStringList;
 
   procedure KopiereDB_AI_In_ErgebnisTextNrArr(aNummernListe: TNummernListe);
   var
@@ -1061,10 +1059,10 @@ var
   begin
     for i := 0 to aNummernListe.Count - 1 do
     begin
-      if (i > Length(PSatz.ErgebnisTextNrArr)) then
+      if (i > Length(aLadisPruefSatz.ErgebnisTextNrArr)) then
         exit;
 
-      PSatz.ErgebnisTextNrArr[i + 1] := aNummernListe.Items[i];
+      aLadisPruefSatz.ErgebnisTextNrArr[i + 1] := aNummernListe.Items[i];
     end; // for
   end;
 
@@ -1087,10 +1085,10 @@ var
         // Wird ab jetzt auch für alle anderen Analysen berücksichtigt.
         // --------------
         // PSatz.ErgebnisTextNrArr wird von aussen fuer die Routine vorbereitet!
-        if (PSatz.ErgebnisTextNrArr[l] > 0) then
+        if (aLadisPruefSatz.ErgebnisTextNrArr[l] > 0) then
         begin
           mErgebnisExt.Clear;
-          LoadErgText(PSatz.ErgebnisTextNrArr[l], mErgText);
+          LoadErgText(aLadisPruefSatz.ErgebnisTextNrArr[l], mErgText);
           GetStlFromBuffer(mErgText.Textblock,
             Sizeof(mErgText.Textblock), mStl);
           if Sprache = 1 then // vorne alles wegnehmen
@@ -1522,7 +1520,7 @@ var
         LegendeSt := Stl[i]; // Legende
         i := 1;
         // MS 28.03.2018 Beginn
-        if Boolean(PSatz.StandardTextVerwenden) then
+        if Boolean(aLadisPruefSatz.StandardTextVerwenden) then
         begin
           // Standardtext. Alles wie gehabt.
           if AnSatz.WerteDarstellung = 5 then
@@ -1530,7 +1528,7 @@ var
             i := ZusammenfassendesErgebnis_holen(Data); // MD 31.01.2012
           end
           else
-            case PSatz.GesamtErgebnis of
+            case aLadisPruefSatz.GesamtErgebnis of
               1:
                 i := 1;
               2:
@@ -1583,9 +1581,9 @@ var
       for i := 1 to MaxPruefItems do
         if (Length(Strip(AnSatz.LangtextD)) > 0) or
           ((AnSatz.Teil[i].FixListeNr > 0) and
-          (PSatz.Messwert[i].FixListItem > 0))
+          (aLadisPruefSatz.Messwert[i].FixListItem > 0))
         then
-          if PSatz.Messwert[i].EnAltMeth = 0 then
+          if aLadisPruefSatz.Messwert[i].EnAltMeth = 0 then
           begin
             if (AnSatz.Teil[i].MethodeNr > 0) and (i <= AnSatz.AnzahlWerte)
             // MD 19.12.2011
@@ -1597,7 +1595,7 @@ var
             end
             else if i <= AnSatz.AnzahlWerte then
             begin
-              getParaFix(AnSatz.Teil[i].FixListeNr,PSatz.Messwert[i].FixListItem, ParaFix);
+              getParaFix(AnSatz.Teil[i].FixListeNr,aLadisPruefSatz.Messwert[i].FixListItem, ParaFix);
               if MethodenStl.IndexOf(Stri(ParaFix.Methode)) < 0
               then MethodenStl.Add(Stri(ParaFix.Methode));
               // autom. aufsteigend sortiert
@@ -1618,7 +1616,7 @@ var
             else begin
               if (AnSatz.Teil[i].FixListeNr > 0) and (i <= AnSatz.AnzahlWerte)
               then begin
-                getParaFix(AnSatz.Teil[i].FixListeNr,PSatz.Messwert[i].FixListItem, ParaFix);
+                getParaFix(AnSatz.Teil[i].FixListeNr,aLadisPruefSatz.Messwert[i].FixListItem, ParaFix);
 
                 if (MethodenStl.IndexOf(Stri(ParaFix.AltMethodeNr)) < 0)
                 then begin
@@ -1679,7 +1677,7 @@ var
         if (Methode.AccNac = 1) and (AnSatz.Akkreditiert = 1)
         // MD 30.12.2011 //MD 02.01.2012
         // MS 22.04.2021 Akkreditierung erzwungen vom Anwender
-          and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
+          and (TAkkreditierStatus(aLadisPruefSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
         then begin
           MethodenStl[i] := MethodenStl[i] + 'a'; // acc anzeigen
           for j := 1 to MaxPruefItems
@@ -1690,17 +1688,17 @@ var
             // auch hier das "acc"- zeichen setzen
             then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-            if ((AnSatz.Teil[j].AltMethodeNr = Methode.Nummer)and(PSatz.Messwert[j].EnAltMeth = 1))
+            if ((AnSatz.Teil[j].AltMethodeNr = Methode.Nummer)and(aLadisPruefSatz.Messwert[j].EnAltMeth = 1))
             then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
             if AnSatz.Teil[j].FixListeNr > 0
             then begin
-              getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
+              getParaFix(AnSatz.Teil[j].FixListeNr,aLadisPruefSatz.Messwert[j].FixListItem, ParaFix);
 
               if(ParaFix.Methode = Methode.Nummer)
               then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-              if ((ParaFix.AltMethodeNr = Methode.Nummer) and (PSatz.Messwert[j].EnAltMeth = 1))
+              if ((ParaFix.AltMethodeNr = Methode.Nummer) and (aLadisPruefSatz.Messwert[j].EnAltMeth = 1))
               then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
             end;//if
           end; // for
@@ -1710,12 +1708,23 @@ var
 
       st := '';
       Stl := TStringList.Create;
-      if Sprache = 1 then
-      begin
+      mA_VersionsTextDE.Clear;
+      mA_VersionsTextEN.Clear;
+
+      if (aLadisPruefSatz.PbKorrNr > 0)
+      and not TA_VersionManager.StaticLadeA_VersionProbenAnalyse(TPruefSatz.StaticGetPI(aLadisPruefSatz),
+                                                                 aLadisPruefSatz.ULfd,
+                                                                 aLadisPruefSatz.PbKorrNr,
+                                                                 mA_VersionsTextDE,
+                                                                 mA_VersionsTextEN)
+      then raise ELadisException.CreateFmt('PB-Erstellen wird abgebrochen!'+#13#10+'Für "%s" in Zeile %d ist kein A-Versions-Text hinterlegt!',[Strip(AnSatz.Oberbegriff),aLadisPruefSatz.ULfd]);
+
+      if TSprache(Sprache) = TSprache.Englisch
+      then begin
         // MD 01.11.2011 Begin
-        Getliefer(PSatz.UnterauftragWer, LSatz);
+        Getliefer(aLadisPruefSatz.UnterauftragWer, LSatz);
         // MD 01.11.2011 Ende
-        if (PSatz.Unterauftrag = 1) and (LSatz.Partner = 0) and
+        if (aLadisPruefSatz.Unterauftrag = 1) and (LSatz.Partner = 0) and
           TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer)
         // MD 01.11.2011
         then
@@ -1727,7 +1736,7 @@ var
         // if pos('BIO-',ups(AnSatz.Oberbegriff))> 0 then Stl.Add(gx('5544:(n.n.) : nicht nachweisbar.'));         //MD 12.12.2011
 
         // MD 01.12.2011 Beginn
-        if (PSatz.UnterauftragWer = 70815 { Linden } ) and
+        if (aLadisPruefSatz.UnterauftragWer = 70815 { Linden } ) and
           ((ValNr(LizPrgNummer) = 11001) or (ValNr(LizPrgNummer) = 9999)) then
           Stl.Add('(L) : location Linden.');
         // MD 01.12.2011 Ende
@@ -1737,37 +1746,40 @@ var
 
         if AnSatz.WerteDarstellung = 5 then
           Stl.Clear; // Zusammenfassung
-        if PSatz.PbKorrNr > 0 // 17.04.2008
-        then
-        begin
-          j := PSatz.PbKorrNr - 1;
+        if (aLadisPruefSatz.PbKorrNr > 0) // 17.04.2008
+        then begin
+          j := aLadisPruefSatz.PbKorrNr - 1;
           case j of
             0:
               sh := ''; // Vorgänger war Original
             1 .. 26:
               sh := Chr(64 + j);
-          else
-            sh := '';
-          end;
-          sh := GetPiKey(PSatz.PbDat, PSatz.PbLfd) + sh;
-          if PSatz.PbKorrNr = 1 then
-            sh := sh + gx('667: dated ') + DatumStri(PSatz.PbDat);
+            else
+              sh := '';
+          end;//case
+
+          sh := GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd) + sh;
+          if aLadisPruefSatz.PbKorrNr = 1
+          then sh := sh + gx('667: dated ') + DatumStri(aLadisPruefSatz.PbDat);
+
           Stl.Add(gx('668:<@This report replaces report no. ') + sh + '.@>');
+
+          if(Trim(mA_VersionsTextEN.Text) <> '')
+          then Stl.AddStrings(mA_VersionsTextEN);
         end; // if
       end
-      else
-      begin
+      else begin
         // MD 01.11.2011 Begin
-        Getliefer(PSatz.UnterauftragWer, LSatz);
+        Getliefer(aLadisPruefSatz.UnterauftragWer, LSatz);
         // MD 01.11.2011 Ende
-        if (PSatz.Unterauftrag = 1) and (LSatz.Partner = 0) and
-          TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer) then
-          Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
+        if (aLadisPruefSatz.Unterauftrag = 1) and (LSatz.Partner = 0)
+        and TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer)
+        then Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
 
         Stl.Add(gx('671:(a) : akkreditierte Methode.'));
         Stl.Add(gx('672:(na) : nicht akkreditierte Methode.'));
         // MD 01.12.2011 Beginn
-        if (PSatz.UnterauftragWer = 70815 { Linden } ) and
+        if (aLadisPruefSatz.UnterauftragWer = 70815 { Linden } ) and
           ((ValNr(LizPrgNummer) = 11001) or (ValNr(LizPrgNummer) = 9999)) then
           Stl.Add('(L) : Standort Linden.');
         // MD 01.12.2011 Ende
@@ -1779,10 +1791,10 @@ var
         if AnSatz.WerteDarstellung = 5 then
           Stl.Clear; // Zusammenfassung
 
-        if PSatz.PbKorrNr > 0 then
+        if aLadisPruefSatz.PbKorrNr > 0 then
         begin
           // if Length(st)>0 then Stl.Add(st);
-          j := PSatz.PbKorrNr - 1; // die Vorversion bezeichnen
+          j := aLadisPruefSatz.PbKorrNr - 1; // die Vorversion bezeichnen
           case j of
             0:
               sh := '';
@@ -1791,13 +1803,15 @@ var
           else
             sh := '';
           end;
-          sh := GetPiKey(PSatz.PbDat, PSatz.PbLfd) + sh;
+          sh := GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd) + sh;
 
-          if PSatz.PbKorrNr = 1 then
-            sh := sh + gx('673: vom ') + DatumStri(PSatz.PbDat);
+          if aLadisPruefSatz.PbKorrNr = 1 then
+            sh := sh + gx('673: vom ') + DatumStri(aLadisPruefSatz.PbDat);
 
-          Stl.Add(gx('674:<@Dieser Prüfbericht ersetzt Prüfbericht Nr. ') +
-            sh + '.@>');
+          Stl.Add(gx('674:<@Dieser Prüfbericht ersetzt Prüfbericht Nr. ') + sh + '.@>');
+
+          if(Trim(mA_VersionsTextDE.Text) <> '')
+          then Stl.AddStrings(mA_VersionsTextDE);
         end; // if
       end;
 
@@ -1933,7 +1947,7 @@ var
       if StlTemp.Count > 0 then
         Verarbeiten(StlTemp); // 2.Teil Beurteilung aus ZusatzErgebnistext
 
-      GetStlFromBuffer(PSatz.Beurteilung, Sizeof(PSatz.Beurteilung), Stl);
+      GetStlFromBuffer(aLadisPruefSatz.Beurteilung, Sizeof(aLadisPruefSatz.Beurteilung), Stl);
       // manuelle Beurteilung
       if Stl.Count > 0 then
         Verarbeiten(Stl); // 3.Teil manuelle Beurteilung
@@ -1946,7 +1960,7 @@ var
         // then GetZugriff(PSatz.UnterschriftNr,hZugriff)
         // else LoadZugriff(0,hZugriff);
 
-        i := PSatz.UnterschriftNr;
+        i := aLadisPruefSatz.UnterschriftNr;
         if i > 0 then
           i := ZugriffNrVz.ReadInt(i)
         else
@@ -2014,8 +2028,8 @@ var
 
     Drucker.PrintXYreal(0, 1.2,
       TPDFdm.StaticMakeIdentString(IntToStr(mPB_KundeNr), GetPiKey(Data.PIDat,
-      Data.PiLfd), GetPiKey(PSatz.PbDat, PSatz.PbLfd),
-      IntToStr(PSatz.Analyseart), IntToStr(PSatz.ULfd), aFormularTyp,
+      Data.PiLfd), GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd),
+      IntToStr(aLadisPruefSatz.Analyseart), IntToStr(aLadisPruefSatz.ULfd), aFormularTyp,
       mSprache));
     Drucker.SetSchrift(30, 0, 0, 'Arial');
   end;
@@ -2041,7 +2055,7 @@ var
       // Der bisherige Code prueft die Werte in PSatz.ErgebnisTextNrArr.
       // Da hier aber nur die AI in Frage kommen, die aus der DB kommen,
       // werden die PSatz.ErgebnisTextNrArr-Werte auf 0 gesetzt.
-      FillChar(PSatz.ErgebnisTextNrArr, Sizeof(PSatz.ErgebnisTextNrArr), 0);
+      FillChar(aLadisPruefSatz.ErgebnisTextNrArr, Sizeof(aLadisPruefSatz.ErgebnisTextNrArr), 0);
       // Alle Text-Nummern in mArbeitsListe kopieren.
       // Keine Mehrfach-Eintraege zulassen!
       for i := 0 to Length(aNummernListe) - 1 do
@@ -2066,7 +2080,7 @@ var
         end;
       end; // for
     finally
-      FillChar(PSatz.ErgebnisTextNrArr, Sizeof(PSatz.ErgebnisTextNrArr), 0);
+      FillChar(aLadisPruefSatz.ErgebnisTextNrArr, Sizeof(aLadisPruefSatz.ErgebnisTextNrArr), 0);
       mAI_Text.Free;
       mArbeitsListe.Free;
     end;
@@ -2089,24 +2103,24 @@ var
         st := gx('5427:Zusätzliche Informationen zum ');
       st := st + ' ';
       sh := '';
-      case PSatz.PbKorrNr of
+      case aLadisPruefSatz.PbKorrNr of
         0:
           ;
         1 .. 26:
-          sh := Chr(64 + PSatz.PbKorrNr);
+          sh := Chr(64 + aLadisPruefSatz.PbKorrNr);
       end;
-      st := 'AI' + GetPiKey(PSatz.PbDat, PSatz.PbLfd) + sh + ' ' + st;
-      PrintXYreal(2, PageY + 0.5, st + cxPB + GetPiKey(PSatz.PbDat,
-        PSatz.PbLfd) + sh);
+      st := 'AI' + GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd) + sh + ' ' + st;
+      PrintXYreal(2, PageY + 0.5, st + cxPB + GetPiKey(aLadisPruefSatz.PbDat,
+        aLadisPruefSatz.PbLfd) + sh);
 
       SetSchrift(40, 0, 0, 'Arial');
       if Sprache = 1 then
         st := gx('679:DATE: ')
       else
         st := gx('680:DATUM: ');
-      d := PSatz.PbDat;
-      if PSatz.PbKorrNr <> 0 then
-        d := PSatz.AbschlussDat;
+      d := aLadisPruefSatz.PbDat;
+      if aLadisPruefSatz.PbKorrNr <> 0 then
+        d := aLadisPruefSatz.AbschlussDat;
       if d = 0 then
         d := DatumVali(Datum);
       PrintXYreal(80, PageY + 0.5, '');
@@ -2121,7 +2135,7 @@ var
       RahmenXY(1, Trunc(PageY) - 1, 81, Trunc(PageY + 0.9) + 1, 2, 0, 0);
       SetSchrift(34, 0, 0, ''); // statt 36
       SetIdentData(TFormularTyp.ftZusatzInfo);
-      TPbVersandManager.StaticCheckAI(DataDB.MainCon, PSatz, KuSatz.Nummer,
+      TPbVersandManager.StaticCheckAI(DataDB.MainCon, aLadisPruefSatz, KuSatz.Nummer,
         Zugriff.Nummer)
     end;
   end;
@@ -2159,26 +2173,26 @@ var
         st := gx('678:PRÜFBERICHT Nr. ');
       // kürzer, für Archivierungssystem 24.01.07
       sh := '';
-      case PSatz.PbKorrNr of
+      case aLadisPruefSatz.PbKorrNr of
         0:
           ;
         1 .. 26:
-          sh := Chr(64 + PSatz.PbKorrNr);
+          sh := Chr(64 + aLadisPruefSatz.PbKorrNr);
       end;
 
-      PruefPB(PSatz, AnSatz);
+      PruefPB(aLadisPruefSatz, AnSatz);
 
-      PrintXYreal(2, PageY, st + GetPiKey(PSatz.PbDat, PSatz.PbLfd) + sh);
-      xmlPbId := GetPiKey(PSatz.PbDat, PSatz.PbLfd);
+      PrintXYreal(2, PageY, st + GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd) + sh);
+      xmlPbId := GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd);
 
       SetSchrift(48, 0, 0, 'Arial');
       if Sprache = 1 then
         st := gx('679:DATE: ')
       else
         st := gx('680:DATUM: ');
-      d := PSatz.PbDat;
-      if PSatz.PbKorrNr <> 0 then
-        d := PSatz.AbschlussDat;
+      d := aLadisPruefSatz.PbDat;
+      if aLadisPruefSatz.PbKorrNr <> 0 then
+        d := aLadisPruefSatz.AbschlussDat;
       if d = 0 then
         d := DatumVali(Datum);
       PrintXYreal(48, PageY, st + DatumStri(d));
@@ -2195,7 +2209,7 @@ var
 
       if Fix.FixData.BarcodePb = 1 then
       begin
-        st := GetPiKey(PSatz.PbDat, PSatz.PbLfd);
+        st := GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd);
         // st:=Rights('0000'+Stri(sonstig.DatumToScanDatum(PSatz.PbDat)),4)+Copy(st,7,4); nicht umsetzen
         bm := MakeBarcode('PB', st);
         SetSchrift(30, 0, 0, '');
@@ -2208,11 +2222,11 @@ var
         PrintXYR(80, -2, '2' + st);
         // 2=Prüfbericht über PB hier oder unten über 8 drucken
 
-        if PSatz.PaNr > 0 then
+        if aLadisPruefSatz.PaNr > 0 then
         begin
           PrintXYreal(72, PageY + 4.9, '');
-          PrintXYR(80, -2, cxPA + Stri(PSatz.PaNr));
-          xmlPaNumber := Stri(PSatz.PaNr);
+          PrintXYR(80, -2, cxPA + Stri(aLadisPruefSatz.PaNr));
+          xmlPaNumber := Stri(aLadisPruefSatz.PaNr);
         end;
         bm.Free;
       end
@@ -2268,7 +2282,7 @@ var
       // Das Ergebnis ist akkreditiert, wenn in der Methode die Zeichenfolge (A)
       // ohne eine der Zeichenfolgen (U), (S) oder (NA) steht.
       // Ist das aktuelle Ergebnis akkredidiert?
-      if (TAkkreditierStatus(PSatz.Akkreditiert) <>
+      if (TAkkreditierStatus(aLadisPruefSatz.Akkreditiert) <>
         TAkkreditierStatus.akkNichtAkkreditiert) and
         ((Pos('(A)', s) > 0) and ((Pos('(U)', s) <= 0)) and (Pos('(S)', s) <= 0)
         and (Pos('(NA)', s) <= 0)) then
@@ -2445,7 +2459,7 @@ var
           if Length(Strip(KuSatz.eMail)) > 0 then
             PrintXYR(80, 16, gx('688:E-Mail: ') + Strip(KuSatz.eMail));
 
-          if Length(Strip(PSatz.KundenAuftrag)) > 0 then
+          if Length(Strip(aLadisPruefSatz.KundenAuftrag)) > 0 then
           begin
             if Sprache = 1 then
               st := gx('689:Your order no. ')
@@ -2453,12 +2467,12 @@ var
               st := gx('690:Ihre Bestell-Nr. ');
 
             SetStyle(1, 0, 0);
-            PrintXYR(80, 17, st + Strip(PSatz.KundenAuftrag));
+            PrintXYR(80, 17, st + Strip(aLadisPruefSatz.KundenAuftrag));
             SetStyle(-1, 0, 0);
-            xmlClientOrder := Strip(PSatz.KundenAuftrag);
+            xmlClientOrder := Strip(aLadisPruefSatz.KundenAuftrag);
           end;
 
-          if (PSatz.POA > 0) then
+          if (aLadisPruefSatz.POA > 0) then
           begin
             if Sprache = 1 then
               st := 'Attachment pollen analysis: '
@@ -2466,7 +2480,7 @@ var
               st := 'Anlage Pollenanalyse: ';
 
             SetStyle(1, 0, 0);
-            PrintXYR(80, 18, st + Stri(PSatz.POA));
+            PrintXYR(80, 18, st + Stri(aLadisPruefSatz.POA));
             SetStyle(-1, 0, 0);
           end;
 
@@ -2636,18 +2650,18 @@ var
               then sh:=sh + ' / ' + copy(strip(Data.IntFirma),1,15);            //MD 07.02.2012
             }
             Stl[10] := sh;
-            if PSatz.Ende.Dat = 0 then
-              PSatz.Ende.Dat := PSatz.Beginn.Dat;
+            if aLadisPruefSatz.Ende.Dat = 0 then
+              aLadisPruefSatz.Ende.Dat := aLadisPruefSatz.Beginn.Dat;
             // MS: 03.11.2017 Beginn
             // if PSatz.Ende.Dat>0
             // then Stl[11]:=DatumStri(PSatz.Beginn.Dat)+' / '+DatumStri(PSatz.Ende.Dat);
-            if PSatz.Ende.Dat > 0 then
+            if aLadisPruefSatz.Ende.Dat > 0 then
             begin
-              Stl[11] := DatumStri(PSatz.Beginn.Dat) + ' / ' +
-                DatumStri(PSatz.Ende.Dat);
-              if PSatz.Ende.Zeit > 0 then
+              Stl[11] := DatumStri(aLadisPruefSatz.Beginn.Dat) + ' / ' +
+                DatumStri(aLadisPruefSatz.Ende.Dat);
+              if aLadisPruefSatz.Ende.Zeit > 0 then
               begin
-                Stl[11] := Stl[11] + ' ' + ZeitStri(PSatz.Ende.Zeit);
+                Stl[11] := Stl[11] + ' ' + ZeitStri(aLadisPruefSatz.Ende.Zeit);
               end;
             end;
             // MS: 03.11.2017 Ende
@@ -2689,18 +2703,18 @@ var
             Calls.GetZusatz(izuSicherung, Data.Sicherung, ZuSatz);
             Stl[9] := Strip(ZuSatz.TextD) + ' ' + Strip(Data.Siegelnummer);
             Stl[10] := Strip(Data.Temperatur);
-            if PSatz.Ende.Dat = 0 then
-              PSatz.Ende.Dat := PSatz.Beginn.Dat;
+            if aLadisPruefSatz.Ende.Dat = 0 then
+              aLadisPruefSatz.Ende.Dat := aLadisPruefSatz.Beginn.Dat;
             // MS: 03.11.2017 Beginn
             // if PSatz.Ende.Dat>0
             // then Stl[11]:=DatumStri(PSatz.Beginn.Dat)+' / '+DatumStri(PSatz.Ende.Dat);
-            if PSatz.Ende.Dat > 0 then
+            if aLadisPruefSatz.Ende.Dat > 0 then
             begin
-              Stl[11] := DatumStri(PSatz.Beginn.Dat) + ' / ' +
-                DatumStri(PSatz.Ende.Dat);
-              if PSatz.Ende.Zeit > 0 then
+              Stl[11] := DatumStri(aLadisPruefSatz.Beginn.Dat) + ' / ' +
+                DatumStri(aLadisPruefSatz.Ende.Dat);
+              if aLadisPruefSatz.Ende.Zeit > 0 then
               begin
-                Stl[11] := Stl[11] + ' ' + ZeitStri(PSatz.Ende.Zeit);
+                Stl[11] := Stl[11] + ' ' + ZeitStri(aLadisPruefSatz.Ende.Zeit);
               end;
             end;
           end;
@@ -2712,8 +2726,8 @@ var
             Stl[8] := Copy(Stl[8], 0, 37);
           end;
 
-          xmlAnalysisStart := DatumStri(PSatz.Beginn.Dat);
-          xmlAnalysisEnd := DatumStri(PSatz.Ende.Dat);
+          xmlAnalysisStart := DatumStri(aLadisPruefSatz.Beginn.Dat);
+          xmlAnalysisEnd := DatumStri(aLadisPruefSatz.Ende.Dat);
 
           for i := 0 to 2 do
           begin
@@ -2769,7 +2783,7 @@ var
             + Copy(Stri(AnSatz.Nummer), 2, Length(Stri(AnSatz.Nummer)) - 2) +
             ')'; // KAF 29.09.2015_
 
-          if (PSatz.UnterauftragWer = 70815 { Linden } ) and
+          if (aLadisPruefSatz.UnterauftragWer = 70815 { Linden } ) and
             ((ValNr(LizPrgNummer) = 11001) or (ValNr(LizPrgNummer) = 9999)) then
             st := st + ' (L)';
         end
@@ -2781,7 +2795,7 @@ var
           st := gx('714:PRÜFAUFTRAG: ') + Strip(AnSatz.LangtextD) + ' (' +
             Copy(Stri(AnSatz.Nummer), 2, Length(Stri(AnSatz.Nummer)) - 2) + ')';
           // KAF 25.09.2015
-          if (PSatz.UnterauftragWer = 70815 { Linden } ) and
+          if (aLadisPruefSatz.UnterauftragWer = 70815 { Linden } ) and
             ((ValNr(LizPrgNummer) = 11001) or (ValNr(LizPrgNummer) = 9999)) then
             st := st + ' (L)';
         end;
@@ -3077,16 +3091,16 @@ var
     Result := '';
     Hochzahl := '';
     // MD 01.11.2011 Begin
-    Getliefer(PSatz.UnterauftragWer, LSatz);
+    Getliefer(aLadisPruefSatz.UnterauftragWer, LSatz);
     // MD 01.11.2011 Ende
     // MD 06.11.2012 Beginn
-    if PSatz.Messwert[Zeile].FixListItem > 0 then
+    if aLadisPruefSatz.Messwert[Zeile].FixListItem > 0 then
     begin
-      getParaFix(AnSatz.Teil[Zeile].FixListeNr,PSatz.Messwert[Zeile].FixListItem, ParaFix);
+      getParaFix(AnSatz.Teil[Zeile].FixListeNr,aLadisPruefSatz.Messwert[Zeile].FixListItem, ParaFix);
     end;
 
     // MD 06.11.2012 Ende
-    if (PSatz.Unterauftrag = 1) and (LSatz.Partner = 0)
+    if (aLadisPruefSatz.Unterauftrag = 1) and (LSatz.Partner = 0)
     and TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer)
     then begin
       if Sprache = 1 then
@@ -3139,22 +3153,22 @@ var
         if // Die Haupt-Methode ist im Ergebnis-Formular für den Parameter gültig
            // und es ist keine FixListe ausgewählt
            // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Haupt-Methode aus der Stammdaten-Analyse.
-          ((PSatz.Messwert[Zeile].EnAltMeth = 0)and(PSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr))
+          ((aLadisPruefSatz.Messwert[Zeile].EnAltMeth = 0)and(aLadisPruefSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr))
           or
            // Die Alternative-Methode ist im Ergebnis-Formular für den Parameter gesetzt
            // und es ist keine FixListe ausgewählt
            // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Alternativ-Methode aus der Stammdaten-Analyse.
-          ((PSatz.Messwert[Zeile].EnAltMeth = 1)and(PSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr))
+          ((aLadisPruefSatz.Messwert[Zeile].EnAltMeth = 1)and(aLadisPruefSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr))
           or
            // Die Haupt-Methode ist im Ergebnis-Formular für den Parameter gültig
            // und es ist eine FixListe ausgewählt
            // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Haupt-Methode aus dem Fix-Parameter.
-          ((PSatz.Messwert[Zeile].EnAltMeth = 0)and(PSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.Methode))
+          ((aLadisPruefSatz.Messwert[Zeile].EnAltMeth = 0)and(aLadisPruefSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.Methode))
           or
            // Die Alternative-Methode ist im Ergebnis-Formular für den Parameter gültig
            // und es ist eine FixListe ausgewählt
            // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Alternative-Methode aus dem Fix-Parameter.
-          ((PSatz.Messwert[Zeile].EnAltMeth = 1)and(PSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr)) // MD 06.11.2012
+          ((aLadisPruefSatz.Messwert[Zeile].EnAltMeth = 1)and(aLadisPruefSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr)) // MD 06.11.2012
         then begin
           st := MethodenStl[i];
           k := Pos('A', st);
@@ -3831,15 +3845,16 @@ begin
   mMaxwertExists := false;
   mKundeEx := TKundeEx.Create(Main.CurrentConString);
   mExportParameterList := TExportParameterList.Create;
+  mA_VersionsTextDE:= TStringList.Create;
+  mA_VersionsTextEN:= TStringList.Create;
 
-  mPbNrMitVersion := TPruefSatz.StaticGetPB(PSatz.PbDat, PSatz.PbLfd,
-    PSatz.PbKorrNr);
+  mPbNrMitVersion := TPruefSatz.StaticGetPB(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd,aLadisPruefSatz.PbKorrNr);
   try
-    TryStrToInt64(GetPiKey(PSatz.PbDat, PSatz.PbLfd), mPB64);
+    TryStrToInt64(GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd), mPB64);
 
     if (TryStrToInt64(GetPiKey(Data.PIDat, Data.PiLfd), mPI64)) then
     begin
-      mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
+      mMesswertExDB.FuelleMesswertListe(mPI64, aLadisPruefSatz.ULfd, mMesswertListe);
       for i := 0 to mMesswertListe.Count - 1 do
       begin
         if (mMesswertListe[i].MaxWert > TMesswertEx.StaticMaxWertNull) then
@@ -3856,15 +3871,15 @@ begin
     AnalyseEndY := 65; // MD 22.03.2012
     UnterschriftY := 0; // statt 58.7;
     UnterschriftDY := 7.0; // Abstand
-    MerkPBDatum := PSatz.PbDat; // MD 17.02.2012
-    if (MerkPBDatum = 0) or (PSatz.Status < 2) then
+    MerkPBDatum := aLadisPruefSatz.PbDat; // MD 17.02.2012
+    if (MerkPBDatum = 0) or (aLadisPruefSatz.Status < 2) then
       MerkPBDatum := 65535;
     // MD 17.02.2012 Analysenart noch nicht abgeschlossen
 
     // i:=PSatz.PbDat;
     // if PSatz.PbKorrNr<>0 then if PSatz.AbschlussDat<>0 then i:=PSatz.AbschlussDat; // <>0 05.02.2009
     //
-    GetKunde(GetKuNrFuerAuftrag(PSatz.ULfd, Data), OrgKuSatz);
+    GetKunde(GetKuNrFuerAuftrag(aLadisPruefSatz.ULfd, Data), OrgKuSatz);
     if KuNr = 0 then
     begin
       KuNr := OrgKuSatz.Nummer; // falls 0, dann Original
@@ -3880,12 +3895,12 @@ begin
     if MitHeristo then
     begin
       mAnHeristo := TAnHeristo.Create;
-      mAnHeristo.HeristoNr := Trim(Strip(PSatz.KundenAuftrag));
+      mAnHeristo.HeristoNr := Trim(Strip(aLadisPruefSatz.KundenAuftrag));
       mAnHeristo.PI := GetPiKey(Data.PIDat, Data.PiLfd);
       mAnHeristo.KundeNr := KuSatz.Nummer;
       mAnHeristo.AnalyseNr := AnSatz.Nummer;
-      mAnHeristo.PB_Nr := Vali(GetPiKey(PSatz.PbDat, PSatz.PbLfd));
-      mAnHeristo.LfdNr := PSatz.ULfd;
+      mAnHeristo.PB_Nr := Vali(GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd));
+      mAnHeristo.LfdNr := aLadisPruefSatz.ULfd;
     end;
     // MS: 25.02.2019
 
@@ -3895,10 +3910,10 @@ begin
       mNevisPara := TStringlistEx.Create;
       mNevisPara.Values[TNevisConst.PI] := GetPiKey(Data.PIDat, Data.PiLfd);
       // MS 19.03.2021
-      mNevisPara.Values[TNevisConst.PB] := GetPiKey(PSatz.PbDat, PSatz.PbLfd);
+      mNevisPara.Values[TNevisConst.PB] := GetPiKey(aLadisPruefSatz.PbDat, aLadisPruefSatz.PbLfd);
       //
       mNevisPara.AddObject(TNevisConst.Pruefsatz,
-        TPruefSatz.Create(PSatz, TAnalyse.Create(AnSatz),
+        TPruefSatz.Create(aLadisPruefSatz, TAnalyse.Create(AnSatz),
         TKunde.Create(KuSatz)));
       mNevisPara.Values[TNevisConst.KundeNr] := IntToStr(KuNr);
 
@@ -3912,7 +3927,7 @@ begin
     // Zur Bestimmung, wie das evt. zu erstellende XML generiert wird.
     mPBproPI_XML_Sammeln := KuSatz.EinXML;
     mPB_perFTP := KuSatz.PB_PerFTP;
-    mPbKorrNr := PSatz.PbKorrNr;
+    mPbKorrNr := aLadisPruefSatz.PbKorrNr;
 
     // KuSatz.FTPVerz
     GrafikArt := WFix.DruckerGrafikart[1]; // für Laserausdrucke
@@ -3975,7 +3990,7 @@ begin
 
     try
       if Trim(Drucker.Titel) = '' then
-        Drucker.Titel := 'PI' + GetPiKey(PSatz.PIDat, PSatz.PiLfd);
+        Drucker.Titel := 'PI' + GetPiKey(aLadisPruefSatz.PIDat, aLadisPruefSatz.PiLfd);
       Drucker.TitelZusatz := '';
 
       for mSprachIndex := 0 to mSprachenListePB.Count - 1 do
@@ -4062,7 +4077,7 @@ begin
           // Die folgende Routine prueft, ob es derartige Zahlen gibt und schreibt sie in die Liste mZusatzInfoC13.
           TryStrToInt64(GetPiKey(Data.PIDat, Data.PiLfd), mPI64);
           TC13data.StaticFindZusatzInfo(mPI64, AnSatz.Nummer, mZusatzInfoC13);
-          TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, PSatz.ULfd,mZusatzInfoStd);
+          TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon, mPI64, aLadisPruefSatz.ULfd,mZusatzInfoStd);
           // Testdaten
           // mZusatzInfoC13.Add(3004);
           // mZusatzInfoC13.Add(3005);
@@ -4078,7 +4093,7 @@ begin
         UnterschriftYAnz := UnterschriftStl.Count * 1 + UnterschriftDY;
         LegendeYAnz := LegendeStl.Count * 0.8; // kleiner
         // RumpfYAnz:=mx*1+3; // Kopfzeilen mitrechnen
-        BestimmeFormularNr(FormularArt, Sprache, PSatz.PbDat, Formular1,
+        BestimmeFormularNr(FormularArt, Sprache, aLadisPruefSatz.PbDat, Formular1,
           Formular2);
         // MD 25.07.2011 An dieser Stelle muss zur Abgrezung das Prüfberichtsdatum genommen werden (nicht das Probendatum)
         Len := 1;
@@ -4118,7 +4133,7 @@ begin
           begin
             if (Length(Strip(AnSatz.Teil[i].BezeichnungD)) > 0) or
               ((AnSatz.Teil[i].FixListeNr > 0) and
-              (PSatz.Messwert[i].FixListItem > 0)) then
+              (aLadisPruefSatz.Messwert[i].FixListItem > 0)) then
             begin
               // MD 16.09.2011 Beginn
               // Unabhängig von der Einstellung in der Analysenart "nur eingetragene Werte drucken" sollen die Ergebnisse der Sensorikparameter
@@ -4127,14 +4142,14 @@ begin
               st := Strip(AnSatz.Teil[i].Formel);
               j := Pos('Z', st);
               if (j > 0) and
-                (((PSatz.Messwert[i].FixListItem > 0) and
+                (((aLadisPruefSatz.Messwert[i].FixListItem > 0) and
                 (AnSatz.Teil[i].FixListeNr > 0)) or
-                (PSatz.Messwert[i].VarListItem > 0) or
-                (PSatz.Messwert[i].WerListItem > 0) or
-                (PSatz.Messwert[i].Wert <> 0)) then
+                (aLadisPruefSatz.Messwert[i].VarListItem > 0) or
+                (aLadisPruefSatz.Messwert[i].WerListItem > 0) or
+                (aLadisPruefSatz.Messwert[i].Wert <> 0)) then
               begin
                 OpenParaWer(AnSatz.Teil[i].WerListeNr, fsp);
-                LoadParaWer(PSatz.Messwert[i].WerListItem, ParaWer, fsp);
+                LoadParaWer(aLadisPruefSatz.Messwert[i].WerListItem, ParaWer, fsp);
                 Stlh := TStringList.Create; // MD 12.10.2012
                 fsp.Free;
                 if Sprache = 1 then
@@ -4188,19 +4203,19 @@ begin
               if (AnSatz.NurEingetrageneWerte = 1) or (FormularArt in [3, 4])
               then
 
-                if (PSatz.Messwert[i].Eingetragen <> 2) // ohne ungeprüfte Werte
+                if (aLadisPruefSatz.Messwert[i].Eingetragen <> 2) // ohne ungeprüfte Werte
                 then
                   if (Strip(AnSatz.Teil[i].Formel) <> 'AI')
                   // nur bei AI mitnehmen, sonst nicht
                     or (FormularArt in [3, 4]) // AI-Bericht abrufen
                   then
                   begin
-                    if ((PSatz.Messwert[i].FixListItem > 0) and
+                    if ((aLadisPruefSatz.Messwert[i].FixListItem > 0) and
                       (AnSatz.Teil[i].FixListeNr > 0)) or
-                      (PSatz.Messwert[i].VarListItem > 0) or
-                      (PSatz.Messwert[i].WerListItem > 0) or
-                      (PSatz.Messwert[i].Wert <> 0) or
-                      ((PSatz.Messwert[i].Wert = 0) and
+                      (aLadisPruefSatz.Messwert[i].VarListItem > 0) or
+                      (aLadisPruefSatz.Messwert[i].WerListItem > 0) or
+                      (aLadisPruefSatz.Messwert[i].Wert <> 0) or
+                      ((aLadisPruefSatz.Messwert[i].Wert = 0) and
                       (Pos('NA', Ups(AnSatz.Teil[i].Formel)) > 0)) then
                       b := true
                     else
@@ -4215,16 +4230,16 @@ begin
                     // bei AI-Berichten nur die kritischen Fälle auflisten
                       and (Strip(AnSatz.Teil[i].Formel) <> gx('757:AI')) then
                     begin
-                      if (PSatz.Messwert[i].WerListItem > 0) then
+                      if (aLadisPruefSatz.Messwert[i].WerListItem > 0) then
                         b := false;
-                      if PSatz.BestGrenzen[i].Eingetragen <> 27 then
-                        if (PSatz.Messwert[i].Wert <= 0) or
-                          (PSatz.Messwert[i].Wert >= AnSatz.Teil[i].MaxWertNbV)
+                      if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
+                        if (aLadisPruefSatz.Messwert[i].Wert <= 0) or
+                          (aLadisPruefSatz.Messwert[i].Wert >= AnSatz.Teil[i].MaxWertNbV)
                         then
                           b := false
                         else // nix tun
-                        else if (PSatz.Messwert[i].Wert <= 0) or
-                          (PSatz.Messwert[i].Wert >= PSatz.BestGrenzen[i].MaxWertNb) then
+                        else if (aLadisPruefSatz.Messwert[i].Wert <= 0) or
+                          (aLadisPruefSatz.Messwert[i].Wert >= aLadisPruefSatz.BestGrenzen[i].MaxWertNb) then
                           b := false
                         else; // nix tun
                     end;
@@ -4241,10 +4256,10 @@ begin
                 else
                   st := Strip(AnSatz.Teil[i].BezeichnungD);
                 if (AnSatz.Teil[i].FixListeNr > 0) and
-                  (PSatz.Messwert[i].FixListItem > 0) then
+                  (aLadisPruefSatz.Messwert[i].FixListItem > 0) then
                 begin
                   OpenParaFix(AnSatz.Teil[i].FixListeNr, fsp);
-                  LoadParaFix(PSatz.Messwert[i].FixListItem, ParaFix, fsp);
+                  LoadParaFix(aLadisPruefSatz.Messwert[i].FixListItem, ParaFix, fsp);
                   fsp.Free;
                   if ParaFix.PBFlag = 0 // MD 04.01.2012 wird auf PB gedruckt
                   then
@@ -4283,10 +4298,10 @@ begin
 
                 st := '';
                 if (AnSatz.Teil[i].VarListeNr > 0) and
-                  (PSatz.Messwert[i].VarListItem > 0) then
+                  (aLadisPruefSatz.Messwert[i].VarListItem > 0) then
                 begin
                   OpenParaVar(AnSatz.Teil[i].VarListeNr, fsp);
-                  LoadParaVar(PSatz.Messwert[i].VarListItem, ParaVar, fsp);
+                  LoadParaVar(aLadisPruefSatz.Messwert[i].VarListItem, ParaVar, fsp);
                   fsp.Free;
                   Stl := TStringList.Create; // MD 17.10.2012
                   try
@@ -4315,49 +4330,49 @@ begin
                     st := Warr[i].Para2D;
                 end;
                 Warr[i].Para2 := st;
-                if PSatz.Messwert[i].Eingetragen = 2 then
+                if aLadisPruefSatz.Messwert[i].Eingetragen = 2 then
                   st := gx('758:n.a.')
                 else
                 begin
-                  if ((PSatz.BestGrenzen[i].dp > 0) and
-                    (PSatz.BestGrenzen[i].Eingetragen = 27)) or // MD 20.03.2012
+                  if ((aLadisPruefSatz.BestGrenzen[i].dp > 0) and
+                    (aLadisPruefSatz.BestGrenzen[i].Eingetragen = 27)) or // MD 20.03.2012
                     ((AnSatz.Teil[i].dpV > 0) and
-                    (PSatz.BestGrenzen[i].Eingetragen <> 27)) then
+                    (aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27)) then
                   begin
-                    If PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                    If aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                       if Sprache = 1 then
                         st := Rdmke(10, AnSatz.Teil[i].dpV,
-                          PSatz.Messwert[i].Wert) // MD 20.03.2012
+                          aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
                       else
                         st := Rdmk(10, AnSatz.Teil[i].dpV,
-                          PSatz.Messwert[i].Wert) // MD 20.03.2012
+                          aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
                     else if Sprache = 1 then
-                      st := Rdmke(10, PSatz.BestGrenzen[i].dp,
-                        PSatz.Messwert[i].Wert) // MD 20.03.2012
+                      st := Rdmke(10, aLadisPruefSatz.BestGrenzen[i].dp,
+                        aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
                     else
-                      st := Rdmk(10, PSatz.BestGrenzen[i].dp,
-                        PSatz.Messwert[i].Wert); // MD 20.03.2012
+                      st := Rdmk(10, aLadisPruefSatz.BestGrenzen[i].dp,
+                        aLadisPruefSatz.Messwert[i].Wert); // MD 20.03.2012
                   end
                   else
                   begin
                     // MD 28.11.2011 Beginn
-                    Wert := PSatz.Messwert[i].Wert;
+                    Wert := aLadisPruefSatz.Messwert[i].Wert;
                     if (Wert <> 0) { and (Pos('%',AnSatz.Teil[i].Einheit) > 0) }
                     // MD 05.12.2011 grundsätzlich Wert auf dp Dezimalstellen runden
                     then
-                      Wert := Nround(PSatz.Messwert[i].Wert,
-                        PSatz.BestGrenzen[i].dp);
+                      Wert := Nround(aLadisPruefSatz.Messwert[i].Wert,
+                        aLadisPruefSatz.BestGrenzen[i].dp);
                     // MD 05.12.2011    //MD 20.03.2012
                     // MD 28.11.2011 Ende
                     st := Strr(Wert);
                     if (AnSatz.WerteDarstellung = 6) and
-                      (PSatz.Messwert[i].Wert = 0) then
+                      (aLadisPruefSatz.Messwert[i].Wert = 0) then
                       st := ''; // bei Polle3
                   end;
-                  if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                  if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                   begin
                     if (AnSatz.Teil[i].MaxWertNnV >= 0) and // MD 20.03.2012
-                      (PSatz.Messwert[i].Wert < AnSatz.Teil[i].MaxWertNnV) and
+                      (aLadisPruefSatz.Messwert[i].Wert < AnSatz.Teil[i].MaxWertNnV) and
                     // MD 20.03.2012
                       not(FormularArt in [3, 4]) // nicht bei AI-Bericht
                     then
@@ -4372,9 +4387,9 @@ begin
                   end
                   else
                   begin
-                    if (PSatz.BestGrenzen[i].MaxWertNn >= 0) and
+                    if (aLadisPruefSatz.BestGrenzen[i].MaxWertNn >= 0) and
                     // MD 20.03.2012
-                      (PSatz.Messwert[i].Wert < PSatz.BestGrenzen[i].MaxWertNn)
+                      (aLadisPruefSatz.Messwert[i].Wert < aLadisPruefSatz.BestGrenzen[i].MaxWertNn)
                       and // MD 20.03.2012
                       not(FormularArt in [3, 4]) // nicht bei AI-Bericht
                     then
@@ -4388,10 +4403,10 @@ begin
                     end;
                   end;
 
-                  if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                  if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                   begin
                     if (AnSatz.Teil[i].MaxWertNbV > 0) and // MD 20.03.2012
-                      (PSatz.Messwert[i].Wert < AnSatz.Teil[i].MaxWertNbV) and
+                      (aLadisPruefSatz.Messwert[i].Wert < AnSatz.Teil[i].MaxWertNbV) and
                     // MD 20.03.2012
                       not(FormularArt in [3, 4]) // nicht bei AI-Bericht
                     then
@@ -4407,8 +4422,8 @@ begin
                   end
                   else
                   begin
-                    if (PSatz.BestGrenzen[i].MaxWertNb > 0) and // MD 20.03.2012
-                      (PSatz.Messwert[i].Wert < PSatz.BestGrenzen[i].MaxWertNb)
+                    if (aLadisPruefSatz.BestGrenzen[i].MaxWertNb > 0) and // MD 20.03.2012
+                      (aLadisPruefSatz.Messwert[i].Wert < aLadisPruefSatz.BestGrenzen[i].MaxWertNb)
                       and // MD 20.03.2012
                       not(FormularArt in [3, 4]) // nicht bei AI-Bericht
                     then
@@ -4426,7 +4441,7 @@ begin
                 if AnSatz.Teil[i].WerListeNr > 0 then
                 begin
                   OpenParaWer(AnSatz.Teil[i].WerListeNr, fsp);
-                  LoadParaWer(PSatz.Messwert[i].WerListItem, ParaWer, fsp);
+                  LoadParaWer(aLadisPruefSatz.Messwert[i].WerListItem, ParaWer, fsp);
 
                   fsp.Free;
                   Stl := TStringList.Create; // MD 12.10.2012
@@ -4457,19 +4472,19 @@ begin
                   // MD 25.11.2011 Beginn
                   // if (length(st) = 0) and (PSatz.Messwert[i].WerListItem > mx1)
                   if ParaWer.ZusWert = 1 then
-                    st := Strr(PSatz.Messwert[i].Wert);
-                  if PSatz.Messwert[i].WerListItem = 0 then
+                    st := Strr(aLadisPruefSatz.Messwert[i].Wert);
+                  if aLadisPruefSatz.Messwert[i].WerListItem = 0 then
                     st := '';
                   // MD 25.11.2011 Ende
                 end;
                 Warr[i].Wert2 := st;
                 // MD 23.03.2012 Beginn
-                if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                   Warr[i].Einheit := Strip(AnSatz.Teil[i].EinheitV)
                 else
-                  Warr[i].Einheit := Strip(PSatz.BestGrenzen[i].Einheit);
+                  Warr[i].Einheit := Strip(aLadisPruefSatz.BestGrenzen[i].Einheit);
                 // MD 23.03.2012 Ende
-                if (PSatz.Messwert[i].EnAltMeth > 0) and
+                if (aLadisPruefSatz.Messwert[i].EnAltMeth > 0) and
                   (AnSatz.Teil[i].AltMethodeNr > 0) then
                   { TODO -cMethode : GetMethode }
                   GetMethode(AnSatz.Teil[i].AltMethodeNr, Methode)
@@ -4483,7 +4498,7 @@ begin
                 Warr[i].Meth := st;
                 Warr[i].Hochzahl := Hochzahl;
                 // MD 23.03.2012 Beginn
-                if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                   if AnSatz.Teil[i].dpV > 0 then
                   begin
                     if Sprache = 1 then
@@ -4501,25 +4516,25 @@ begin
                     st := Strr(AnSatz.Teil[i].MinWertGelbV) + ' - ' +
                     // MD 20.03.2012
                       Strr(AnSatz.Teil[i].MaxWertGelbV) // MD 20.03.2012
-                else if PSatz.BestGrenzen[i].dp > 0 then
+                else if aLadisPruefSatz.BestGrenzen[i].dp > 0 then
                 begin
                   if Sprache = 1 then
-                    st := Rdmke(Len, PSatz.BestGrenzen[i].dp,
-                      PSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
+                    st := Rdmke(Len, aLadisPruefSatz.BestGrenzen[i].dp,
+                      aLadisPruefSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
                     // MD 20.03.2012
-                      Rdmke(Len, PSatz.BestGrenzen[i].dp,
-                      PSatz.BestGrenzen[i].MaxWertGelb) // MD 20.03.2012
+                      Rdmke(Len, aLadisPruefSatz.BestGrenzen[i].dp,
+                      aLadisPruefSatz.BestGrenzen[i].MaxWertGelb) // MD 20.03.2012
                   else
-                    st := Rdmk(Len, PSatz.BestGrenzen[i].dp,
-                      PSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
+                    st := Rdmk(Len, aLadisPruefSatz.BestGrenzen[i].dp,
+                      aLadisPruefSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
                     // MD 20.03.2012
-                      Rdmk(Len, PSatz.BestGrenzen[i].dp,
-                      PSatz.BestGrenzen[i].MaxWertGelb); // MD 20.03.2012
+                      Rdmk(Len, aLadisPruefSatz.BestGrenzen[i].dp,
+                      aLadisPruefSatz.BestGrenzen[i].MaxWertGelb); // MD 20.03.2012
                 end
                 else
-                  st := Strr(PSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
+                  st := Strr(aLadisPruefSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
                   // MD 20.03.2012
-                    Strr(PSatz.BestGrenzen[i].MaxWertGelb); // MD 20.03.2012
+                    Strr(aLadisPruefSatz.BestGrenzen[i].MaxWertGelb); // MD 20.03.2012
                 Warr[i].Spec1 := st;
                 Warr[i].Spec2 := '';
                 // MD 16.09.2011 Programmteil nach weiter oben verschoben
@@ -4597,7 +4612,7 @@ begin
                     // wurde oben abgeprüft, ob gedruckt werden soll
                     then
                     begin
-                      mExportParameter := ClearResultsParameters(mExportParameterList, PSatz, AnSatz, KuSatz);
+                      mExportParameter := ClearResultsParameters(mExportParameterList, aLadisPruefSatz, AnSatz, KuSatz);
                       hx := hx + 1;
                       bn := false; // keine neue Seite anfangen
                       if ry + mx - hx + 1 + LegendeYAnz >= AnalyseEndY
@@ -4636,7 +4651,7 @@ begin
                       // KAF 18.08.2015
                       begin
                         if ((AnSatz.Teil[i].WerListeNr = 29) and
-                          (PSatz.Messwert[i].WerListItem = 3)) then
+                          (aLadisPruefSatz.Messwert[i].WerListItem = 3)) then
                         // KAF 21.09.2015
                         begin
                           if Length(Warr[i].Wert2) > 5 then // KAF 29.09.2015
@@ -4652,7 +4667,7 @@ begin
                         end;
                       end;
 
-                      if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                      if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                       begin
                         if (AnSatz.Teil[i].dpV > 0) or // MD 20.03.2012
                           ((Lefts(st, 1) >= '0') and (Lefts(st, 1) <= '9')) or
@@ -4677,7 +4692,7 @@ begin
                             DruckeTextfeldMehrzeilig(39, 0.75, st);
                         end;
                       end
-                      else if (PSatz.BestGrenzen[i].dp > 0) or // MD 20.03.2012
+                      else if (aLadisPruefSatz.BestGrenzen[i].dp > 0) or // MD 20.03.2012
                         ((Lefts(st, 1) >= '0') and (Lefts(st, 1) <= '9')) or
                         ((Lefts(st, 2) >= '-0') and (Lefts(st, 2) <= '-9')) or
                       // MD 31.10.2011
@@ -4707,7 +4722,7 @@ begin
                           EinheitUebersetzen(Warr[i].Einheit)); // ‰ --
 
                         mMesswertFindListe.Clear;
-                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i,
+                        if (mMesswertListe.Find(mPI64, aLadisPruefSatz.ULfd, i,
                           mMesswertFindListe)) then
                         begin
                           if (mMesswertFindListe.First.MaxWert >
@@ -4729,7 +4744,7 @@ begin
                       xmlResultsParameterUnits := EinheitUebersetzenXml(Warr[i].Einheit);
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
-                      xmlFixListItem := PSatz.Messwert[i].FixListItem;
+                      xmlFixListItem := aLadisPruefSatz.Messwert[i].FixListItem;
                       CreateResultsParameters(xmlResultsParameterParam,
                                               xmlResultsParameterDescription,
                                               xmlResultsParameterMethod,
@@ -4743,18 +4758,18 @@ begin
                                               mExportParameter);
                       if MitHeristo then
                       begin
-                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,
-                          AnSatz.Nummer, Trim(Strip(AnSatz.Teil[i].BezeichnungD)
-                          ), mHeristoFehlerListe);
+                        THeristoData.PruefeHeristoParameter(aLadisPruefSatz.ULfd,
+                                                            AnSatz.Nummer,
+                                                            Trim(Strip(AnSatz.Teil[i].BezeichnungD)),
+                                                            mHeristoFehlerListe);
                         { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
-                        mAnHeristo.NeueZeileSatzart2('',
-                          IntToStr(THeristoData.AnalysePara2Heristo(Warr[i]
-                          .Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
-                          GetUnterschrift(UnterschriftStl),
-                          StrToDate(DatumStri(PSatz.Beginn.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Beginn.Zeit)),
-                          StrToDate(DatumStri(PSatz.Ende.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Ende.Zeit)));
+                        mAnHeristo.NeueZeileSatzart2( '',
+                                                      IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
+                                                      GetUnterschrift(UnterschriftStl),
+                                                      StrToDate(DatumStri(aLadisPruefSatz.Beginn.Dat)) +
+                                                      StrToDateTime(ZeitStri(aLadisPruefSatz.Beginn.Zeit)),
+                                                      StrToDate(DatumStri(aLadisPruefSatz.Ende.Dat)) +
+                                                      StrToDateTime(ZeitStri(aLadisPruefSatz.Ende.Zeit)));
                       end;
 
                       if Length(Hochzahl) > 0 then
@@ -4803,7 +4818,7 @@ begin
                     then
                     begin
                       mExportParameter :=
-                        ClearResultsParameters(mExportParameterList, PSatz,
+                        ClearResultsParameters(mExportParameterList, aLadisPruefSatz,
                         AnSatz, KuSatz);
                       hx := hx + 1;
                       bn := false; // keine neue Seite anfangen
@@ -4846,7 +4861,7 @@ begin
                         mXRechtsbuendig := 51;
                       mXLinksbuendig := mXRechtsbuendig - 8;
 
-                      if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                      if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                       begin
                         if (AnSatz.Teil[i].dpV > 0) then
                           PrintXYR(mXRechtsbuendig, -2, st)
@@ -4857,7 +4872,7 @@ begin
                       end
                       else
                       begin
-                        if PSatz.BestGrenzen[i].dp > 0 then
+                        if aLadisPruefSatz.BestGrenzen[i].dp > 0 then
                           PrintXYR(mXRechtsbuendig, -2, st)
                           // MS 01.03.2021
                         else
@@ -4868,7 +4883,7 @@ begin
                       if mMaxwertExists then
                       begin
                         mMesswertFindListe.Clear;
-                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i,
+                        if (mMesswertListe.Find(mPI64, aLadisPruefSatz.ULfd, i,
                           mMesswertFindListe)) then
                         begin
                           if (mMesswertFindListe.First.MaxWert >
@@ -4904,7 +4919,7 @@ begin
 
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
-                      xmlFixListItem := PSatz.Messwert[i].FixListItem;
+                      xmlFixListItem := aLadisPruefSatz.Messwert[i].FixListItem;
 
                       CreateResultsParameters(xmlResultsParameterParam,
                         xmlResultsParameterDescription,
@@ -4913,18 +4928,17 @@ begin
                         xmlFixListItem, i, mXmlParameterEx, mExportParameter);
                       if MitHeristo then
                       begin
-                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,
-                          AnSatz.Nummer, Trim(Strip(AnSatz.Teil[i].BezeichnungD)
-                          ), mHeristoFehlerListe);
+                        THeristoData.PruefeHeristoParameter(aLadisPruefSatz.ULfd,
+                                                            AnSatz.Nummer,
+                                                            Trim(Strip(AnSatz.Teil[i].BezeichnungD)), mHeristoFehlerListe);
                         { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                         mAnHeristo.NeueZeileSatzart2('',
-                          IntToStr(THeristoData.AnalysePara2Heristo(Warr[i]
-                          .Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
-                          GetUnterschrift(UnterschriftStl),
-                          StrToDate(DatumStri(PSatz.Beginn.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Beginn.Zeit)),
-                          StrToDate(DatumStri(PSatz.Ende.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Ende.Zeit)));
+                                                     IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
+                                                     GetUnterschrift(UnterschriftStl),
+                                                     StrToDate(DatumStri(aLadisPruefSatz.Beginn.Dat)) +
+                                                     StrToDateTime(ZeitStri(aLadisPruefSatz.Beginn.Zeit)),
+                                                     StrToDate(DatumStri(aLadisPruefSatz.Ende.Dat)) +
+                                                     StrToDateTime(ZeitStri(aLadisPruefSatz.Ende.Zeit)));
                       end;
 
                       if Length(Hochzahl) > 0 then
@@ -4974,7 +4988,7 @@ begin
                     if Warr[i].aktiv = 1 then // Posten muss gedruckt werden
                     begin
                       mExportParameter :=
-                        ClearResultsParameters(mExportParameterList, PSatz,
+                        ClearResultsParameters(mExportParameterList, aLadisPruefSatz,
                         AnSatz, KuSatz);
                       hx := hx + 1;
                       bn := false; // keine neue Seite anfangen
@@ -5014,10 +5028,10 @@ begin
                       DruckeTextfeldMehrzeilig(2, 2.92, st);
                       st := Warr[i].Wert2;
 
-                      if PSatz.Messwert[i].Eingetragen <> 2 then
+                      if aLadisPruefSatz.Messwert[i].Eingetragen <> 2 then
                         st := st + ' ' + EinheitUebersetzen(Warr[i].Einheit);
 
-                      if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                      if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                       begin
                         if AnSatz.Teil[i].dpV > 0 // MD 20.03.2012
                         then
@@ -5038,7 +5052,7 @@ begin
                       end
                       else
                       begin
-                        if PSatz.BestGrenzen[i].dp > 0 // MD 20.03.2012
+                        if aLadisPruefSatz.BestGrenzen[i].dp > 0 // MD 20.03.2012
                         then
                         begin
                           // Messwerte werden nicht aufgeteilt
@@ -5059,7 +5073,7 @@ begin
                       if mMaxwertExists then
                       begin
                         mMesswertFindListe.Clear;
-                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i,
+                        if (mMesswertListe.Find(mPI64, aLadisPruefSatz.ULfd, i,
                           mMesswertFindListe)) then
                         begin
                           if (mMesswertFindListe.First.MaxWert >
@@ -5080,7 +5094,7 @@ begin
                       xmlResultsParameterUnits := EinheitUebersetzenXml(Warr[i].Einheit);
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
-                      xmlFixListItem := PSatz.Messwert[i].FixListItem;
+                      xmlFixListItem := aLadisPruefSatz.Messwert[i].FixListItem;
                       CreateResultsParameters(xmlResultsParameterParam,
                                               xmlResultsParameterDescription,
                                               xmlResultsParameterMethod,
@@ -5094,18 +5108,19 @@ begin
                                               mExportParameter);
                       if MitHeristo then
                       begin
-                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,
-                          AnSatz.Nummer, Trim(Strip(AnSatz.Teil[i].BezeichnungD)
-                          ), mHeristoFehlerListe);
+                        THeristoData.PruefeHeristoParameter(aLadisPruefSatz.ULfd,
+                                                            AnSatz.Nummer,
+                                                            Trim(Strip(AnSatz.Teil[i].BezeichnungD)),
+                                                            mHeristoFehlerListe);
                         { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                         mAnHeristo.NeueZeileSatzart2('',
-                          IntToStr(THeristoData.AnalysePara2Heristo(Warr[i]
-                          .Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
-                          GetUnterschrift(UnterschriftStl),
-                          StrToDate(DatumStri(PSatz.Beginn.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Beginn.Zeit)),
-                          StrToDate(DatumStri(PSatz.Ende.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Ende.Zeit)));
+                                                     IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1, TSprache(Sprache))),
+                                                     Trim(Warr[i].Wert2),
+                                                     GetUnterschrift(UnterschriftStl),
+                                                     StrToDate(DatumStri(aLadisPruefSatz.Beginn.Dat)) +
+                                                     StrToDateTime(ZeitStri(aLadisPruefSatz.Beginn.Zeit)),
+                                                     StrToDate(DatumStri(aLadisPruefSatz.Ende.Dat)) +
+                                                     StrToDateTime(ZeitStri(aLadisPruefSatz.Ende.Zeit)));
                       end;
 
                       if Length(Hochzahl) > 0 then
@@ -5155,7 +5170,7 @@ begin
                     if Warr[i].aktiv = 1 then // Posten muss gedruckt werden
                     begin
                       mExportParameter :=
-                        ClearResultsParameters(mExportParameterList, PSatz,
+                        ClearResultsParameters(mExportParameterList, aLadisPruefSatz,
                         AnSatz, KuSatz);
                       hx := hx + 1;
                       bn := false; // keine neue Seite anfangen
@@ -5190,13 +5205,13 @@ begin
                         st := Warr[i].Para1;
                       DruckeTextfeldMehrzeilig(2, 2.18, st);
                       st := Warr[i].Wert2;
-                      if PSatz.BestGrenzen[i].Eingetragen <> 27 then
+                      if aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                         if AnSatz.Teil[i].dpV > 0 // MD 20.03.2012
                         then
                           PrintXYR(38, -2, st)
                         else
                           DruckeTextfeldMehrzeilig(31, 0.65, st)
-                      else if PSatz.BestGrenzen[i].dp > 0 // MD 20.03.2012
+                      else if aLadisPruefSatz.BestGrenzen[i].dp > 0 // MD 20.03.2012
                       then
                         PrintXYR(38, -2, st)
                       else
@@ -5216,27 +5231,34 @@ begin
 
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
-                      xmlFixListItem := PSatz.Messwert[i].FixListItem;
+                      xmlFixListItem := aLadisPruefSatz.Messwert[i].FixListItem;
 
                       CreateResultsParameters(xmlResultsParameterParam,
-                        xmlResultsParameterDescription,
-                        xmlResultsParameterMethod, xmlResultsParameterValue,
-                        xmlResultsParameterUnits, xmlFixListeNr, xmlWerListeNr,
-                        xmlFixListItem, i, mXmlParameterEx, mExportParameter);
+                                              xmlResultsParameterDescription,
+                                              xmlResultsParameterMethod,
+                                              xmlResultsParameterValue,
+                                              xmlResultsParameterUnits,
+                                              xmlFixListeNr,
+                                              xmlWerListeNr,
+                                              xmlFixListItem,
+                                              i,
+                                              mXmlParameterEx,
+                                              mExportParameter);
                       if MitHeristo then
                       begin
-                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,
-                          AnSatz.Nummer, Trim(Strip(AnSatz.Teil[i].BezeichnungD)
-                          ), mHeristoFehlerListe);
+                        THeristoData.PruefeHeristoParameter(aLadisPruefSatz.ULfd,
+                                                            AnSatz.Nummer,
+                                                            Trim(Strip(AnSatz.Teil[i].BezeichnungD)),
+                                                            mHeristoFehlerListe);
                         { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                         mAnHeristo.NeueZeileSatzart2('',
                           IntToStr(THeristoData.AnalysePara2Heristo(Warr[i]
                           .Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
                           GetUnterschrift(UnterschriftStl),
-                          StrToDate(DatumStri(PSatz.Beginn.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Beginn.Zeit)),
-                          StrToDate(DatumStri(PSatz.Ende.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Ende.Zeit)));
+                          StrToDate(DatumStri(aLadisPruefSatz.Beginn.Dat)) +
+                          StrToDateTime(ZeitStri(aLadisPruefSatz.Beginn.Zeit)),
+                          StrToDate(DatumStri(aLadisPruefSatz.Ende.Dat)) +
+                          StrToDateTime(ZeitStri(aLadisPruefSatz.Ende.Zeit)));
                       end;
 
                       if Length(Hochzahl) > 0 then
@@ -5286,7 +5308,7 @@ begin
                       else
                       begin
                         mExportParameter :=
-                          ClearResultsParameters(mExportParameterList, PSatz,
+                          ClearResultsParameters(mExportParameterList, aLadisPruefSatz,
                           AnSatz, KuSatz);
                         hx := hx + 1;
                         bn := false; // keine neue Seite anfangen
@@ -5383,29 +5405,34 @@ begin
 
                         xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                         xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
-                        xmlFixListItem := PSatz.Messwert[i].FixListItem;
+                        xmlFixListItem := aLadisPruefSatz.Messwert[i].FixListItem;
 
                         CreateResultsParameters(xmlResultsParameterParam,
-                          xmlResultsParameterDescription,
-                          xmlResultsParameterMethod, xmlResultsParameterValue,
-                          xmlResultsParameterUnits, xmlFixListeNr,
-                          xmlWerListeNr, xmlFixListItem, i, mXmlParameterEx,
-                          mExportParameter);
+                                                xmlResultsParameterDescription,
+                                                xmlResultsParameterMethod,
+                                                xmlResultsParameterValue,
+                                                xmlResultsParameterUnits,
+                                                xmlFixListeNr,
+                                                xmlWerListeNr,
+                                                xmlFixListItem,
+                                                i,
+                                                mXmlParameterEx,
+                                                mExportParameter);
                         if MitHeristo then
                         begin
-                          THeristoData.PruefeHeristoParameter(PSatz.ULfd,
-                            AnSatz.Nummer,
-                            Trim(Strip(AnSatz.Teil[i].BezeichnungD)),
-                            mHeristoFehlerListe);
+                          THeristoData.PruefeHeristoParameter(aLadisPruefSatz.ULfd,
+                                                              AnSatz.Nummer,
+                                                              Trim(Strip(AnSatz.Teil[i].BezeichnungD)),
+                                                              mHeristoFehlerListe);
                           { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                           mAnHeristo.NeueZeileSatzart2('',
                             IntToStr(THeristoData.AnalysePara2Heristo(Warr[i]
                             .Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
                             GetUnterschrift(UnterschriftStl),
-                            StrToDate(DatumStri(PSatz.Beginn.Dat)) +
-                            StrToDateTime(ZeitStri(PSatz.Beginn.Zeit)),
-                            StrToDate(DatumStri(PSatz.Ende.Dat)) +
-                            StrToDateTime(ZeitStri(PSatz.Ende.Zeit)));
+                            StrToDate(DatumStri(aLadisPruefSatz.Beginn.Dat)) +
+                            StrToDateTime(ZeitStri(aLadisPruefSatz.Beginn.Zeit)),
+                            StrToDate(DatumStri(aLadisPruefSatz.Ende.Dat)) +
+                            StrToDateTime(ZeitStri(aLadisPruefSatz.Ende.Zeit)));
                         end;
 
                         RahmenXY(1, y, 81, k, 2, 0, 0);
@@ -5433,7 +5460,7 @@ begin
                     then
                     begin
                       mExportParameter :=
-                        ClearResultsParameters(mExportParameterList, PSatz,
+                        ClearResultsParameters(mExportParameterList, aLadisPruefSatz,
                         AnSatz, KuSatz);
                       hx := hx + 1;
                       bn := false; // keine neue Seite anfangen
@@ -5492,7 +5519,7 @@ begin
                         // MD 17.10.2012
 
                         mMesswertFindListe.Clear;
-                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i,
+                        if (mMesswertListe.Find(mPI64, aLadisPruefSatz.ULfd, i,
                           mMesswertFindListe)) then
                         begin
                           if (mMesswertFindListe.First.MaxWert >
@@ -5516,7 +5543,7 @@ begin
                       xmlResultsParameterUnits := EinheitUebersetzenXml(Warr[i].Einheit);
                       xmlFixListeNr := AnSatz.Teil[i].FixListeNr;
                       xmlWerListeNr := AnSatz.Teil[i].WerListeNr;
-                      xmlFixListItem := PSatz.Messwert[i].FixListItem;
+                      xmlFixListItem := aLadisPruefSatz.Messwert[i].FixListItem;
                       CreateResultsParameters(xmlResultsParameterParam,
                                               xmlResultsParameterDescription,
                                               xmlResultsParameterMethod,
@@ -5530,18 +5557,19 @@ begin
                                               mExportParameter);
                       if MitHeristo then
                       begin
-                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,
-                          AnSatz.Nummer, Trim(Strip(AnSatz.Teil[i].BezeichnungD)
-                          ), mHeristoFehlerListe);
+                        THeristoData.PruefeHeristoParameter(aLadisPruefSatz.ULfd,
+                                                             AnSatz.Nummer,
+                                                             Trim(Strip(AnSatz.Teil[i].BezeichnungD)),
+                                                             mHeristoFehlerListe);
                         { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                         mAnHeristo.NeueZeileSatzart2('',
                           IntToStr(THeristoData.AnalysePara2Heristo(Warr[i]
                           .Para1, TSprache(Sprache))), Trim(Warr[i].Wert2),
                           GetUnterschrift(UnterschriftStl),
-                          StrToDate(DatumStri(PSatz.Beginn.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Beginn.Zeit)),
-                          StrToDate(DatumStri(PSatz.Ende.Dat)) +
-                          StrToDateTime(ZeitStri(PSatz.Ende.Zeit)));
+                          StrToDate(DatumStri(aLadisPruefSatz.Beginn.Dat)) +
+                          StrToDateTime(ZeitStri(aLadisPruefSatz.Beginn.Zeit)),
+                          StrToDate(DatumStri(aLadisPruefSatz.Ende.Dat)) +
+                          StrToDateTime(ZeitStri(aLadisPruefSatz.Ende.Zeit)));
                       end;
 
                       if Length(Hochzahl) > 0 then
@@ -5585,13 +5613,13 @@ begin
           // Der Wert mAktuelleSeite wird, nachdem diese Schleife beendet ist,
           // auf den VAR-Parameter aAktuelleSeite addiert.
           mAktuelleSeite := Drucker.AktuelleSeitenAnzahl;
-          if (PSatz.POA > 0) then
+          if (aLadisPruefSatz.POA > 0) then
           begin
             // Parameter für die Pollenanalyse setzen, damit diese auch, wenn mehrere PB
             // gedruckt werden, direkt nach dem relevanten PB gedruckt wird.
-            SetPollenRef(PSatz.POA, PSatz.ULfd);
-            Drucker.POA_Liste.AddPara(PSatz.POA,
-                                      PSatz.Ulfd,
+            SetPollenRef(aLadisPruefSatz.POA, aLadisPruefSatz.ULfd);
+            Drucker.POA_Liste.AddPara(aLadisPruefSatz.POA,
+                                      aLadisPruefSatz.Ulfd,
                                       mSprachenListePB[mSprachIndex]);
           end;
 
@@ -5621,7 +5649,7 @@ begin
             // Daten mit dem Status "nicht_versendet" in die SQL-DB geschrieben.
             // Der eigentliche Versand erfolgt später.
             SendMessage(Screen.Forms[x].Handle, cOnHeristo_DataSent,
-              Integer(mAnHeristo), Vali(GetPiKey(PSatz.PIDat, PSatz.PiLfd)));
+              Integer(mAnHeristo), Vali(GetPiKey(aLadisPruefSatz.PIDat, aLadisPruefSatz.PiLfd)));
           end;
         end; // if -> Heristo
 
@@ -5630,13 +5658,13 @@ begin
           mExportParameter := TExportParameter(mExportParameterList[i]);
           mExportParameter.PI := mPI64;
           mExportParameter.PB := mPB64;
-          mExportParameter.PA := PSatz.PaNr;
-          mExportParameter.Ulfd := PSatz.ULfd;
-          mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
-          mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat) + ' ' + ZeitStri(PSatz.Beginn.Zeit);
-          mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat) + ' ' + ZeitStri(PSatz.Ende.Zeit);
-          mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
-          mExportParameter.GesamtErgebnis := PSatz.GesamtErgebnis;
+          mExportParameter.PA := aLadisPruefSatz.PaNr;
+          mExportParameter.Ulfd := aLadisPruefSatz.ULfd;
+          mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(aLadisPruefSatz.PbDat, TConvertDatum.TFormatLand.USA);
+          mExportParameter.AnalysisStart := DatumStri(aLadisPruefSatz.Beginn.Dat) + ' ' + ZeitStri(aLadisPruefSatz.Beginn.Zeit);
+          mExportParameter.AnalysisEnd := DatumStri(aLadisPruefSatz.Ende.Dat) + ' ' + ZeitStri(aLadisPruefSatz.Ende.Zeit);
+          mExportParameter.ClientOrder := Strip(aLadisPruefSatz.KundenAuftrag);
+          mExportParameter.GesamtErgebnis := aLadisPruefSatz.GesamtErgebnis;
           mExportParameter.Produkt := Strip(Data.Produkt);
           mExportParameter.Anzahl := Strip(Data.Anzahl);
           mExportParameter.LotNumber := Trim(Strip(Data.Charge1) + ' ' + Strip(Data.Charge2) + ' ' + Strip(Data.Charge3));
@@ -5644,7 +5672,7 @@ begin
           mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
           mExportParameter.AnalysisDescripton := Strip(AnSatz.Oberbegriff);
-          mExportParameter.POA_Referenz := PSatz.POA;
+          mExportParameter.POA_Referenz := aLadisPruefSatz.POA;
         end; // for
 
         //Drucker.ProbenAnalysenListe
@@ -5652,7 +5680,7 @@ begin
         then begin
           THoneytraceManager.StaticDoHoneytraceExport(mExportParameterList,
                                                       mPI64,
-                                                      PSatz.ULfd,
+                                                      aLadisPruefSatz.ULfd,
                                                       mKundePI,
                                                       Drucker.ProbenAnalysenListePtr,
                                                       Drucker.MsgWin);
@@ -6086,6 +6114,12 @@ begin
 
     if Assigned(mExportParameterList) then
       mExportParameterList.Free;
+
+    if Assigned(mA_VersionsTextDE)
+    then mA_VersionsTextDE.free;
+
+    if Assigned(mA_VersionsTextEN)
+    then mA_VersionsTextEN.free;
 
     if mFreeProbenAnalysenListe
     then Drucker.ProbenAnalysenListePtr.Free;
