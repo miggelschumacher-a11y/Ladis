@@ -99,6 +99,9 @@ procedure TA_VersionProbenAnalyseForm.btnVerwerfenClick(Sender: TObject);
 begin
   if(srcA_VersionProbenAnalyse.DataSet.State in [dsInsert,dsEdit])
   then srcA_VersionProbenAnalyse.DataSet.Cancel;
+
+  if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
+  then chkFreitext.Checked := false;
 end;
 
 procedure TA_VersionProbenAnalyseForm.Button1Click(Sender: TObject);
@@ -296,7 +299,7 @@ begin
   srcA_VersionProbenAnalyse.OnStateChange := srcA_VersionProbenAnalyseStateChange;
 
    if (srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger <= 0)
-    and(srcA_VersionProbenAnalyse.DataSet.FieldByName('ID').AsInteger > 0)
+   and(srcA_VersionProbenAnalyse.DataSet.FieldByName('ID').AsInteger > 0)
    then begin
      pnVorlage.Visible := false;
      chkFreitext.Checked := true;

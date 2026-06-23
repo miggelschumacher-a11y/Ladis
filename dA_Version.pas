@@ -140,13 +140,17 @@ begin
                           Dataset.FieldByName('AngelegtVon').AsString,
                           Dataset.FieldByName('InhaltDE').AsString,
                           Dataset.FieldByName('InhaltEN').AsString);
-  DataSet.AfterPost := nil;
-  DataSet.DisableControls;
-  DataSet.Edit;
-  Dataset['ID'] := mID;
-  DataSet.Post;
-  DataSet.EnableControls;
-  DataSet.AfterPost := cdsA_VersionTextAfterPost;
+
+  if (mID <> Dataset.FieldByName('ID').AsInteger)
+  then begin
+    DataSet.AfterPost := nil;
+    DataSet.DisableControls;
+    DataSet.Edit;
+    Dataset['ID'] := mID;
+    DataSet.Post;
+    DataSet.EnableControls;
+    DataSet.AfterPost := cdsA_VersionTextAfterPost;
+  end;//if
 end;
 
 procedure TA_VersionData.cdsA_VersionTextBeforeDelete(DataSet: TDataSet);
