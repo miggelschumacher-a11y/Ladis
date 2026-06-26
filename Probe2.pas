@@ -9888,6 +9888,10 @@ var
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
   mHoneytracePtr: TProbenAnalyse;
   mNeuErstelltePB: TPBneuErstelltList;
+  mA_VersionFehlerMsg: string;
+  mA_VersionTextDE,
+  mA_VersionTextEN: TStringlist;
+  mA_VersionTextOk: Boolean;
 begin
 //  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
 //  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
@@ -9910,6 +9914,8 @@ begin
   mCheckedKomplettPDF := TStringlist.create;
   mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.create();
   mNeuErstelltePB:= TPBneuErstelltList.Create;
+  mA_VersionTextDE := TStringlist.Create;
+  mA_VersionTextEN := TStringlist.Create;
   try
     mSprachenListePB := TStringlist.create;
     mAktuelleSprache := TStringlist.create;
@@ -10164,13 +10170,40 @@ begin
                     then begin
                       // Es handelt sich um eine A-Version.
                       // Prüfen, ob es dafür einen A-Version-Text gibt.
-                      if not fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(self.getPI_Nr,
-                                                                                       mLadisPruefSatz.ULfd,
-                                                                                       mLadisPruefSatz.PbKorrNr)
-                      then begin
-                        LadisMessage(['PB-Erstellen wird abgebrochen!',
-                                      Format('Für "%s" in Zeile %d ist kein A-Versions-Text hinterlegt!',[Strip(mAnSatz.Oberbegriff),mLadisPruefSatz.ULfd])]);
-                        exit;
+                      mA_VersionFehlerMsg := '';
+                      mA_VersionTextOk := fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(self.getPI_Nr,
+                                                                                                    mLadisPruefSatz.ULfd,
+                                                                                                    mLadisPruefSatz.PbKorrNr,
+                                                                                                    mA_VersionTextDE,
+                                                                                                    mA_VersionTextEN);
+                      if not mA_VersionTextOk
+                      then mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein A-Versions-Text hinterlegt!',[Strip(mAnSatz.Oberbegriff),mLadisPruefSatz.ULfd])
+                      else begin
+                        if mA_VersionTextOk
+                        then begin
+                          if (mSprachenListePB[sp] = GetEnumName(TypeInfo(TSprache), ord(TSprache.Englisch)))
+                          then begin
+                            if (Trim(mA_VersionTextEN.Text) = '')
+                            then begin
+                              mA_VersionTextOk := false;
+                              mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein englischer A-Versions-Text hinterlegt!',[Strip(mAnSatz.Oberbegriff),mLadisPruefSatz.ULfd]);
+                            end;
+                          end
+                          else if (mSprachenListePB[sp] = GetEnumName(TypeInfo(TSprache), ord(TSprache.Deutsch)))
+                          then begin
+                            if (Trim(mA_VersionTextDE.Text) = '')
+                            then begin
+                              mA_VersionTextOk := false;
+                              mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein deutscher A-Versions-Text hinterlegt!',[Strip(mAnSatz.Oberbegriff),mLadisPruefSatz.ULfd]);
+                            end;
+                          end
+                        end;//if
+
+                        if not mA_VersionTextOk
+                        then begin
+                          LadisMessage(['PB-Erstellen wird abgebrochen!',mA_VersionFehlerMsg]);
+                          exit;
+                        end;//if
                       end;//if
                     end;//if
 
@@ -10839,6 +10872,8 @@ begin
     CheckEmailPB_Aenderung(mNeuErstelltePB,
                            TPruefSatz.StaticGetPB(mLadisPruefSatz.PbDat,mLadisPruefSatz.PbLfd));
   finally
+    mA_VersionTextDE.Free;
+    mA_VersionTextEN.Free;
     mNeuErstelltePB.Free;
     mCheckedKomplettPDF.Free;
     mWirkstoff_PDF_List.Free;

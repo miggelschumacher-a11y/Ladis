@@ -21,6 +21,10 @@ type
     /// <summary>
     /// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
     /// </summary>
+    function LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer; var aA_VersionsTextDE, aA_VersionsTextEN: TStringList): Boolean; overload;
+    /// <summary>
+    /// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
+    /// </summary>
     class function StaticLadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer; var aA_VersionsTextDE, aA_VersionsTextEN: TStringList): Boolean; overload; static;
     function LadeA_VersionText_Nummer(aNummer: Integer): Boolean;
     property A_VersionData: TA_VersionData read fA_VersionData;
@@ -62,6 +66,24 @@ begin
   A_VersionData.cdsA_VersionProbenAnalyse.Open;
 end;
 
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
+/// </summary>
+function TA_VersionManager.LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer; var aA_VersionsTextDE, aA_VersionsTextEN: TStringList): Boolean;
+begin
+  if A_VersionData.LadeA_VersionProbenAnalyse(aPI,aUlfd,aKorrekturNr)
+  then begin
+    aA_VersionsTextDE.Text := A_VersionData.qrA_VersionProbenAnalyse.FieldByname('InhaltDE').AsString;
+    aA_VersionsTextEN.Text := A_VersionData.qrA_VersionProbenAnalyse.FieldByname('InhaltEN').AsString;
+    result := true;
+  end
+  else begin
+    aA_VersionsTextDE.Clear;
+    aA_VersionsTextEN.Clear;
+    result := false;
+  end;
+end;
+
 function TA_VersionManager.LadeA_VersionTextAll: Boolean;
 begin
   A_VersionData.LadeA_VersionTextAll;
@@ -99,6 +121,21 @@ begin
   end;
 end;
 
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
+/// </summary>
 /// <summary>
 /// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
 /// </summary>
