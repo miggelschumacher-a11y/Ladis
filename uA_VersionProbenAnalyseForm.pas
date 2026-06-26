@@ -41,19 +41,25 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure srcA_VersionProbenAnalyseStateChange(Sender: TObject);
   private
+    type
+      TText = class(TObject)
+        fNummer: Integer;
+        fA_VersionTextID: Integer;
+        fTextbausteinID: Integer;
+        fTextDE: string;
+        fTextEN: string;
+        procedure Init(aA_VersionTextID, aTextBauSteinID, aNummer: Integer; const aTextDE, aTextEN: string);
+      end;
+
+  private
     fProbeManager: TProbeManager;
     fA_VersionNummer: Integer;
     fUlfd: Integer;
     fPI: string;
     fProbe4Handle: THandle;
     fKorrekturNr: Integer;
-    fMerkVorlageNr: Integer;
-    fMerkProbenAnalyseA_VersionID: Integer;
-    fMerkTextbausteinID: Integer;
-    fFreiTextDE: TStringlist;
-    fFreiTextEN: TStringlist;
-    fVorlageTextDE: TStringlist;
-    fVorlageTextEN: TStringlist;
+    fFreiText: TA_VersionProbenAnalyseForm.TText;
+    fVorlagetext: TA_VersionProbenAnalyseForm.TText;
     procedure SetAuswahl(aA_VersionTextID, aTextbausteinID, aNummer: Integer; const aTextDE, aTextEN: string; aPost: Boolean = false);
   protected
     procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
@@ -114,9 +120,13 @@ begin
 
     if (mA_VersionTextForm.ShowModal = mrOk)
     then begin
-      fMerkVorlageNr := mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('Nummer').AsInteger;
-      SetAuswahl(mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('ID').AsInteger, // A_VersionText-ID
-                 mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('FK_Textbaustein').AsInteger, // Textbaustein-ID
+      fVorlagetext.Init(mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('ID').AsInteger,
+                        mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+                        mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('Nummer').AsInteger,
+                        mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltDE').AsString,
+                        mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltEN').AsString);
+      SetAuswahl(mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('ID').AsInteger, //
+                 mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('FK_Textbaustein').AsInteger,
                  mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('Nummer').AsInteger,
                  mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltDE').AsString,
                  mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltEN').AsString);
@@ -142,7 +152,11 @@ begin
 
     if fProbeManager.A_VersionManager.LadeA_VersionText_Nummer(mNummer)
     then begin
-      fMerkVorlageNr := fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('Nummer').AsInteger;
+      fVorlagetext.Init(fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger,
+                        fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,
+                        fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('Nummer').AsInteger,
+                        fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltDE').AsString,
+                        fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltEN').AsString);
       SetAuswahl(fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger,
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,// Textbaustein-ID
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('Nummer').AsInteger,
@@ -176,18 +190,14 @@ procedure TA_VersionProbenAnalyseForm.FormCreate(Sender: TObject);
 begin
   fProbeManager := TProbeManager.Create();
   fProbeManager.A_VersionManager.A_VersionData.MsgWin := Handle;
-  fFreiTextDE := TStringlist.Create;
-  fFreiTextEN := TStringlist.Create;
-  fVorlageTextDE := TStringlist.Create;
-  fVorlageTextEN := TStringlist.Create;
+  fFreiText := TText.Create;
+  fVorlagetext := TText.Create;;
 end;
 
 procedure TA_VersionProbenAnalyseForm.FormDestroy(Sender: TObject);
 begin
-  fVorlageTextDE.Free;
-  fVorlageTextEN.Free;
-  fFreiTextDE.Free;
-  fFreiTextEN.Free;
+  fFreiText.Free;
+  fVorlagetext.Free;
   fProbeManager.Free;
 end;
 
@@ -198,42 +208,36 @@ end;
 
 procedure TA_VersionProbenAnalyseForm.OnAfterExit(var Msg: TMessage);
 begin
-//  if srcA_VersionProbenAnalyse.DataSet.State in [dsInsert,dsEdit]
-//  then srcA_VersionProbenAnalyse.DataSet.Cancel;
-
-
   if chkFreitext.Checked
   then begin
     mmEN.Enabled := true;
     mmDE.Enabled := true;
-    mmDE.Text := fFreiTextDE.Text;
-    mmEN.Text := fFreiTextEN.Text;
+    mmDE.Text := fFreiText.fTextDE;
+    mmEN.Text := fFreiText.fTextEN;
     edAuswahl.Clear;
     pnVorlage.Visible := false;
     SetAuswahl(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
-               fMerkTextbausteinID,
+               fFreiText.fTextbausteinID,
                0, // Vorlagenummer
-               fFreiTextDE.Text,
-               fFreiTextEN.Text);
+               fFreiText.fTextDE,
+               fFreiText.fTextEN);
   end
   else begin
     pnVorlage.Visible := true;
     mmEN.Enabled := false;
     mmDE.Enabled := false;
-    fFreiTextDE.Clear;
-    fFreiTextDE.Text := mmDE.Text;
-    fFreiTextEN.Clear;
-    fFreiTextEN.Text := mmEN.Text;
+    fFreiText.fTextDE := mmDE.Text;
+    fFreiText.fTextEN := mmEN.Text;
 
-    if(fMerkVorlageNr > 0)
+    if(fVorlagetext.fNummer > 0)
     then begin
-      edAuswahl.Text := IntToStr(fMerkVorlageNr);
+      edAuswahl.Text := IntToStr(fVorlagetext.fNummer);
       edAuswahl.Modified := true;
       SetAuswahl(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
-                 fMerkTextbausteinID,
-                 fMerkVorlageNr,
-                 fVorlageTextDE.Text,
-                 fVorlageTextEN.Text);
+                 fVorlagetext.fTextbausteinID,
+                 fVorlagetext.fNummer,
+                 fVorlageText.fTextDE,
+                 fVorlageText.fTextEN);
     end
     else edAuswahl.Clear;
   end;//if
@@ -243,7 +247,22 @@ procedure TA_VersionProbenAnalyseForm.OnAftershow(var Msg: TMessage);
 begin
   fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(PI,Ulfd, fKorrekturNr);
   srcA_VersionProbenAnalyse.DataSet := fProbeManager.A_VersionManager.A_VersionData.cdsA_VersionProbenAnalyse;
-  fMerkVorlageNr := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger;
+
+  if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
+  then begin
+    fVorlagetext.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString);
+  end
+  else begin
+    fFreiText.fA_VersionTextID := srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger;
+    fFreiText.fTextbausteinID := srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger;
+  end;//if
+
+  fFreiText.fTextDE := srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString;
+  fFreiText.fTextEN := srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString;
   srcA_VersionProbenAnalyseStateChange(nil);
 
   if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
@@ -258,8 +277,6 @@ begin
              true // Post
              );
 
-   fFreiTextDE.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString;
-   fFreiTextEN.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString;
    chkFreitext.OnClick := nil;
 
    if (srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger <= 0)
@@ -288,6 +305,28 @@ begin
 
   srcA_VersionProbenAnalyse.OnStateChange := nil;
 
+  if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
+  then begin
+    fVorlagetext.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString,
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString);
+    fFreiText.Init(0, // A_VersionTextID
+                   0, // TextbausteinID
+                   0, // Nummer
+                   fFreiText.fTextDE,
+                   fFreiText.fTextEN);
+
+  end else
+  begin
+    fFreiText.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
+                   srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+                   0, // Nummer
+                   srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString,
+                   srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString);
+  end;//if
+
   SetAuswahl(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
              srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
              srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger,
@@ -310,7 +349,7 @@ begin
   end;
 end;
 
-procedure TA_VersionProbenAnalyseForm.SetAuswahl(aA_VersionTextID, aTextbausteinID, aNummer: Integer; const aTextDE, aTextEN: string; aPost: Boolean);
+procedure TA_VersionProbenAnalyseForm.SetAuswahl(aA_VersionTextID, aTextbausteinID, aNummer: Integer; const aTextDE, aTextEN: string; aPost: Boolean = false);
 var
   mOrgAfterPost: TDatasetNotifyEvent;
 begin
@@ -341,20 +380,14 @@ begin
     srcA_VersionProbenAnalyse.DataSet.AfterPost := mOrgAfterPost;
   end;//if
 
-  fMerkTextbausteinID := aTextbausteinID;
-
   if(aNummer > 0)
   then begin
     mmEN.Enabled := false;
     mmDE.Enabled := false;
-    fVorlageTextDE.Text := aTextDE;
-    fVorlageTextEN.Text := aTextEN;
   end
   else begin
     mmEN.Enabled := true;
     mmDE.Enabled := true;
-    fFreiTextDE.Text := aTextDE;
-    fFreiTextEN.Text := aTextEN;
   end;//if
 end;
 
@@ -362,6 +395,18 @@ procedure TA_VersionProbenAnalyseForm.srcA_VersionProbenAnalyseStateChange(Sende
 begin
   btnSpeichern.Enabled := (srcA_VersionProbenAnalyse.DataSet.State in [dsInsert,dsEdit]);
   btnVerwerfen.Enabled := (srcA_VersionProbenAnalyse.DataSet.State in [dsInsert,dsEdit]);
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TA_VersionProbenAnalyseForm.TText ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+procedure TA_VersionProbenAnalyseForm.TText.Init(aA_VersionTextID, aTextBauSteinID, aNummer: Integer; const aTextDE, aTextEN: string);
+begin
+  self.fA_VersionTextID := aA_VersionTextID;
+  self.fTextbausteinID := aTextBauSteinID;
+  self.fNummer := aNummer;
+  self.fTextDE := aTextDE;
+  self.fTextEN := aTextEN;
 end;
 
 end.

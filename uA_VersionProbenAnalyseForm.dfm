@@ -69,6 +69,7 @@ object A_VersionProbenAnalyseForm: TA_VersionProbenAnalyseForm
           Top = 1
           Width = 67
           Height = 23
+          MaxLength = 5
           TabOrder = 0
           Text = ''
           OnExit = edAuswahlExit

@@ -91,7 +91,7 @@ type
     /// /// </summary>
     function LadeA_VersionText_Nummer(aNummer: Integer): Boolean;
     function IU_A_VersionText(aID, aNummer, aFK_Textbaustein: Integer; aAngelegtAm: TDateTime; const aAngelegtVon, aInhaltDE, aInhaltEN: string): Integer;
-    function IU_A_VersionProbenAnalyse(aID, aFK_A_VersionText: Integer; const aInhaltEN, aInhaltDE: string; aAngelegtAm: TDateTime; const aAngelegtVon: string; aKorrekturNr: Integer; const aPI: string; aUlfd, aNummer: Integer): Integer;
+    procedure IU_A_VersionProbenAnalyse(var aID, aFK_A_VersionText: Integer; const aInhaltEN, aInhaltDE: string; aAngelegtAm: TDateTime; const aAngelegtVon: string; aKorrekturNr: Integer; const aPI: string; aUlfd, aNummer: Integer);
     procedure D_A_VersionProbenAnalyse(aID: Integer); overload;
     procedure D_A_VersionProbenAnalyse(aPI, aUlfd, aKorrekturNr: Integer); overload;
     procedure D_A_VersionText_ID(aID: Integer);
@@ -112,9 +112,14 @@ uses
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TA_VersionData ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TA_VersionData.cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
+var
+  mID,
+  mFK_A_VersionText: integer;
 begin
-  IU_A_VersionProbenAnalyse(Dataset.FieldByName('ID').AsInteger,
-                            Dataset.FieldByName('FK_A_VersionText').AsInteger,
+  mID := Dataset.FieldByName('ID').AsInteger;
+  mFK_A_VersionText := Dataset.FieldByName('FK_A_VersionText').AsInteger;
+  IU_A_VersionProbenAnalyse(mID,
+                            mFK_A_VersionText,
                             Dataset.FieldByName('InhaltEN').AsString,
                             Dataset.FieldByName('InhaltDE').AsString,
                             now,
@@ -236,7 +241,7 @@ begin
   end;
 end;
 
-function TA_VersionData.IU_A_VersionProbenAnalyse(aID, aFK_A_VersionText: Integer; const aInhaltEN, aInhaltDE: string; aAngelegtAm: TDateTime; const aAngelegtVon: string; aKorrekturNr: Integer; const aPI: string; aUlfd, aNummer: Integer): Integer;
+procedure TA_VersionData.IU_A_VersionProbenAnalyse(var aID, aFK_A_VersionText: Integer; const aInhaltEN, aInhaltDE: string; aAngelegtAm: TDateTime; const aAngelegtVon: string; aKorrekturNr: Integer; const aPI: string; aUlfd, aNummer: Integer);
 begin
   try
     prcIU_A_VersionProbenAnalyse.Parameters.Refresh;
@@ -251,7 +256,8 @@ begin
     prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@ULfd').Value := aULfd;
     prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
     prcIU_A_VersionProbenAnalyse.ExecProc;
-    result := prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
+    aID := prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
+    aFK_A_VersionText := prcIU_A_VersionProbenAnalyse.Parameters.ParamByName('@ReturnVersionTextID').Value;
   except
     on E:Exception
     do raise ELadisException.CreateFmt('TA_VersionData.IU_A_VersionProbenAnalyse'+#13#10+'%s',[E.Message]);
@@ -359,7 +365,7 @@ begin
 end;
 
 /// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr 
 /// </summary>
 function TA_VersionData.LadeA_VersionProbenAnalyse(const aPI: string; aUlfd, aKorrekturNr: Integer): Boolean;
 begin
@@ -592,4 +598,25 @@ begin
   fA_VersionTextWhere.Add('and A_VersionText_V.Nummer = :Nummer');
 end;
 
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit der ID aus dem Parameter aID
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd und aKorrekturNr
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit der ID aus dem Parameter aID
+/// </summary>
+/// <summary>
+/// Lädt die A-Version der Proben-Analyse mit der Nummer aus dem Parameter aNummer
+/// </summary>
+/// /// <summary>
+/// /// Lädt aus den Stamm-Daten der A-Version-Texte den Text mit der ID aus dem Parameter aID
+/// /// </summary>
+/// /// <summary>
+/// /// Lädt aus den Stamm-Daten der A-Version-Texte den Text mit der ID aus dem Parameter aID
+/// /// </summary>
+/// /// <summary>
+/// /// Lädt aus den Stamm-Daten der A-Version-Texte den Text mit der Nummer aus dem Parameter aNummer
+/// /// </summary>
 end.
