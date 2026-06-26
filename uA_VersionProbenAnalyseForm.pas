@@ -162,7 +162,7 @@ begin
                         fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltDE').AsString,
                         fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltEN').AsString);
       SetAuswahl(fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger,
-                 fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,// Textbaustein-ID
+                 fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('Nummer').AsInteger,
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltDE').AsString,
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltEN').AsString);
