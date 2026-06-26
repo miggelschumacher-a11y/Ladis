@@ -124,13 +124,13 @@ begin
 
     if (mA_VersionTextForm.ShowModal = mrOk)
     then begin
-      fVorlagetext.Init(mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('ID').AsInteger,
-                        mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+      fVorlagetext.Init(mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('ID').AsInteger, // A_VersionText-ID
+                        mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('FK_Textbaustein').AsInteger,// Textbaustein-ID
                         mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('Nummer').AsInteger,
                         mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltDE').AsString,
                         mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltEN').AsString);
-      SetAuswahl(mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('ID').AsInteger, //
-                 mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+      SetAuswahl(mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('ID').AsInteger, // A_VersionText-ID
+                 mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('FK_Textbaustein').AsInteger,// Textbaustein-ID
                  mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('Nummer').AsInteger,
                  mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltDE').AsString,
                  mA_VersionTextForm.srcA_VersionText.DataSet.FieldByName('InhaltEN').AsString);
@@ -156,13 +156,13 @@ begin
 
     if fProbeManager.A_VersionManager.LadeA_VersionText_Nummer(mNummer)
     then begin
-      fVorlagetext.Init(fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger,
-                        fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,
+      fVorlagetext.Init(fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger, // A_VersionText-ID
+                        fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,// Textbaustein-ID
                         fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('Nummer').AsInteger,
                         fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltDE').AsString,
                         fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltEN').AsString);
-      SetAuswahl(fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger,
-                 fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,
+      SetAuswahl(fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('ID').AsInteger, // A_VersionText-ID
+                 fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('FK_TextbauStein').AsInteger,// Textbaustein-ID
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('Nummer').AsInteger,
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltDE').AsString,
                  fProbeManager.A_VersionManager.A_VersionData.qrA_VersionText.FieldByName('InhaltEN').AsString);
@@ -261,8 +261,8 @@ begin
 
   if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
   then begin
-    fVorlagetext.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
-                      srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+    fVorlagetext.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,// A_VersionText-ID
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,// Textbaustein-ID
                       srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger,
                       srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString,
                       srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString);
@@ -280,8 +280,8 @@ begin
   then edAuswahl.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsString
   else edAuswahl.Text := '';
 
-  SetAuswahl(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
-             srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+  SetAuswahl(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,// A_VersionText-ID
+             srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,// Textbaustein-ID
              srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger,
              srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString,
              srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString,
@@ -318,21 +318,21 @@ begin
 
   if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
   then begin
-    fVorlagetext.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
-                      srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+    fVorlagetext.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,// A_VersionText-ID
+                      srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,// Textbaustein-ID
                       srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger,
                       srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString,
                       srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString);
-    fFreiText.Init(0, // A_VersionTextID
-                   0, // TextbausteinID
+    fFreiText.Init(0, // A_VersionText-ID
+                   0, // Textbaustein-ID
                    0, // Nummer
                    fFreiText.fTextDE,
                    fFreiText.fTextEN);
 
   end else
   begin
-    fFreiText.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,
-                   srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,
+    fFreiText.Init(srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_A_VersionText').AsInteger,// A_VersionText-ID
+                   srcA_VersionProbenAnalyse.DataSet.FieldByName('FK_Textbaustein').AsInteger,// Textbaustein-ID
                    0, // Nummer
                    srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltDE').AsString,
                    srcA_VersionProbenAnalyse.DataSet.FieldByName('InhaltEN').AsString);
