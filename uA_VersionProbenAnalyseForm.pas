@@ -81,7 +81,7 @@ implementation
 { TA_VersionProbenAnalyseForm }
 
 uses
-  uA_VersionTextForm, Calls, dA_Version;
+  uA_VersionTextForm, Calls, dA_Version, uException;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TA_VersionProbenAnalyseForm ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -95,7 +95,11 @@ begin
     then begin
       srcA_VersionProbenAnalyse.DataSetEdit;
       srcA_VersionProbenAnalyse.DataSet['Nummer'] := 0;
-    end;
+    end
+    else begin
+      if (srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger <= 0)
+      then raise ELadisException.Create('Nummer ist nicht gesetzt!');
+    end;//if
 
     srcA_VersionProbenAnalyse.DataSet.Post;
   end;
@@ -165,6 +169,9 @@ begin
     end
     else LadisMessage(Format('Konnte keinen Text mit der Nummer %d finden!',[mNummer]));
   finally
+    edAuswahl.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsString;
+    btnSpeichern.Enabled := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0;
+    btnVerwerfen.Enabled := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0;
     edAuswahl.Modified := false;
   end;
 end;
@@ -239,7 +246,11 @@ begin
                  fVorlageText.fTextDE,
                  fVorlageText.fTextEN);
     end
-    else edAuswahl.Clear;
+    else begin
+      edAuswahl.Clear;
+      btnSpeichern.Enabled := false;
+      btnVerwerfen.Enabled := false;
+    end;
   end;//if
 end;
 
