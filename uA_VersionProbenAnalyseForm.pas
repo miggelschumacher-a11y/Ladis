@@ -65,6 +65,7 @@ type
     procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
     procedure OnAfterExit(var Msg: TMessage); message cOnAfterExit;
     procedure OnA_VersionAfterPost(var Msg: TMessage); message cA_VersionAfterPost;
+    procedure onA_VersionAfterCancel(var Msg: TMessage); message cA_VersionAfterCancel;
   public
     property ProbeManager: TProbeManager read fProbeManager write fProbeManager;
     property A_VersionNummer: Integer read fA_VersionNummer write fA_VersionNummer;
@@ -303,6 +304,11 @@ begin
 
   chkFreitext.OnClick := chkFreitextClick;
   srcA_VersionProbenAnalyseStateChange(nil);
+end;
+
+procedure TA_VersionProbenAnalyseForm.onA_VersionAfterCancel(var Msg: TMessage);
+begin
+  edAuswahl.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsString;
 end;
 
 procedure TA_VersionProbenAnalyseForm.OnA_VersionAfterPost(var Msg: TMessage);

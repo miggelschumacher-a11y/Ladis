@@ -46,6 +46,7 @@ type
     procedure cdsA_VersionTextNewRecord(DataSet: TDataSet);
     procedure cdsA_VersionTextBeforeDelete(DataSet: TDataSet);
     procedure cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
+    procedure cdsA_VersionProbenAnalyseAfterCancel(DataSet: TDataSet);
   private
     fA_VersionProbenAnalyseWhere: TStringlist;
     fA_VersionTextWhere: TStringlist;
@@ -111,6 +112,14 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TA_VersionData ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TA_VersionData.cdsA_VersionProbenAnalyseAfterCancel(DataSet: TDataSet);
+begin
+  PostMessage( MsgWin
+              ,cA_VersionAfterCancel
+              ,0
+              ,0);
+end;
+
 procedure TA_VersionData.cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
 var
   mID,

@@ -113,6 +113,7 @@ object A_VersionData: TA_VersionData
     Params = <>
     ProviderName = 'dpA_VersionProbenAnalyse'
     AfterPost = cdsA_VersionProbenAnalyseAfterPost
+    AfterCancel = cdsA_VersionProbenAnalyseAfterCancel
     OnNewRecord = cdsA_VersionTextNewRecord
     Left = 582
     Top = 186
