@@ -47,6 +47,7 @@ type
     procedure cdsA_VersionTextBeforeDelete(DataSet: TDataSet);
     procedure cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
     procedure cdsA_VersionProbenAnalyseAfterCancel(DataSet: TDataSet);
+    procedure cdsA_VersionTextPostError(DataSet: TDataSet; E: EDatabaseError; var Action: TDataAction);
   private
     fA_VersionProbenAnalyseWhere: TStringlist;
     fA_VersionTextWhere: TStringlist;
@@ -177,6 +178,17 @@ procedure TA_VersionData.cdsA_VersionTextNewRecord(DataSet: TDataSet);
 begin
   DataSet['AngelegtAm'] := now;
   DataSet['AngelegtVon'] := Calls.ZugriffKomplettName;
+end;
+
+procedure TA_VersionData.cdsA_VersionTextPostError(DataSet: TDataSet; E: EDatabaseError; var Action: TDataAction);
+var
+  s: string;
+begin
+  if SameText(E.Message, 'Key violation.')
+  then begin
+    Action := TDataAction.daAbort;
+    LadisMessage(Format('Nummer "%d" ist schon vergeben!',[Dataset.FieldByName('Nummer').AsInteger]));
+  end;
 end;
 
 procedure TA_VersionData.ConnBeforeConnect(Sender: TObject);

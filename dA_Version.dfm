@@ -65,6 +65,7 @@ object A_VersionData: TA_VersionData
     AfterPost = cdsA_VersionTextAfterPost
     BeforeDelete = cdsA_VersionTextBeforeDelete
     OnNewRecord = cdsA_VersionTextNewRecord
+    OnPostError = cdsA_VersionTextPostError
     Left = 528
     Top = 112
     object cdsA_VersionTextID: TIntegerField
