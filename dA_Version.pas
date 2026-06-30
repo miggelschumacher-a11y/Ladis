@@ -48,6 +48,7 @@ type
     procedure cdsA_VersionProbenAnalyseAfterPost(DataSet: TDataSet);
     procedure cdsA_VersionProbenAnalyseAfterCancel(DataSet: TDataSet);
     procedure cdsA_VersionTextPostError(DataSet: TDataSet; E: EDatabaseError; var Action: TDataAction);
+    procedure cdsA_VersionTextAfterInsert(DataSet: TDataSet);
   private
     fA_VersionProbenAnalyseWhere: TStringlist;
     fA_VersionTextWhere: TStringlist;
@@ -142,6 +143,14 @@ begin
               ,cA_VersionAfterPost
               ,0
               ,0);
+end;
+
+procedure TA_VersionData.cdsA_VersionTextAfterInsert(DataSet: TDataSet);
+begin
+  PostMessage( MsgWin,
+               cA_VersionTextAfterInsert,
+               0,
+               0);
 end;
 
 procedure TA_VersionData.cdsA_VersionTextAfterPost(DataSet: TDataSet);

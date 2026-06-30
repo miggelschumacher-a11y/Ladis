@@ -10,7 +10,7 @@ uses
 type
   TA_VersionTextForm = class(TForm)
     JvPanel1: TJvPanel;
-    JvDBNavigator1: TJvDBNavigator;
+    navGrdA_Version: TJvDBNavigator;
     srcA_VersionText: TJvDataSource;
     JvPanel2: TJvPanel;
     grdA_VersionText: TJvDBGrid;
@@ -42,6 +42,7 @@ type
     fSelectPanelVisible: Boolean;
   protected
     procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
+    procedure A_VersionTextAfterInsert(var Msg: TMessage); message cA_VersionTextAfterInsert;
   public
     property A_VersionManager: TA_VersionManager read fA_VersionManager write fA_VersionManager;
     property SelectHandle: THandle read fSelectHandle write fSelectHandle;
@@ -53,6 +54,11 @@ implementation
 {$R *.dfm}
 
 { TA_VersionTextForm }
+
+procedure TA_VersionTextForm.A_VersionTextAfterInsert(var Msg: TMessage);
+begin
+  grdA_VersionText.SelectedField := grdA_VersionText.DataSource.DataSet.FieldByName('Nummer');
+end;
 
 procedure TA_VersionTextForm.btnSelectClick(Sender: TObject);
 begin

@@ -151,6 +151,7 @@ const MaxPruefAuftrag = 30;
       cA_SelectVersionText            = cPruefeDBgegenCVS                 + 1;                            // MS 18.05.2026
       cA_VersionAfterPost             = cA_SelectVersionText              + 1;                            // MS 18.05.2026
       cA_VersionAfterCancel           = cA_VersionAfterPost               + 1;                            // MS 29.06.2026
+      cA_VersionTextAfterInsert       = cA_VersionAfterCancel             + 1;                            // MS 30.06.2026
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;

@@ -62,6 +62,7 @@ object A_VersionData: TA_VersionData
     Params = <>
     ProviderName = 'dpA_VersionText'
     StoreDefs = True
+    AfterInsert = cdsA_VersionTextAfterInsert
     AfterPost = cdsA_VersionTextAfterPost
     BeforeDelete = cdsA_VersionTextBeforeDelete
     OnNewRecord = cdsA_VersionTextNewRecord

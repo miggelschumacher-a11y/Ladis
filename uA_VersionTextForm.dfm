@@ -30,7 +30,6 @@ object A_VersionTextForm: TA_VersionTextForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 829
     object pnSelect: TRelativePanel
       Left = 0
       Top = 506
@@ -49,7 +48,6 @@ object A_VersionTextForm: TA_VersionTextForm
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 829
       DesignSize = (
         935
         35)
@@ -74,8 +72,7 @@ object A_VersionTextForm: TA_VersionTextForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitWidth = 829
-      object JvDBNavigator1: TJvDBNavigator
+      object navGrdA_Version: TJvDBNavigator
         Left = 0
         Top = 481
         Width = 935
@@ -84,7 +81,6 @@ object A_VersionTextForm: TA_VersionTextForm
         VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbInsert, nbDelete, nbPost, nbCancel]
         Align = alBottom
         TabOrder = 0
-        ExplicitWidth = 829
       end
       object JvPanel2: TJvPanel
         Left = 0
@@ -153,7 +149,6 @@ object A_VersionTextForm: TA_VersionTextForm
           Align = alTop
           BevelOuter = bvNone
           TabOrder = 1
-          ExplicitWidth = 321
           object Label1: TLabel
             Left = 16
             Top = 8
@@ -186,9 +181,6 @@ object A_VersionTextForm: TA_VersionTextForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 2
-        ExplicitLeft = 396
-        ExplicitTop = -3
-        ExplicitWidth = 571
         object JvPanel4: TJvPanel
           AlignWithMargins = True
           Left = 3
@@ -201,7 +193,6 @@ object A_VersionTextForm: TA_VersionTextForm
           Align = alTop
           BevelOuter = bvNone
           TabOrder = 0
-          ExplicitWidth = 502
           object Label3: TLabel
             Left = 0
             Top = 0
@@ -229,7 +220,6 @@ object A_VersionTextForm: TA_VersionTextForm
             DataField = 'InhaltDE'
             DataSource = srcA_VersionText
             TabOrder = 0
-            ExplicitWidth = 502
           end
         end
         object JvPanel5: TJvPanel
@@ -244,7 +234,6 @@ object A_VersionTextForm: TA_VersionTextForm
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 1
-          ExplicitWidth = 502
           object Label2: TLabel
             Left = 0
             Top = 0
@@ -272,7 +261,6 @@ object A_VersionTextForm: TA_VersionTextForm
             DataField = 'InhaltEN'
             DataSource = srcA_VersionText
             TabOrder = 0
-            ExplicitWidth = 502
           end
         end
         object JvxSplitter1: TJvxSplitter
@@ -283,7 +271,6 @@ object A_VersionTextForm: TA_VersionTextForm
           ControlFirst = JvPanel4
           ControlSecond = JvPanel5
           Align = alTop
-          ExplicitWidth = 505
         end
       end
     end
