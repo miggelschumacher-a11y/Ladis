@@ -57,6 +57,7 @@ implementation
 
 procedure TA_VersionTextForm.A_VersionTextAfterInsert(var Msg: TMessage);
 begin
+  grdA_VersionText.SetFocus;
   grdA_VersionText.SelectedField := grdA_VersionText.DataSource.DataSet.FieldByName('Nummer');
 end;
 
