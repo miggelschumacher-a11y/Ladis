@@ -3987,8 +3987,7 @@ begin
         begin
           Sprache := 0;
         end
-        else if mSprachenListePB[mSprachIndex] = GetEnumName(TypeInfo(TSprache),
-          ord(TSprache.Englisch)) then
+        else if mSprachenListePB[mSprachIndex] = GetEnumName(TypeInfo(TSprache),ord(TSprache.Englisch)) then
         begin
           Sprache := 1;
         end
@@ -4001,12 +4000,10 @@ begin
         end;
 
         if KuSatz.Probenbezeichnung1_In_PB_PDF then
-          Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' +
-            Trim(Strip(Data.Charge1));
+          Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' + Trim(Strip(Data.Charge1));
 
         if Drucker.EinzelDruckPB and mKundeEx.AnalyseNameInPBDateiname then
-          Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' +
-            Trim(Strip(AnSatz.Oberbegriff));
+          Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' + Trim(Strip(AnSatz.Oberbegriff));
 
         mCsvExport := mKundeEx.CsvExport;
         mPolleCSV := mKundeEx.PolleCSV;
@@ -4100,12 +4097,10 @@ begin
         // vor der Aufbereitung bei Pharma u.ä. eine einheitliche Länge heraussuchen
           for i := 1 to AnSatz.AnzahlWerte do
           begin
-            j := Length(Strip(Rdmk(12, AnSatz.Teil[i].dpV,
-              AnSatz.Teil[i].MinWertGelbV))); // MD 23.03.2012
+            j := Length(Strip(Rdmk(12, AnSatz.Teil[i].dpV, AnSatz.Teil[i].MinWertGelbV))); // MD 23.03.2012
             if j > Len then
               Len := j;
-            j := Length(Strip(Rdmk(12, AnSatz.Teil[i].dpV,
-              AnSatz.Teil[i].MaxWertGelbV))); // MD 23.03.2012
+            j := Length(Strip(Rdmk(12, AnSatz.Teil[i].dpV, AnSatz.Teil[i].MaxWertGelbV))); // MD 23.03.2012
             if j > Len then
               Len := j;
           end;
@@ -5825,8 +5820,7 @@ begin
             mSammelPB.Values['PB_ID'] := mPbNrMitVersion; // xmlPbId;
             mSammelPB.Values['KorrNr'] := IntToStr(mPbKorrNr);
             mSammelPB.Values['PB_Datum'] := DateFormat(xmlDate);
-            mSammelPB.Values['Nummer'] :=
-              Copy(xmlPbId, Length(xmlPbId) - 4 + 1, 4);
+            mSammelPB.Values['Nummer'] := Copy(xmlPbId, Length(xmlPbId) - 4 + 1, 4);
             mSammelPB.Values['PA_Nummer'] := xmlPaNumber;
             mSammelPB.Values['ClientOrder'] := xmlClientOrder;
             mXmlParameterSendEx := TStringList.Create;
@@ -5877,8 +5871,7 @@ begin
               begin
                 Attributes['ID'] := mPbNrMitVersion; // xmlPbId;
                 ChildValues['DATE'] := DateFormat(xmlDate);
-                ChildValues['NUMBER'] :=
-                  Copy(xmlPbId, Length(xmlPbId) - 4 + 1, 4);
+                ChildValues['NUMBER'] := Copy(xmlPbId, Length(xmlPbId) - 4 + 1, 4);
                 ChildValues['PANUMBER'] := xmlPaNumber;
                 ChildValues['CLIENTORDER'] := xmlClientOrder;
                 with AddChild('CLIENT') do
@@ -5906,9 +5899,7 @@ begin
                   // MS: 08.11.0218
                   // Laut Herrn Frigoler die neuen Texte (xmlPiNumberDescription3 und xmlPiNumberDescription4)
                   // einfach dranhängen.
-                  regEx.Subject := AnsiLowerCase(xmlPiNumberDescription1) + ' '
-                    + AnsiLowerCase(xmlPiNumberDescription2 + ' ' +
-                    xmlPiNumberDescription3 + ' ' + xmlPiNumberDescription4);
+                  regEx.Subject := AnsiLowerCase(xmlPiNumberDescription1) + ' ' + AnsiLowerCase(xmlPiNumberDescription2 + ' ' + xmlPiNumberDescription3 + ' ' + xmlPiNumberDescription4);
                   // AnsiReplaceStr(,,)
                   if regEx.Match then
                     xmlTemp := regEx.Groups[2];
@@ -5918,9 +5909,7 @@ begin
                     // MS: 08.11.0218
                     // Laut Herrn Frigoler die neuen Texte (xmlPiNumberDescription3 und xmlPiNumberDescription4)
                     // einfach dranhängen.
-                    xmlPiNumberDescription1 := xmlPiNumberDescription1 + ' ' +
-                      xmlPiNumberDescription2 + ' ' + xmlPiNumberDescription3 +
-                      ' ' + xmlPiNumberDescription4;
+                    xmlPiNumberDescription1 := xmlPiNumberDescription1 + ' ' + xmlPiNumberDescription2 + ' ' + xmlPiNumberDescription3 + ' ' + xmlPiNumberDescription4;
                     // xmlPiNumberDescription2 := xmlTemp;
                   end;
                   // MS: 11.12.0218
@@ -5946,8 +5935,7 @@ begin
                   begin
                     ChildValues['DATE'] := DateFormat(xmlPiNumberReceivedData);
                     ChildValues['VIA'] := xmlPiNumberReceivedVia;
-                    ChildValues['TEMPERATURE'] :=
-                      xmlPiNumberReceivedTemperature;
+                    ChildValues['TEMPERATURE'] := xmlPiNumberReceivedTemperature;
                     ChildValues['STORED'] := '';
                     ChildValues['PACKAGING'] := xmlPiNumberReceivedPackaging;
                     ChildValues['QUANTITY'] := xmlPiNumberReceivedQuantity;
@@ -5957,8 +5945,7 @@ begin
                 with AddChild('ANALYSIS') do
                 begin
                   // Attributes['ID']:=xmlAnalysisId;
-                  Attributes['ID'] := Copy(xmlAnalysisId, 2,
-                    Length(xmlAnalysisId) - 2);
+                  Attributes['ID'] := Copy(xmlAnalysisId, 2, Length(xmlAnalysisId) - 2);
                   ChildValues['DESCRIPTION'] := xmlAnalysisDescription;
                   ChildValues['START'] := DateFormat(xmlAnalysisStart);
                   ChildValues['END'] := DateFormat(xmlAnalysisEnd);
@@ -5980,17 +5967,14 @@ begin
                 xmlTemp := '<?xml version="1.0" encoding="ISO-8859-1"?>' +
                   #13#10 + Xml.Xml.Text;
                 f.Text := xmlTemp;
-                f.Text := StringReplace(f.Text, '[[[', '<',
-                  [rfReplaceAll, rfIgnoreCase]);
-                f.Text := StringReplace(f.Text, ']]]', '>',
-                  [rfReplaceAll, rfIgnoreCase]);
+                f.Text := StringReplace(f.Text, '[[[', '<', [rfReplaceAll, rfIgnoreCase]);
+                f.Text := StringReplace(f.Text, ']]]', '>', [rfReplaceAll, rfIgnoreCase]);
                 // Sollen die XML-Daten per FTP versendet werden?
                 if mPB_perFTP then
                 begin
                   // Daten werden per FTP versendet.
                   // Sind die XML-Daten schon in der Versandliste? (Nur einmal versenden!)
-                  if not TFTP_Data.PruefenEx(xmlPbId, IntToStr(mPbKorrNr),
-                    TFTP_Data.TKategorie.Pruefbericht, mFTP_PruefResult)
+                  if not TFTP_Data.PruefenEx(xmlPbId, IntToStr(mPbKorrNr),TFTP_Data.TKategorie.Pruefbericht, mFTP_PruefResult)
                   // Die XML-Daten sind schon in der Versandliste.
                   then
                     Send_FTP_PruefItem(mFTP_PruefResult)
@@ -6779,14 +6763,19 @@ var
       if IntertekFlag = 9 then
         i := 26; // 08.03.17 2.Seite (XF)
       // MS 11.08.2021
-      // 2.Seite (
+      // 2.Seite
       if IntertekFlag = 10 then
         i := 27;
 
       // MS 15.03.2023
-      // 2.Seite (
+      // 2.Seite
       if IntertekFlag = 11 then
         i := 28;
+
+      // MS 01.07.2026
+      // 2.Seite
+      if IntertekFlag = 12 then
+        i := 29;
 
       // Entsprechend des Wertes von i muss die Datei KOPFXX.DES im Ladis- oder Lafaktu-Verzeichnis vorhanden sein!
       LoadKopfText(Stl, i); // 2.Seite
@@ -8058,6 +8047,10 @@ begin
     if Data.RechDat >= DatumGeti(20, 03, 2023) then
       IntertekFlag := 11;
 
+    // MS 01.07.2026
+    if Data.RechDat >= DatumGeti(01, 07, 2026) then
+      IntertekFlag := 12;
+
     for i := 1 to Paramcount do
       if ParamStr(i) = '/I' then
         IntertekFlag := 9;
@@ -8124,6 +8117,10 @@ begin
   // MS 15.03.2023
   if IntertekFlag = 11 then
     i := 28;
+
+  // MS 01.07.2026
+  if IntertekFlag = 12 then
+    i := 29;
 
   LoadKopfText(Stl, i);
   Seite := 1;
