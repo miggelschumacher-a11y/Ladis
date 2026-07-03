@@ -6363,7 +6363,8 @@ var
       fs := TFilestream.Create(fn, fmShareDenyNone or fmOpenRead);
       Stl.LoadFromStream(fs);
     finally
-      fs.Free;
+      if Assigned(fs)
+      then fs.Free;
     end;
     // mCEO := TKonfigData.StaticLadeCEO();
     // repeat

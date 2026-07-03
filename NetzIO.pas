@@ -511,12 +511,13 @@ end;
 
 //function NetLock(qFnr:integer; qSatznr:integer; qJobNr:integer; aErrInfo : TErrInfo = nil) : boolean;
 function NetLock(qFnr:integer; qSatznr:integer; qJobNr:integer; aMsgWin : THandle = 0) : boolean;
-var i,mLock, mDelayMilliSec : integer;
+var i,mLock,
+    // Wartezeit in Millisekunden bei Lock
+    mDelayMilliSec : integer;
     mNetSub : TNetSub;
     mInfiFile: TIniFile;
 begin
   NetLock:=true;       // diese Funktion wird bei Erfolg per exit verlassen !
-  FStatistik[5]:=FStatistik[5]+1;
   mLock:=NetLockSub(qFnr,qSatznr,qJobNr);
 
   if mLock=0 then exit;
@@ -554,33 +555,17 @@ begin
     exit;              // eigenen PC als Störer erkannt und erledigt
   end;//if
 
-   delay(200);
-   mLock:=NetLockSub(qFnr,qSatznr,qJobNr);
 
-   if mLock=0
+   mInfiFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+   try
+     mDelayMilliSec := mInfiFile.ReadInteger('Ladis','LockDelay',200);
+   finally
+     mInfiFile.Free;
+   end;
+
+   delay(mDelayMilliSec);
+   if (NetLockSub(qFnr,qSatznr,qJobNr) = 0)
    then exit;
-
-//  mInfiFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-//  try
-//    mDelayMilliSec := mInfiFile.ReadInteger('Ladis','LockDelay',200);
-//    // Nicht weniger als 200 Milli-Sekunden
-//    mDelayMilliSec := Math.Max(mDelayMilliSec,200);
-//    // Nicht mehr als 600 Milli-Sekunden
-//    mDelayMilliSec := Math.Min(mDelayMilliSec,600);
-//  finally
-//    mInfiFile.Free;
-//  end;
-//
-//  // Maximal 10 Warte-Zyklen
-//  for I := 0 to 9 do
-//  begin
-//    // warten
-//    delay(mDelayMilliSec);
-//    mLock:=NetLockSub(qFnr,qSatznr,qJobNr);
-//
-//    if mLock=0
-//    then exit;
-//  end;//for
 
   mNetSub:=TNetSub.Create(Application);
   try
