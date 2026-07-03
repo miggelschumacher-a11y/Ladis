@@ -6387,17 +6387,19 @@ var
     if FileExists(fn) = false then
       fn := NormDirVz + 'LAFAKTU\KOPF' + Stri(KopfNr) + '.DES'; // ##
 
-    if FileExists(fn) = false then
-      exit;
-    // then raise ELadisException.CreateFmt('Modul:Auswert - Procedure:AuftragDrucken'+#13#10+'Datei "%s" ist nicht vorhanden!',[fn]);
-
-    try
-      fs := TFilestream.Create(fn, fmShareDenyNone or fmOpenRead);
-    except
+    if FileExists(fn) = false
+    then begin
+      LadisMessage(Format('Vorgang wird abgebrochen!'+#13#10+'Konnte "%s" nicht finden!"',[ExtractFileName(fn)]));
       exit;
     end;
 
-    Stl.LoadFromStream(fs);
+    try
+      fs := TFilestream.Create(fn, fmShareDenyNone or fmOpenRead);
+      Stl.LoadFromStream(fs);
+    finally
+      if Assigned(fs)
+      then fs.Free;
+    end;
     // mCEO := TKonfigData.StaticLadeCEO();
     // repeat
     // mIndex := Stl.IndexOf('Geschäftsführer');
@@ -6409,7 +6411,6 @@ var
     /// /        Reinhold Gehling
     // Stl[mIndex+2] := mCEO;
     // until (false);
-    fs.Free;
   end;
   procedure BriefkopfInterpreter(var Stl: TStringList;
     var Drucker: TDru); { ## }
