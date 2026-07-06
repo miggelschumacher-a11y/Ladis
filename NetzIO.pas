@@ -17,8 +17,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  ComCtrls, StdCtrls, Buttons, uStringlistEx,
-  Typen, Sonstig, ExtCtrls;
+  ComCtrls, StdCtrls, Buttons, uStringlistEx, Typen, Sonstig, ExtCtrls;
 
 const
   MaxNetLock  = 200;
@@ -29,7 +28,6 @@ const
   NetPCFile   = 'NETPCVZ.NES';      //##
 
 type
-
   LockArrayType = array [1..maxNetLock] of record
                       CommFnr: integer;  // File-Nummer lt. File-Table
                       Satznr : integer;  // Satznr, -1 = komplett
@@ -118,7 +116,7 @@ type
     NeuVersuch: TLabel;
     ErrButton: TButton;
     procedure VersuchTimerTick(Sender: TObject);
-    procedure Init(qFnr,qSatznr,qJobnr:integer; HaveToWait:boolean; Lock:integer);
+    procedure Init(qFnr,qSatznr,qJobnr:integer; HaveToWait:boolean; aLock:integer);
     procedure ErrButtonClick(Sender: TObject);
     procedure PauseButtonClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -136,11 +134,11 @@ type
     Selbst   : boolean;  // true: eigener PC stört den Zugriff
     StoerJob : integer;  // Jobnummer des störenden Jobs bei Selbstzugriff
     NewFocus : TMethod;  // Diese Methode aufrufen, um weiterzumachen
-    FprpInfoListe : TStringlist;
+    fInfoListe : TStringlist;
   public
     { Public-Deklarationen }
     Abbruch  : boolean;
-    property prpInfoListe : TStringlist read FprpInfoListe;
+    property InfoListe : TStringlist read fInfoListe;
   end;
 
   TErrInfo = class;// Forward
@@ -179,11 +177,10 @@ type
 
 function NetLock(qFnr:integer; qSatznr:integer; qJobNr:integer; aMsgWin : THandle = 0) : boolean;
 
-
 implementation
 
 uses
-Calls, uStapelVerarbeitung, Math;
+Calls, uStapelVerarbeitung, Math, IniFiles;
 
 
 {$R *.DFM}
@@ -271,7 +268,7 @@ begin
 //trace('         : ok');
 end;
 
-procedure TNetSub.Init(qFnr,qSatznr,qJobnr:integer; HaveToWait:boolean; Lock:integer);
+procedure TNetSub.Init(qFnr,qSatznr,qJobnr:integer; HaveToWait:boolean; aLock:integer);
 var i : integer;
     st,s,s1 : string;
   function DateiKlartext(fn:shortstring; sn:integer) : shortstring;
@@ -316,7 +313,7 @@ var i : integer;
           else Result:=Result+#13+gx('2235:muss teilweise gesperrt werden.');
   end;
 begin
-  FprpInfoListe.Clear; // MS 17.11.2017
+  fInfoListe.Clear; // MS 17.11.2017
   Count:=0;
   if qJobNr>0
     then
@@ -333,8 +330,8 @@ begin
   if (Left+Width)*2 div 3>Screen.Width then Left:=(Screen.Width-Width) div 2;
   if Top<0 then Top:=0;
   if Left<0 then Left:=0;
-  Selbst:=(Lock and $ffff)=PCnr;
-  StoerJob:=Lock shr 16;
+  Selbst:=(aLock and $ffff)=PCnr;
+  StoerJob:=aLock shr 16;
   Abbruch:=false;
   Ergebnis:=false;
   Fnr:=qfnr;
@@ -343,8 +340,8 @@ begin
   st:=DateiKlartext(NetFile[qfnr].FileName,Satznr);
   if Length(st)=0 then
   begin
-    st:=gx('2236:Die Datei')+#13+NetFile[qfnr].FileName+#13+gx('2237:muss gesperrt werden.');
-    FprpInfoListe.Add(st);
+    st := Format('Die Datei "%s" muss gesperrt werden.',[NetFile[qfnr].FileName]);
+    fInfoListe.Add(st);
   end;
   LabInfo.Caption:=st;
   MustWait:=HaveToWait;    // unbedingt warten oder abbrechen möglich
@@ -358,25 +355,25 @@ begin
         PauseButton.Caption:=gx('2238:Wechseln');
         NeuVersuch.Visible:=false;
         s :=gx('2239:Sie blockieren sich selbst mit einer anderen Teilanwendung!')+#13;
-        s:= s + gx('2240:(Job-Nr. ')+stri(Lock shr 16)+')'+#13;
+        s:= s + gx('2240:(Job-Nr. ')+stri(aLock shr 16)+')'+#13;
         // MS 17.11.2017 Beginn
         st:= st + s;
-        FprpInfoListe.Add(s);
+        fInfoListe.Add(s);
         // MS 17.11.2017 Ende
-        NewFocus:=JobList[Lock shr 16].Focus;  // Umschaltung auf störenden Job
+        NewFocus:=JobList[aLock shr 16].Focus;  // Umschaltung auf störenden Job
         if MustWait
           then
             begin
               PauseButton.Enabled:=true;
               PauseButton.Caption:=gx('2241:Wechseln');     // auf anderen Job
               ErrButton.Caption:=gx('2242:Fertig');
-              if (Lock shr 16)>0
+              if (aLock shr 16)>0
                 then
                 begin
-                  s := gx('2243:Verlassen Sie bitte kurzfristig "')+JobList[Lock shr 16].Name+'".';
+                  s := gx('2243:Verlassen Sie bitte kurzfristig "')+JobList[aLock shr 16].Name+'".';
                   // MS 17.11.2017 Beginn
                   st:= st + s;
-                  FprpInfoListe.Add(s);
+                  fInfoListe.Add(s);
                   // MS 17.11.2017 Ende
                 end
                 else
@@ -385,7 +382,7 @@ begin
                        gx('2245:damit es hier weitergehen kann...');
                   // MS 17.11.2017 Beginn
                   st:= st + s;
-                  FprpInfoListe.Add(s);
+                  fInfoListe.Add(s);
                   // MS 17.11.2017 Ende
                 end;
               //ModalResult:=mrRetry;
@@ -396,10 +393,10 @@ begin
               s:= gx('2246:Brechen Sie diesen oder den anderen Vorgang ab!');
               // MS 17.11.2017 Beginn
               st:= st + s;
-              FprpInfoListe.Add(s);
+              fInfoListe.Add(s);
               // MS 17.11.2017 Ende
             end;
-        NewFocus:=JobList[Lock shr 16].Focus;  // Umschaltung auf störenden Job
+        NewFocus:=JobList[aLock shr 16].Focus;  // Umschaltung auf störenden Job
       end
     else
       begin
@@ -408,32 +405,29 @@ begin
         NeuVersuch.Visible:=false;
         PauseButton.Caption:=gx('2247:Pause');
         ErrButton.Caption:=gx('2248:Abbrechen');
-        i:=Lock and $FFFF;
+        i:=aLock and $FFFF;
         if NetPCs[i].belegt=0 then LoadNetPcListe;
         // MS 17.11.2017 Beginn
 //        s :=sx1(gx('2249:Diese wird jedoch vom PC "%1" benutzt.'),Strip(NetPCs[i].Name))+#13;
-        s := Format('Diese wird jedoch vom PC "%s" -- Mitarbeiter(in) "%s" benutzt.',[Strip(NetPCs[i].Name), Strip(NetPCs[i].Mitarb)]);
-        FprpInfoListe.Add(s);
+        s := Format('Sie wird jedoch vom PC "%s" -- Mitarbeiter(in) "%s" benutzt.',[Strip(NetPCs[i].Name), Strip(NetPCs[i].Mitarb)]);
+        fInfoListe.Add(s);
         st:= s + #13;
-        // MS 17.11.2017 Ende
-        if MustWait
-          then
-          begin
+
+        if (qJobnr > 0)
+        then begin
+          if MustWait
+          then begin
             s := gx('2250:Abbrechen ist hier nicht möglich.');
-            // MS 17.11.2017 Beginn
             st:= st + s;
-            FprpInfoListe.Add(s);
-            // MS 17.11.2017 Ende
-          end
-          else
+            fInfoListe.Add(s);
+          end else
           begin
             s := gx('2251:Warten Sie einen Moment, oder betätigen Sie "Abbrechen",')+#13+
                  gx('2252:um zunächst anderes zu erledigen.')  ;
-            // MS 17.11.2017 Beginn
             st:= st + s;
-            FprpInfoListe.Add(s);
-            // MS 17.11.2017 Ende
-          end;
+            fInfoListe.Add(s);
+          end;//if
+        end;//if
       end;
   LabSperr.Caption:=st;
   Count:=0;
@@ -461,15 +455,15 @@ begin
       begin
         i:=Lock and $FFFF;
         if NetPCs[i].belegt=0 then LoadNetPcListe;
-        FprpInfoListe.Add(st);
+        fInfoListe.Add(st);
         //st:=sx1(gx('2253:Diese wird jedoch vom PC "%1" benutzt.'),Strip(NetPCs[i].Name))+#13;
         st := Format('Diese wird jedoch vom PC "%s" -- Mitarbeiter(in) "%s" benutzt.',[Strip(NetPCs[i].Name), Strip(NetPCs[i].Mitarb)]);
-        FprpInfoListe.Add(st);
+        fInfoListe.Add(st);
         if MustWait
           then st:=st+gx('2254:Abbrechen ist hier nicht möglich.')
           else st:=st+gx('2255:Warten Sie einen Moment, oder betätigen Sie "Abbrechen",')+#13+
                 gx('2256:um zunächst anderes zu erledigen.')  ;
-        FprpInfoListe.Add(st);
+        fInfoListe.Add(st);
         LabSperr.Caption:=st;
       end;
 end;
@@ -517,70 +511,84 @@ end;
 
 //function NetLock(qFnr:integer; qSatznr:integer; qJobNr:integer; aErrInfo : TErrInfo = nil) : boolean;
 function NetLock(qFnr:integer; qSatznr:integer; qJobNr:integer; aMsgWin : THandle = 0) : boolean;
-var i,Lock : integer;
-    NetSub : TNetSub;
+var i,mLock,
+    // Wartezeit in Millisekunden bei Lock
+    mDelayMilliSec : integer;
+    mNetSub : TNetSub;
+    mInfiFile: TIniFile;
 begin
   NetLock:=true;       // diese Funktion wird bei Erfolg per exit verlassen !
-  FStatistik[5]:=FStatistik[5]+1;
-  Lock:=NetLockSub(qFnr,qSatznr,qJobNr);
-  if Lock=0 then exit;
-  if (Lock and $ffff)=PCnr
-    then
+  mLock:=NetLockSub(qFnr,qSatznr,qJobNr);
+
+  if mLock=0 then exit;
+  if (mLock and $ffff)=PCnr
+  then begin
+    mNetSub:=TNetSub.Create(Application);
+    try
+      mNetSub.Init(qFnr,qSatznr,qJobNr,false,mLock);    // mit Abbrechen möglich
+      mNetSub.VersuchTimer.Enabled:=false;        // ohne Timer
+      mNetSub.PauseButton.Caption:=gx('2259:Wechseln');    // auf anderen Job
+      // MS 17.11.2017 Beginn
+      // Wenn "aMsgWin" zugewiesen ist, wird nicht das bisherige
+      // Standard-Fenster beim Lock-Error gezeigt, sondern eine Message an das entsprechende Handle gesendet.
+      if aMsgWin > 0 then
       begin
-        NetSub:=TNetSub.Create(Application);
-        try
-          NetSub.Init(qFnr,qSatznr,qJobNr,false,Lock);    // mit Abbrechen möglich
-          NetSub.VersuchTimer.Enabled:=false;        // ohne Timer
-          NetSub.PauseButton.Caption:=gx('2259:Wechseln');    // auf anderen Job
-          // MS 17.11.2017 Beginn
-          // Wenn "aMsgWin" zugewiesen ist, wird nicht das bisherige
-          // Standard-Fenster beim Lock-Error gezeigt, sondern eine Message
-          // an das entsprechende Fenster gesendet.
-          if aMsgWin > 0 then
-          begin
-            PostMessage(aMsgWin, cMsgInfo, Integer(NetSub.prpInfoListe),Integer(TInfoTyp.Fehler));
-            Application.ProcessMessages;
-          end
-          else
-          // MS 17.11.2017 Ende
-          // Es wird, wie bisher, das Standard-Fenster beim Lock-Error gezeigt.
-          begin
-            i:=NetSub.Showmodal;
-          end;
-          if i=mrRetry               // Codierung für Wechseln auf anderen Job
-            then NetSub.NewFocus;    // ruft SetFocus des anderen Jobs auf
-        finally
-          NetSub.Free;
-        end;
-        if i=mrOk then exit;          // Erfolg gehabt, fertig gesperrt
-        NetLock:=false;    // hat nicht geklappt oder wurde abgebrochen
-        exit;              // eigenen PC als Störer erkannt und erledigt
+        PostMessage(aMsgWin,
+                    cMsgInfo,
+                    Integer(mNetSub.InfoListe),
+                    Integer(TInfoTyp.Fehler));
+        Application.ProcessMessages;
+      end
+      else
+      // MS 17.11.2017 Ende
+      // Es wird, wie bisher, das Standard-Fenster beim Lock-Error gezeigt.
+      begin
+        i:=mNetSub.Showmodal;
       end;
-  delay(200); // 0,2 Sekunden warten
-  if NetLockSub(qFnr,qSatznr,qJobNr)=0 then exit;
-  delay(500); // 1/2 Sekunde warten
-  Lock:=NetLockSub(qFnr,qSatznr,qJobNr);
-  if Lock=0 then exit;
-  NetSub:=TNetSub.Create(Application);
+      if i=mrRetry               // Codierung für Wechseln auf anderen Job
+        then mNetSub.NewFocus;    // ruft SetFocus des anderen Jobs auf
+    finally
+      mNetSub.Free;
+    end;
+    if i=mrOk then exit;          // Erfolg gehabt, fertig gesperrt
+    NetLock:=false;    // hat nicht geklappt oder wurde abgebrochen
+    exit;              // eigenen PC als Störer erkannt und erledigt
+  end;//if
+
+
+   mInfiFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+   try
+     mDelayMilliSec := mInfiFile.ReadInteger('Ladis','LockDelay',200);
+   finally
+     mInfiFile.Free;
+   end;
+
+   delay(mDelayMilliSec);
+   if (NetLockSub(qFnr,qSatznr,qJobNr) = 0)
+   then exit;
+
+  mNetSub:=TNetSub.Create(Application);
   try
-    NetSub.Init(qFnr,qSatznr,qJobNr,false,Lock);    // mit Abbrechen möglich
+    mNetSub.Init(qFnr,qSatznr,qJobNr,false,mLock);    // mit Abbrechen möglich
     // MS 20.11.2017 Beginn
     // Wenn "aMsgWin" zugewiesen ist, wird nicht das bisherige
-    // Standard-Fenster beim Lock-Error gezeigt, sondern eine Message
-    // an das entsprechende Fenster gesendet.
+    // Standard-Fenster beim Lock-Error gezeigt, sondern eine Message an das entsprechende Fenster gesendet.
     if aMsgWin > 0 then
     begin
-      PostMessage(aMsgWin, cMsgInfo, Integer(NetSub.prpInfoListe), Integer(TInfoTyp.Fehler));
+      PostMessage(aMsgWin,
+                  cMsgInfo,
+                  Integer(mNetSub.InfoListe),
+                  Integer(TInfoTyp.Fehler));
       Application.ProcessMessages;
     end
     else
-      i:=NetSub.Showmodal;
+      i:=mNetSub.Showmodal;
     // MS 20.11.2017 Ende
     if i=mrRetry
-      then NetSub.NewFocus;    // ruft SetFocus des anderen Jobs auf
-    NetSub.VersuchTimer.Enabled:=false;  // Timer anhalten
+      then mNetSub.NewFocus;    // ruft SetFocus des anderen Jobs auf
+    mNetSub.VersuchTimer.Enabled:=false;  // Timer anhalten
   finally
-    NetSub.Free;
+    mNetSub.Free;
   end;
   if i=mrOk then exit;          // Erfolg gehabt, fertig gesperrt
   NetLock:=false;    // hat nicht geklappt oder wurde abgebrochen
@@ -2092,12 +2100,12 @@ end;                            {##}
 procedure TNetSub.FormCreate(Sender: TObject);
 begin
   {$I *.txt}
-  FprpInfoListe := TStringlist.Create;
+  fInfoListe := TStringlist.Create;
 end;
 
 procedure TNetSub.FormDestroy(Sender: TObject);
 begin
-  FprpInfoListe.Free;
+  fInfoListe.Free;
 end;
 
 { TErrInfo }

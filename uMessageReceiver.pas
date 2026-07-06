@@ -15,31 +15,54 @@ type
   private
     fMessageReceiverPrc: TMessageReceiverPrc;
     fMsgReceiver: THandle;
+    fInfo: TStringlist;
+  protected
+    procedure DefaultMessageReceiverPrc(var aMsg: TMessage);
   public
-    constructor Create(aMessageReceiverPrc: TMessageReceiverPrc); reintroduce;
+    constructor CreateMessageReceiver(aMessageReceiverPrc: TMessageReceiverPrc = nil);
     destructor Destroy; override;
     property MsgReceiver: THandle read fMsgReceiver;
+    property Info: TStringlist read fInfo write fInfo;
   end;
 
 
 implementation
 
+uses
+  Typen;
+
 {
 ************************************************************************************************************************************************************************************************************************************************* TMessageReceiver *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TMessageReceiver.Create(aMessageReceiverPrc: TMessageReceiverPrc);
+constructor TMessageReceiver.CreateMessageReceiver(aMessageReceiverPrc: TMessageReceiverPrc = nil);
 begin
   inherited Create(nil);
-  fMessageReceiverPrc := aMessageReceiverPrc;
-  fMsgReceiver := AllocateHWnd(aMessageReceiverPrc);
+  if Assigned(aMessageReceiverPrc)
+  then fMessageReceiverPrc := aMessageReceiverPrc
+  else fMessageReceiverPrc := DefaultMessageReceiverPrc;
+
+  fMsgReceiver := AllocateHWnd(fMessageReceiverPrc);
+  fInfo := TStringlist.Create;
 end;
 
 destructor TMessageReceiver.Destroy;
 begin
+  fInfo.Free;
   DeallocateHWnd(fMsgReceiver);
   inherited Destroy;
 end;
 
 
+
+procedure TMessageReceiver.DefaultMessageReceiverPrc(var aMsg: TMessage);
+begin
+  if(aMsg.Msg = cMsgInfo)
+  then begin
+    if(aMsg.LParam = Integer(TInfoTyp.Fehler))
+    then Info.Add('Fehler');
+
+    Info.AddStrings(TStringlist(Integer(aMsg.WParam)));
+  end;
+end;
 
 end.

@@ -357,25 +357,35 @@ function TEvalDataList.FindPI(const aPI: string; aFindList: TEvalDataList; aSort
 var
   mTmp: TEvalData;
   mTmpLadisProbe: ProbenType;
+  mSorter: TSortPI;
 begin
   if not aSorted
   then SortPI;
 
   mTmp := TEvalData.Create;
+  mSorter := TSortPI.Create;
   try
     FillChar(mTmpLadisProbe,SizeOf(mTmpLadisProbe),0);
     mTmpLadisProbe.PiDat := TProbe.StaticExtractPiDat(aPI);
     mTmpLadisProbe.PiLfd := TProbe.StaticExtractPiLfd(aPI);
     mTmp.Probe.LadisProbe := mTmpLadisProbe;
-    result := Find(mTmp, aFindList, TSortPI.Create, false, aStartIndex);
+    result := Find(mTmp, aFindList, mSorter, false, aStartIndex);
   finally
     mTmp.Free;
+    mSorter.Free;
   end;
 end;
 
 procedure TEvalDataList.SortPI;
+var
+  mSorter: TEvalDataList.TSortPI;
 begin
-  Sort((TComparer<TEvalData>(TEvalDataList.TSortPI.Create)));
+  mSorter := TEvalDataList.TSortPI.Create;
+  try
+    Sort((TComparer<TEvalData>(mSorter)));
+  finally
+    mSorter.Free;
+  end;
 end;
 
 {

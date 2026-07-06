@@ -304,90 +304,111 @@ end;
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandListe ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPbVersandListe.FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortDatei: TSortDatei;
 begin
-  result := Find(TPbVersand.Create(aDatei,
-                                   '',
-                                   0,
-                                   '',
-                                   '',
-                                   0,
-                                   0,
-                                   '',
-                                   false,
-                                   TPbVersandStatus.pbvsUnbestimmt,
-                                   false,
-                                   0,
-                                   '',
-                                   '',
-                                   0,
-                                   '',
-                                   TFormularTyp.ftUnbestimmt,
-                                   false,
-                                   0,
-                                   '',
-                                   0),
-                                   aFindList,
-                                   TComparer<IProbenAnalyse>(TSortDatei.Create),
-                                   false,
-                                   aStartIndex);
+  mSortDatei:= TSortDatei.Create;
+  try
+    result := Find(TPbVersand.Create(aDatei,
+                                     '',
+                                     0,
+                                     '',
+                                     '',
+                                     0,
+                                     0,
+                                     '',
+                                     false,
+                                     TPbVersandStatus.pbvsUnbestimmt,
+                                     false,
+                                     0,
+                                     '',
+                                     '',
+                                     0,
+                                     '',
+                                     TFormularTyp.ftUnbestimmt,
+                                     false,
+                                     0,
+                                     '',
+                                     0),
+                                     aFindList,
+                                     TComparer<IProbenAnalyse>(mSortDatei),
+                                     false,
+                                     aStartIndex);
+  finally
+    mSortDatei.Free;
+  end;
 end;
 
 function TPbVersandListe.FindPB(const aPbMitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPB_MitVersion: TSortPB_MitVersion;
 begin
-  result := Find(TPbVersand.Create('', // aDatei,
-                                   aPbmitVersion,
-                                   0,
-                                   '',
-                                   '',
-                                   0,
-                                   0, // aKundeNr,
-                                   '',
-                                   false,
-                                   TPbVersandStatus.pbvsUnbestimmt,
-                                   false,
-                                   0,
-                                   '',
-                                   '',
-                                   0,
-                                   '',
-                                   TFormularTyp.ftUnbestimmt,
-                                   false,
-                                   0,
-                                   '',
-                                   0), // <-- TPbVersand.Create
-                                   aFindList,
-                                   TComparer<IProbenAnalyse>(TSortPB_MitVersion.Create),
-                                   false,
-                                   aStartIndex);
+  mSortPB_MitVersion := TSortPB_MitVersion.Create;
+  try
+    result := Find(TPbVersand.Create('', // aDatei,
+                                     aPbmitVersion,
+                                     0,
+                                     '',
+                                     '',
+                                     0,
+                                     0, // aKundeNr,
+                                     '',
+                                     false,
+                                     TPbVersandStatus.pbvsUnbestimmt,
+                                     false,
+                                     0,
+                                     '',
+                                     '',
+                                     0,
+                                     '',
+                                     TFormularTyp.ftUnbestimmt,
+                                     false,
+                                     0,
+                                     '',
+                                     0), // <-- TPbVersand.Create
+                                     aFindList,
+                                     TComparer<IProbenAnalyse>(mSortPB_MitVersion),
+                                     false,
+                                     aStartIndex);
+  finally
+    mSortPB_MitVersion.Free;
+  end;
 end;
 
 function TPbVersandListe.FindPbKundeFormularTypDatei(const aDatei: string; aKundeNr: LongWord; aFormularTyp: TFormularTyp; const aPBmitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSortPbKundeFormularTypDatei: TSortPbKundeFormularTypDatei;
 begin
-  result := Find(TPbVersand.Create(aDatei,
-                                   aPbmitVersion,
-                                   0,
-                                   '',
-                                   '',
-                                   0,
-                                   aKundeNr,
-                                   '',
-                                   false,
-                                   TPbVersandStatus.pbvsUnbestimmt,
-                                   false,
-                                   0,
-                                   '',
-                                   '',
-                                   0,
-                                   '',
-                                   aFormularTyp,
-                                   false,
-                                   0,
-                                   '',
-                                   0), // <-- TPbVersand.Create
-                                   aFindList,
-                                   TComparer<IProbenAnalyse>(TSortPbKundeFormularTypDatei.Create),
-                                   false,
-                                   aStartIndex);
+  mSortPbKundeFormularTypDatei := TSortPbKundeFormularTypDatei.Create;
+  try
+    result := Find(TPbVersand.Create(aDatei,
+                                     aPbmitVersion,
+                                     0,
+                                     '',
+                                     '',
+                                     0,
+                                     aKundeNr,
+                                     '',
+                                     false,
+                                     TPbVersandStatus.pbvsUnbestimmt,
+                                     false,
+                                     0,
+                                     '',
+                                     '',
+                                     0,
+                                     '',
+                                     aFormularTyp,
+                                     false,
+                                     0,
+                                     '',
+                                     0), // <-- TPbVersand.Create
+                                     aFindList,
+                                     TComparer<IProbenAnalyse>(mSortPbKundeFormularTypDatei),
+                                     false,
+                                     aStartIndex);
+  finally
+    mSortPbKundeFormularTypDatei.Free;
+  end;
 end;
 
 procedure TPbVersandListe.SortDatei;
@@ -403,13 +424,27 @@ begin
 end;
 
 procedure TPbVersandListe.SortPbFormularTypDatei;
+var
+  mSortPbFormularTypDatei: TPbVersandListe.TSortPbFormularTypDatei;
 begin
-  Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortPbFormularTypDatei.Create)));
+  mSortPbFormularTypDatei := TPbVersandListe.TSortPbFormularTypDatei.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortPbFormularTypDatei)));
+  finally
+    mSortPbFormularTypDatei.Free;
+  end;
 end;
 
 procedure TPbVersandListe.SortPbKundeFormularTypDatei;
+var
+  mSortPbKundeFormularTypDatei: TSortPbKundeFormularTypDatei;
 begin
-  Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortPbKundeFormularTypDatei.Create)));
+  mSortPbKundeFormularTypDatei := TPbVersandListe.TSortPbKundeFormularTypDatei.Create;
+  try
+    Sort((TComparer<IProbenAnalyse>(mSortPbKundeFormularTypDatei)));
+  finally
+    mSortPbKundeFormularTypDatei.Free;
+  end;
 end;
 
 {
