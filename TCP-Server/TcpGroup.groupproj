@@ -1,48 +1,72 @@
-﻿	<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-		<PropertyGroup>
-			<ProjectGuid>{8421FA0C-D385-4E4A-B9CC-09A058A2B035}</ProjectGuid>
-		</PropertyGroup>
-		<ItemGroup>
-			<Projects Include="TcpPackage.dproj">
-				<Dependencies/>
-			</Projects>
-			<Projects Include="TcpServer.dproj">
-				<Dependencies/>
-			</Projects>
-		</ItemGroup>
-		<ProjectExtensions>
-			<Borland.Personality>Default.Personality.12</Borland.Personality>
-			<Borland.ProjectType/>
-			<BorlandProject>
-				<Default.Personality/>
-			</BorlandProject>
-		</ProjectExtensions>
-		<Target Name="TcpPackage">
-			<MSBuild Projects="TcpPackage.dproj"/>
-		</Target>
-		<Target Name="TcpPackage:Clean">
-			<MSBuild Projects="TcpPackage.dproj" Targets="Clean"/>
-		</Target>
-		<Target Name="TcpPackage:Make">
-			<MSBuild Projects="TcpPackage.dproj" Targets="Make"/>
-		</Target>
-		<Target Name="TcpServer">
-			<MSBuild Projects="TcpServer.dproj"/>
-		</Target>
-		<Target Name="TcpServer:Clean">
-			<MSBuild Projects="TcpServer.dproj" Targets="Clean"/>
-		</Target>
-		<Target Name="TcpServer:Make">
-			<MSBuild Projects="TcpServer.dproj" Targets="Make"/>
-		</Target>
-		<Target Name="Build">
-			<CallTarget Targets="TcpPackage;TcpServer"/>
-		</Target>
-		<Target Name="Clean">
-			<CallTarget Targets="TcpPackage:Clean;TcpServer:Clean"/>
-		</Target>
-		<Target Name="Make">
-			<CallTarget Targets="TcpPackage:Make;TcpServer:Make"/>
-		</Target>
-		<Import Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')" Project="$(BDS)\Bin\CodeGear.Group.Targets"/>
-	</Project>
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{ECEB3A1E-DA46-46D9-A075-1CA691986888}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="C:\Users\Michael.Schumacher\OneDrive - Intertek\Documents\Embarcadero\Studio\Projekte\TcpClientServerPackage.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="LadisUserController.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="..\Ladis.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="..\TCP-Client\Client.dproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="TcpClientServerPackage">
+        <MSBuild Projects="C:\Users\Michael.Schumacher\OneDrive - Intertek\Documents\Embarcadero\Studio\Projekte\TcpClientServerPackage.dproj"/>
+    </Target>
+    <Target Name="TcpClientServerPackage:Clean">
+        <MSBuild Projects="C:\Users\Michael.Schumacher\OneDrive - Intertek\Documents\Embarcadero\Studio\Projekte\TcpClientServerPackage.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="TcpClientServerPackage:Make">
+        <MSBuild Projects="C:\Users\Michael.Schumacher\OneDrive - Intertek\Documents\Embarcadero\Studio\Projekte\TcpClientServerPackage.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="LadisUserController">
+        <MSBuild Projects="LadisUserController.dproj"/>
+    </Target>
+    <Target Name="LadisUserController:Clean">
+        <MSBuild Projects="LadisUserController.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="LadisUserController:Make">
+        <MSBuild Projects="LadisUserController.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Ladis">
+        <MSBuild Projects="..\Ladis.dproj"/>
+    </Target>
+    <Target Name="Ladis:Clean">
+        <MSBuild Projects="..\Ladis.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Ladis:Make">
+        <MSBuild Projects="..\Ladis.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Client">
+        <MSBuild Projects="..\TCP-Client\Client.dproj"/>
+    </Target>
+    <Target Name="Client:Clean">
+        <MSBuild Projects="..\TCP-Client\Client.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Client:Make">
+        <MSBuild Projects="..\TCP-Client\Client.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="TcpClientServerPackage;LadisUserController;Ladis;Client"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="TcpClientServerPackage:Clean;LadisUserController:Clean;Ladis:Clean;Client:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="TcpClientServerPackage:Make;LadisUserController:Make;Ladis:Make;Client:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>

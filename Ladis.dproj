@@ -127,12 +127,12 @@
         <DCC_LongStrings>true</DCC_LongStrings>
         <VerInfo_MinorVer>7</VerInfo_MinorVer>
         <VerInfo_MajorVer>2026</VerInfo_MajorVer>
-        <VerInfo_Release>2</VerInfo_Release>
+        <VerInfo_Release>8</VerInfo_Release>
         <Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
         <DCC_TypedAtParameter>false</DCC_TypedAtParameter>
         <DCC_MapFile>3</DCC_MapFile>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2026.7.2.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2026.7.8.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
         <VerInfo_Locale>1033</VerInfo_Locale>
         <BT_BuildType>Debug</BT_BuildType>
         <AppDPIAwarenessMode>none</AppDPIAwarenessMode>
@@ -656,11 +656,6 @@
         <DCCReference Include="uString.pas"/>
         <DCCReference Include="uStringlistEx.pas"/>
         <DCCReference Include="uTCP.pas"/>
-        <DCCReference Include="uTextbausteinData.pas">
-            <Form>TextbausteinData</Form>
-            <DesignClass>TDataModule</DesignClass>
-        </DCCReference>
-        <DCCReference Include="uTextbausteinManager.pas"/>
         <DCCReference Include="uUniLabCSV.pas"/>
         <DCCReference Include="uUniLabFertigware.pas"/>
         <DCCReference Include="uUniLabInfo.pas"/>
@@ -793,6 +788,22 @@
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uKundeManager.pas"/>
+        <DCCReference Include="dTextbaustein.pas">
+            <Form>TextbausteinDB</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uTextbausteinManager.pas"/>
+        <DCCReference Include="dA_Version.pas">
+            <Form>A_VersionData</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="uA_VersionManager.pas"/>
+        <DCCReference Include="uA_VersionTextForm.pas">
+            <Form>A_VersionTextForm</Form>
+        </DCCReference>
+        <DCCReference Include="uA_VersionProbenAnalyseForm.pas">
+            <Form>A_VersionProbenAnalyseForm</Form>
+        </DCCReference>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
@@ -1009,6 +1020,8 @@
                     <VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
                 </VersionInfoKeys>
                 <Excluded_Packages>
+                    <Excluded_Packages Name="C:\Projekte\Login-Controller\LoginUser.bpl">Datei C:\Projekte\Login-Controller\LoginUser.bpl nicht gefunden</Excluded_Packages>
+                    <Excluded_Packages Name="C:\Projekte\Login-Controller\LoginUserBase.bpl">Datei C:\Projekte\Login-Controller\LoginUserBase.bpl nicht gefunden</Excluded_Packages>
                     <Excluded_Packages Name="$(BDSBIN)\dcloffice2k290.bpl">Microsoft Office 2000 Beispiele für gekapselte Komponenten für Automatisierungsserver</Excluded_Packages>
                     <Excluded_Packages Name="$(BDSBIN)\dclofficexp290.bpl">Microsoft Office XP Beispiele für gekapselte Komponenten für Automation Server</Excluded_Packages>
                 </Excluded_Packages>

@@ -9682,7 +9682,8 @@ begin
                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier])
             then exit;
 
-            if not CheckA_Version(PSatz,
+            if (PSatz.PbKorrNr > 0)
+            and not CheckA_Version(PSatz,
                                   AnSatz,
                                   mSprachenListePB[0])
             then exit;
