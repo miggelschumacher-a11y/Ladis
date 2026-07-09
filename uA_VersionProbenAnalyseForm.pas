@@ -308,7 +308,9 @@ end;
 
 procedure TA_VersionProbenAnalyseForm.onA_VersionAfterCancel(var Msg: TMessage);
 begin
-  edAuswahl.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsString;
+  if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
+  then edAuswahl.Text := srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsString
+  else edAuswahl.Text := '';
 end;
 
 procedure TA_VersionProbenAnalyseForm.OnA_VersionAfterPost(var Msg: TMessage);
