@@ -556,14 +556,14 @@ begin
   end;//if
 
 
-   mInfiFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-   try
-     mDelayMilliSec := mInfiFile.ReadInteger('Ladis','LockDelay',200);
-   finally
-     mInfiFile.Free;
-   end;
+//   mInfiFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+//   try
+//     mDelayMilliSec := mInfiFile.ReadInteger('Ladis','LockDelay',200);
+//   finally
+//     mInfiFile.Free;
+//   end;
 
-   delay(mDelayMilliSec);
+   delay(200);
    if (NetLockSub(qFnr,qSatznr,qJobNr) = 0)
    then exit;
 
