@@ -64,6 +64,7 @@ end;
 procedure TBasisThread.DoTerminate;
 begin
   SuspendWork;
+  Terminate;
 end;
 
 procedure TBasisThread.Execute;
