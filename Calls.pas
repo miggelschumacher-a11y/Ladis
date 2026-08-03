@@ -3808,10 +3808,21 @@ end;
 procedure SaveProbe(Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
 var
   mProbeManager: TProbeManager;
+  mDummy: TProbe;
 begin
   mProbeManager:= TProbeManager.Create;
   try
     mProbeManager.SpeicherProbeDB(Satz);
+    mDummy:= TProbe.Create;
+    try
+      mDummy.LadisProbe := Satz;
+      TPrognose.StaticDoPrognose(mDummy,
+                                 Zugriff.Nummer,
+                                 false //Ohne Prognose-Protokoll
+                                 );
+    finally
+      mDummy.Free;
+    end;
 
     if Assigned(aProbenAnalysenListe)
     then mProbeManager.SpeicherProbenAnalyse(aProbenAnalysenListe)

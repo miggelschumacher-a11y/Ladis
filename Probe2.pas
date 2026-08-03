@@ -1240,6 +1240,7 @@ begin
           // trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
         end;
 
+
         if (fArchivMj = 0)
         then SaveProbe(fSatzNr,
                        Data,
@@ -1265,6 +1266,7 @@ begin
                                         false (*Ohne Prognose-Protokoll *));
 
         mEvalData.Probe.LadisProbe := Data;
+
         mEvalData.MessageWin := Handle;
         PostMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
@@ -12663,12 +12665,6 @@ begin
       // Speicher wird in TMain.OnEvalDB_Call freigegeben
       mEvalData := TEvalData.create;
       try
-        // Fuer die Prognose
-        mProbe.LadisProbe := Data;
-        TPrognose.StaticDoPrognose( mProbe,
-                                    Zugriff.Nummer,
-                                    false // false ->  // Ohne Prognose-Protokoll
-                                  );
         for I := 0 to ProbenAnalysenListe.Count - 1
         do begin
           mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[i]);
