@@ -102,24 +102,26 @@ begin
   if (aLadisProbe.PruefAuftrag[aUlfd].Art <=  0) or IgnorKunde(aFaktuSatz.KuNr)
   then exit;
 
-  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr > 0)
-  then begin
-    result := true;
-
-    if (aLadisProbe.PruefAuftrag[aUlfd].PaNr <> aFaktuSatz.PaNr)
-    then begin
-      Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Probenanalyse-PA-Nr %d ist ungleich Faktusatz-PA-Nr %d !',[TProbe.Static_GetPI(aLadisProbe),
-                                                                                                                                              aUlfd,
-                                                                                                                                              aLadisProbe.PruefAuftrag[aUlfd].PaNr,
-                                                                                                                                              aFaktuSatz.PaNr
-                                                                                                                                              ]));
-      result := false;
-    end;
-  end
-  else begin
+//  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr > 0)
+//  then begin
+//    result := true;
+//
+//    if (aLadisProbe.PruefAuftrag[aUlfd].PaNr <> aFaktuSatz.PaNr)
+//    then begin
+//      Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Probenanalyse-PA-Nr %d ist ungleich Faktusatz-PA-Nr %d !',[TProbe.Static_GetPI(aLadisProbe),
+//                                                                                                                                              aUlfd,
+//                                                                                                                                              aLadisProbe.PruefAuftrag[aUlfd].PaNr,
+//                                                                                                                                              aFaktuSatz.PaNr
+//                                                                                                                                              ]));
+//      result := false;
+//    end;
+//  end
+  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr <= 0) then
+  begin
     Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aLadisProbe),aUlfd]));
     result := false;
-  end;
+  end
+  else result := true;
 
   if(aLadisProbe.PruefAuftrag[aUlfd].PBDat > 0)
   then result := result and true
