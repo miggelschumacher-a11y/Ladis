@@ -785,6 +785,7 @@
         </DCCReference>
         <DCCReference Include="dLadisKunde.pas">
             <Form>LadisKundeData</Form>
+            <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="uKundeManager.pas"/>
@@ -1039,6 +1040,7 @@
                         <Overwrite>true</Overwrite>
                     </Platform>
                 </DeployFile>
+                <DeployFile LocalName="Ladis.rsm" Configuration="Debug" Class="DebugSymbols"/>
                 <DeployFile LocalName="LadisProjectGroup.groupproj" Configuration="Debug" Class="ProjectFile">
                     <Platform Name="Win32">
                         <RemoteDir>.\</RemoteDir>

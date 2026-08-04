@@ -9,14 +9,13 @@ uses
 type
   TWIP_Preisermittlung = class(TPreisErmittlung)
   private
-    fWorkInProgressData: TWorkInProgressData;
-    fPaketNrCmpList: TStringlist;
-    fDatum: TTag;
-    fDieseKundenNicht: TStringlist;
+      fWorkInProgressData: TWorkInProgressData;
+      fPaketNrCmpList: TStringlist;
+      fDatum: TTag;
+      fDieseKundenNicht: TStringlist;
     const
       cOperator = 0;
       cWert = cOperator + 1;
-
     function IgnorKunde(aKundeNr: Integer): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
   protected
@@ -94,13 +93,18 @@ begin
   end;
 end;
 
-
 function TWIP_Preisermittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean;
 begin
-  result := false;
+  if inherited CheckProbenAnalyse(aLadisProbe,aUlfd,aFaktuSatz)and not IgnorKunde(aFaktuSatz.KuNr)
+  then result := true
+  else begin
+    result := false;
+    exit;
+  end;
 
-  if (aLadisProbe.PruefAuftrag[aUlfd].Art <=  0) or IgnorKunde(aFaktuSatz.KuNr)
-  then exit;
+
+//  if (aLadisProbe.PruefAuftrag[aUlfd].Art <=  0)
+//  then exit;
 
 //  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr > 0)
 //  then begin
@@ -120,8 +124,7 @@ begin
   begin
     Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aLadisProbe),aUlfd]));
     result := false;
-  end
-  else result := true;
+  end;
 
   if(aLadisProbe.PruefAuftrag[aUlfd].PBDat > 0)
   then result := result and true
@@ -266,6 +269,7 @@ begin
     end;
   end;//for
 end;
+
 
 
 
