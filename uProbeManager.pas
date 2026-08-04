@@ -283,7 +283,13 @@ type
     /// </summary>
     procedure ProbenNeuAnlegen(aProbenListe: TProbenListe);
     class procedure StaticDoppelteProben; static;
+    class procedure StaticSucheDoppelte; static;
     class procedure StaticDoppeltePruefsaetze; static;
+    class procedure StaticSpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
+    class procedure StaticDoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
+    function DelOneRecordFromPruef(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
+    function DelOneRecordFromProbe(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
+    class function StaticGetArchivAusDatei(const aDatei: string): string; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -312,6 +318,139 @@ uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifile
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeManagerInfo ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+class procedure TProbeManager.StaticSpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.SpeicherProbenAnalyse(aProbenAnalyseListe);
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+class procedure TProbeManager.StaticSucheDoppelte;
+var
+  mCheckDoppelte: TCheckDoppelte;
+begin
+  mCheckDoppelte := TCheckDoppelte.Create();
+  try
+    mCheckDoppelte.DoppelteProben;
+  finally
+    mCheckDoppelte.Free;
+  end;
+end;
+
+class function TProbeManager.StaticGetArchivAusDatei(const aDatei: string): string;
+var
+  s: string;
+begin
+  //Z.B PROB2607.des order Pruf2607.des
+  s := StrKeepChars(aDatei, Typen.cZiffern);
+
+  if(s <> '')
+  and(Length(s) = 4)
+  // Bei 2607 soll das Ergebnis so aussehen 7/2026
+  then s := IntToStr(StrToInt(StrRight(s, 2))) +'/20' + StrLeft(s, 2);
+
+  result := s;
+end;
+
+/// <summary>
+/// Speichert PA-Daten in die SafePA-DB-Tabellen
+/// </summary>
+class procedure TProbeManager.StaticDoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe,
+                                     aAnwenderNr,
+                                     aPruefAuftragDruckPI,
+                                     aMessageWin);
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+function TProbeManager.DelOneRecordFromPruef(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
+var
+  mArchivMJ : TMonatJahr;
+  s: string;
+begin
+  result := false;
+  s := TProbeManager.StaticGetArchivAusDatei(aDatei);
+  mArchivMj:=GetMonatJahr(s);
+
+  if (aSatzNr >0)then
+  begin
+    if (mArchivMJ=0)then
+    begin
+      if NetLock(fPruef,aSatzNr,0)=false
+      then exit;
+
+      try
+        Deletedatensatz(fPruef, aSatzNr);
+      finally
+        NetUnlock(fPruef,aSatzNr,0)
+      end;
+    end else
+    begin
+      if NetLock(fArPruef,aSatzNr,0)=false
+      then exit;
+
+      OpenArchiv(mArchivMJ);
+      aArchive.Add(IntToStr(mArchivMJ));
+      try
+        Deletedatensatz(fArPruef, aSatzNr);
+      finally
+        NetUnlock(fArPruef,aSatzNr,0)
+      end;
+    end;
+    result := true;
+  end;
+end;
+
+function TProbeManager.DelOneRecordFromProbe(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
+var
+  mArchivMJ : TMonatJahr;
+  s: string;
+begin
+  result := false;
+  s := TProbeManager.StaticGetArchivAusDatei(aDatei);
+  mArchivMj:=GetMonatJahr(s);
+
+  if (aSatzNr >0)then
+  begin
+    if (mArchivMJ=0)then
+    begin
+      if NetLock(fPruef,aSatzNr,0)=false
+      then exit;
+
+      try
+        Deletedatensatz(fPruef, aSatzNr);
+      finally
+        NetUnlock(fPruef,aSatzNr,0)
+      end;
+    end else
+    begin
+      if NetLock(fArPruef,aSatzNr,0)=false
+      then exit;
+
+      OpenArchiv(mArchivMJ);
+      aArchive.Add(IntToStr(mArchivMJ));
+      try
+        Deletedatensatz(fArPruef, aSatzNr);
+      finally
+        NetUnlock(fArPruef,aSatzNr,0)
+      end;
+    end;
+    result := true;
+  end;
+end;
+
 procedure TProbeManagerInfo.Init(aGrid: TJvDBUltimGrid);
 var
   I: Integer;

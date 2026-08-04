@@ -304,7 +304,6 @@ type
     WIP2: TMenuItem;
     Memorycheckonshutdown1: TMenuItem;
     DefinitionvonAVersionsTexten1: TMenuItem;
-    DoppeltePrfstzesuchen1: TMenuItem;
     DoppelteProbenstzesuchen1: TMenuItem;
     ReorgCheck1: TMenuItem;
     procedure Merke;
@@ -478,7 +477,6 @@ type
     procedure Memorycheckonshutdown1Click(Sender: TObject);
     procedure WIP2Click(Sender: TObject);
     procedure DefinitionvonAVersionsTexten1Click(Sender: TObject);
-    procedure DoppeltePrfstzesuchen1Click(Sender: TObject);
     procedure DoppelteProbenstzesuchen1Click(Sender: TObject);
     procedure ReorgCheck1Click(Sender: TObject);
   private
@@ -619,7 +617,7 @@ uses
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
   uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse,
-  uMessageReceiver, uA_VersionTextForm;
+  uMessageReceiver, uA_VersionTextForm, uDoppelteForm;
 //  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,  uMessageReceiver,
 //  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
 
@@ -9974,14 +9972,12 @@ begin
   ZurInfo(Stri(z)+gx('326: PBs waren am ')+DatumStri(Dat)+gx('327: doppelt vorhanden.'));
 end;
 
-procedure TMain.DoppeltePrfstzesuchen1Click(Sender: TObject);
-begin
-  TProbeManager.StaticDoppeltePruefsaetze;
-end;
-
 procedure TMain.DoppelteProbenstzesuchen1Click(Sender: TObject);
 begin
-  TProbeManager.StaticDoppelteProben;
+  if CheckZugriffT(84)=false
+  then exit;
+
+  TDoppelteForm.StaticShowDoppelte;
 end;
 
 procedure TMain.ExcelAusgabevonWerteneinerAnalyse1Click(Sender: TObject);

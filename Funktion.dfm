@@ -715,12 +715,8 @@ object Main: TMain
           OnClick = ErstellefehlendeProbenausDBDaten1Click
         end
         object DoppelteProbenstzesuchen1: TMenuItem
-          Caption = 'Doppelte Probens'#228'tze suchen'
+          Caption = 'Doppelte suchen'
           OnClick = DoppelteProbenstzesuchen1Click
-        end
-        object DoppeltePrfstzesuchen1: TMenuItem
-          Caption = 'Doppelte Pr'#252'fs'#228'tze suchen'
-          OnClick = DoppeltePrfstzesuchen1Click
         end
         object ReorgCheck1: TMenuItem
           Caption = 'Reorg-Check'

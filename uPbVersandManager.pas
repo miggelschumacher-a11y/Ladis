@@ -1894,8 +1894,8 @@ begin
       end; // for
 
       if (mKunde.LadisKunde.Sprache = 1)
-      then mMailItem.Subject := 'Analysis results'
-      else mMailItem.Subject := 'Prüfberichte';
+      then mMailItem.Subject := 'Analysis results for'
+      else mMailItem.Subject := 'Prüfberichte für';
 
       // Email-Body mit Signatur erstellen
       // mMailItem.GetInspector laedt den Body mit Signatur.

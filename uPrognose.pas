@@ -282,7 +282,7 @@ begin
 
       mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
       mPrognose.Execute(aProbe,
-                        true // aDoProtokoll
+                        aMitProtokoll
                         );
     finally
       if aMitProtokoll

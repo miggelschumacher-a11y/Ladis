@@ -177,13 +177,11 @@ begin
 
   fMitarbeiterWhereSql := TStringList.Create();
   fMitarbeiterSelectSql := TStringlist.Create();
-
   fMitarbeiterSelectSql.Add('select distinct Nummer,');
   fMitarbeiterSelectSql.Add('Vorname,');
   fMitarbeiterSelectSql.Add('Nachname');
   fMitarbeiterSelectSql.Add('from Zugriff');
   fMitarbeiterSelectSql.Add('join PbVersand_V V on V.MitarbeiterNr = nummer');
-  fMitarbeiterSelectSql.Add('where Nummer = any(select MitarbeiterNr FROM PbVersand_V)');
 
   fMitarbeitQuery := TADOQuery.Create(nil);
   fMitarbeitQuery.Connection := fConnectionPtr;

@@ -1,5 +1,4 @@
 object ProbenTypData: TProbenTypData
-  OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 436
@@ -7,6 +6,7 @@ object ProbenTypData: TProbenTypData
   object cdsProbe: TClientDataSet
     Aggregates = <>
     Params = <>
+    AfterOpen = cdsProbeAfterOpen
     BeforeDelete = cdsProbeBeforeDelete
     Left = 56
     Top = 24
@@ -45,10 +45,8 @@ object ProbenTypData: TProbenTypData
   end
   object cdsPruef: TClientDataSet
     Aggregates = <>
-    MasterFields = 'PI;PseudoULfd'
-    MasterSource = srcProbePruefauftrag
-    PacketRecords = 0
     Params = <>
+    AfterOpen = cdsPruefAfterOpen
     Left = 56
     Top = 256
   end
@@ -59,7 +57,7 @@ object ProbenTypData: TProbenTypData
   end
   object cdsMesswert: TClientDataSet
     Aggregates = <>
-    MasterFields = 'PI;ULfd'
+    MasterFields = 'PI;ULfd;Dateiname;RecNo'
     MasterSource = srcPruef
     PacketRecords = 0
     Params = <>

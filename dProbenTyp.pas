@@ -20,19 +20,22 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure cdsProbeBeforeDelete(DataSet: TDataSet);
+    procedure cdsProbeAfterOpen(DataSet: TDataSet);
+    procedure cdsPruefAfterOpen(DataSet: TDataSet);
   private
     fInfoListe: TStringlist;
     function MakePI(aDatum : TDateTime; aLfdNr : Integer): Integer;
     function ExtractDatumAusPI(aPI : Int64): TDateTime;
     function ExtractLfdNrAusPI(aPI: int64): Integer;
-    procedure FuelleProbe(aProbe: ProbenType; aPI: Int64; aRecNo: Integer);
     procedure FuellePruefauftrag(aProbe : ProbenType; aPI : Integer; mMonatJahr : Integer);
     procedure FuelleNU(aProbe: ProbenType; aPI: Int64);
     procedure FuelleWD(aProbe : ProbenType; aPI : Integer);
-    procedure FuellePruef(aPruef: PruefType; aPI: Int64);
-    procedure FuelleMesswert(aPruef: PruefType; aPI: Int64; aULfd: Integer);
-    procedure FuelleBestGtenze(aPruef: PruefType; aPI: int64; aULfd: Integer);
+    procedure FuelleBestGrenze(aPruef: PruefType; aPI: int64; aULfd: Integer);
+    procedure mtBooleanFieldText(Sender: TField; var Text: string; DisplayText: Boolean);
   public
+    procedure FuelleProbe(aProbe: ProbenType; aPI: Int64; aRecNo: Integer; const aDatei:string);
+    procedure FuellePruef(aPruef: PruefType; aPI: Int64; aRecNo: integer; const aDatei:string);
+    procedure FuelleMesswert(aPruef: PruefType; aPI: Int64; aRecNo: Integer; const aDatei: string);
     procedure Lade(aPI: Int64);
     procedure Clear;
     property InfoListe: TStringlist read fInfoListe;
@@ -40,16 +43,21 @@ type
 
 implementation
 
-{%CLASSGROUP 'System.Classes.TPersistent'}
+{%CLASSGROUP 'Vcl.Controls.TControl'}
 
 {$R *.dfm}
 
 uses
-  Calls,Sonstig, InfoText, NetzIO, DateUtils, Mvz;
+  Calls,Sonstig, InfoText, NetzIO, DateUtils, Mvz, uPruefsatz;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbenTypData **************************************************************************************************************************************************************************************************************************************************
 }
+procedure TProbenTypData.cdsProbeAfterOpen(DataSet: TDataSet);
+begin
+  Dataset.FieldByName('select').OnGetText := mtBooleanFieldText;
+end;
+
 procedure TProbenTypData.cdsProbeBeforeDelete(DataSet: TDataSet);
 begin
   while not cdsBestGrenze.IsEmpty do
@@ -66,6 +74,11 @@ begin
     cdsProbePruefauftrag.Delete;
 end;
 
+procedure TProbenTypData.cdsPruefAfterOpen(DataSet: TDataSet);
+begin
+  Dataset.FieldByName('select').OnGetText := mtBooleanFieldText;
+end;
+
 procedure TProbenTypData.Clear;
 begin
   cdsProbe.EmptyDataSet;
@@ -77,14 +90,23 @@ begin
   cdsBestGrenze.EmptyDataSet;
 end;
 
+procedure TProbenTypData.mtBooleanFieldText(Sender: TField; var Text: string; DisplayText: Boolean);
+begin
+  Text := '';
+end;
+
 procedure TProbenTypData.DataModuleCreate(Sender: TObject);
 begin
   fInfoListe := TStringlist.Create;
   cdsProbe.Close;
   cdsProbe.FieldDefs.Clear;
   cdsProbe.IndexDefs.Clear;
+  cdsProbe.FieldDefs.Add('Gruppe',ftInteger);
+  cdsProbe.FieldDefs.Add('select',ftInteger);
+  cdsProbe.FieldDefs.Add('ID',ftAutoInc);
   cdsProbe.FieldDefs.Add('RecNo',ftInteger);
-  cdsProbe.FieldDefs.Add('PI',ftLargeInt);
+  cdsProbe.FieldDefs.Add('Datei',ftString,30);
+  cdsProbe.FieldDefs.Add('PI',ftString,10);
   cdsProbe.FieldDefs.Add('PIDat',ftInteger);
   cdsProbe.FieldDefs.Add('PILfd',ftInteger);
   cdsProbe.FieldDefs.Add('KundenNummer0',ftInteger);
@@ -139,16 +161,16 @@ begin
   cdsProbe.CreateDataSet;
   cdsProbe.Open;
   // Langtexte nicht im Grid zeigen.
-  cdsProbe.FieldByName('Infos').Visible := false;
-  cdsProbe.FieldByName('PaBemerkung').Visible := false;
-  cdsProbe.FieldByName('Historie').Visible := false;
-  cdsProbe.FieldByName('SPB_Beurteilung').Visible := false;
+//  cdsProbe.FieldByName('Infos').Visible := false;
+//  cdsProbe.FieldByName('PaBemerkung').Visible := false;
+//  cdsProbe.FieldByName('Historie').Visible := false;
+//  cdsProbe.FieldByName('SPB_Beurteilung').Visible := false;
 
   cdsProbePruefauftrag.Close;
   cdsProbePruefauftrag.FieldDefs.Clear;
   cdsProbePruefauftrag.IndexDefs.Clear;
   cdsProbePruefauftrag.FieldDefs.Add('RecNo',ftInteger);
-  cdsProbePruefauftrag.FieldDefs.Add('PI',ftInteger);
+  cdsProbePruefauftrag.FieldDefs.Add('PI',ftLargeInt);
   cdsProbePruefauftrag.FieldDefs.Add('Art',ftInteger);
   cdsProbePruefauftrag.FieldDefs.Add('PaNr',ftInteger);
   cdsProbePruefauftrag.FieldDefs.Add('PBDat',ftInteger);
@@ -174,14 +196,14 @@ begin
   cdsProbePruefauftrag.IndexFieldNames := 'PI;PseudoULfd';
   cdsProbePruefauftrag.CreateDataSet;
   cdsProbePruefauftrag.Open;
-  cdsProbePruefauftrag.FieldByName('PI').Visible := false;
-  cdsProbePruefauftrag.FieldByName('PseudoULfd').DisplayLabel := 'Array-Index';
+  //cdsProbePruefauftrag.FieldByName('PI').Visible := false;
+  //cdsProbePruefauftrag.FieldByName('PseudoULfd').DisplayLabel := 'Array-Index';
 
   cdsNU.Close;
   cdsNU.FieldDefs.Clear;
   cdsNU.IndexDefs.Clear;
   cdsNU.FieldDefs.Add('RecNo',ftInteger);
-  cdsNU.FieldDefs.Add('PI',ftInteger);
+  cdsNU.FieldDefs.Add('PI',ftLargeInt);
   cdsNU.FieldDefs.Add('NachAm',ftInteger);
   cdsNU.FieldDefs.Add('TerminDat',ftInteger);
   cdsNU.FieldDefs.Add('TerminZeit',ftInteger);
@@ -197,7 +219,7 @@ begin
   cdsWD.FieldDefs.Clear;
   cdsWD.IndexDefs.Clear;
   cdsWD.FieldDefs.Add('RecNo',ftInteger);
-  cdsWD.FieldDefs.Add('PI',ftInteger);
+  cdsWD.FieldDefs.Add('PI',ftLargeInt);
   cdsWD.FieldDefs.Add('Art',ftInteger);
   cdsWD.FieldDefs.Add('WdWer',ftInteger);
   cdsWD.FieldDefs.Add('WdGrp',ftInteger);
@@ -208,18 +230,23 @@ begin
   cdsWD.IndexFieldNames := 'PI';
   cdsWD.CreateDataSet;
   cdsWD.Open;
-  cdsWD.FieldByName('PI').Visible := false;
+  //cdsWD.FieldByName('PI').Visible := false;
 
   cdsPruef.Close;
   cdsPruef.FieldDefs.Clear;
   cdsPruef.IndexDefs.Clear;
-  cdsPruef.FieldDefs.Add('PI',ftInteger);
+  cdsPruef.FieldDefs.Add('Select',ftInteger);
+  cdsPruef.FieldDefs.Add('ID',ftAutoInc);
+  cdsPruef.FieldDefs.Add('RecNo',ftInteger);
+  cdsPruef.FieldDefs.Add('PI',ftString,10);
+  cdsPruef.FieldDefs.Add('Dateiname',ftString,30);
   cdsPruef.FieldDefs.Add('PiDat',ftInteger);
   cdsPruef.FieldDefs.Add('PiLfd',ftInteger);
   cdsPruef.FieldDefs.Add('ULfd',ftInteger);
   cdsPruef.FieldDefs.Add('PbDat',ftInteger);
   cdsPruef.FieldDefs.Add('PbLfd',ftInteger);
   cdsPruef.FieldDefs.Add('PbKorrNr',ftInteger);
+  cdsPruef.FieldDefs.Add('PB_Nr',ftString,12);
   cdsPruef.FieldDefs.Add('PaNr',ftInteger);
   cdsPruef.FieldDefs.Add('Analyseart',ftInteger);
   cdsPruef.FieldDefs.Add('UnterschriftNr',ftInteger);
@@ -258,17 +285,19 @@ begin
   cdsPruef.FieldDefs.Add('PiInLabor_ZeitAus',ftInteger);
   cdsPruef.FieldDefs.Add('StandardTextVerwenden',ftInteger);
   cdsPruef.FieldDefs.Add('POA',ftInteger);
-  cdsPruef.IndexDefs.Add('IDX','PI;ULfd',[]);
-  cdsPruef.IndexFieldNames := 'PI;ULfd';
+  cdsPruef.FieldDefs.Add('Gruppe',ftInteger);
+  cdsPruef.IndexDefs.Add('IDX','PI;ULfd;Dateiname;RecNo',[]);
+  cdsPruef.IndexFieldNames := 'PI;ULfd;Dateiname;RecNo';
   cdsPruef.CreateDataSet;
   cdsPruef.Open;
-  cdsPruef.FieldByName('PI').Visible := false;
+//  cdsPruef.FieldByName('PI').Visible := false;
 
   cdsMesswert.Close;
   cdsMesswert.FieldDefs.Clear;
   cdsMesswert.IndexDefs.Clear;
+  cdsMesswert.FieldDefs.Add('Dateiname',ftString,30);
   cdsMesswert.FieldDefs.Add('RecNo',ftInteger);
-  cdsMesswert.FieldDefs.Add('PI',ftInteger);
+  cdsMesswert.FieldDefs.Add('PI',ftLargeInt);
   cdsMesswert.FieldDefs.Add('ULfd',ftInteger);
   cdsMesswert.FieldDefs.Add('Eingetragen',ftInteger);
   cdsMesswert.FieldDefs.Add('Ergebnis',ftInteger);
@@ -277,18 +306,18 @@ begin
   cdsMesswert.FieldDefs.Add('WerListItem',ftInteger);
   cdsMesswert.FieldDefs.Add('Wert',ftFloat);
   cdsMesswert.FieldDefs.Add('EnAltMeth',ftInteger);
-  cdsMesswert.IndexDefs.Add('IDX','PI;ULfd',[]);
-  cdsMesswert.IndexFieldNames := 'PI;ULfd';
+  cdsMesswert.IndexDefs.Add('IDX','PI;ULfd;Dateiname;RecNo',[]);
+  cdsMesswert.IndexFieldNames := 'PI;ULfd;Dateiname;RecNo';
   cdsMesswert.CreateDataSet;
   cdsMesswert.Open;
-  cdsMesswert.FieldByName('PI').Visible := false;
-  cdsMesswert.FieldByName('ULfd').Visible := false;
+  //cdsMesswert.FieldByName('PI').Visible := false;
+  //cdsMesswert.FieldByName('ULfd').Visible := false;
 
   cdsBestGrenze.Close;
   cdsBestGrenze.FieldDefs.Clear;
   cdsBestGrenze.IndexDefs.Clear;
   cdsBestGrenze.FieldDefs.Add('RecNo',ftInteger);
-  cdsBestGrenze.FieldDefs.Add('PI',ftInteger);
+  cdsBestGrenze.FieldDefs.Add('PI',ftLargeInt);
   cdsBestGrenze.FieldDefs.Add('ULfd',ftInteger);
   cdsBestGrenze.FieldDefs.Add('MaxWertGruen',ftFloat);
   cdsBestGrenze.FieldDefs.Add('MinWertGruen',ftFloat);
@@ -303,8 +332,8 @@ begin
   cdsBestGrenze.IndexFieldNames := 'PI;ULfd';
   cdsBestGrenze.CreateDataSet;
   cdsBestGrenze.Open;
-  cdsBestGrenze.FieldByName('PI').Visible := false;
-  cdsBestGrenze.FieldByName('ULfd').Visible := false;
+  //cdsBestGrenze.FieldByName('PI').Visible := false;
+  //cdsBestGrenze.FieldByName('ULfd').Visible := false;
 end;
 
 procedure TProbenTypData.DataModuleDestroy(Sender: TObject);
@@ -329,7 +358,7 @@ begin
   result := StrToInt64(Copy(s,7,Length(s)));
 end;
 
-procedure TProbenTypData.FuelleBestGtenze(aPruef: PruefType; aPI: int64; aULfd: Integer);
+procedure TProbenTypData.FuelleBestGrenze(aPruef: PruefType; aPI: int64; aULfd: Integer);
 var
   I : Integer;
 begin
@@ -352,16 +381,17 @@ begin
   end;
 end;
 
-procedure TProbenTypData.FuelleMesswert(aPruef: PruefType; aPI: Int64; aULfd: Integer);
+procedure TProbenTypData.FuelleMesswert(aPruef: PruefType; aPI: Int64; aRecNo: Integer; const aDatei: string);
 var
   I: Integer;
 begin
   for I := 1 to Length(aPruef.Messwert) do
   begin
     cdsMesswert.Insert;
-    cdsMesswert['RecNo']:= i;
+    cdsMesswert['Dateiname']:= aDatei;
+    cdsMesswert['RecNo']:= aRecNo;
+    cdsMesswert['Ulfd']:= aPruef.ULfd;
     cdsMesswert['PI']:= aPi;
-    cdsMesswert['ULfd']:= aULfd;
     cdsMesswert['Eingetragen']:= aPruef.Messwert[i].Eingetragen;
     cdsMesswert['Ergebnis']:= aPruef.Messwert[i].Ergebnis;
     cdsMesswert['FixListItem']:= aPruef.Messwert[i].FixListItem;
@@ -391,13 +421,22 @@ begin
   end;
 end;
 
-procedure TProbenTypData.FuelleProbe(aProbe: ProbenType; aPI: Int64; aRecNo: Integer);
+procedure TProbenTypData.FuelleProbe(aProbe: ProbenType; aPI: Int64; aRecNo: Integer; const aDatei:string);
 var
   mTextListe : TStringlist;
+  mGruppe: integer;
+  mCmpPI64: int64;
 begin
   mTextListe := TStringlist.Create;
   try
+    mGruppe := cdsProbe.FieldByname('Gruppe').AsInteger;
+    TryStrToInt64(cdsProbe.FieldByname('PI').AsString, mCmpPI64);
+    if (mCmpPI64 <> aPI)
+    then Inc(mGruppe);
+
     cdsProbe.Insert;
+    cdsProbe['Gruppe'] := mGruppe;
+    cdsProbe['Datei'] := aDatei;
     cdsProbe['RecNo'] := aRecNo;
     cdsProbe['PI'] := aPI;
     cdsProbe['PIDat'] := aProbe.PIDat;
@@ -463,19 +502,30 @@ begin
   end;
 end;
 
-procedure TProbenTypData.FuellePruef(aPruef: PruefType; aPI: Int64);
+procedure TProbenTypData.FuellePruef(aPruef: PruefType; aPI: Int64; aRecNo: integer; const aDatei:string);
 var
   mTextListe : TStringlist;
+  mGruppe: integer;
+  mCmpPI64: int64;
 begin
   mTextListe := TStringlist.Create;
   try
+    mGruppe := cdsPruef.FieldByname('Gruppe').AsInteger;
+    TryStrToInt64(cdsPruef.FieldByname('PI').AsString, mCmpPI64);
+    if (mCmpPI64 <> aPI)
+    then Inc(mGruppe);
+
     cdsPruef.Insert;
+    cdsPruef['Gruppe'] := mGruppe;
     cdsPruef['PI'] := aPI;
+    cdsPruef['RecNo'] := aRecNo;
+    cdsPruef['Dateiname'] := aDatei;
     cdsPruef['PiDat'] := aPruef.PiDat;
     cdsPruef['PiLfd'] := aPruef.PiLfd;
     cdsPruef['ULfd'] := aPruef.ULfd;
     cdsPruef['PbDat'] := aPruef.PiDat;
     cdsPruef['PbLfd'] :=  aPruef.PbLfd;
+    cdsPruef['PB_Nr'] :=  TPruefSatz.StaticGetPB(aPruef);;
     cdsPruef['PbKorrNr'] :=  aPruef.PbKorrNr;
     cdsPruef['PaNr'] :=  aPruef.PaNr;
     cdsPruef['Analyseart'] :=  aPruef.Analyseart;
@@ -575,9 +625,14 @@ begin
       else
         ReadDatenSatz(fPruef,mPruefSatzNr,mPruef);
 
-      FuellePruef(mPruef, aPI);
-      FuelleMesswert(mPruef, aPI,i);
-      FuelleBestGtenze(mPruef, aPI,i);
+      { TODO : FuellePruef -> aDatei }
+      FuellePruef(mPruef, aPI, mPruefSatzNr,'?');
+      { TODO : FuelleMesswert -> aDatei }
+      FuelleMesswert(mPruef,
+                     aPI,
+                     mPruefSatzNr,
+                     '?');
+      FuelleBestGrenze(mPruef, aPI,i);
     end;
   end;
 end;
@@ -648,7 +703,7 @@ begin
 
     if sn > 0 then
     begin
-      FuelleProbe(mProbe,aPI, mRecNo);
+      FuelleProbe(mProbe,aPI, mRecNo, '?');
       FuellePruefauftrag(mProbe,aPI, mj);
       FuelleNU(mProbe,aPI);
       FuelleWD(mProbe,aPI);

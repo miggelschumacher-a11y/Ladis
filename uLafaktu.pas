@@ -131,6 +131,21 @@ type
   TLafaktuKopfDataListe = class(TBasislist<TLadisKopfData>)
   end;
 
+  TDruckePA = class
+  private
+    fProbenSatzStream: TMemoryStream;
+    fLafaktu: TLafaktu;
+    fPI_Liste: TStringlist;
+  public
+    constructor CreateDruckePA;
+    destructor destroy;override;
+    property ProbenSatzStream: TMemoryStream read fProbenSatzStream;
+    property Lafaktu : TLafaktu read fLafaktu;
+    property PI_Liste: TStringlist read fPI_Liste write fPI_Liste;
+  end;
+
+
+
 
 implementation
 
@@ -288,5 +303,22 @@ begin
 end;
 
 
+
+{ TDruckePA }
+
+constructor TDruckePA.CreateDruckePA;
+begin
+  fLafaktu := TLafaktu.Create;
+  fProbenSatzStream := TMemoryStream.Create;
+  fPI_Liste:= TStringlist.Create;
+end;
+
+destructor TDruckePA.destroy;
+begin
+  fPI_Liste.Free;
+  fLafaktu.Free;
+  fProbenSatzStream.Free;
+  inherited;
+end;
 
 end.
