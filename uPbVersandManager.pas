@@ -626,6 +626,11 @@ begin
           mPbUndKunde.DelimitedText := mPbListe[I];// ;
           // PB-Nummner ohne Versions-Kennung
           mPB := IntToStr(TProbenAnalyse.StaticGetPB(mPbUndKunde[0]));
+          // In DB abschliessen
+          TPbVersandDB.StaticUpdateVersand(fConnection,
+                                           mPbUndKunde[0],// PB-Nummer mit evtl. Versions-Kennung
+                                           TPbVersandStatus.pbvsAbgeschlossen,
+                                           mKundeNr);
 
           if not mProbe.LoadProbePerPB(IntToStr(TProbenAnalyse.StaticGetPB(mPB)),false)
           then continue;
@@ -672,12 +677,6 @@ begin
 
           if (mPruefSatz.Status = 2)
           then begin
-            // In DB abschliessen
-            TPbVersandDB.StaticUpdateVersand(fConnection,
-                                             mPbUndKunde[0],// PB-Nummer mit evtl. Versions-Kennung
-                                             TPbVersandStatus.pbvsAbgeschlossen,
-                                             mKundeNr);
-
             mPbDateiListe := TStringList(mPbListe.Objects[I]);
             for j := 0 to mPbDateiListe.Count - 1 do
             begin
