@@ -4115,45 +4115,76 @@ begin
           // Durchsuchen des Ordners �mSuchOrdner� nach Dateien des Typs �PDF�.
           // In �mDateiListe� wird das Gefundene zurueckgegeben.
           // Jede Datei wird nur einmal in die Liste aufgenommen.
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - ErstelleDateiListe',gTraceNummern);
           ErstelleDateiListe(mSuchOrdner,
                              '*',
                              'PDF',
                              mDateiListe,
                              IgnorBeiSuchePbPDF);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - ErstelleDateiListe',gTraceNummern);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - ExtractDateien',gTraceNummern);
           ExtractDateien(mSuchOrdner,
                          mDateiListe,
                          ExtractPBundPIausPDF,
                          mInfoListe,
                          TFormularTyp.ftPruefberichtPDF);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - ExtractDateien',gTraceNummern);
           // Kundenliste fuellen.
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - FuelleKundenListe',gTraceNummern);
           FuelleKundenListe;
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - FuelleKundenListe',gTraceNummern);
           // Wirkstofflisten suchen
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - SucheWirkstoffDateien',gTraceNummern);
           SucheWirkstoffDateien(mSuchOrdner, mInfoListe);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - SucheWirkstoffDateien',gTraceNummern);
           // AI suchen
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - SucheAI_Dateien',gTraceNummern);
           SucheAI_Dateien(mSuchOrdner, mInfoListe);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - SucheAI_Dateien',gTraceNummern);
           // XML-Dateien suchen
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - SucheXmlDateien',gTraceNummern);
           SucheXmlDateien(mInfoListe);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - SucheXmlDateien',gTraceNummern);
           // Excel-Dateien suchen
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - SucheExcelDateien',gTraceNummern);
           SucheExcelDateien(mInfoListe);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - SucheExcelDateien',gTraceNummern);
           // CSV-Dateien suchen
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - SucheCsvDateien',gTraceNummern);
           SucheCsvDateien(mInfoListe);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - SucheCsvDateien',gTraceNummern);
           // Pollen-CSV-Dateien suchen
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - SuchePolleCsvDateien',gTraceNummern);
           SuchePolleCsvDateien(mInfoListe);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - SuchePolleCsvDateien',gTraceNummern);
           // MS: 24.10.2024
           // Die Honeytrace-Json-Daten werden nicht per Mail versendet
           // Honeytrace-Dateien suchen
 //          SucheHoneytraceDateien(mInfoListe);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - DoBrukerDateien',gTraceNummern);
           DoBrukerDateien;
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - DoBrukerDateien',gTraceNummern);
           //Siehe Probe2.pas -> CheckBruker
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - EvalVersion',gTraceNummern);
           EvalVersion;
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - EvalVersion',gTraceNummern);
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - PruefeStatus',gTraceNummern);
           PruefeStatus([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet,TPbVersandStatus.pbvsAbgeschlossen]);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - PruefeStatus',gTraceNummern);
         finally
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - CheckDbEintraege',gTraceNummern);
           CheckDbEintraege;
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - CheckDbEintraege',gTraceNummern);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - CheckDateien',gTraceNummern);
           CheckDateien(Zugriff.Nummer);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - CheckDateien',gTraceNummern);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - CleanLokalOut',gTraceNummern);
           CleanLokalOut;
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - CleanLokalOut',gTraceNummern);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - fPbVersandDB.CleanUp',gTraceNummern);
           fPbVersandDB.CleanUp;
-//        fPbVersandDB.CleanUp(Zugriff.Nummer);
+          TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - fPbVersandDB.CleanUp',gTraceNummern);
         end;
       finally
         mInfoListe.Free;
@@ -4165,10 +4196,19 @@ begin
       end;
     finally
       mDateiListe.Free;
+      TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - LoescheWaisen',gTraceNummern);
       LoescheWaisen;
+      TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - LoescheWaisen',gTraceNummern);
+      TraceEx('TPbVersandManager.OrdnerDurchsuchen -> Start - FuelleVersandListe',gTraceNummern);
       FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer], VersandListe);
+      TraceEx('TPbVersandManager.OrdnerDurchsuchen -> End - FuelleVersandListe',gTraceNummern);
     end;
   finally
+    fInfoTimer.Enabled := false;
+    Application.ProcessMessages;
+    s := 'Durchsuchen des OUT-Ordners abgeschlossen um ' + FormatDateTime('hh:nn:ss',now);
+    SendMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(s)), Integer(True));
+
     StaticLockDurchsuchen.Enter;
     try
       // Das Ausfuehren dieser Routine wieder zulassen.
@@ -4176,10 +4216,6 @@ begin
     finally
       StaticLockDurchsuchen.Release;
     end;
-    fInfoTimer.Enabled := false;
-    Application.ProcessMessages;
-    s := 'Durchsuchen des OUT-Ordners abgeschlossen um ' + FormatDateTime('hh:nn:ss',now);
-    SendMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(s)), Integer(True));
   end;
 
   if (MsgWin > 0)
