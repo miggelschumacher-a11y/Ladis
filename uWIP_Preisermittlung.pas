@@ -102,24 +102,10 @@ begin
     exit;
   end;
 
+  // In den Probenaufträgen können unterschiedliche PA-Nummern vorkommen.
+  // Deshalb keine Fehlermeldung bei unterschiedlicher PA-Nummer.
+  result := (aLadisProbe.PruefAuftrag[aUlfd].PaNr = aFaktuSatz.PaNr);
 
-//  if (aLadisProbe.PruefAuftrag[aUlfd].Art <=  0)
-//  then exit;
-
-//  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr > 0)
-//  then begin
-//    result := true;
-//
-//    if (aLadisProbe.PruefAuftrag[aUlfd].PaNr <> aFaktuSatz.PaNr)
-//    then begin
-//      Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> Probenanalyse-PA-Nr %d ist ungleich Faktusatz-PA-Nr %d !',[TProbe.Static_GetPI(aLadisProbe),
-//                                                                                                                                              aUlfd,
-//                                                                                                                                              aLadisProbe.PruefAuftrag[aUlfd].PaNr,
-//                                                                                                                                              aFaktuSatz.PaNr
-//                                                                                                                                              ]));
-//      result := false;
-//    end;
-//  end
   if(aLadisProbe.PruefAuftrag[aUlfd].PaNr <= 0) then
   begin
     Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aLadisProbe),aUlfd]));
