@@ -8513,7 +8513,7 @@ begin
             Data.NachuntersuchTab[Y].TerminZeit := Zeit;
             // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
             Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
-            if (fArchivMj < 0)
+            if (fArchivMj <= 0)
             then // Die Prognose wird in SaveButtonClick ausgeführt.
                  SaveButtonClick(Sender)
             else // SaveButtonClick wurde nicht ausgeführt.
@@ -10991,7 +10991,7 @@ var
   mProbe: TProbe;
   mPruefArr: PPruefArrayType;
 begin
-  if (fArchivMj < 0)
+  if (fArchivMj <= 0)
   then // Die Prognose wird in SaveButtonClick ausgeführt.
        SaveButtonClick(Sender)
   else // SaveButtonClick wurde nicht ausgeführt.
