@@ -22,6 +22,7 @@ type
     procedure Init(aGrid: TJvDBUltimGrid); override; stdcall;
   end;
 
+  /// Wenn, nicht wird der Ladis-Datensatz geladen.
   TProbeManager = class(TInterfacedObject)
   private
     type
@@ -31,13 +32,7 @@ type
       TLoadProbeFn = reference to procedure(aSatzNr: integer; var aLadisProbe: ProbenType);
       TCheckDoppelte = class(TObject)
       public
-        /// <summary>
-        /// Sucht doppelte Proben-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
-        /// </summary>
         procedure DoppelteProben;
-        /// <summary>
-        /// Sucht doppelte Pruef-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
-        /// </summary>
         procedure DoppeltePruefsaetze;
         procedure CalcMonatJahr(var aMonat: Integer; aJahr: Integer);
       end;
@@ -65,15 +60,7 @@ type
       fProbeData: TProbeData;
       fCmpProtokoll: TStringlist;
       fProtokoll: TStringlist;
-      /// <summary>
-      /// Wird aus Datei gefüllt, in der sich die PI-Nummern befinden,
-      /// die in Ladis gelöscht wurden.
-      /// </summary>
       fGeloeschteProben: TStringlist;
-      /// <summary>
-      /// Wird aus Datei gefüllt, in der sich die PI-Nummern und die Lfd-Nr des Prüfsatzes  befinden,
-      /// der in Ladis gelöscht wurden.
-      /// </summary>
       fGeloeschtePruefsaetze: TStringlist;
       fSyncData: TSyncData;
       fICheckProtokoll: IProtokoll;
@@ -84,10 +71,6 @@ type
       fFehlerInfo: TStringlist;
       fA_VersionManager: TA_VersionManager;
     procedure SetAbbruch(Value: Boolean);
-    /// <summary>
-    /// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
-    /// Die Listen müssen vor Aufruf der Routine sortiert werden!
-    /// </summary>
     procedure PruefsatzToMemTable(aPruefSatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
     procedure DupProbeInfo(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
@@ -98,34 +81,19 @@ type
     procedure FuelleProbenAnalysePrim(aProbenAnalyse: TProbenAnalyse; aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon: string; aPB_Nr: int64; aPDF_DB_Ref: Integer; const aPB_PDF_Name: string; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string;
         aPiInLabor_Status, aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aPbVersionNr: Integer; const aHoneytraceID, aHoneytraceBatch, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; aPB_PDF: TStream; aID: Integer);
     procedure CheckSafePA_ReceiverPrc(var aMsg: TMessage);
-    /// <summary>
-    /// Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
-    /// Wenn nicht, werden sie angelegt.
-    /// </summary>
     procedure CheckProbenAnalysenIn_Probe_pruefauftrag(aProbe: TProbe);
     procedure CheckLadisProbenPrim(aLoadProbeFn: TLoadProbeFn; aFileSize: Integer);
     function CreateFaktuCheckProtokoll: TProtokoll;
-    /// <summary>
-    /// Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
-    /// </summary>
     function GetProbenCheckMonateAusIni: Integer;
-    /// <summary>
-    /// Erstellt fehlende Proben aus DB-Daten
-    /// </summary>
     procedure ErstelleProbenAusDB_NotQuiet(aDataset: TDataset); overload;
-    /// <summary>
-    /// Erstellt fehlende Proben aus DB-Daten
-    /// </summary>
     procedure ErstelleProbenAusDB_Prim(aDataset: TDataset; aLadisProgressForm: TLadisProgressForm = nil);
     function GetFixParaListe: TFixParaList;
+    function DelOneRecordPrim(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist; aLaufendDateiNr, aArchivDateiNr: Integer): Boolean;
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
     constructor Create;
     destructor Destroy; override;
-    /// <summary>
-    /// Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
-    /// </summary>
     class function StaticGet_VonPI_LadisProbenCheck: string;
     class function StaticGetAbDatumProbExCheck: TDateTime; static;
     procedure LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
@@ -139,19 +107,11 @@ type
     procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aProbenAnalyseFields: array of TProbenAnalyseFields);
     function HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
     procedure LadeProbenAnalysen(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive);
-    /// <summary>
-    /// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
-    /// Eventuell müssen diese Listen aufgefrischt werden!
-    /// </summary>
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
     procedure PBtoPortal;
-    /// <summary>
-    /// Löscht die selektierten Daten aus mtPruef.
     /// Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
-    /// Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
-    /// </summary>
     procedure AuswahlLoeschen;
     procedure LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
     procedure LadeEineProbe(const aPI: string);
@@ -167,9 +127,6 @@ type
     class procedure StaticErstelleProbenAusDB_Daten; static;
     procedure RepairProben(aNurPruefen: Boolean);
     procedure DelProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
-    /// <summary>
-    /// Speichert PA-Daten in die SafePA-DB-Tabellen
-    /// </summary>
     procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
     procedure CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
@@ -177,23 +134,13 @@ type
     function IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
     procedure DoPA_Nachtragen;
     class procedure StaticDoPA_Nachtragen; static;
-    /// <summary>
-    /// Es wird die Stored-Procedure "U_SafePA_RgNr" aufgerufen, die wie folgt funktioniert:
     /// Alle Datensätze der View FakturPA_V mit @PaNr erhalten die Rechnungs-Nr. aus dem ersten Eintrag, der mit @PaNr übereinstimmt.
-    /// Ein PA wird immer in einer Rechnung abgerechnet. 
-    /// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
-    /// Ansonsten liegt ein Fehler vor.
-    /// </summary>
+    /// Ein PA wird immer in einer Rechnung abgerechnet.
+    /// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
     procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
     procedure LadeEinePIausLadis(aPI: int64; aVonPA, aBisPA: integer; aUpdateMode, aMitProtokoll: Boolean);
-    /// <summary>
-    /// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
-    /// </summary>
     procedure LadePIausLadis(aVonPI, aBisPI: int64; aVonPA, aBisPA: integer; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
     procedure PaInfo(aVonPA, aBisPA: integer; aEmptyDataset: Boolean = true);
-    /// <summary>
-    /// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
-    /// </summary>
     class procedure StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean); static;
     function PAaendern(aNeuPA: Integer; aInfo: TStringList; aPI: int64; aULfd: TStringList): Boolean;
     procedure InitProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
@@ -202,19 +149,9 @@ type
     function HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aPA: Integer; const aPA_Bemerkung, aPI_PA_Bemerkung, aTerminZeit, aAngelegtVon, aPB_PDF_Name, aPB_Nr: string; aPDF_DB_Ref: Integer; aHoneytraceModus: THoneytraceModus; aIsActive, aGesamtergebnis, aAnalyseNr, aStatus, aPruefErgebnis, aAbgesendet: Integer; const aProdukt: string; aFibuAusgegeben, aFuerKunde, aNachuntersuchNr, aWennDannTabNr, aTempSnr, aABSent, aStatusLabor, aFuerKundeZ1, aFuerKundeZ2, aZusatzPB4KundNr, aGenehmigt: Integer; aTerminDatum: TDateTime; aUnterschriftNr, aAkkreditiert, aUnterauftrag, aUnterauftragWer, aBeginn_Wer, aEnde_Wer: Integer; aEnde_Datum: TDateTime; const aBeurteilung: string; aErfassKz: Integer; aBeginn_Datum, aAbschluss_Datum: TDateTime; const aBeginn_Zeit, aEnde_Zeit, aKundenAuftrag: string; aVersandDatum: TDateTime; const aHistorie: string; aPBGenehmigung_Genehmigt, aPBGenehmigung_Wer: Integer; aPBGenehmigung_Datum: TDateTime; const aPBGenehmigung_Zeit: string; aPiInLabor_Status,
         aPiInLabor_WerIn: Integer; aPiInLabor_DatumIn: TDateTime; const aPiInLabor_ZeitIn: string; aPiInLabor_WerAus: Integer; aPiInLabor_DatumAus: TDateTime; const aPiInLabor_ZeitAus: string; aStandardTextVerwenden: Integer; aPOA: int64; aPruefauftragKategorie, aErgebnisTextNr1, aErgebnisTextNr2, aErgebnisTextNr3, aErgebnisTextNr4, aErgebnisTextNr5, aPI_Lfd, aRefA_VersionText: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
     procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
-    /// <summary>
-    /// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
-    /// </summary>
     function GetPIPA_Bemerkung(const aPI: string; aPA: Integer): string;
-    /// <summary>
-    /// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
-    /// </summary>
     class function StaticGetPIPA_Bemerkung(const aPI: string; aPA: Integer): string; static;
-    /// <summary>
-    /// Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
     /// lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
-    /// und setzt diesen in die Tabelle „ProbenAnalyse”.
-    /// </summary>
     procedure DoProbenAnalysePA_Nachtragen;
     class procedure StaticDoProbenAnalysePA_Nachtragen; static;
     procedure CheckSafeDetailPA;
@@ -229,58 +166,25 @@ type
     function SetzeProbenAnalyse_PbNr(const aPI: string; aULfd: Integer; const aPB_Nr: string; aKorrekturNr: Integer): Boolean;
     procedure SpeicherProbeDB(aLadisProbe: ProbenType);
     class procedure StaticSpeicherProbeDB(aLadisProbe: ProbenType); static;
-    /// <summary>
-    /// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
     /// Wenn, nicht wird der Ladis-Datensatz geladen.
-    /// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
-    /// </summary>
     procedure Add_ProbePruefauftrag_Exc_ProbeEx(aAbPI_Datum: TDateTime);
-    /// <summary>
-    /// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
     /// Wenn, nicht wird der Ladis-Datensatz geladen.
-    /// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
-    /// </summary>
     class procedure StaticAdd_ProbePruefauftrag_Exc_ProbeEx(aAbPI_Datum: TDateTime); static;
-    /// <summary>
-    /// Prüft, ob der PA gedruckt wurde.
-    /// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
-    /// </summary>
     class procedure StaticCheckPA_Gedruckt; static;
     procedure CheckProbeEx;
     class procedure StaticCheckProbeEx; static;
     function CheckProbe(aLadisProbe: ProbenType; aPruefauftragGedruckt: Boolean; aMsgWin: THandle; aPI_CheckArray: array of TPI_Check; aInfoNurbeiFehler: Boolean): Boolean;
-    /// <summary>
-    /// Prüft, ob der PA gedruckt wurde.
-    /// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
-    /// </summary>
     procedure CheckPA_Gedruckt;
     function FindCheck(aCheckType: TPI_Check; aPI_CheckArray: array of TPI_Check): Boolean;
-    /// <summary>
-    /// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
-    /// </summary>
     function PIexistsLadis: Boolean;
     function ProbenAnalyseExistsLadis: Boolean;
-    /// <summary>
-    /// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
-    /// </summary>
     class function StaticPIexistsLadis: Boolean; static;
-    /// <summary>
-    /// Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
-    /// </summary>
     class function StaticProbenAnalyseExistsLadis: Boolean; static;
     procedure DoProbenAnalyseAbschluss(const aPI: string; aUlfd: Integer; aStatus: TPruefStatus; aAbschlussDatum: TDateTime);
     class procedure StaticDoProbenAnalyseAbschluss(const aPI: string; aUlfd: Integer; aStatus: TPruefStatus; aAbschlussDatum: TDateTime); static;
-    /// <summary>
-    /// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
     /// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
-    /// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
-    /// </summary>
     procedure EineProbeNeuAnlegen(aProbe: TProbe);
-    /// <summary>
-    /// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
     /// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
-    /// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
-    /// </summary>
     procedure ProbenNeuAnlegen(aProbenListe: TProbenListe);
     class procedure StaticDoppelteProben; static;
     class procedure StaticSucheDoppelte; static;
@@ -314,168 +218,6 @@ uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifile
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp,
   Funktion, uMessageReceiver, System.Types, uStringlistEx, uPrognose, Mvz, System.Generics.Collections;
-
-{
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeManagerInfo ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
-class procedure TProbeManager.StaticSpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
-var
-  mProbeManager: TProbeManager;
-begin
-  mProbeManager := TProbeManager.Create();
-  try
-    mProbeManager.SpeicherProbenAnalyse(aProbenAnalyseListe);
-  finally
-    mProbeManager.Free;
-  end;
-end;
-
-class procedure TProbeManager.StaticSucheDoppelte;
-var
-  mCheckDoppelte: TCheckDoppelte;
-begin
-  mCheckDoppelte := TCheckDoppelte.Create();
-  try
-    mCheckDoppelte.DoppelteProben;
-  finally
-    mCheckDoppelte.Free;
-  end;
-end;
-
-class function TProbeManager.StaticGetArchivAusDatei(const aDatei: string): string;
-var
-  s: string;
-begin
-  //Z.B PROB2607.des order Pruf2607.des
-  s := StrKeepChars(aDatei, Typen.cZiffern);
-
-  if(s <> '')
-  and(Length(s) = 4)
-  // Bei 2607 soll das Ergebnis so aussehen 7/2026
-  then s := IntToStr(StrToInt(StrRight(s, 2))) +'/20' + StrLeft(s, 2);
-
-  result := s;
-end;
-
-/// <summary>
-/// Speichert PA-Daten in die SafePA-DB-Tabellen
-/// </summary>
-class procedure TProbeManager.StaticDoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
-var
-  mProbeManager: TProbeManager;
-begin
-  mProbeManager:= TProbeManager.Create;
-  try
-    mProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe,
-                                     aAnwenderNr,
-                                     aPruefAuftragDruckPI,
-                                     aMessageWin);
-  finally
-    mProbeManager.Free;
-  end;
-end;
-
-function TProbeManager.DelOneRecordFromPruef(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
-var
-  mArchivMJ : TMonatJahr;
-  s: string;
-begin
-  result := false;
-  s := TProbeManager.StaticGetArchivAusDatei(aDatei);
-  mArchivMj:=GetMonatJahr(s);
-
-  if (aSatzNr >0)then
-  begin
-    if (mArchivMJ=0)then
-    begin
-      if NetLock(fPruef,aSatzNr,0)=false
-      then exit;
-
-      try
-        Deletedatensatz(fPruef, aSatzNr);
-      finally
-        NetUnlock(fPruef,aSatzNr,0)
-      end;
-    end else
-    begin
-      if NetLock(fArPruef,aSatzNr,0)=false
-      then exit;
-
-      OpenArchiv(mArchivMJ);
-      aArchive.Add(IntToStr(mArchivMJ));
-      try
-        Deletedatensatz(fArPruef, aSatzNr);
-      finally
-        NetUnlock(fArPruef,aSatzNr,0)
-      end;
-    end;
-    result := true;
-  end;
-end;
-
-function TProbeManager.DelOneRecordFromProbe(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
-var
-  mArchivMJ : TMonatJahr;
-  s: string;
-begin
-  result := false;
-  s := TProbeManager.StaticGetArchivAusDatei(aDatei);
-  mArchivMj:=GetMonatJahr(s);
-
-  if (aSatzNr >0)then
-  begin
-    if (mArchivMJ=0)then
-    begin
-      if NetLock(fPruef,aSatzNr,0)=false
-      then exit;
-
-      try
-        Deletedatensatz(fPruef, aSatzNr);
-      finally
-        NetUnlock(fPruef,aSatzNr,0)
-      end;
-    end else
-    begin
-      if NetLock(fArPruef,aSatzNr,0)=false
-      then exit;
-
-      OpenArchiv(mArchivMJ);
-      aArchive.Add(IntToStr(mArchivMJ));
-      try
-        Deletedatensatz(fArPruef, aSatzNr);
-      finally
-        NetUnlock(fArPruef,aSatzNr,0)
-      end;
-    end;
-    result := true;
-  end;
-end;
-
-procedure TProbeManagerInfo.Init(aGrid: TJvDBUltimGrid);
-var
-  I: Integer;
-begin
-  aGrid.Options := aGrid.Options + [dgRowSelect] - [dgEditing];
-  for I := 0 to aGrid.Columns.Count - 1
-  do begin
-    if((SameText(aGrid.Columns[i].FieldName,'ID'))
-    or (SameText(aGrid.Columns[i].FieldName,'DB_ID'))
-    or (SameText(aGrid.Columns[i].FieldName,'DateinameLangePB_PDF')))
-    then begin
-      aGrid.Columns[i].Visible := false;
-      Continue;
-    end;
-
-    if(SameText(aGrid.Columns[i].FieldName,'NurDateinamePB_PDF'))
-    then begin
-      aGrid.Columns[i].Title.Caption := 'Datei';
-      Continue;
-    end;
-
-    if(SameText(aGrid.Columns[i].FieldName,'Ok'))
-    then aGrid.Columns[i].Title.Caption := 'Status';
-  end;//for
-end;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbeManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -550,11 +292,7 @@ begin
   end;
 end;
 
-/// <summary>
-/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
 /// Wenn, nicht wird der Ladis-Datensatz geladen.
-/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
-/// </summary>
 procedure TProbeManager.Add_ProbePruefauftrag_Exc_ProbeEx(aAbPI_Datum: TDateTime);
 var
   mProbe: TProbe;
@@ -638,11 +376,7 @@ begin
   end;//if
 end;
 
-/// <summary>
-/// Löscht die selektierten Daten aus mtPruef.
 /// Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
-/// Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
-/// </summary>
 procedure TProbeManager.AuswahlLoeschen;
 var
   mProcLevelID,
@@ -886,10 +620,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Prüft, ob der PA gedruckt wurde.
-/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
-/// </summary>
 procedure TProbeManager.CheckPA_Gedruckt;
 var
   // Zur Aufnahme aller PA
@@ -1294,10 +1024,6 @@ begin
   fICheckProtokoll.ProtokollEnde;
 end;
 
-/// <summary>
-/// Prüft, ob die Probenanalysen in der DB-Tabelle "probe_pruefauftrag" sind.
-/// Wenn nicht, werden sie angelegt.
-/// </summary>
 procedure TProbeManager.CheckProbenAnalysenIn_Probe_pruefauftrag(aProbe: TProbe);
 var
   i: integer;
@@ -1699,6 +1425,128 @@ begin
                               ,'Fehler bei Faktu-PA-Check');
 end;
 
+function TProbeManager.DelOneRecordFromProbe(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
+//var
+//mArchivMJ : TMonatJahr;
+//s: string;
+begin
+  result := DelOneRecordPrim(aSatzNr,
+                             aDatei,
+                             aArchive,
+                             fProben,
+                             fArProben);
+//s := TProbeManager.StaticGetArchivAusDatei(aDatei);
+//mArchivMj:=GetMonatJahr(s);
+//
+//if (aSatzNr >0)then
+//begin
+//  if (mArchivMJ=0)then
+//  begin
+//    if NetLock(fProben,aSatzNr,0)=false
+//    then exit;
+//
+//    try
+//      Deletedatensatz(fProben, aSatzNr);
+//    finally
+//      NetUnlock(fProben,aSatzNr,0)
+//    end;
+//  end else
+//  begin
+//    if NetLock(fArProben,aSatzNr,0)=false
+//    then exit;
+//
+//    OpenArchiv(mArchivMJ);
+//    aArchive.Add(IntToStr(mArchivMJ));
+//    try
+//      Deletedatensatz(fArProben, aSatzNr);
+//    finally
+//      NetUnlock(fArProben,aSatzNr,0)
+//    end;
+//  end;
+//  result := true;
+//end;
+end;
+
+function TProbeManager.DelOneRecordFromPruef(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
+//var
+//mArchivMJ : TMonatJahr;
+//s: string;
+begin
+  result := DelOneRecordPrim(aSatzNr,
+                             aDatei,
+                             aArchive,
+                             fPruef,
+                             fArPruef);
+//s := TProbeManager.StaticGetArchivAusDatei(aDatei);
+//mArchivMj:=GetMonatJahr(s);
+//
+//if (aSatzNr >0)then
+//begin
+//  if (mArchivMJ=0)then
+//  begin
+//    if NetLock(fPruef,aSatzNr,0)=false
+//    then exit;
+//
+//    try
+//      Deletedatensatz(fPruef, aSatzNr);
+//    finally
+//      NetUnlock(fPruef,aSatzNr,0)
+//    end;
+//  end else
+//  begin
+//    if NetLock(fArPruef,aSatzNr,0)=false
+//    then exit;
+//
+//    OpenArchiv(mArchivMJ);
+//    aArchive.Add(IntToStr(mArchivMJ));
+//    try
+//      Deletedatensatz(fArPruef, aSatzNr);
+//    finally
+//      NetUnlock(fArPruef,aSatzNr,0)
+//    end;
+//  end;
+//  result := true;
+//end;
+end;
+
+function TProbeManager.DelOneRecordPrim(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist; aLaufendDateiNr, aArchivDateiNr: Integer): Boolean;
+var
+  mArchivMJ : TMonatJahr;
+  s: string;
+begin
+  result := false;
+  s := TProbeManager.StaticGetArchivAusDatei(aDatei);
+  mArchivMj:=GetMonatJahr(s);
+
+  if (aSatzNr >0)then
+  begin
+    if (mArchivMJ=0)then
+    begin
+      if NetLock(aLaufendDateiNr,aSatzNr,0)=false
+      then exit;
+
+      try
+        Deletedatensatz(aLaufendDateiNr, aSatzNr);
+      finally
+        NetUnlock(aLaufendDateiNr,aSatzNr,0)
+      end;
+    end else
+    begin
+      if NetLock(aArchivDateiNr,aSatzNr,0)=false
+      then exit;
+
+      OpenArchiv(mArchivMJ);
+      aArchive.Add(IntToStr(mArchivMJ));
+      try
+        Deletedatensatz(aArchivDateiNr, aSatzNr);
+      finally
+        NetUnlock(aArchivDateiNr,aSatzNr,0)
+      end;
+    end;
+    result := true;
+  end;
+end;
+
 procedure TProbeManager.DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
 var
   mProbensatz : ProbenType;
@@ -2056,9 +1904,6 @@ begin
                                      Integer(aStatus));
 end;
 
-/// <summary>
-/// Speichert PA-Daten in die SafePA-DB-Tabellen
-/// </summary>
 procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
 var
   mMasterID, mDetailID, I: Integer;
@@ -2296,11 +2141,7 @@ begin
   PostMessage(aMessageWin,cPA_ProbenAnalysen,0,0);
 end;
 
-/// <summary>
-/// Sucht alle Datensätze aus der Tabelle „ProbenAnalyse” mit dem PA-Wert 0,
 /// lädt dann die entsprechende Probe aus Ladis, nimmt aus dem Prüfauftrag-Array den PA-Wert
-/// und setzt diesen in die Tabelle „ProbenAnalyse”.
-/// </summary>
 procedure TProbeManager.DoProbenAnalysePA_Nachtragen;
 var
   mProbe: TProbe;
@@ -2531,11 +2372,7 @@ begin
                            ]));
 end;
 
-/// <summary>
-/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
 /// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
-/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
-/// </summary>
 procedure TProbeManager.EineProbeNeuAnlegen(aProbe: TProbe);
 var
   i: Integer;
@@ -2614,9 +2451,6 @@ begin
   fICheckProtokoll.ProtokollEnde;
 end;
 
-/// <summary>
-/// Erstellt fehlende Proben aus DB-Daten
-/// </summary>
 procedure TProbeManager.ErstelleProbenAusDB_NotQuiet(aDataset: TDataset);
 begin
   TLadisProgressForm.StaticShowProgressSingle('Fehlende Proben erstellen',
@@ -2661,9 +2495,6 @@ begin
                                                 );
 end;
 
-/// <summary>
-/// Erstellt fehlende Proben aus DB-Daten
-/// </summary>
 procedure TProbeManager.ErstelleProbenAusDB_Prim(aDataset: TDataset; aLadisProgressForm: TLadisProgressForm = nil);
 var
   mProbe: TProbe;
@@ -3039,9 +2870,6 @@ begin
   result := uFixParaManager.gFixParaManager.FixParaList;
 end;
 
-/// <summary>
-/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
-/// </summary>
 function TProbeManager.GetPIPA_Bemerkung(const aPI: string; aPA: Integer): string;
 var
   mUniqueCheck: TStringlist;
@@ -3079,9 +2907,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Holt aus der Ladis.ini die Monate, die ab dem aktuellen Datum zurück berücksichtigt werden.
-/// </summary>
 function TProbeManager.GetProbenCheckMonateAusIni: Integer;
 var
   mMonate: integer;
@@ -3832,9 +3657,6 @@ begin
   else SendMessage(MsgWin, cOnProbeNichtGefunden, Integer(PChar(aPI)), 0);
 end;
 
-/// <summary>
-/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
-/// </summary>
 procedure TProbeManager.LadePIausLadis(aVonPI, aBisPI: int64; aVonPA, aBisPA: integer; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
 const
   cMaxProben = 1000;
@@ -3972,10 +3794,6 @@ begin
                                  );
 end;
 
-/// <summary>
-/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
-/// Eventuell müssen diese Listen aufgefrischt werden!
-/// </summary>
 procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
 var
   i : integer;
@@ -4399,9 +4217,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
-/// </summary>
 function TProbeManager.PIexistsLadis: Boolean;
 var
   mCountOk: integer;
@@ -4543,11 +4358,7 @@ begin
   fICheckProtokoll.ProtokollEnde;
 end;
 
-/// <summary>
-/// Gelegentlich tauchen in Ladis Proben mit falschen Kunden und Analysen auf.
 /// Wenn diese geöffnet und gespeichert werden, sind in den DB-Tabellen „ProbenAnalyse“ und „PerformanceInfo“ falsche Daten.
-/// Diese werden hier jetzt gelöscht und mit korrigierten Werten neu erstellt.
-/// </summary>
 procedure TProbeManager.ProbenNeuAnlegen(aProbenListe: TProbenListe);
 var
   i: Integer;
@@ -4556,10 +4367,6 @@ begin
   do EineProbeNeuAnlegen(aProbenListe[i]);
 end;
 
-/// <summary>
-/// Verwendet Kundenliste und Analysenliste, die beide Zeiger auf globale Listen sind.
-/// Die Listen müssen vor Aufruf der Routine sortiert werden!
-/// </summary>
 procedure TProbeManager.PruefsatzToMemTable(aPruefSatz: TPruefsatz; aRefToProbe: Integer = 0);
 var
   mKundeNr: Integer;
@@ -4700,13 +4507,9 @@ begin
   end;
 end;
 
-/// <summary>
-/// Es wird die Stored-Procedure "U_SafePA_RgNr" aufgerufen, die wie folgt funktioniert:
 /// Alle Datensätze der View FakturPA_V mit @PaNr erhalten die Rechnungs-Nr. aus dem ersten Eintrag, der mit @PaNr übereinstimmt.
-/// Ein PA wird immer in einer Rechnung abgerechnet. 
-/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
-/// Ansonsten liegt ein Fehler vor.
-/// </summary>
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
 procedure TProbeManager.SetPA_RechnungsNr(aPA_Nr: Integer);
 begin
   fProbeData.SetPA_RechnungsNr(aPA_Nr);
@@ -5080,11 +4883,7 @@ begin
    end;
 end;
 
-/// <summary>
-/// Prüft, ob die PI-Nummern aus Probe_Prueftrag nicht in ProbeEx existieren.
 /// Wenn, nicht wird der Ladis-Datensatz geladen.
-/// Damit wird dann der fehlende Datensatz in ProbeEx angelegt.
-/// </summary>
 class procedure TProbeManager.StaticAdd_ProbePruefauftrag_Exc_ProbeEx(aAbPI_Datum: TDateTime);
 var
   mProbeManager: TProbeManager;
@@ -5109,10 +4908,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Prüft, ob der PA gedruckt wurde.
-/// Wenn nicht, wird eine E-Mail und die entsprechenden Kollegen gesendet.
-/// </summary>
 class procedure TProbeManager.StaticCheckPA_Gedruckt;
 var
   mProbeManager: TProbeManager;
@@ -5209,6 +5004,21 @@ begin
                                            aUlfd,
                                            aStatus,
                                            aAbschlussDatum);
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+class procedure TProbeManager.StaticDoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe,
+                                     aAnwenderNr,
+                                     aPruefAuftragDruckPI,
+                                     aMessageWin);
   finally
     mProbeManager.Free;
   end;
@@ -5544,9 +5354,21 @@ begin
   end;
 end;
 
-/// <summary>
-/// Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
-/// </summary>
+class function TProbeManager.StaticGetArchivAusDatei(const aDatei: string): string;
+var
+  s: string;
+begin
+  //Z.B PROB2607.des order Pruf2607.des
+  s := StrKeepChars(aDatei, Typen.cZiffern);
+
+  if(s <> '')
+  and(Length(s) = 4)
+  // Bei 2607 soll das Ergebnis so aussehen 7/2026
+  then s := IntToStr(StrToInt(StrRight(s, 2))) +'/20' + StrLeft(s, 2);
+
+  result := s;
+end;
+
 class function TProbeManager.StaticGetPIPA_Bemerkung(const aPI: string; aPA: Integer): string;
 var
   mProbeManager: TProbeManager;
@@ -5559,9 +5381,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Ermittelt die PI Datum, ab der der Check für ProbeEx durchgeführt werden soll.
-/// </summary>
 class function TProbeManager.StaticGet_VonPI_LadisProbenCheck: string;
 var
   mInifile: TIniFile;
@@ -5574,9 +5393,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
-/// </summary>
 class procedure TProbeManager.StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
 var
   mProbeManager: TProbeManager;
@@ -5596,9 +5412,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Prueft, ob alle PI aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
-/// </summary>
 class function TProbeManager.StaticPIexistsLadis: Boolean;
 var
   mProbeManager: TProbeManager;
@@ -5611,9 +5424,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Prueft, ob alle Proben-Analysen aus der DB für einen Zeitraum, der in der Ladis.ini festgelegt wird, in Ladis existieren.
-/// </summary>
 class function TProbeManager.StaticProbenAnalyseExistsLadis: Boolean;
 var
   mProbeManager: TProbeManager;
@@ -5824,6 +5634,30 @@ begin
   end;
 end;
 
+class procedure TProbeManager.StaticSpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.SpeicherProbenAnalyse(aProbenAnalyseListe);
+  finally
+    mProbeManager.Free;
+  end;
+end;
+
+class procedure TProbeManager.StaticSucheDoppelte;
+var
+  mCheckDoppelte: TCheckDoppelte;
+begin
+  mCheckDoppelte := TCheckDoppelte.Create();
+  try
+    mCheckDoppelte.DoppelteProben;
+  finally
+    mCheckDoppelte.Free;
+  end;
+end;
+
 {
 ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeManager.TCheckDoppelte *****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -5838,9 +5672,6 @@ begin
   end;
 end;
 
-/// <summary>
-/// Sucht doppelte Proben-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
-/// </summary>
 procedure TProbeManager.TCheckDoppelte.DoppelteProben;
 var
   j,mJahr,mMonat, mMonateZurueck: Integer;
@@ -5957,9 +5788,6 @@ begin
 
 end;
 
-/// <summary>
-/// Sucht doppelte Pruef-Datensätze in den Laufenden Datensätzen und in den Archiven der, in der Ini gesetzten letzten Monate, und schreibt diese in eine CSV-Datei.
-/// </summary>
 procedure TProbeManager.TCheckDoppelte.DoppeltePruefsaetze;
 var
   i,j,mJahr,mMonat,mMonateZurueck: Integer;
@@ -6071,6 +5899,35 @@ begin
     mCmpPruefSatzKeys.Free;
     mDoppelte.Free;
   end;
+end;
+
+{
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeManagerInfo ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+procedure TProbeManagerInfo.Init(aGrid: TJvDBUltimGrid);
+var
+  I: Integer;
+begin
+  aGrid.Options := aGrid.Options + [dgRowSelect] - [dgEditing];
+  for I := 0 to aGrid.Columns.Count - 1
+  do begin
+    if((SameText(aGrid.Columns[i].FieldName,'ID'))
+    or (SameText(aGrid.Columns[i].FieldName,'DB_ID'))
+    or (SameText(aGrid.Columns[i].FieldName,'DateinameLangePB_PDF')))
+    then begin
+      aGrid.Columns[i].Visible := false;
+      Continue;
+    end;
+
+    if(SameText(aGrid.Columns[i].FieldName,'NurDateinamePB_PDF'))
+    then begin
+      aGrid.Columns[i].Title.Caption := 'Datei';
+      Continue;
+    end;
+
+    if(SameText(aGrid.Columns[i].FieldName,'Ok'))
+    then aGrid.Columns[i].Title.Caption := 'Status';
+  end;//for
 end;
 
 end.
