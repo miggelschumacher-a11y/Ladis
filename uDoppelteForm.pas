@@ -266,7 +266,7 @@ begin
                                                                       aProbe.Datei);
                                            Application.ProcessMessages;
                                          end,
-                                         nil, // TLadisProbeDuplikateFn
+                                         nil, // TLadisProbeNullPiFn
                                          false, // aTraceAction
                                          true// aNurInfo
                                         );
@@ -282,7 +282,7 @@ begin
                                                                           aPruef.Datei);
                                                Application.ProcessMessages;
                                              end,
-                                             nil, // TLadisProbeDuplikateFn
+                                             nil, // TLadisPruefsatzNullPiFn
                                              false, // aTraceAction
                                              true// aNurInfo
                                             );
