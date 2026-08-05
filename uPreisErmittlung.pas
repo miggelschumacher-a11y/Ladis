@@ -323,8 +323,8 @@ end;
 
 function TPreisErmittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean;
 begin
-  // Alles ok, wenn die PA-Nummern gleich sind und die Analysen-Nummer gültig ist.
-  result := (aLadisProbe.PruefAuftrag[aUlfd].Art > 0)and(aLadisProbe.PruefAuftrag[aUlfd].PaNr = aFaktuSatz.PaNr);
+  // Alles ok, wenn die Analysen-Nummer gültig ist.
+  result := (aLadisProbe.PruefAuftrag[aUlfd].Art > 0);
 end;
 
 function TPreisErmittlung.DoKonto(aLadisProbe: ProbenType; aFaktuSatz: FaktuType): Integer;
