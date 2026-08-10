@@ -10991,7 +10991,7 @@ var
   mProbe: TProbe;
   mPruefArr: PPruefArrayType;
 begin
-  SaveButtonClick(Sender)
+  SaveButtonClick(Sender);
 
   if (fArchivMj > 0) then
     // SaveButtonClick wurde nicht ausgeführt.
