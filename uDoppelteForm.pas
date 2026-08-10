@@ -268,7 +268,8 @@ begin
                                          end,
                                          nil, // TLadisProbeNullPiFn
                                          false, // aTraceAction
-                                         true// aNurInfo
+                                         true,// aNurInfo
+                                         true // aShowProgress
                                         );
     fProbeManager.DoLadisPruefsatzDuplikate( mStartDatum,
                                              procedure(aPruef: TPruefSatz; aLadisActionContext: TLadisActionContext)
@@ -284,7 +285,8 @@ begin
                                              end,
                                              nil, // TLadisPruefsatzNullPiFn
                                              false, // aTraceAction
-                                             true// aNurInfo
+                                             true,// aNurInfo
+                                             true // aShowProgress
                                             );
   finally
     srcProbe.OnDataSetScrolled := srcProbeDataSetScrolled;

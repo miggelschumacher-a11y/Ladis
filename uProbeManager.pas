@@ -117,8 +117,8 @@ type
     procedure onDestroyFehlerForm(aSender: TObject);
     class procedure StaticEvalProbenAbschluss; static;
     procedure StaticPruefeMehrfachPI;
-    procedure DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo: Boolean);
-    procedure DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aDoLadisPruefsatzNullPiFn: TLadisPruefsatzNullPiFn; aTraceAction, aNurInfo: Boolean);
+    procedure DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo, aShowProgress: Boolean);
+    procedure DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aDoLadisPruefsatzNullPiFn: TLadisPruefsatzNullPiFn; aTraceAction, aNurInfo, aShowProgress: Boolean);
     procedure DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokollx;
@@ -1630,16 +1630,17 @@ begin
   then Abbruch := true;
 end;
 
-procedure TProbeManager.DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo: Boolean);
+procedure TProbeManager.DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo, aShowProgress: Boolean);
 var
-  i: Integer;
+  mModuloWert,i: Integer;
   mSuchListe: TProbenListe;
   mPiListe: TStringlist;
   mPi64: Int64;
   mSuchListeMin: integer;
+  mProgressbarHelper: TProgressbarHelper;
 begin
   fProbenListe.NurLaufende := false;
-  fProbenListe.MitInfo := false;
+  fProbenListe.MitInfo := aShowProgress;
   fProbenListe.Clear;
   fProbenListe.FuelleAusLadis(aAbDatum, now);
 
@@ -1655,28 +1656,62 @@ begin
 
   mPiListe:= TStringlist.Create;
   mSuchListe := TProbenListe.Create();
+
+  if aShowProgress then
+  begin
+    mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
+    mProgressbarHelper.Max := fPruefsatzListe.Count;
+  end
+  else
+    mProgressbarHelper := nil;
+
   try
-    mPiListe.Duplicates := TDuplicates.dupIgnore;
-    mPiListe.Sorted := true;
+    try
+      mPiListe.Duplicates := TDuplicates.dupIgnore;
+      mPiListe.Sorted := true;
 
-    fProbenListe.Sort(TProbenListe.TSortPi.Create);
-    for I := 0 to fProbenListe.Count - 1
-    do begin
-      TryStrToInt64(fProbenListe[i].GetPI, mPI64);
-      if(mPi64 <= 0)
-      then begin
-        if aTraceAction
-        then aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacNullPI)
-        else aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacOhne);
+      fProbenListe.Sort(TProbenListe.TSortPi.Create);
+      for I := 0 to fProbenListe.Count - 1
+      do begin
+        if Assigned(mProgressbarHelper) then
+        begin
+          mModuloWert := Max(1, (fProbenListe.Count) div 100);
+          if(aShowProgress)
+          then mProgressbarHelper.StepCount := mModuloWert;
+        end;//if
 
-        Continue;
-      end;//if
+        TryStrToInt64(fProbenListe[i].GetPI, mPI64);
+        if(mPi64 <= 0)
+        then begin
+          if aTraceAction
+          then aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacNullPI)
+          else aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacOhne);
 
-      mPiListe.Add(fProbenListe[i].GetPI);
-    end;//for
+          Continue;
+        end;//if
+
+        mPiListe.Add(fProbenListe[i].GetPI);
+      end;//for
+    finally
+      if Assigned(mProgressbarHelper) then
+        FreeAndNil(mProgressbarHelper);
+    end;
+
+    if aShowProgress then
+    begin
+      mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
+      mProgressbarHelper.Max := mPiListe.Count;
+    end;
 
     for I := 0 to mPiListe.Count - 1
     do begin
+      if Assigned(mProgressbarHelper) then
+      begin
+        mModuloWert := Max(1, (mPiListe.Count) div 100);
+        if(aShowProgress)
+        then mProgressbarHelper.StepCount := mModuloWert;
+      end;//if
+
       mSuchListe.Clear;
       fProbenListe.FindPI(mPiListe[i], mSuchListe, true);
 
@@ -1694,12 +1729,15 @@ begin
       end;//if
     end;//for
   finally
+    if Assigned(mProgressbarHelper) then
+      mProgressbarHelper.Free;
+
     mPiListe.Free;
     mSuchListe.Free;
   end;
 end;
 
-procedure TProbeManager.DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aDoLadisPruefsatzNullPiFn: TLadisPruefsatzNullPiFn; aTraceAction, aNurInfo: Boolean);
+procedure TProbeManager.DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aDoLadisPruefsatzNullPiFn: TLadisPruefsatzNullPiFn; aTraceAction, aNurInfo, aShowProgress: Boolean);
 var
   i: Integer;
   mSuchListe: TPruefsatzListe;
@@ -1713,10 +1751,12 @@ var
   mFound: Boolean;
   mPruefSatzPtr: TPruefsatz;
   mPruefKey: AnsiString;
+  mModuloWert,
   mSatzNr: Integer;
+  mProgressbarHelper: TProgressbarHelper;
 begin
   fPruefsatzListe.NurLaufende := false;
-  fPruefsatzListe.MitInfo := false;
+  fPruefsatzListe.MitInfo := aShowProgress;
   fPruefsatzListe.Clear;
   fPruefsatzListe.FuelleAusLadis(aAbDatum, now);
 
@@ -1735,6 +1775,14 @@ begin
   mPruefsatzLaufendListe:= TPruefsatzListe.Create;
   mPruefsatzArchivListe:= TPruefsatzListe.Create;
   mSuchListe := TPruefsatzListe.Create();
+  if aShowProgress then
+  begin
+    mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
+    mProgressbarHelper.Max := fPruefsatzListe.Count;
+  end
+  else
+    mProgressbarHelper := nil;
+
   try
     mPruefsatzListe.Duplicates := TDuplicates.dupIgnore;
     mPruefsatzListe.Sorted := true;
@@ -1760,6 +1808,13 @@ begin
     while (mPruefsatzListe.Count > 0)
     do begin
       try
+        if Assigned(mProgressbarHelper) then
+        begin
+          mModuloWert := Max(1, (mPruefsatzListe.Count) div 100);
+          if(aShowProgress)
+          then mProgressbarHelper.StepCount := mModuloWert;
+        end;//if
+
         mSuchListe.Clear;
         mPruefsatzZeile.DelimitedText := mPruefsatzListe[0];
         fPruefsatzListe.FindPI_Ulfd(mPruefsatzZeile[0], // PI
@@ -1811,6 +1866,9 @@ begin
                                             mSuchListeMin
                                             );
       finally
+        if Assigned(mProgressbarHelper) then
+          FreeAndNil(mProgressbarHelper);
+
         mPruefsatzListe.Delete(0);
       end;
 
@@ -1818,8 +1876,21 @@ begin
       then mTmpListePtr := mPruefsatzLaufendListe
       else mTmpListePtr := mPruefsatzArchivListe;
 
+      if aShowProgress then
+      begin
+        mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
+        mProgressbarHelper.Max := mTmpListePtr.Count;
+      end;
+
       for I := 0 to mTmpListePtr.Count - 1
       do begin
+        if Assigned(mProgressbarHelper) then
+        begin
+          mModuloWert := Max(1, (mTmpListePtr.Count) div 100);
+          if(aShowProgress)
+          then mProgressbarHelper.StepCount := mModuloWert;
+        end;//if
+
         mPruefSatzPtr := mTmpListePtr[i];
         mPruefKey := mPruefSatzPtr.PruefKey;
         mSatzNr := mPruefSatzPtr.SatzNr;
@@ -1848,8 +1919,10 @@ begin
         end;//if
       end;//for
     end;//while
-
   finally
+    if Assigned(mProgressbarHelper) then
+      mProgressbarHelper.Free;
+
     mPruefsatzLaufendListe.Free;
     mPruefsatzArchivListe.Free;
     mPruefsatzZeile.Free;
