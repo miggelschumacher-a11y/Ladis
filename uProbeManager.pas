@@ -1775,6 +1775,7 @@ begin
   mPruefsatzLaufendListe:= TPruefsatzListe.Create;
   mPruefsatzArchivListe:= TPruefsatzListe.Create;
   mSuchListe := TPruefsatzListe.Create();
+
   if aShowProgress then
   begin
     mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
@@ -1866,21 +1867,12 @@ begin
                                             mSuchListeMin
                                             );
       finally
-        if Assigned(mProgressbarHelper) then
-          FreeAndNil(mProgressbarHelper);
-
         mPruefsatzListe.Delete(0);
       end;
 
       if(mPruefsatzLaufendListe.Count > 0)
       then mTmpListePtr := mPruefsatzLaufendListe
       else mTmpListePtr := mPruefsatzArchivListe;
-
-      if aShowProgress then
-      begin
-        mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
-        mProgressbarHelper.Max := mTmpListePtr.Count;
-      end;
 
       for I := 0 to mTmpListePtr.Count - 1
       do begin
