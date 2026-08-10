@@ -8513,10 +8513,10 @@ begin
             Data.NachuntersuchTab[Y].TerminZeit := Zeit;
             // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
             Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
-            if (fArchivMj <= 0)
-            then // Die Prognose wird in SaveButtonClick ausgeführt.
-                 SaveButtonClick(Sender)
-            else // SaveButtonClick wurde nicht ausgeführt.
+            SaveButtonClick(Sender);
+
+            if (fArchivMj > 0)
+            then // SaveButtonClick wurde nicht ausgeführt.
                  // Prognose auf jeden Fall ausführen.
                  TPrognose.StaticDoPrognose(Data,
                                             Zugriff.Nummer,
@@ -10991,15 +10991,15 @@ var
   mProbe: TProbe;
   mPruefArr: PPruefArrayType;
 begin
-  if (fArchivMj <= 0)
-  then // Die Prognose wird in SaveButtonClick ausgeführt.
-       SaveButtonClick(Sender)
-  else // SaveButtonClick wurde nicht ausgeführt.
-       // Prognose auf jeden Fall ausführen.
-       TPrognose.StaticDoPrognose(Data,
-                                  Zugriff.Nummer,
-                                  false // Kein Protokoll
-                                  );
+  SaveButtonClick(Sender)
+
+  if (fArchivMj > 0) then
+    // SaveButtonClick wurde nicht ausgeführt.
+    // Prognose auf jeden Fall ausführen.
+    TPrognose.StaticDoPrognose(Data,
+                               Zugriff.Nummer,
+                               false // Kein Protokoll
+                               );
   Stl := nil;
   PaNrVergeben(Stl); // ohne Rückgabe der Liste
   Drucker := TDru.create();
