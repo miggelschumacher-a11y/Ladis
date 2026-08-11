@@ -7518,7 +7518,9 @@ begin
 
   // MD 13.06.2013 Beginn
 
-  if (Data.DruckKz and cPGS_DruckKz) = cPGS_DruckKz
+//  if (Data.DruckKz and cPGS_DruckKz) = cPGS_DruckKz
+  TryStrToInt64(getPI_Nr,fPI64);
+  if TPerformanceInfoData.StaticCheckDruckPBS(fPI64)
   then pnlPGS.Color := clgreen
   else pnlPGS.Color := clRed;
 
@@ -13403,7 +13405,8 @@ begin
                              [chkPruefVorhanden,
                               chkPruefauftragGedruckt,
                               chkPAgegenKundeNr,
-                              chkPruefgegenProbePruefauftrag],
+                              chkPruefgegenProbePruefauftrag,
+                              chkProbenbegleitscheinGedruckt],
                               // Info-Fenster immer zeigen
                               false // aInfoNurbeiFehler
                               );
