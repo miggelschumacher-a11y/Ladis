@@ -136,4 +136,19 @@ object PerformanceInfoData: TPerformanceInfoData
     Left = 96
     Top = 344
   end
+  object qrPI_DruckPBS: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'Pi'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select id from performanceInfo_V'
+      'where Pi = :Pi'
+      'and DruckZeitpunktPBS is null')
+    Left = 224
+    Top = 280
+  end
 end

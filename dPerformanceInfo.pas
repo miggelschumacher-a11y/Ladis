@@ -25,12 +25,12 @@ type
     prcI_DeletedPerformanceInfo: TADOStoredProc;
     qrHistory: TADOQuery;
     qrDelete: TADOQuery;
+    qrPI_DruckPBS: TADOQuery;
     procedure ConnectionBeforeConnect(Sender: TObject);
   private
-    //qrDelete: TADOQuery;
-    fSelectSql: TStringList;
-    fOrderSql: TStringList;
-    fWhereSql: TStringList;
+    fSelectSql: TStringlist;
+    fOrderSql: TStringlist;
+    fWhereSql: TStringlist;
     //1 Es wird keine Instanz erzeugt
     fConnectionPtr: TAdoConnection;
     class function StaticPruefeKunde(aProbe: ProbenType; aLfdNr: integer): Boolean; static;
@@ -59,9 +59,9 @@ type
     function LadeNullPaAbDatum(aAbDatum: TDateTime): Boolean;
     function LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery; const aTableHints: string = ''): Boolean;
     function LadeperPI_UlfdNr(aPI: Int64; aULfdNr: integer): Boolean;
+    function LadePI(aPI: Int64): Boolean;
     function LadeNichtGedrucktePBG(aDataSource: TDataSource = nil): Boolean;
-    function SpeicherPerfAnalyse(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const
-        aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer): Integer; overload;
+    function SpeicherPerfAnalyse(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer): Integer; overload;
     procedure ProbeAbschliessen(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure PruefeProbe(aProbe: ProbenType);
     procedure PruefeProbeInDBx(aProbe: ProbenType); overload;
@@ -80,30 +80,17 @@ type
     procedure InsertIntoDeletedPerformanceInfo(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
     function LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     function InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
-    {{
-    Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
-    vorhanden sind. Falls nicht, werden sie angelegt.
-    }
     procedure EvalData(aStartJahr, aStartMonat: Integer);
-    {{
-    Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
-    vorhanden sind. Falls nicht, werden sie angelegt.
-    }
     class procedure StaticEvalData(aVonJahr, aVonMonat: Integer; aConnection: TAdoConnection = nil); static;
     class function StaticSucheProbenGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aConnection: TAdoConnection = nil): Boolean; static;
-    function EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr,
-        aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer): Boolean;
-    class function StaticEvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr,
-        aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer; aConnection: TAdoConnection = nil): Boolean; static;
+    function EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer): Boolean;
+    class function StaticEvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer; aConnection: TAdoConnection = nil): Boolean; static;
     function SucheGlimsProbenEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
     function SucheGlimsPruefEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aULfd: Integer; const aTableHints: string = ''): Boolean;
-    {{
-    Lädt alle Datensätze aus PerformanceInfo ab einem bestimmten Datum  deren PA nicht gesetzt (0) ist.
-    Versucht dann den Prüfsatz aus Ladis zu laden.
-    Wenn das gelingt wird die PA-Nr aus Ladis in den DB-Datensatz eingetragen und gespeichert.
-    }
     procedure DoEvalPA;
     class procedure StaticDoEvalPA(aConnection: TAdoConnection); static;
+    function CheckDruckPBS(aPI: Int64): Boolean;
+    class function StaticCheckDruckPBS(aPI: Int64): Boolean; static;
     property DB: TAdoConnection read GetDB;
   end;
 
@@ -117,7 +104,7 @@ uses
   {$R *.dfm}
 
 {
-*********************************************************************************************************************************************************************************************************************************************** TPerformanceInfoData ***********************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPerformanceInfoData *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPerformanceInfoData.CreatePerf(AConnection: TAdoConnection = nil);
 begin
@@ -289,24 +276,6 @@ begin
   qrHistory.Prepared := true;
 end;
 
-procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64; const aBenutzer: string);
-begin
-  try
-    prcD_PerformanceInfo_PI.Parameters.Refresh;
-    prcD_PerformanceInfo_PI.Parameters.ParamByName('@PI').Value := aPI;
-    prcD_PerformanceInfo_PI.Parameters.ParamByName('@Benutzer').Value := aBenutzer;
-    prcD_PerformanceInfo_PI.ExecProc;
-  except
-    on E:Exception
-    do raise ELadisException.Create('TPerformanceInfoData.AlleLoeschen'+#13#10+E.Message);
-  end;
-end;
-
-procedure TPerformanceInfoData.ConnectionBeforeConnect(Sender: TObject);
-begin
-  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
-end;
-
 destructor TPerformanceInfoData.Destroy;
 begin
   if Assigned(fOrderSql)
@@ -321,11 +290,33 @@ begin
   inherited;
 end;
 
-{{
-Lädt alle Datensätze aus PerformanceInfo ab einem bestimmten Datum  deren PA nicht gesetzt (0) ist.
-Versucht dann den Prüfsatz aus Ladis zu laden.
-Wenn das gelingt wird die PA-Nr aus Ladis in den DB-Datensatz eingetragen und gespeichert.
-}
+procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64; const aBenutzer: string);
+begin
+  try
+    prcD_PerformanceInfo_PI.Parameters.Refresh;
+    prcD_PerformanceInfo_PI.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_PerformanceInfo_PI.Parameters.ParamByName('@Benutzer').Value := aBenutzer;
+    prcD_PerformanceInfo_PI.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TPerformanceInfoData.AlleLoeschen'+#13#10+E.Message);
+  end;
+end;
+
+function TPerformanceInfoData.CheckDruckPBS(aPI: Int64): Boolean;
+begin
+  qrPI_DruckPBS.Close;
+  qrPI_DruckPBS.Parameters.ParamValues['PI'] := aPI;
+  qrPI_DruckPBS.Open;
+  result := qrPI_DruckPBS.IsEmpty;
+  qrPI_DruckPBS.Close;
+end;
+
+procedure TPerformanceInfoData.ConnectionBeforeConnect(Sender: TObject);
+begin
+  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
+end;
+
 procedure TPerformanceInfoData.DoEvalPA;
 var
   mAbDatum: TDateTime;
@@ -492,10 +483,6 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-{{
-Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
-vorhanden sind. Falls nicht, werden sie angelegt.
-}
 procedure TPerformanceInfoData.EvalData(aStartJahr, aStartMonat: Integer);
 var
   mFound : Boolean;
@@ -649,8 +636,7 @@ begin
   end;
 end;
 
-function TPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr,
-    aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer): Boolean;
+function TPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer): Boolean;
 var
   mLadis_MitarbeiterNr: integer;
   mGLIMS_MitarbeiterNrGefunden: Boolean;
@@ -1081,6 +1067,28 @@ begin
                       );
 end;
 
+function TPerformanceInfoData.LadePI(aPI: Int64): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPI_WhereSql;
+  result := LadeDaten(qrInfoSatz,
+                      0, //aID
+                      aPI,
+                      0, // aAnalyseNr
+                      0, // aULfdNr,
+                      0, //aGLIMS_SiteID
+                      '',// aGLIMS_Schema
+                      0, // aGLIMS_SampleNumber
+                      0, // aGeloescht
+                      TAutoCloseQuery.acqDoNotAutoCloseQuery,
+                      StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aDruckZeitpunktPBS
+                      0, // Datum
+                      0, // GLIMS_SiteID_Groesser
+                      0, // aPA
+                      '' //aTableHints
+                      );
+end;
+
 function TPerformanceInfoData.Loesche(aID: Integer): Boolean;
 begin
   qrDelete.Parameters.ParamByName('ID').Value := aID;
@@ -1441,8 +1449,7 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-function TPerformanceInfoData.SpeicherPerfAnalyse(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime;
-    const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer): Integer;
+function TPerformanceInfoData.SpeicherPerfAnalyse(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer): Integer;
 var
   mQuery : TAdoQuery;
 begin
@@ -1497,6 +1504,18 @@ begin
   mPerformanceInfoData := TPerformanceInfoData.CreatePerf(aConnection);
   try
     mPerformanceInfoData.AlleLoeschen(aPI, aBenutzer);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class function TPerformanceInfoData.StaticCheckDruckPBS(aPI: Int64): Boolean;
+var
+  mPerformanceInfoData: TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.CreatePerf();
+  try
+    result := mPerformanceInfoData.CheckDruckPBS(aPI);
   finally
     mPerformanceInfoData.Free;
   end;
@@ -1562,10 +1581,6 @@ begin
   end;
 end;
 
-{{
-Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
-vorhanden sind. Falls nicht, werden sie angelegt.
-}
 class procedure TPerformanceInfoData.StaticEvalData(aVonJahr, aVonMonat: Integer; aConnection: TAdoConnection = nil);
 var
   mPerformanceInfoData: TPerformanceInfoData;
@@ -1578,8 +1593,7 @@ begin
   end;
 end;
 
-class function TPerformanceInfoData.StaticEvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double;
-    aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer; aConnection: TAdoConnection = nil): Boolean;
+class function TPerformanceInfoData.StaticEvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer; aConnection: TAdoConnection = nil): Boolean;
 var
   mPerformanceInfoData: TPerformanceInfoData;
 begin
@@ -1744,6 +1758,19 @@ begin
                       aTableHints);
 end;
 
+{{
+Lädt alle Datensätze aus PerformanceInfo ab einem bestimmten Datum  deren PA nicht gesetzt (0) ist.
+Versucht dann den Prüfsatz aus Ladis zu laden.
+Wenn das gelingt wird die PA-Nr aus Ladis in den DB-Datensatz eingetragen und gespeichert.
+}
+{{
+Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
+vorhanden sind. Falls nicht, werden sie angelegt.
+}
+{{
+Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
+vorhanden sind. Falls nicht, werden sie angelegt.
+}
 
 end.
 
