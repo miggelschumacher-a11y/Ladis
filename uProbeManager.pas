@@ -1002,7 +1002,7 @@ begin
           end;//while
 
           if mOk
-          then s := s + '<br>' + GreenHTML('Keine Fehler bei der Kontrolle Proben-Begleitschein-Drucks gefunden.');
+          then s := s + '<br>' + GreenHTML('Keine Fehler bei der Kontrolle des Proben-Begleitschein-Drucks gefunden.');
         end;//if
       finally
         mPerformanceInfoData.Free;
