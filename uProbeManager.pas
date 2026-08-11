@@ -15,7 +15,11 @@ type
   TLadisPruefsatzDuplikateFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
   TLadisPruefsatzNullPiFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
   TCheckPiFn = reference to procedure(aLoadFailList: TStringList);
-  TPI_Check = (chkPruefVorhanden,  chkPruefauftragGedruckt, chkPAgegenKundeNr, chkPruefgegenProbePruefauftrag);
+  TPI_Check = (chkPruefVorhanden,
+               chkPruefauftragGedruckt,
+               chkPAgegenKundeNr,
+               chkPruefgegenProbePruefauftrag,
+               chkProbenbegleitscheinGedruckt);
 
   TProbeManagerInfo = class(TFehler)
   public
@@ -207,7 +211,7 @@ implementation
 uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp,
-  Funktion, uMessageReceiver, System.Types, uStringlistEx, uPrognose, Mvz, System.Generics.Collections;
+  Funktion, uMessageReceiver, System.Types, uStringlistEx, uPrognose, Mvz, System.Generics.Collections, dPerformanceInfo;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbeManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -798,6 +802,8 @@ var
   mPruefKey: string;
   mOk: Boolean;
   mFehlerGefunden: Boolean;
+  mPerformanceInfoData: TPerformanceInfoData;
+  mPI64: Int64;
   s: string;
   //-------------
   function BlackHTML(aText: string):string;
@@ -970,6 +976,37 @@ begin
 
       if mOk
       then s := s + '<br>' + GreenHTML('Keine Fehler bei der Kontrolle Prüf-Datensätze gegen ProbePruefauftrag-Datensätze gefunden.');
+    end;//if
+
+    if FindCheck(TPI_Check.chkProbenbegleitscheinGedruckt, aPI_CheckArray)
+    then begin
+      mPerformanceInfoData:= TPerformanceInfoData.CreatePerf();
+      try
+        TryStrToInt64(TProbe.Static_GetPI(aLadisProbe),mPI64);
+        if mPerformanceInfoData.LadePI(mPI64) then
+        begin
+          s := s + '<br><br>';
+          mOk := true;
+          s := s + BlackHTML('Kontrolliere Proben-Begleitschein-Druck.');
+
+          mPerformanceInfoData.qrInfoSatz.First;
+          while not mPerformanceInfoData.qrInfoSatz.Eof do
+          begin
+            if mPerformanceInfoData.qrInfoSatz.FieldByName('DruckZeitpunktPBS').IsNull then
+            begin
+              mOk := false;
+              s := s + '<br>';
+              s := s + StrongRedHTML(Format('Zeile %d -> Probenbegleitschein ist nicht gedruckt!',[mPerformanceInfoData.qrInfoSatz.FieldByName('UlfdNr').AsInteger]));
+            end;//if
+            mPerformanceInfoData.qrInfoSatz.Next;
+          end;//while
+
+          if mOk
+          then s := s + '<br>' + GreenHTML('Keine Fehler bei der Kontrolle Proben-Begleitschein-Drucks gefunden.');
+        end;//if
+      finally
+        mPerformanceInfoData.Free;
+      end;
     end;//if
 
     s := '<HTML <head> <style> body { font-family: Arial, sans-serif; font-size:14px } </style> </head><BODY>'+s+'</BODY></HTML>';
