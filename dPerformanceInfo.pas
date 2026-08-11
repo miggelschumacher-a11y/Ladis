@@ -1071,6 +1071,8 @@ function TPerformanceInfoData.LadePI(aPI: Int64): Boolean;
 begin
   fWhereSql.Clear;
   PrepPI_WhereSql;
+  fOrderSql.Clear;
+  fOrderSql.Add('order by ulfdnr');
   result := LadeDaten(qrInfoSatz,
                       0, //aID
                       aPI,
