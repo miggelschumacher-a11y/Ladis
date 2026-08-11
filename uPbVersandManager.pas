@@ -4306,7 +4306,7 @@ begin
       s := '';
       for I := 0 to mFilter.Count - 1 do
       begin
-        s := s + Format('(NurDatei = %s)', [StrSingleQuote(mFilter[I])]);
+        s := s + Format('(NurDatei = %s)', [QuotedStr(mFilter[I])]);
         if (I < mFilter.Count - 1)
         then s := s + ' or ';
       end;
