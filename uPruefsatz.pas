@@ -1517,8 +1517,15 @@ begin
 end;
 
 procedure TPruefsatzListe.SortPI_ULfd;
+var
+  mSortUlfd: TPruefsatzListe.TSortUlfd;
 begin
-  Sort(TPruefsatzListe.TSortUlfd.Create);
+  mSortUlfd:= TPruefsatzListe.TSortUlfd.Create;
+  try
+    Sort(mSortUlfd);
+  finally
+    mSortUlfd.Free;
+  end;
 end;
 
 {
