@@ -626,6 +626,16 @@ begin
           mPbUndKunde.DelimitedText := mPbListe[I];// ;
           // PB-Nummner ohne Versions-Kennung
           mPB := IntToStr(TProbenAnalyse.StaticGetPB(mPbUndKunde[0]));
+
+          if not TryStrToInt(mPbUndKunde[1],mKundeNr)
+          then begin
+            LadisMessage([Format('PI%s - Ulfd %d',[mPruefKey,mPruefSatz.ULfd])
+                          ,'Der Prüfsatz ist in Ladis abgeschlossen.'
+                          ,'Allerdings kann er nicht aus den Versand-Daten entfernt'
+                          ,'werden, weil keine Kunden-Nummer gefunden werden konnte!']);
+            exit;
+          end;//if
+
           // In DB abschliessen
           TPbVersandDB.StaticUpdateVersand(fConnection,
                                            mPbUndKunde[0],// PB-Nummer mit evtl. Versions-Kennung
@@ -665,15 +675,6 @@ begin
             mFehlerText.Add(Format('Prüfsatz für PB "%s" in PI "%s" nicht gefunden!', [mPB,mProbe.GetPI]));
             raise EPbVersandManager.Create(mFehlerText.Text);
           end; //if
-
-          if not TryStrToInt(mPbUndKunde[1],mKundeNr)
-          then begin
-            LadisMessage([Format('PI%s - Ulfd %d',[mPruefKey,mPruefSatz.ULfd])
-                          ,'Der Prüfsatz ist in Ladis abgeschlossen.'
-                          ,'Allerdings kann er nicht aus den Versand-Daten entfernt'
-                          ,'werden, weil keine Kunden-Nummer gefunden werden konnte!']);
-            exit;
-          end;//if
 
           if (mPruefSatz.Status = 2)
           then begin
