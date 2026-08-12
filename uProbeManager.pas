@@ -1675,6 +1675,7 @@ var
   mPi64: Int64;
   mSuchListeMin: integer;
   mProgressbarHelper: TProgressbarHelper;
+  mSortPi: TProbenListe.TSortPi;
 begin
   fProbenListe.NurLaufende := false;
   fProbenListe.MitInfo := aShowProgress;
@@ -1707,7 +1708,13 @@ begin
       mPiListe.Duplicates := TDuplicates.dupIgnore;
       mPiListe.Sorted := true;
 
-      fProbenListe.Sort(TProbenListe.TSortPi.Create);
+      mSortPi:= TProbenListe.TSortPi.Create;
+      try
+        fProbenListe.Sort(mSortPi);
+      finally
+        mSortPi.Free;
+      end;
+
       for I := 0 to fProbenListe.Count - 1
       do begin
         if Assigned(mProgressbarHelper) then
@@ -1791,6 +1798,7 @@ var
   mModuloWert,
   mSatzNr: Integer;
   mProgressbarHelper: TProgressbarHelper;
+  mSortUlfd: TPruefsatzListe.TSortUlfd;
 begin
   fPruefsatzListe.NurLaufende := false;
   fPruefsatzListe.MitInfo := aShowProgress;
@@ -1813,14 +1821,6 @@ begin
   mPruefsatzArchivListe:= TPruefsatzListe.Create;
   mSuchListe := TPruefsatzListe.Create();
 
-  if aShowProgress then
-  begin
-    mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
-    mProgressbarHelper.Max := fPruefsatzListe.Count;
-  end
-  else
-    mProgressbarHelper := nil;
-
   try
     mPruefsatzListe.Duplicates := TDuplicates.dupIgnore;
     mPruefsatzListe.Sorted := true;
@@ -1842,15 +1842,28 @@ begin
       mPruefsatzListe.Add(fPruefsatzListe[i].GetPI+';'+IntToStr(fPruefsatzListe[i].LadisPruefsatz.ULfd));
     end;//for
 
-    fPruefsatzListe.Sort(TPruefsatzListe.TSortUlfd.Create);
+    if aShowProgress then
+    begin
+      mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
+      mProgressbarHelper.Max := fPruefsatzListe.Count;
+    end
+    else
+      mProgressbarHelper := nil;
+
+    mSortUlfd:= TPruefsatzListe.TSortUlfd.Create;
+    try
+      fPruefsatzListe.Sort(mSortUlfd);
+    finally
+      mSortUlfd.Free;
+    end;
+
     while (mPruefsatzListe.Count > 0)
     do begin
       try
         if Assigned(mProgressbarHelper) then
         begin
-          mModuloWert := Max(1, (mPruefsatzListe.Count) div 100);
-          if(aShowProgress)
-          then mProgressbarHelper.StepCount := mModuloWert;
+          mModuloWert := Max(1, mPruefsatzListe.Count div 100);
+          mProgressbarHelper.StepCount := mModuloWert;
         end;//if
 
         mSuchListe.Clear;
@@ -1913,12 +1926,12 @@ begin
 
       for I := 0 to mTmpListePtr.Count - 1
       do begin
-        if Assigned(mProgressbarHelper) then
-        begin
-          mModuloWert := Max(1, (mTmpListePtr.Count) div 100);
-          if(aShowProgress)
-          then mProgressbarHelper.StepCount := mModuloWert;
-        end;//if
+//        if Assigned(mProgressbarHelper) then
+//        begin
+//          mModuloWert := Max(1, (mTmpListePtr.Count) div 100);
+//          if(aShowProgress)
+//          then mProgressbarHelper.StepCount := mModuloWert;
+//        end;//if
 
         mPruefSatzPtr := mTmpListePtr[i];
         mPruefKey := mPruefSatzPtr.PruefKey;
