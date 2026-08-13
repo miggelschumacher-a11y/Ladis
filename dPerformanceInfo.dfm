@@ -151,4 +151,11 @@ object PerformanceInfoData: TPerformanceInfoData
     Left = 224
     Top = 280
   end
+  object prcU_DruckZeitpunktPDF_PerformanceInfo: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_DruckZeitpunktPDF_PerformanceInfo'
+    Parameters = <>
+    Left = 392
+    Top = 240
+  end
 end

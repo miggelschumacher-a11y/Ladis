@@ -9596,8 +9596,10 @@ var
   mPruefSatzListe: TStringListEx;
   mExportParameterList: TExportParameterList;
   mNeuErstelltePB: TPBneuErstelltList;
+  mDruckZeitpunktPDF: TDateTime;
 begin
   { TProbeEin.PBaufanderenKundendrucken1Click }
+  mDruckZeitpunktPDF := now;
   fKundenToCsvPB.Clear;
   mExcelDateiname := '';
   mCsvDateiname := '';
@@ -9734,12 +9736,10 @@ begin
                                (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
                                nil, // aSprachen
                                mSeitenZaehler02);
-            TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
-                                                           PSatz.Analyseart,
-                                                           PSatz.ULfd,
-                                                           Calls.ZugriffKomplettName,
-                                                           TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
-                                                           DataDB.MainCon);
+            TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(getPI_Nr,
+                                                                            PSatz.ULfd,
+                                                                            PSatz.Analyseart,
+                                                                            mDruckZeitpunktPDF);
             if mPDF_Drucker <> nil then
             begin
               fKundenToExcelPB := TStringlist.create;
@@ -9954,6 +9954,7 @@ var
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
   mHoneytracePtr: TProbenAnalyse;
   mNeuErstelltePB: TPBneuErstelltList;
+  mDruckZeitpunktPDF: TDateTime;
 begin
 //  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
 //  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
@@ -9961,6 +9962,7 @@ begin
 //  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
 //  and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo))
 //  then exit;
+  mDruckZeitpunktPDF:= now;
   PdfDruckButton.Enabled := false;
   PbPdfDruckButton.Enabled := false;
   PbDruckButton.Enabled := False;
@@ -10491,12 +10493,10 @@ begin
                                                                                           i);
                           end;
 
-                          TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
-                                                                         mLadisPruefSatz.Analyseart,
-                                                                         mLadisPruefSatz.ULfd,
-                                                                         Calls.ZugriffKomplettName,
-                                                                         TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
-                                                                         DataDB.MainCon);
+                          TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(getPI_Nr,
+                                                                                          mLadisPruefSatz.ULfd,
+                                                                                          mLadisPruefSatz.Analyseart,
+                                                                                          mDruckZeitpunktPDF);
                           mMesswertPara.Clear;
                           mMesswertPara.Values['Status'] := IntToStr(integer(TMesswertInfoStatus.misErledigt));
                           TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),
@@ -10648,12 +10648,10 @@ begin
                                                                                           i);
                           end;//if
 
-                          TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
-                                                                         mLadisPruefSatz.Analyseart,
-                                                                         mLadisPruefSatz.ULfd,
-                                                                         Calls.ZugriffKomplettName,
-                                                                         TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
-                                                                         DataDB.MainCon);
+                          TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(getPI_Nr,
+                                                                                          mLadisPruefSatz.ULfd,
+                                                                                          mLadisPruefSatz.Analyseart,
+                                                                                          mDruckZeitpunktPDF);
                           mMesswertPara.Clear;
                           mMesswertPara.Values['Status'] := IntToStr(integer(TMesswertInfoStatus.misErledigt));
                           TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),

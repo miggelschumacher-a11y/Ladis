@@ -376,7 +376,7 @@
     Top = 159
     Width = 1121
     Height = 388
-    ActivePage = TabNachuntersuchung
+    ActivePage = TabErgebnis
     TabOrder = 15
     OnChange = PageControl1Change
     object TabEingang: TTabSheet
@@ -1028,7 +1028,7 @@
           BevelOuter = bvNone
           BorderStyle = bsNone
           Columns = 2
-          ItemHeight = 17
+          ItemHeight = 13
           Items.Strings = (
             'Deutsch'
             'Englisch')

@@ -26,6 +26,7 @@ type
     qrHistory: TADOQuery;
     qrDelete: TADOQuery;
     qrPI_DruckPBS: TADOQuery;
+    prcU_DruckZeitpunktPDF_PerformanceInfo: TADOStoredProc;
     procedure ConnectionBeforeConnect(Sender: TObject);
   private
     fSelectSql: TStringlist;
@@ -91,6 +92,8 @@ type
     class procedure StaticDoEvalPA(aConnection: TAdoConnection); static;
     function CheckDruckPBS(aPI: Int64): Boolean;
     class function StaticCheckDruckPBS(aPI: Int64): Boolean; static;
+    class procedure Static_U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime); static;
+    procedure U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
     property DB: TAdoConnection read GetDB;
   end;
 
@@ -399,8 +402,8 @@ begin
   qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
   qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
   qrArbeit.Parameters.ParamByName('PI').Value := aPI;
-  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.ExecSQL;
 end;
 
@@ -422,8 +425,8 @@ begin
   qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
   qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
   qrArbeit.Parameters.ParamByName('PI').Value := aPI;
-  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('Zeitpunkt').Value := aZeitpunkt;
   qrArbeit.ExecSQL;
 end;
@@ -447,11 +450,11 @@ begin
   qrArbeit.Sql.Add('   ErstellZeitpunktPB = :ErstellZeitpunktPB');
   qrArbeit.Sql.Add('  ,ErstellZeitpunktPB_Wer = :ErstellZeitpunktPB_Wer');
   qrArbeit.Sql.Add('where PI = :PI');
-  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
   qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
+  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
   qrArbeit.Parameters.ParamByName('PI').Value := aPI;
-  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB').Value := aErstellZeitpunktPB;
   qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB_Wer').Value := aBenutzer;
   qrArbeit.ExecSQL;
@@ -476,8 +479,8 @@ begin
   qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
   qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
   qrArbeit.Parameters.ParamByName('PI').Value := aPI;
-  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('Zeitpunkt').Value := aZeitpunkt;
   qrArbeit.Parameters.ParamByName('Anwender').Value := JclStrings.StrLeft(Calls.ZugriffKomplettName,50);
   qrArbeit.ExecSQL;
@@ -1711,6 +1714,18 @@ begin
   end;
 end;
 
+class procedure TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
+var
+  mPerformanceInfoData: TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.CreatePerf();
+  try
+    mPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo(aPI, aUlfd, aAnalyseNr, aDruckZeitpunktPDF);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
 function TPerformanceInfoData.SucheGlimsProbenEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
 begin
   fWhereSql.Clear;
@@ -1760,19 +1775,20 @@ begin
                       aTableHints);
 end;
 
-{{
-Lädt alle Datensätze aus PerformanceInfo ab einem bestimmten Datum  deren PA nicht gesetzt (0) ist.
-Versucht dann den Prüfsatz aus Ladis zu laden.
-Wenn das gelingt wird die PA-Nr aus Ladis in den DB-Datensatz eingetragen und gespeichert.
-}
-{{
-Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
-vorhanden sind. Falls nicht, werden sie angelegt.
-}
-{{
-Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
-vorhanden sind. Falls nicht, werden sie angelegt.
-}
+procedure TPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
+begin
+  try
+    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.Refresh;
+    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@PI'] := aPI;
+    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@Ulfd'] := aUlfd;
+    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@AnalyseNr'] := aAnalyseNr;
+    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@DruckZeitpunktPDF'] := aDruckZeitpunktPDF;
+    prcU_DruckZeitpunktPDF_PerformanceInfo.ExecProc;
+  except on E: Exception do
+    raise ELadisException.Create('TPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo'+#13#10+E.Message)
+  end;
+end;
+
 
 end.
 

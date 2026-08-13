@@ -3779,6 +3779,13 @@ begin
                 end;
               }
               // XF 09.03.2015 Ende
+
+              TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(TProbe.Static_GetPI(Data)),
+                                                             PSatz.Analyseart,
+                                                             PSatz.ULfd,
+                                                             Calls.ZugriffKomplettName,
+                                                             mErstelleZeitpunktPB);
+
               fSeek(fPruef,i);
               fWrite(fPruef,PSatz);
             end
