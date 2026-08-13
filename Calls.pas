@@ -3636,8 +3636,10 @@ var i,sn,PbLfd,PbDat : integer;
     found : boolean;
     ky,PbDats : astring;
     PSatz : PruefType;
-    s1 : string;   // beliebig langer String
+    s1 : string;
+  mErstelleZeitpunktPB: TDateTime;   // beliebig langer String
 begin
+  mErstelleZeitpunktPB := now;
 // XF 09.03.2015 Beginn...
 //  if Data.PruefAuftrag[Nr].PBDat=0
   if (Data.PruefAuftrag[Nr].PBDat=0)
