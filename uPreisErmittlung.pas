@@ -94,7 +94,7 @@ type
     function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real; virtual;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); virtual; abstract;
     function DoKonto(aLadisProbe: ProbenType; aFaktuSatz: FaktuType): Integer;
-    function CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean; virtual;
+    function CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType; const aAnalyseName: string): Boolean; virtual;
   public
     const
       cAnalyseNr = 'AnalyseNr';
@@ -296,7 +296,7 @@ begin
     else mBuchzeile.Values[cMwstKz] := Strr(0);
 
     mBuchzeile.Values[cRabattProzentNeu] := Strr(mAuftragsSatz.RabattProzentNeu);
-    mBuchzeile.Values[cAnalysename] := Strip(mAuftragsSatz.Bezeichnung);
+    mBuchzeile.Values[cAnalysename] := Strip(aAuftragAnalyse.fAnalyse.Oberbegriff);
     mBuchzeile.Values[cKundeNr] := IntToStr(aKundenSatz.Nummer);
     mBuchzeile.Values[cKundeKuerzel] := Strip(aKundenSatz.Firma);
     fBuchStlPtr.AddObject(GetPiKey(fProbenSatz.PiDat, fProbenSatz.PiLfd),mBuchzeile);
@@ -321,10 +321,11 @@ begin
   result := false;
 end;
 
-function TPreisErmittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean;
+function TPreisErmittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType; const aAnalyseName: string): Boolean;
 begin
-  // Alles ok, wenn die Analysen-Nummer gültig ist.
-  result := (aLadisProbe.PruefAuftrag[aUlfd].Art > 0);
+  // Alles ok, wenn die PA-Nummern gleich sind und die Analysen-Nummer > 0 ist.
+  result :=     (aLadisProbe.PruefAuftrag[aUlfd].Art > 0)
+            and (aLadisProbe.PruefAuftrag[aUlfd].PaNr = aFaktuSatz.PaNr);
 end;
 
 function TPreisErmittlung.DoKonto(aLadisProbe: ProbenType; aFaktuSatz: FaktuType): Integer;
@@ -821,9 +822,14 @@ begin
 
       for j := 1 to MaxPruefAuftrag do
       begin
+        // Analysen-Satz laden
+        LoadAnalyseart(AnalyseVz.ReadInt(fProbenSatz.PruefAuftrag[j].Art), fAnSatz);
         // CheckProbenAnalyse ist eine virtuelle Methode.
         // Sie ist für die WIP-Preisermittlung überschrieben
-        if not CheckProbenAnalyse(fProbenSatz, j,  mPA_Ptr.fFaktuSatz)
+        if not CheckProbenAnalyse(fProbenSatz,
+                                  j,
+                                  mPA_Ptr.fFaktuSatz,
+                                  Strip(fAnSatz.Oberbegriff))
         then continue;
 
 //        or (not Assigned(aFilterPreisErmittelnFn) or aFilterPreisErmittelnFn(fProbenSatz, j, mPA_Ptr.fFaktuSatz))
@@ -834,8 +840,6 @@ begin
         if (GetKuNrFuerAuftrag(j, aProbe) = mPA_Ptr.fFaktuSatz.KuNr)
         then begin
           // Die Kunden-Nr der Probenanalyse ist gleich der Kunden-Nr des Faktusatzes.
-          // Analysen-Satz laden
-          LoadAnalyseart(AnalyseVz.ReadInt(fProbenSatz.PruefAuftrag[j].Art), fAnSatz);
           // TAuftragAnalyse-Object erzeugen
           mAuftragAnalyse := TAuftragAnalyse.create;
           // Analyse-Satz eintragen

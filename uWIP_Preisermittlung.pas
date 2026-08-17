@@ -18,10 +18,11 @@ type
       cWert = cOperator + 1;
     function IgnorKunde(aKundeNr: Integer): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
+    function MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
   protected
     procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); override;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
-    function CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean; override;
+    function CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType; const aAnalyseName: string): Boolean; override;
   public
     constructor Create(aWorkInProgressData: TWorkInProgressData = nil);
     destructor Destroy; override;
@@ -36,7 +37,7 @@ type
 implementation
 
 uses
-  uEmail, uDatei, uProtokoll, Sonstig, Calls, uPruefSatz, uException, uConvertDatum;
+  uEmail, uDatei, uProtokoll, Sonstig, Calls, uPruefSatz, uException, uConvertDatum, JclStrings;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWIP_Preisermittlung *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -93,49 +94,62 @@ begin
   end;
 end;
 
-function TWIP_Preisermittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType): Boolean;
+function TWIP_Preisermittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType; const aAnalyseName: string): Boolean;
+//var
+//  s: string;
 begin
-  if inherited CheckProbenAnalyse(aLadisProbe,aUlfd,aFaktuSatz)and not IgnorKunde(aFaktuSatz.KuNr)
-  then result := true
-  else begin
-    result := false;
-    exit;
-  end;
+  result := false;
 
-  // In den Probenaufträgen können unterschiedliche PA-Nummern vorkommen.
-  // Deshalb keine Fehlermeldung bei unterschiedlicher PA-Nummer.
-  result := (aLadisProbe.PruefAuftrag[aUlfd].PaNr = aFaktuSatz.PaNr);
+  if not inherited CheckProbenAnalyse(aLadisProbe,aUlfd,aFaktuSatz,aAnalyseName)and not IgnorKunde(aFaktuSatz.KuNr)
+  then exit;
 
-  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr <= 0) then
-  begin
-    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PA-Nr. ist nicht gesetzt!',[TProbe.Static_GetPI(aLadisProbe),aUlfd]));
+//  s := Format('PI%s -- Zeile %2d -- Analyse: %s -> ',[TProbe.Static_GetPI(aLadisProbe),
+//                                                                          aUlfd,
+//                                                                          StrPadRight(aAnalyseName,30,'.')]);
+
+  if(aLadisProbe.PruefAuftrag[aUlfd].PaNr <= 0)
+  then begin
+    Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
+                                            aUlfd,
+                                            StrPadRight(aAnalyseName,30,'.'),
+                                            'PA-Nr. ist nicht gesetzt!'));
     result := false;
-  end;
+  end
+  else result := true;
 
   if(aLadisProbe.PruefAuftrag[aUlfd].PBDat > 0)
   then result := result and true
   else begin
-    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum ist nicht gesetzt!',[TProbe.Static_GetPI(aLadisProbe),aUlfd]));
+    Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
+                                            aUlfd,
+                                            StrPadRight(aAnalyseName,30,'.'),
+                                            'PB-Datum ist nicht gesetzt!'));
     result := false;
   end;
 
   if (aLadisProbe.PruefAuftrag[aUlfd].PBDat <= Datum)
   then result := result and true
   else begin
-    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d wird nicht berücksichtigt -> PB-Datum "%s" ist größer als "%s"!',
-                                      [TProbe.Static_GetPI(aLadisProbe),
-                                       aUlfd,
-                                       TConvertDatum.StaticIntDateToDateTimeStr(aLadisProbe.PruefAuftrag[aUlfd].PBDat),
-                                       TConvertDatum.StaticIntDateToDateTimeStr(Datum)]));
+    Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
+                                            aUlfd,
+                                            StrPadRight(aAnalyseName,30,'.'),
+                                            Format('PB-Datum "%s" ist größer als "%s"!',[TConvertDatum.StaticIntDateToDateTimeStr(aLadisProbe.PruefAuftrag[aUlfd].PBDat),
+                                                                                         TConvertDatum.StaticIntDateToDateTimeStr(Datum)])));
     result := false;
   end;
 
-  if((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum))
-  then result := result and true
-  else begin
-    Protokoll.AddFehlerEintrag(Format('PI%s Zeile %d PA %d wird nicht berücksichtigt -> ist schon in Rechnung %d abgrechnet!',[TProbe.Static_GetPI(aLadisProbe),aUlfd,aLadisProbe.PruefAuftrag[aUlfd].PaNr,aFaktuSatz.RechNr]));
-    result := false;
-  end;
+  if (aFaktuSatz.PaNr = aLadisProbe.PruefAuftrag[aUlfd].PaNr)
+  then begin
+    if ((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum))
+    then result := result and true
+    else begin
+      Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
+                                              aUlfd,
+                                              StrPadRight(aAnalyseName,30,'.'),
+                                              Format('Ist schon in Rechnung %d abgerechnet!',[aFaktuSatz.RechNr])));
+      result := false;
+    end;//if
+  end;//if
 end;
 
 procedure TWIP_Preisermittlung.DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer);
@@ -188,6 +202,14 @@ begin
                                    ,'Fehler bei Prüfen von "WIP"');
 end;
 
+function TWIP_Preisermittlung.MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
+begin
+  result := Format('PI%s -- Zeile %2d -- Analyse: %s -> %s',[aPI,
+                                                           aUlfd,
+                                                           StrPadRight(aAnalyseName,30,'.'),
+                                                           aText]);
+end;
+
 procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);
 begin
   fPaketNrCmpList.Clear;
@@ -197,7 +219,7 @@ end;
 procedure TWIP_Preisermittlung.ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean);
 var
   mWIP_Zeile: TStringlistEx;
-  I: Integer;
+  I, mUlfd: Integer;
   mPI_Str: string;
   mID: Integer;
 begin
@@ -212,6 +234,7 @@ begin
       else mID := 0;
 
       try
+        TryStrToInt(mWIP_Zeile.Values[cULfd],mUlfd);
         WorkInProgressData.IU_WorkInProgress( mID
                                              ,mPI_Str
                                              ,mWIP_Zeile.Values[cPB_Nummer]
@@ -242,16 +265,22 @@ begin
                                              ,ValI(mWIP_Zeile.Values[cULfd])
                                              );
 
-        if aDoProtokoll
-        then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[mPI_Str,mWIP_Zeile.Values[cAnalysename]]));
+        if aDoProtokoll then
+          Protokoll.AddProtokollEintrag(MakeProtText(mPI_Str,
+                                                     mUlfd,
+                                                     mWIP_Zeile.Values[cAnalysename],
+                                                     'OK'));
       except
         on E: Exception
         do raise ELadisException.CreateFmt('TWIP_Preisermittlung.ResultsToDB'+#13#10+
-                                          'IU_ArchivedWIP -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,i]);
+                                           'IU_ArchivedWIP -> PI: %s Ulfd: %d'+#13+#10+E.Message, [mPI_Str,i]);
       end;
     except
       on E: Exception
-      do Protokoll.AddFehlerEintrag(Format('TWIP_Preisermittlung.ResultsToDB'+#13#10+'PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mWIP_Zeile.Values[cAnalysename],E.Message]));
+      do Protokoll.AddFehlerEintrag(MakeProtText(mPI_Str,
+                                                 mUlfd,
+                                                 mWIP_Zeile.Values[cAnalysename],
+                                                 E.Message));
     end;
   end;//for
 end;
