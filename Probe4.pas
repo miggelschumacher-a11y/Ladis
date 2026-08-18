@@ -1776,6 +1776,8 @@ end;
 procedure TPruefEinzel.ErfassBoxClick(Sender: TObject);
 var
   mErfassBoxClickHandler: TNotifyEvent;
+  mSprachenListePB: TStringlist;
+  i: integer;
 begin
   Enabled := false;
   mErfassBoxClickHandler := ErfassBox.OnClick;
@@ -1798,19 +1800,39 @@ begin
       exit;
     end;
 
-    if ErfassBox.Checked
-    and not Abgeschlossen
-    and not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
-                                                PSatz,
-                                                AnSatz,
-                                                true, // Mit Info
-                                                fBrukerFehlerFn
-                                               )
-    then begin
-      ErfassBox.Checked := false;
-      Application.ProcessMessages;
-      exit;
-    end;
+    if Assigned(sender)
+    and ErfassBox.Checked
+    and not Abgeschlossen then
+    begin
+       if not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
+                                                  PSatz,
+                                                  AnSatz,
+                                                  true, // Mit Info
+                                                  fBrukerFehlerFn)
+      then begin
+        ErfassBox.Checked := false;
+        Application.ProcessMessages;
+        exit;
+      end;
+
+      mSprachenListePB:= TStringlist.Create;
+      try
+        TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
+        for I := 0 to mSprachenListePB.Count-1 do
+        begin
+          if not ProbeManager.CheckA_Version(PSatz,
+                                             AnSatz,
+                                             mSprachenListePB[i])
+          then begin
+            ErfassBox.Checked := false;
+            Application.ProcessMessages;
+            exit;
+          end;
+        end;//for
+      finally
+        mSprachenListePB.Free;
+      end;
+    end;//if
 
     if Abgeschlossen or (Data.Abgeschlossen > 0)
     then ErfassBox.Checked := true
@@ -3207,6 +3229,7 @@ var
   mPruefEingangsStatus: TStringlist;
   mOrgGenehmigtClickFn: TNotifyEvent;
   mMitarbeiter: ZugriffType;
+  mErfassBoxEvent: TNotifyEvent;
 begin
   fC13data:= TC13data.Create(self);
   fNMR_Data:= TNMR_Data.Create(self);
@@ -3525,8 +3548,11 @@ begin
   chkGenehmigt.Checked := Boolean(PSatz.PBGenehmigung.Genehmigt);
   // OnClick-Handler wieder anschalten.
   chkGenehmigt.OnClick := mOrgGenehmigtClickFn;
-
+  mErfassBoxEvent := ErfassBox.OnClick;
+  ErfassBox.OnClick := nil;
   ErfassBox.Checked := PSatz.Status > 0;
+  ErfassBox.OnClick := mErfassBoxEvent;
+
   if ErfassBox.Checked
   then edWirkstoff.Enabled := false;
 
