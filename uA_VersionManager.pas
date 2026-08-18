@@ -121,31 +121,4 @@ begin
   end;
 end;
 
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
-/// <summary>
-/// Lädt die A-Version der Proben-Analyse mit PI, Ulfd und KorrekturNr aus den Parametern aPI, aUlfd ,und aKorrekturNr
-/// </summary>
 end.
