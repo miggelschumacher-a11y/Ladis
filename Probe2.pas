@@ -565,7 +565,6 @@ type
     procedure DoPollenCsvDatei(aKundeEx: TKundeEx = nil);
     procedure SetBarcode(aBarCode: TfrxBarcodeType);
     procedure SetEtikettBreite(aZoom: Double);
-    /// Honeytrace prüfen
     procedure InitProbenAnalysen(aKusatz: KundenType);
     procedure DoMemTablePA;
     function MakePA_Label(aPA: Integer): string;
@@ -579,7 +578,6 @@ type
     procedure CheckPruefauftragDruckKz;
     procedure CheckEmailPB_Aenderung(aNeuErstelltePB: TPBneuErstelltList; const aPB: string);
     function CheckPruefsatzAI(aPruefsatz: PruefType; aAnalyse: AnalyseType): Boolean;
-    function CheckA_Version(aPruefsatz: PruefType; aAnSatz: AnalyseType; const aSprache: string): Boolean;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -590,9 +588,7 @@ type
     procedure C13_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
     procedure SelectAnalyseZeile(aZeile: integer);
     class procedure HoleSprachen(mSprachenListePB: TStringlist; aSucheIn: byte);
-    /// Prüft, ob der Kunde einen Prüfbericht möchte.
     /// In "aProbenAnalysenListe" sind alle Analysen der Probe.
-    /// In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
     function PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure DruckeAI(aKusatz: KundenType; aAnSatz: AnalyseType;aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig: boolean);
     procedure DoBemerkungPA(const aPI: string; aULfd, aPA, aAltePA, aAnalyseNr: integer; aKuSatz: KundenType; aAlteKundeNr: Integer);
@@ -603,10 +599,8 @@ type
     property prpSchwermetalleVorbelegen: Boolean read getSchwermetalleVorbelegen;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
     property DruckAnalysenListe: TProbenAnalysenListe read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
-    /// Die Liste ist statisch und wird bei Anlage (TProbenVorabfrage) einer oder mehrerer Proben (Serien) mit den neuen PI-Nummern gefüllt.
     /// Zurzeit (03.01.2025) wird sie bei der Initialisierung des Honeytrace-Flags der Probenanalysen bei neuen Proben verwendet.
     /// Die Liste bleibt so lange im Speicher, wie Ladis läuft.
-    /// Siehe initialization in dieser Unit.
     class property StaticNeuPI_List: TStringlist read fStaticNeuPI_List write fStaticNeuPI_List;
   end;
 
@@ -4150,56 +4144,6 @@ begin
   end;
 end;
 
-function TProbeEin.CheckA_Version(aPruefsatz: PruefType; aAnSatz: AnalyseType; const aSprache: string): Boolean;
-var
-  mA_VersionFehlerMsg: string;
-  mA_VersionTextDE: TStringList;
-  mA_VersionTextEN: TStringList;
-begin
-  mA_VersionTextEN := TStringList.Create();
-  mA_VersionTextDE := TStringList.Create();
-  try
-    mA_VersionFehlerMsg := '';
-    result := fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(self.getPI_Nr,
-                                                                        aPruefSatz.ULfd,
-                                                                        aPruefSatz.PbKorrNr,
-                                                                        mA_VersionTextDE,
-                                                                        mA_VersionTextEN);
-    if not result
-    then mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein A-Versions-Text hinterlegt!',[Strip(aAnSatz.Oberbegriff),aPruefSatz.ULfd])
-    else begin
-      if result
-      then begin
-        if (aSprache = GetEnumName(TypeInfo(TSprache), ord(TSprache.Englisch)))
-        then begin
-          if (Trim(mA_VersionTextEN.Text) = '')
-          then begin
-            result := false;
-            mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein englischer A-Versions-Text hinterlegt!',[Strip(aAnSatz.Oberbegriff),aPruefSatz.ULfd]);
-          end;
-        end
-        else if (aSprache = GetEnumName(TypeInfo(TSprache), ord(TSprache.Deutsch)))
-        then begin
-          if (Trim(mA_VersionTextDE.Text) = '')
-          then begin
-            result := false;
-            mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein deutscher A-Versions-Text hinterlegt!',[Strip(aAnSatz.Oberbegriff),aPruefSatz.ULfd]);
-          end;
-        end
-      end;//if
-
-      if not result
-      then begin
-        LadisMessage(['PB-Erstellen wird abgebrochen!',mA_VersionFehlerMsg]);
-        result := false;
-      end;//if
-    end;//if
-  finally
-    mA_VersionTextDE.Free;
-    mA_VersionTextEN.Free;
-  end;
-end;
-
 procedure TProbeEin.CheckBruker(aEvalData: TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: boolean = false);
 var
   mPbVersand: TPbVersand;
@@ -6854,7 +6798,6 @@ begin
   Drucker.Free;
 end;
 
-/// Honeytrace prüfen
 procedure TProbeEin.InitProbenAnalysen(aKusatz: KundenType);
 var
   mProbenAnalysenMerkListe: TProbenAnalysenListe;
@@ -9698,9 +9641,9 @@ begin
             then exit;
 
             if (PSatz.PbKorrNr > 0)
-            and not CheckA_Version(PSatz,
-                                  AnSatz,
-                                  mSprachenListePB[0])
+            and not fProbeManager.CheckA_Version(PSatz,
+                                                 AnSatz,
+                                                 mSprachenListePB[0])
             then exit;
 
             mPapierDrucker.Sprachen := mSprachenListePB;
@@ -10236,9 +10179,9 @@ begin
                     then begin
                       // Es handelt sich um eine A-Version.
                       // Prüfen, ob es für die aktuelle Spache einen A-Version-Text gibt.
-                      if not CheckA_Version(mLadisPruefSatz,
-                                            mAnSatz,
-                                            mSprachenListePB[sp])
+                      if not fProbeManager.CheckA_Version(mLadisPruefSatz,
+                                                          mAnSatz,
+                                                          mSprachenListePB[sp])
                       then break;
                     end;//if
 
@@ -11791,9 +11734,7 @@ begin
   end;
 end;
 
-/// Prüft, ob der Kunde einen Prüfbericht möchte.
 /// In "aProbenAnalysenListe" sind alle Analysen der Probe.
-/// In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
 function TProbeEin.PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
 var
   mPtrPruefSatz: TPruefsatz;
