@@ -100,7 +100,7 @@ function TWIP_Preisermittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd:
 begin
   result := false;
 
-  if not inherited CheckProbenAnalyse(aLadisProbe,aUlfd,aFaktuSatz,aAnalyseName)and not IgnorKunde(aFaktuSatz.KuNr)
+  if IgnorKunde(aFaktuSatz.KuNr) or not inherited CheckProbenAnalyse(aLadisProbe,aUlfd,aFaktuSatz,aAnalyseName)
   then exit;
 
 //  s := Format('PI%s -- Zeile %2d -- Analyse: %s -> ',[TProbe.Static_GetPI(aLadisProbe),
@@ -111,7 +111,7 @@ begin
   then begin
     Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                             aUlfd,
-                                            StrPadRight(aAnalyseName,30,'.'),
+                                            aAnalyseName,
                                             'PA-Nr. ist nicht gesetzt!'));
     result := false;
   end
@@ -122,7 +122,7 @@ begin
   else begin
     Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                             aUlfd,
-                                            StrPadRight(aAnalyseName,30,'.'),
+                                            aAnalyseName,
                                             'PB-Datum ist nicht gesetzt!'));
     result := false;
   end;
@@ -132,7 +132,7 @@ begin
   else begin
     Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                             aUlfd,
-                                            StrPadRight(aAnalyseName,30,'.'),
+                                            aAnalyseName,
                                             Format('PB-Datum "%s" ist größer als "%s"!',[TConvertDatum.StaticIntDateToDateTimeStr(aLadisProbe.PruefAuftrag[aUlfd].PBDat),
                                                                                          TConvertDatum.StaticIntDateToDateTimeStr(Datum)])));
     result := false;
@@ -145,7 +145,7 @@ begin
     else begin
       Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                               aUlfd,
-                                              StrPadRight(aAnalyseName,30,'.'),
+                                              aAnalyseName,
                                               Format('Ist schon in Rechnung %d abgerechnet!',[aFaktuSatz.RechNr])));
       result := false;
     end;//if
