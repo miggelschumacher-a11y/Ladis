@@ -104,6 +104,7 @@ begin
 
     srcA_VersionProbenAnalyse.DataSet.Post;
   end;
+  Close;
 end;
 
 procedure TA_VersionProbenAnalyseForm.btnVerwerfenClick(Sender: TObject);
