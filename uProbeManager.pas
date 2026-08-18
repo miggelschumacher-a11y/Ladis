@@ -188,6 +188,7 @@ type
     function DelOneRecordFromPruef(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
     function DelOneRecordFromProbe(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
     class function StaticGetArchivAusDatei(const aDatei: string): string; static;
+    function CheckA_Version(aPruefsatz: PruefType; aAnSatz: AnalyseType; const aSprache: string): Boolean;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -211,7 +212,7 @@ implementation
 uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uPA_Nachtragen, uLafaktuTyp,
-  Funktion, uMessageReceiver, System.Types, uStringlistEx, uPrognose, Mvz, System.Generics.Collections, dPerformanceInfo;
+  Funktion, uMessageReceiver, System.Types, uStringlistEx, uPrognose, Mvz, System.Generics.Collections, dPerformanceInfo, System.TypInfo;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbeManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -519,6 +520,53 @@ begin
     mAnalyseNameListe.Free;
     mLoeschListe.Free;
     LadisDB.mtPruef.EnableControls;
+  end;
+end;
+
+function TProbeManager.CheckA_Version(aPruefsatz: PruefType; aAnSatz: AnalyseType; const aSprache: string): Boolean;
+var
+  mA_VersionFehlerMsg: string;
+  mA_VersionTextDE: TStringList;
+  mA_VersionTextEN: TStringList;
+begin
+  mA_VersionTextEN := TStringList.Create();
+  mA_VersionTextDE := TStringList.Create();
+  try
+    mA_VersionFehlerMsg := '';
+    result := A_VersionManager.LadeA_VersionProbenAnalyse(TProbe.Static_GetPI(aPruefSatz.PiDat,aPruefSatz.PiLfd),
+                                                          aPruefSatz.ULfd,
+                                                          aPruefSatz.PbKorrNr,
+                                                          mA_VersionTextDE,
+                                                          mA_VersionTextEN);
+    if not result
+    then mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein A-Versions-Text hinterlegt!',[Strip(aAnSatz.Oberbegriff),aPruefSatz.ULfd])
+    else begin
+      if result
+      then begin
+        if (aSprache = GetEnumName(TypeInfo(TSprache), ord(TSprache.Englisch)))
+        then begin
+          if (Trim(mA_VersionTextEN.Text) = '')
+          then begin
+            result := false;
+            mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein englischer A-Versions-Text hinterlegt!',[Strip(aAnSatz.Oberbegriff),aPruefSatz.ULfd]);
+          end;
+        end
+        else if (aSprache = GetEnumName(TypeInfo(TSprache), ord(TSprache.Deutsch)))
+        then begin
+          if (Trim(mA_VersionTextDE.Text) = '')
+          then begin
+            result := false;
+            mA_VersionFehlerMsg := Format('Für "%s" in Zeile %d ist kein deutscher A-Versions-Text hinterlegt!',[Strip(aAnSatz.Oberbegriff),aPruefSatz.ULfd]);
+          end;
+        end
+      end;//if
+    end;//if
+
+    if not result
+    then LadisMessage(['Aktion wird abgebrochen!',mA_VersionFehlerMsg]);
+  finally
+    mA_VersionTextDE.Free;
+    mA_VersionTextEN.Free;
   end;
 end;
 
