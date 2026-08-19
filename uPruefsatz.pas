@@ -29,6 +29,17 @@ type
 const
   cPruefStatus : array[TPruefStatus] of string[12] = ( 'Offen', 'Fertig', 'Geschlossen', 'Korrektur', 'Alle');
 
+
+type
+  TPruefErgebnis = (preOffen,
+                    preOk,
+                    preBestanden,
+                    preNichtOk,
+                    preUndef);
+
+const
+  cPruefErgebnis: array[TPruefErgebnis] of string[10] = ('offen','ok','bestanden','nicht ok','undef.');
+
 type
   TAkkreditierStatus = (akkNichtAkkreditiert , akkAusAnalyse, akkUngueltig);
 const
