@@ -1815,23 +1815,26 @@ begin
         exit;
       end;
 
-      mSprachenListePB:= TStringlist.Create;
-      try
-        TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
-        for I := 0 to mSprachenListePB.Count-1 do
-        begin
-          if not ProbeManager.CheckA_Version(PSatz,
-                                             AnSatz,
-                                             mSprachenListePB[i])
-          then begin
-            ErfassBox.Checked := false;
-            Application.ProcessMessages;
-            exit;
-          end;
-        end;//for
-      finally
-        mSprachenListePB.Free;
-      end;
+      if (PSatz.PbKorrNr > 0) then
+      begin
+        mSprachenListePB:= TStringlist.Create;
+        try
+          TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
+          for I := 0 to mSprachenListePB.Count-1 do
+          begin
+            if not ProbeManager.CheckA_Version(PSatz,
+                                               AnSatz,
+                                               mSprachenListePB[i])
+            then begin
+              ErfassBox.Checked := false;
+              Application.ProcessMessages;
+              exit;
+            end;
+          end;//for
+        finally
+          mSprachenListePB.Free;
+        end;
+      end;//if
     end;//if
 
     if Abgeschlossen or (Data.Abgeschlossen > 0)

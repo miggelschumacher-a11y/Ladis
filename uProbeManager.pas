@@ -529,6 +529,12 @@ var
   mA_VersionTextDE: TStringList;
   mA_VersionTextEN: TStringList;
 begin
+  if aPruefsatz.PbKorrNr = 0 then
+  begin
+    result := true;
+    exit;
+  end;
+
   mA_VersionTextEN := TStringList.Create();
   mA_VersionTextDE := TStringList.Create();
   try
