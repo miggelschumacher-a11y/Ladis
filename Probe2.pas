@@ -9898,6 +9898,7 @@ var
   mHoneytracePtr: TProbenAnalyse;
   mNeuErstelltePB: TPBneuErstelltList;
   mDruckZeitpunktPDF: TDateTime;
+  mAnalysenCheckListe: TStringlist;
 begin
 //  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
 //  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
@@ -9905,6 +9906,13 @@ begin
 //  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
 //  and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo))
 //  then exit;
+
+  if CheckZugriffT(73) = false then
+  begin
+    Merk := Data;
+    exit;
+  end;
+
   mDruckZeitpunktPDF:= now;
   PdfDruckButton.Enabled := false;
   PbPdfDruckButton.Enabled := false;
@@ -9928,6 +9936,7 @@ begin
     mHeristoFehlerListe := TStringlist.create;
     mTmpListe := TStringlist.create;
     mMesswertPara := TStringListEx.create;
+    mAnalysenCheckListe:= TStringlist.Create;
     try
       mPrNr := 2;
       if (Sender = PdfDruckButton) then
@@ -9953,12 +9962,6 @@ begin
           (i >= ErgebnisGrid.Selection.Top) and // zusätzlich ab 22.06.06
           (i <= ErgebnisGrid.Selection.Bottom) then
         begin
-          if CheckZugriffT(73) = false then
-          begin
-            Load;
-            Merk := Data;
-            exit;
-          end;
           CheckPruefNummer(fSatzNr, i, Data);
           // falls noch keine Nr, dann jetzt zuteilen
         end;
@@ -10016,33 +10019,59 @@ begin
           TProbeDelThread.StaticExecuteLock.Release;
         end;
 
-        for i := 1 to MaxPruefAuftrag do
-        begin
-          GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
-          // Daten in Kontroll-Liste.
-          if (Data.PruefAuftrag[i].Art > 0)
-          then ProbenAnalysenListe.AddProbenAnalyse( getPI_Nr,
-                                                     i, //ulfd
-                                                     mKundeInZeile.Nummer,
-                                                     Data.PruefAuftrag[i]
-                                                    );
+      for i := 1 to MaxPruefAuftrag do
+      begin
+        GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
+        // Daten in Kontroll-Liste.
+        if (Data.PruefAuftrag[i].Art > 0)
+        then ProbenAnalysenListe.AddProbenAnalyse( getPI_Nr,
+                                                   i, //ulfd
+                                                   mKundeInZeile.Nummer,
+                                                   Data.PruefAuftrag[i]);
+        if (i < ErgebnisGrid.Selection.Top)
+        or (i > ErgebnisGrid.Selection.Bottom)
+        then continue;
 
-          if (Data.PruefAuftrag[i].Art > 0) and // belegter Auftrag
-            (Data.PruefAuftrag[i].PruefErgebnis in [1 .. 3]) and
-          // fertig bewertet
-            (i >= ErgebnisGrid.Selection.Top) and
-            (i <= ErgebnisGrid.Selection.Bottom) then
+        if (Data.PruefAuftrag[i].Art > 0) and // belegter Auftrag
+           (Data.PruefAuftrag[i].PruefErgebnis in [1 .. 3]) then
+        begin
+          // Daten in Vergleichs-Kontroll-Liste.
+          DruckAnalysenListe.AddProbenAnalyse(getPI_Nr,
+                                              i, //ulfd
+                                              mKundeInZeile.Nummer,
+                                              Data.PruefAuftrag[i]);
+          k := k + 1;
+          fk[i] := 1;
+        end
+        else begin
+          if (i >= ErgebnisGrid.Selection.Top)
+          and (i <= ErgebnisGrid.Selection.Bottom) then
           begin
-            // Daten in Vergleichs-Kontroll-Liste.
-            DruckAnalysenListe.AddProbenAnalyse(getPI_Nr,
-                                                i, //ulfd
-                                                mKundeInZeile.Nummer,
-                                                Data.PruefAuftrag[i]
-                                                );
-            k := k + 1;
-            fk[i] := 1;
-          end; // if
-        end; // for
+            if Data.PruefAuftrag[i].Art <= 0 then
+              mAnalysenCheckListe.Add(Format('Zeile %d -- Keine Analyse.',[i]))
+            else if not (Data.PruefAuftrag[i].PruefErgebnis in [1 .. 3]) then
+              mAnalysenCheckListe.Add(Format('Zeile %d -- Mit Prüfergebnis "%s" kann kein PB gedruckt werden.',[i, cPruefErgebnis[TPruefErgebnis(Data.PruefAuftrag[i].PruefErgebnis)]]));
+          end;
+        end;//if
+      end; // for
+
+//
+//          if (Data.PruefAuftrag[i].Art > 0) and // belegter Auftrag
+//            (Data.PruefAuftrag[i].PruefErgebnis in [1 .. 3]) and
+//          // fertig bewertet
+//            (i >= ErgebnisGrid.Selection.Top) and
+//            (i <= ErgebnisGrid.Selection.Bottom) then
+//          begin
+//            // Daten in Vergleichs-Kontroll-Liste.
+//            DruckAnalysenListe.AddProbenAnalyse(getPI_Nr,
+//                                                i, //ulfd
+//                                                mKundeInZeile.Nummer,
+//                                                Data.PruefAuftrag[i]
+//                                                );
+//            k := k + 1;
+//            fk[i] := 1;
+//          end; // if
+//        end; // for
         //
         ProbenAnalysenListe.SortPI_Ulfd;
         fProbeManager.InitFromListe(ProbenAnalysenListe,
@@ -10053,7 +10082,11 @@ begin
       end;
 
       if k = 0 then
+      begin
+        if (mAnalysenCheckListe.Count > 0) then
+          LadisMessage(mAnalysenCheckListe.Text);
         exit;
+      end;
 
       TPrognose.StaticDoPrognose(Data,
                                  Zugriff.Nummer,
@@ -10446,7 +10479,6 @@ begin
                                                                    i,
                                                                    TMesswertInfoStatus.misInLadisEingetragen,
                                                                    mMesswertPara);
-
                           MessageAllForms(cOnRefreshMesswertInfo, []);
                           mExcelDateiname := mDrucker4.Titel;
                           mCsvDateiname := mDrucker4.Titel;
@@ -10790,6 +10822,8 @@ begin
                     integer(cEvalDataFreeMem));
       end; // if
     finally
+      mAnalysenCheckListe.Free;
+
       if not(mPrNr in [4, 5])
       then mEvalData.Free;
 
