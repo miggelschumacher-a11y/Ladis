@@ -3500,6 +3500,7 @@ var
 
         DruckLegendeStl;
       end;
+      { TODO : Verweis auf Hompage }
     end;
   end;
   procedure TeileTextInTextfeld(ps: string; Len: real; var Stl: TStringList);
@@ -4090,8 +4091,7 @@ begin
         UnterschriftYAnz := UnterschriftStl.Count * 1 + UnterschriftDY;
         LegendeYAnz := LegendeStl.Count * 0.8; // kleiner
         // RumpfYAnz:=mx*1+3; // Kopfzeilen mitrechnen
-        BestimmeFormularNr(FormularArt, Sprache, aLadisPruefSatz.PbDat, Formular1,
-          Formular2);
+        BestimmeFormularNr(FormularArt, Sprache, aLadisPruefSatz.PbDat, Formular1, Formular2);
         // MD 25.07.2011 An dieser Stelle muss zur Abgrezung das Prüfberichtsdatum genommen werden (nicht das Probendatum)
         Len := 1;
 
@@ -4336,17 +4336,13 @@ begin
                   begin
                     If aLadisPruefSatz.BestGrenzen[i].Eingetragen <> 27 then
                       if Sprache = 1 then
-                        st := Rdmke(10, AnSatz.Teil[i].dpV,
-                          aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
+                        st := Rdmke(10, AnSatz.Teil[i].dpV, aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
                       else
-                        st := Rdmk(10, AnSatz.Teil[i].dpV,
-                          aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
+                        st := Rdmk(10, AnSatz.Teil[i].dpV, aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
                     else if Sprache = 1 then
-                      st := Rdmke(10, aLadisPruefSatz.BestGrenzen[i].dp,
-                        aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
+                      st := Rdmke(10, aLadisPruefSatz.BestGrenzen[i].dp, aLadisPruefSatz.Messwert[i].Wert) // MD 20.03.2012
                     else
-                      st := Rdmk(10, aLadisPruefSatz.BestGrenzen[i].dp,
-                        aLadisPruefSatz.Messwert[i].Wert); // MD 20.03.2012
+                      st := Rdmk(10, aLadisPruefSatz.BestGrenzen[i].dp, aLadisPruefSatz.Messwert[i].Wert); // MD 20.03.2012
                   end
                   else
                   begin
@@ -4517,14 +4513,11 @@ begin
                     st := Rdmke(Len, aLadisPruefSatz.BestGrenzen[i].dp,
                       aLadisPruefSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
                     // MD 20.03.2012
-                      Rdmke(Len, aLadisPruefSatz.BestGrenzen[i].dp,
-                      aLadisPruefSatz.BestGrenzen[i].MaxWertGelb) // MD 20.03.2012
+                      Rdmke(Len, aLadisPruefSatz.BestGrenzen[i].dp, aLadisPruefSatz.BestGrenzen[i].MaxWertGelb) // MD 20.03.2012
                   else
-                    st := Rdmk(Len, aLadisPruefSatz.BestGrenzen[i].dp,
-                      aLadisPruefSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
+                    st := Rdmk(Len, aLadisPruefSatz.BestGrenzen[i].dp,aLadisPruefSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
                     // MD 20.03.2012
-                      Rdmk(Len, aLadisPruefSatz.BestGrenzen[i].dp,
-                      aLadisPruefSatz.BestGrenzen[i].MaxWertGelb); // MD 20.03.2012
+                      Rdmk(Len, aLadisPruefSatz.BestGrenzen[i].dp, aLadisPruefSatz.BestGrenzen[i].MaxWertGelb); // MD 20.03.2012
                 end
                 else
                   st := Strr(aLadisPruefSatz.BestGrenzen[i].MinWertGelb) + ' - ' +
@@ -4713,18 +4706,14 @@ begin
                       if mMaxwertExists then
                       begin
                         // PrintXYreal(43,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
-                        PrintXYreal(53, ry,
-                          EinheitUebersetzen(Warr[i].Einheit)); // ‰ --
+                        PrintXYreal(53, ry, EinheitUebersetzen(Warr[i].Einheit)); // ‰ --
 
                         mMesswertFindListe.Clear;
-                        if (mMesswertListe.Find(mPI64, aLadisPruefSatz.ULfd, i,
-                          mMesswertFindListe)) then
+                        if (mMesswertListe.Find(mPI64, aLadisPruefSatz.ULfd, i,mMesswertFindListe)) then
                         begin
                           if (mMesswertFindListe.First.MaxWert >
                             TMesswertEx.StaticMaxWertNull) then
-                            PrintXYR(50, -2,
-                              MakeFloatStr(Sprache,
-                              mMesswertFindListe.First.MaxWert))
+                            PrintXYR(50, -2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert))
                         end;
                       end
                       else
