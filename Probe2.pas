@@ -5541,8 +5541,7 @@ begin
         // prüflesen ab 7.11.04:
         k := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, m));
         if k = 0 then
-          trace(gx('2749:Fehler beim Anlegen m=') + Stri(m) + ' ' + cxPI +
-            GetPiKey(Data.PiDat, Data.PiLfd));
+          trace(gx('2749:Fehler beim Anlegen m=') + Stri(m) + ' ' + cxPI + GetPiKey(Data.PiDat, Data.PiLfd));
       end
       else
       begin
@@ -5569,8 +5568,7 @@ begin
           Data.PruefAuftrag[m] := Data.PruefAuftrag[i];
           Clear(Data.PruefAuftrag[i], Sizeof(Data.PruefAuftrag[i]));
           if PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, m)) <> k then
-            trace(gx('2751:Fehler beim Umspeichern m/i=') + Stri(m) + '/'
-              + Stri(i));
+            trace(gx('2751:Fehler beim Umspeichern m/i=') + Stri(m) + '/' + Stri(i));
         end;
       end;
     end;
