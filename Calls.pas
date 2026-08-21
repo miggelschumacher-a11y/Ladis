@@ -3819,6 +3819,7 @@ var
   mProbeManager: TProbeManager;
   mDummy: TProbe;
 begin
+  TraceEx('SaveProbe -> Start',gTraceNummern);
   mProbeManager:= TProbeManager.Create;
   try
     mProbeManager.SpeicherProbeDB(Satz);
@@ -3842,6 +3843,7 @@ begin
     AuditTraceProbe(Satz);
     //XF 29.09.2016 Ende
   end;
+  TraceEx('SaveProbe -> End',gTraceNummern);
 end;
 
 procedure GetProbe(PiNr: int64;PbNr,LfdNr : integer; var Satz : ProbenType);
