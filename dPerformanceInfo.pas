@@ -92,8 +92,8 @@ type
     class procedure StaticDoEvalPA(aConnection: TAdoConnection); static;
     function CheckDruckPBS(aPI: Int64): Boolean;
     class function StaticCheckDruckPBS(aPI: Int64): Boolean; static;
-    class procedure Static_U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime); static;
-    procedure U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
+    class procedure Static_U_DruckZeitpunktPDF_PerformanceInfo(const aBenutzer: string; aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime); static;
+    procedure U_DruckZeitpunktPDF_PerformanceInfo(const aBenutzer, aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
     property DB: TAdoConnection read GetDB;
   end;
 
@@ -455,7 +455,7 @@ begin
   qrArbeit.Parameters.ParamByName('PI').Value := aPI;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
   qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
-  qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB').Value := aErstellZeitpunktPB;
+  qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB').Value := Trunc(aErstellZeitpunktPB);
   qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB_Wer').Value := aBenutzer;
   qrArbeit.ExecSQL;
 end;
@@ -1714,7 +1714,7 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
+class procedure TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(const aBenutzer: string; aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
 var
   mPerformanceInfoData: TPerformanceInfoData;
 begin
@@ -1775,14 +1775,14 @@ begin
                       aTableHints);
 end;
 
-procedure TPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo(aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
+procedure TPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo(const aBenutzer, aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
 begin
   try
     prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.Refresh;
     prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@PI'] := aPI;
     prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@Ulfd'] := aUlfd;
     prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@AnalyseNr'] := aAnalyseNr;
-    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@DruckZeitpunktPDF'] := aDruckZeitpunktPDF;
+    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@DruckZeitpunktPDF'] := Trunc(aDruckZeitpunktPDF);
     prcU_DruckZeitpunktPDF_PerformanceInfo.ExecProc;
   except on E: Exception do
     raise ELadisException.Create('TPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo'+#13#10+E.Message)
