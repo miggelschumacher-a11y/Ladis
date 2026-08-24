@@ -97,7 +97,8 @@ uses
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
   JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource, JclStrings,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
-  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt, frCoreClasses;
+  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt,
+  frCoreClasses, System.Generics.Collections;
 
 type
   TProbeEin = class(TForm)
@@ -433,7 +434,7 @@ type
       FPI_XML_Data: TPI_XML_Data;
       F_PB_PruefenInXML: TStringlist;
       F_Heristo: THeristoData;
-      fKundenToExcelPB: TStringlist;
+      fKundenToExcelPB: TObjectDictionary<string,TExportToExcelNevis>;
       fKundenToCsvPB: TStringListEx;
       fKundenToPolleCsv: TStringListEx;
       fOrgProbenSatz: ProbenType;
@@ -615,8 +616,7 @@ uses
   dKalender, uPollenanalyse01, Math, uNevis, uNevisDB, uException,
   uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara,
   uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose,
-  System.Generics.Collections,uBrukerPDF,
-  uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
+  uBrukerPDF,uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,uReturnCheck,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
   uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum,
@@ -6493,6 +6493,7 @@ end;
 procedure TProbeEin.FormCreate(Sender: TObject);
 begin
   fInfoForm := TInfoForm.Create(self);
+  fKundenToExcelPB := TObjectDictionary<string,TExportToExcelNevis>.create;
   fInfoForm.Left := 20;
   fInfoForm.Top:= 20;
   fC13Data := TC13data.create(self);
@@ -6521,6 +6522,7 @@ end;
 procedure TProbeEin.FormDestroy(Sender: TObject);
 begin
   Application.ProcessMessages;
+  fKundenToExcelPB.Free;
   fPA_ProbenAnalyseListe.Free;
   fProbenAnalysenListe.Free;
   fSyncData.Free;
@@ -9529,7 +9531,7 @@ var
   mWirkstoffeEinbindeninPB: boolean;
   mEvalData: TEvalData;
   mProbe: TProbe;
-  mExportToExcelNevis: TExportToExcelNevis;
+  mExportToExcelNevis: TPair<string,TExportToExcelNevis>;
   mExcelDateiname: string;
   mCsvDateiname: string;
   mPI64: Int64;
@@ -9684,7 +9686,7 @@ begin
                                                                             mDruckZeitpunktPDF);
             if mPDF_Drucker <> nil then
             begin
-              fKundenToExcelPB := TStringlist.create;
+              fKundenToExcelPB.Clear;
               mExportParameterList := CheckKundeToCsvList(mAndererKunde.Nummer);
               // MS 28.03.2018
               // Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
@@ -9806,15 +9808,12 @@ begin
   // MS 11.07.2021
   // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
   // Im Moment allerdings nur für Kunde "Apisol", der die Daten in seiner Software "Nevis" einliest
-  if Assigned(fKundenToExcelPB)
+  if fKundenToExcelPB.Count > 0
   then begin
     try
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
-      for i := 0 to fKundenToExcelPB.Count - 1 do
-      begin
-        mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
-        mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
-      end;
+      for mExportToExcelNevis in fKundenToExcelPB do
+        mExportToExcelNevis.Value.MakeExcel(Main.CurrentConString, mExcelDateiname);
     finally
       FreeAndNil(fKundenToExcelPB);
     end;
@@ -9878,7 +9877,7 @@ var
   mTmpProbe: ProbenType;
   mKundeNr: integer;
   mKundeInZeile: KundenType;
-  mExportToExcelNevis: TExportToExcelNevis;
+  mExportToExcelNevis: TPair<string,TExportToExcelNevis>;
   // MS 15.07.2020
   // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
   // Das passiert nicht in Ladis, sondern extern.
@@ -9944,7 +9943,7 @@ begin
           mPrNr := 4; // unter PI abspeichern
 
         F_Heristo := THeristoData.create(nil);
-        fKundenToExcelPB := TStringlist.create;
+        fKundenToExcelPB.Clear;
       end;
 
       if (Sender = PbPdfDruckButton) then
@@ -10491,7 +10490,7 @@ begin
                           mDrucker4.MsgWin := Handle;
                           mDrucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
                           mDrucker4.EinzelDruckPB := true;
-                          fKundenToExcelPB := TStringlist.create;
+                          fKundenToExcelPB.Clear;
                           try
                             CheckKundeToCsvList(mKundeInZeile.Nummer);
                             mDrucker4.Reset(4);
@@ -10584,17 +10583,15 @@ begin
                                                 mSeite); // PB-pdf
                             Dr4;
 
-                            for j := 0 to fKundenToExcelPB.Count - 1
-                            do begin
-                              mExportToExcelNevis := (fKundenToExcelPB.Objects[j] as TExportToExcelNevis);
-                              mExportToExcelNevis.MakeExcel(Main.CurrentConString, mDrucker4.Titel);
-                            end;
+                            for mExportToExcelNevis in fKundenToExcelPB do
+                              mExportToExcelNevis.Value.MakeExcel(Main.CurrentConString, mDrucker4.Titel);
 
                             DoCsvDatei(fKundeEx);
                             DoPollenCsvDatei(fKundeEx);
                           finally
+                            Application.ProcessMessages;
+                            fKundenToExcelPB.Clear;
                             fKundenToCsvPB.Clear;
-                            FreeAndNil(fKundenToExcelPB);
                             mDrucker4.Free;
                             mDrucker4 := nil;
                           end;
@@ -10866,15 +10863,9 @@ begin
     // MS 11.03.2020
     // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
     // Im Moment allerdings nur für Kunde "Apisol", der die Daten in seiner Software "Nevis" einliest
-    if Assigned(fKundenToExcelPB)
-    then begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
-      for i := 0 to fKundenToExcelPB.Count - 1
-      do begin
-        mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
-        mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
-      end; //for
-    end;//if
+    for mExportToExcelNevis in fKundenToExcelPB do
+      mExportToExcelNevis.Value.MakeExcel(Main.CurrentConString, mExcelDateiname);
 
     DoCsvDatei(fKundeEx);
     DoPollenCsvDatei(fKundeEx);
@@ -10887,9 +10878,6 @@ begin
 
     if Assigned(F_Heristo)
     then FreeAndNil(F_Heristo);
-
-    if Assigned(fKundenToExcelPB)
-    then FreeAndNil(fKundenToExcelPB);
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);

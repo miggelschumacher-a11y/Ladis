@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uExportToExcel, uNevis, Excel_TLB,
-  System.Variants, uCheckDateiParameter, Typen, uProbe, uPruefsatz, uPruefsatzListeEx;
+  System.Variants, uCheckDateiParameter, Typen, uProbe, uPruefsatz, uPruefsatzListeEx, System.Generics.Collections;
 
 type
   TExportToExcelNevis = class(TExportToExcel)
@@ -14,39 +14,16 @@ type
   protected
     procedure CloseExcel; override;
     function GetFirstEmptyRow: Integer; override;
-    {{
-    Erstellt aus der PI den Excel-Dateinamen.
-    Falls es schon eine Datei mit dem Namen gibt,
-    wird der Name mit "_" und einer laufenden Nummer
-    beginnend mit 1 erweitert.
-    }
     procedure MakeFilename; override;
-    {{
-    Erstellt Spalten-Überschriften gemäß der Vorlage, die der Kunde
-    Apisol zur Verfügung gestellt hat.
-    }
     procedure MakeHeaderLine(aZeile: Integer = 1); override;
-    {{
-    Erstellt eine Excel-Zeile. (Für den Export in Nevis-Software)
-    }
     procedure MakeRow(aZeile: Integer); override;
     procedure PrepExcelZeilen; override;
   public
     constructor Create(aPruefsatz: TPruefsatz);
     destructor Destroy; override;
     procedure AddExcelExportZeile(aPruefsatz: TPruefsatz; aZeilenData: TObject); override;
-    class procedure StaticAddToNevisExcelExportListe(aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara, aExportListe: TStringlist; aPruefSatz: PruefType; aMsgWin: THandle); static;
-    class procedure EvalExportToExcel(aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0); static;
-    {{
-    Die Analysen-Parameter sollen geprüft werden.
-    Diese Methode bereitet die Daten so vor, dass die Prüf-Routine sie interpretieren kann.
-    Sie braucht die Daten als Typ TStringlist, deren Einträge Objekte
-    ebenfalls vom Typ TStringlist sind.
-    Diese müssen einen Objekt-Eintrag vonm Typ TPruefsatz haben.
-    Alle anderen Einträge sind einfache Strings mit dem Parameternamen.
-    Diese Klasse ist ähnlich aufgebaut, allerdings sind in den Sub-Objekten
-    nicht einfache Strings der Parameternamen, sonder Objekte vom Typ TNeviszeile.
-    }
+    class procedure StaticAddToNevisExcelExportListe(aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara: TStringlist; aExportListe: TObjectDictionary<string,TExportToExcelNevis>; aPruefSatz: PruefType; aMsgWin: THandle); static;
+    class procedure StaticEvalExportToExcel(aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0); static;
     procedure Pruefen;
     property DateiParameter: TCheckDateiParameter read fDateiParameter;
     property Pruefsatz: TPruefsatz read fPruefsatz;
@@ -61,7 +38,7 @@ uses
   uParameterDB;
 
 {
-*********************************************************************************************************************************************************************************************************************************************** TExportToExcelNevis ************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TExportToExcelNevis **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TExportToExcelNevis.Create(aPruefsatz: TPruefsatz);
 begin
@@ -116,87 +93,6 @@ begin
   end;
 end;
 
-class procedure TExportToExcelNevis.EvalExportToExcel(aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0);
-var
-  mNevisPara: TStringlistEx;
-  mSprache : TSprache;
-  mPruefSatz: TPruefsatz;
-  mPI: Int64;
-  I, j: Integer;
-  mExportListe : TStringlistEx;
-  mPara: TStringlistEx;
-  mExportToExcelNevis : TExportToExcelNevis;
-  mNevisZeile : TNevisZeile;
-begin
-  // MS 20.04.2020
-  mNevisPara := TStringlistEx.Create;
-  mExportListe := TStringlistEx.Create;
-  try
-    TryStrToInt64(GetPiKey(aProbe.LadisProbe.PIDat,aProbe.LadisProbe.PILfd),mPI);
-    for I := 0 to aPruefsatzListe.Count-1 do
-    begin
-      mPruefSatz := TPruefsatz(aPruefsatzListe.Objects[i]);
-      // Ist der Kunde für den PB-Export nach Excel vorgesehen?
-      if mPruefSatz.Kunde.LadisKunde.ExportToExcel then
-      begin
-        // Der Kunde ist für den PB-Export nach Excel vorgesehen.
-        // Handelt es sich um den Kunden aus dem Auftrag?
-        if(aAuftragKundeNr > 0)and(mPruefSatz.Kunde.LadisKunde.Nummer = aAuftragKundeNr)then
-        begin
-          // Es handelt sich um den Kunden aus dem Auftrag.
-          // Die Sprache aus dem Auftrag verwenden.
-          if istSpracheGesetzt(aProbe.LadisProbe.PBSpracheEx, TSprache.Deutsch) then
-            mSprache := TSprache.Deutsch
-          else
-            mSprache := TSprache.Englisch;
-        end
-        else
-        begin
-          // Es handelt sich um einen anderen Kunden.
-          // Die Sprache aus dessen Einstellung im Kundenstamm verwenden.
-          if istSpracheGesetzt(mPruefSatz.Kunde.LadisKunde.PBSprache, TSprache.Deutsch) then
-            mSprache := TSprache.Deutsch
-          else
-            mSprache := TSprache.Englisch;
-        end;
-
-        mPara := TStringlistEx.Create;
-        for j := 1 to mPruefSatz.Analyse.LadisAnalyse.AnzahlWerte do
-        begin
-          mPara.Add(TFixPara.EvalFixParaBezeichnung(mSprache, j, mPruefSatz.Analyse.LadisAnalyse, mPruefSatz.LadisPruefsatz));
-        end;//for
-
-        // In Moment werden die Daten nur für den Kunden "Apisol" im Excel-Format exportiert,
-        // die er in seiner Software "Nevis" einliest.
-        mNevisPara.Clear;
-        mNevisPara.Values[TNevisConst.PI] := TPruefsatz.StaticGetPI(mPruefSatz);
-        mNevisPara.AddObject(TNevisConst.Pruefsatz, TPruefsatz.Create( mPruefSatz.LadisPruefsatz,
-                                                                       TAnalyse.Create( mPruefSatz.Analyse.LadisAnalyse),
-                                                                       TKunde.Create( mPruefSatz.Kunde.LadisKunde ) ));
-        mNevisPara.Values[TNevisConst.KundeNr] := IntToStr(mPruefSatz.Kunde.LadisKunde.Nummer);
-        // Liste für die Bezeichnungen der Parameter,
-        mNevisPara.AddObject(TNevisConst.ParameterBez,mPara);
-        TExportToExcelNevis.StaticAddToNevisExcelExportListe(mPI,
-                                                             Strip(aProbe.LadisProbe.Charge1),
-                                                             Strip(aProbe.LadisProbe.Charge2),
-                                                             mNevisPara,
-                                                             mExportListe,
-                                                             mPruefSatz.LadisPruefsatz,
-                                                             aMsgWin);
-      end;
-    end;//for -> aAnalyseListe.Count-1
-
-    for i := 0 to mExportListe.Count-1 do
-    begin
-      mExportToExcelNevis := TExportToExcelNevis(mExportListe.Objects[i]);
-      mExportToExcelNevis.Pruefen();
-    end; //for
-  finally
-    mExportListe.Free;
-    mNevisPara.Free;
-  end; //finally
-end;
-
 function TExportToExcelNevis.GetFirstEmptyRow: Integer;
 var
   i : integer;
@@ -215,12 +111,6 @@ begin
   result := 0;
 end;
 
-{{
-Erstellt aus der PI den Excel-Dateinamen.
-Falls es schon eine Datei mit dem Namen gibt,
-wird der Name mit "_" und einer laufenden Nummer
-beginnend mit 1 erweitert.
-}
 procedure TExportToExcelNevis.MakeFilename;
 var
   mDatenZeile : TStringlist;
@@ -232,6 +122,10 @@ begin
   // Nach Absprache mit Frau Kreie werden die Excel-Dateien in den XML-Ordner des Kunden gespeichert.
   i := 1;
   mDatenZeile := TStringlist(fDatenListe.Objects[0]);
+
+  if(mDatenZeile.IndexOf(uPruefsatz.cPruefSatz) < 0) then
+    exit;
+
   mPruefsatz := TPruefsatz(mDatenZeile.Objects[mDatenZeile.IndexOf(uPruefsatz.cPruefSatz)]);
   mKundeVerzeichnis := IncludeTrailingPathDelimiter(TPI_XML_Data.StaticKundeXmlOrdner(self.Pruefsatz.Kunde.LadisKunde.Nummer));
   if not ForceDirectories(mKundeVerzeichnis) then
@@ -267,10 +161,6 @@ begin
 //  until false;
 end;
 
-{{
-Erstellt Spalten-Überschriften gemäß der Vorlage, die der Kunde
-Apisol zur Verfügung gestellt hat.
-}
 procedure TExportToExcelNevis.MakeHeaderLine(aZeile: Integer = 1);
 var
   mNevisSpalte: TNevisConst.TSpalten;
@@ -331,9 +221,6 @@ begin
 
 end;
 
-{{
-Erstellt eine Excel-Zeile. (Für den Export in Nevis-Software)
-}
 procedure TExportToExcelNevis.MakeRow(aZeile: Integer);
 const
   cNurTextID = true;
@@ -469,16 +356,6 @@ begin
   end; //for
 end;
 
-{{
-Die Analysen-Parameter sollen geprüft werden.
-Diese Methode bereitet die Daten so vor, dass die Prüf-Routine sie interpretieren kann.
-Sie braucht die Daten als Typ TStringlist, deren Einträge Objekte
-ebenfalls vom Typ TStringlist sind.
-Diese müssen einen Objekt-Eintrag vonm Typ TPruefsatz haben.
-Alle anderen Einträge sind einfache Strings mit dem Parameternamen.
-Diese Klasse ist ähnlich aufgebaut, allerdings sind in den Sub-Objekten
-nicht einfache Strings der Parameternamen, sonder Objekte vom Typ TNeviszeile.
-}
 procedure TExportToExcelNevis.Pruefen;
 var
  i,j, mIndex : integer;
@@ -539,7 +416,7 @@ begin
   end;
 end;
 
-class procedure TExportToExcelNevis.StaticAddToNevisExcelExportListe(aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara, aExportListe: TStringlist; aPruefSatz: PruefType; aMsgWin: THandle);
+class procedure TExportToExcelNevis.StaticAddToNevisExcelExportListe(aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara: TStringlist; aExportListe: TObjectDictionary<string,TExportToExcelNevis>; aPruefSatz: PruefType; aMsgWin: THandle);
 var
   mAnalyseParaListe : TStringlistEx;
   mAnalyseParaWerte : TStringlistEx;
@@ -574,20 +451,12 @@ begin
     begin
       mBez := mAnalyseParaListe[i];
       mAnalyseParaWerte := TStringlistEx(mAnalyseParaListe.Objects[i]);
-      // mNevisZeile wird in die Datenliste von fExportToExcel aufgenommen.
-      // Die Speicher-Freigabe (von mNevisZeile) erfolgt bei der Freigabe von fExportToExcel,
-      // ausser bei einer Exeption. (Siehe unten.)
-      mKundenIndex := aExportListe.IndexOf(aPara.Values[TNevisConst.KundeNr]);
-      // Gibt es für den Kunden schon eine Liste?
-      if(mKundenIndex > -1)
-      // Es gibt für den Kunden schon eine Liste.
-      then mExportToExcel := TExportToExcelNevis(aExportListe.Objects[mKundenIndex])
-      // Es gibt für den Kunden noch keine Liste.
-      else begin
-        aExportListe.AddObject(aPara.Values[TNevisConst.KundeNr],
-                               TExportToExcelNevis.Create(mParaPruefsatz));
-        mExportToExcel := TExportToExcelNevis(aExportListe.Objects[aExportListe.Count-1]);
-      end;
+
+      if not aExportListe.ContainsKey(aPara.Values[TNevisConst.KundeNr]) then
+        // Es gibt für den Kunden noch keine Liste.
+        aExportListe.Add(aPara.Values[TNevisConst.KundeNr], TExportToExcelNevis.Create(mParaPruefsatz));
+
+      aExportListe.TryGetValue(aPara.Values[TNevisConst.KundeNr],mExportToExcel);
 
       mExportToExcel.fKundeNr := StrToInt(aPara.Values[TNevisConst.KundeNr]);
       // TNevisZeile entspricht einer Excel-Zeile.
@@ -635,6 +504,108 @@ begin
   end; // if
 end;
 
+class procedure TExportToExcelNevis.StaticEvalExportToExcel(aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0);
+var
+  mNevisPara: TStringlistEx;
+  mSprache : TSprache;
+  mPruefSatz: TPruefsatz;
+  mPI: Int64;
+  I, j: Integer;
+  mExportListe : TObjectDictionary<string,TExportToExcelNevis>;
+  mExportListItem: TPair<string,TExportToExcelNevis>;
+  mPara: TStringlistEx;
+  mExportToExcelNevis : TExportToExcelNevis;
+  mNevisZeile : TNevisZeile;
+begin
+  // MS 20.04.2020
+  mNevisPara := TStringlistEx.Create;
+  mExportListe := TObjectDictionary<string,TExportToExcelNevis>.Create;
+  try
+    TryStrToInt64(GetPiKey(aProbe.LadisProbe.PIDat,aProbe.LadisProbe.PILfd),mPI);
+    for I := 0 to aPruefsatzListe.Count-1 do
+    begin
+      mPruefSatz := TPruefsatz(aPruefsatzListe.Objects[i]);
+      // Ist der Kunde für den PB-Export nach Excel vorgesehen?
+      if mPruefSatz.Kunde.LadisKunde.ExportToExcel then
+      begin
+        // Der Kunde ist für den PB-Export nach Excel vorgesehen.
+        // Handelt es sich um den Kunden aus dem Auftrag?
+        if(aAuftragKundeNr > 0)and(mPruefSatz.Kunde.LadisKunde.Nummer = aAuftragKundeNr)then
+        begin
+          // Es handelt sich um den Kunden aus dem Auftrag.
+          // Die Sprache aus dem Auftrag verwenden.
+          if istSpracheGesetzt(aProbe.LadisProbe.PBSpracheEx, TSprache.Deutsch) then
+            mSprache := TSprache.Deutsch
+          else
+            mSprache := TSprache.Englisch;
+        end
+        else
+        begin
+          // Es handelt sich um einen anderen Kunden.
+          // Die Sprache aus dessen Einstellung im Kundenstamm verwenden.
+          if istSpracheGesetzt(mPruefSatz.Kunde.LadisKunde.PBSprache, TSprache.Deutsch) then
+            mSprache := TSprache.Deutsch
+          else
+            mSprache := TSprache.Englisch;
+        end;
+
+        mPara := TStringlistEx.Create;
+        for j := 1 to mPruefSatz.Analyse.LadisAnalyse.AnzahlWerte do
+        begin
+          mPara.Add(TFixPara.EvalFixParaBezeichnung(mSprache, j, mPruefSatz.Analyse.LadisAnalyse, mPruefSatz.LadisPruefsatz));
+        end;//for
+
+        // In Moment werden die Daten nur für den Kunden "Apisol" im Excel-Format exportiert,
+        // die er in seiner Software "Nevis" einliest.
+        mNevisPara.Clear;
+        mNevisPara.Values[TNevisConst.PI] := TPruefsatz.StaticGetPI(mPruefSatz);
+        mNevisPara.AddObject(TNevisConst.Pruefsatz, TPruefsatz.Create( mPruefSatz.LadisPruefsatz,
+                                                                       TAnalyse.Create( mPruefSatz.Analyse.LadisAnalyse),
+                                                                       TKunde.Create( mPruefSatz.Kunde.LadisKunde ) ));
+        mNevisPara.Values[TNevisConst.KundeNr] := IntToStr(mPruefSatz.Kunde.LadisKunde.Nummer);
+        // Liste für die Bezeichnungen der Parameter,
+        mNevisPara.AddObject(TNevisConst.ParameterBez,mPara);
+        TExportToExcelNevis.StaticAddToNevisExcelExportListe(mPI,
+                                                             Strip(aProbe.LadisProbe.Charge1),
+                                                             Strip(aProbe.LadisProbe.Charge2),
+                                                             mNevisPara,
+                                                             mExportListe,
+                                                             mPruefSatz.LadisPruefsatz,
+                                                             aMsgWin);
+      end;
+    end;//for -> aAnalyseListe.Count-1
+
+    for mExportListItem in mExportListe do
+      mExportListItem.Value.Pruefen();
+  finally
+    mExportListe.Free;
+    mNevisPara.Free;
+  end; //finally
+end;
+
+{{
+Erstellt aus der PI den Excel-Dateinamen.
+Falls es schon eine Datei mit dem Namen gibt,
+wird der Name mit "_" und einer laufenden Nummer
+beginnend mit 1 erweitert.
+}
+{{
+Erstellt Spalten-Überschriften gemäß der Vorlage, die der Kunde
+Apisol zur Verfügung gestellt hat.
+}
+{{
+Erstellt eine Excel-Zeile. (Für den Export in Nevis-Software)
+}
+{{
+Die Analysen-Parameter sollen geprüft werden.
+Diese Methode bereitet die Daten so vor, dass die Prüf-Routine sie interpretieren kann.
+Sie braucht die Daten als Typ TStringlist, deren Einträge Objekte
+ebenfalls vom Typ TStringlist sind.
+Diese müssen einen Objekt-Eintrag vonm Typ TPruefsatz haben.
+Alle anderen Einträge sind einfache Strings mit dem Parameternamen.
+Diese Klasse ist ähnlich aufgebaut, allerdings sind in den Sub-Objekten
+nicht einfache Strings der Parameternamen, sonder Objekte vom Typ TNeviszeile.
+}
 
 
 
