@@ -1720,7 +1720,7 @@ var
 begin
   mPerformanceInfoData := TPerformanceInfoData.CreatePerf();
   try
-    mPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo(aPI, aUlfd, aAnalyseNr, aDruckZeitpunktPDF);
+    mPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo(aBenutzer, aPI, aUlfd, aAnalyseNr, aDruckZeitpunktPDF);
   finally
     mPerformanceInfoData.Free;
   end;

@@ -9677,7 +9677,8 @@ begin
                                (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
                                nil, // aSprachen
                                mSeitenZaehler02);
-            TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(getPI_Nr,
+            TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(Calls.ZugriffKomplettName,
+                                                                            getPI_Nr,
                                                                             PSatz.ULfd,
                                                                             PSatz.Analyseart,
                                                                             mDruckZeitpunktPDF);
@@ -10467,7 +10468,8 @@ begin
                                                                                           i);
                           end;
 
-                          TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(getPI_Nr,
+                          TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(Calls.ZugriffKomplettName,
+                                                                                          getPI_Nr,
                                                                                           mLadisPruefSatz.ULfd,
                                                                                           mLadisPruefSatz.Analyseart,
                                                                                           mDruckZeitpunktPDF);
@@ -10621,7 +10623,8 @@ begin
                                                                                           i);
                           end;//if
 
-                          TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(getPI_Nr,
+                          TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(Calls.ZugriffKomplettName,
+                                                                                          getPI_Nr,
                                                                                           mLadisPruefSatz.ULfd,
                                                                                           mLadisPruefSatz.Analyseart,
                                                                                           mDruckZeitpunktPDF);
