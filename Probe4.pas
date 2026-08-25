@@ -527,13 +527,11 @@ var
   Stl: TStringlist;
 begin
   SaveButton.Click;
-  // if Data.PruefAuftrag[PgNr].Status>=2 then exit;  // evtl. doch nachträglich
   Stl := TStringlist.create;
   try
     Application.CreateForm(TInfoFeld, InFeld);
     try
-      InFeld.InfoLabel.Caption :=
-        gx('3040:Tragen Sie hier eine Beurteilung ein :');
+      InFeld.InfoLabel.Caption := gx('3040:Tragen Sie hier eine Beurteilung ein :');
       GetStlFromBuffer(PSatz.Beurteilung, Sizeof(PSatz.Beurteilung), Stl);
       InFeld.Memo1.Lines.Clear;
       InFeld.Memo1.Lines.AddStrings(Stl);
@@ -543,7 +541,6 @@ begin
       if InFeld.EndeCode = 0 then
       begin
         LoadAll;
-        Stl := TStringlist.create;
         Stl.AddStrings(InFeld.Memo1.Lines);
         SetStlToBuffer(PSatz.Beurteilung, Sizeof(PSatz.Beurteilung), Stl);
         SaveAll();
@@ -1417,9 +1414,10 @@ var
   mTextList: TStringList;
   I: Integer;
 begin
+  mTextList := TStringList.Create();
   try
     for I := 0 to Length(aTexte) - 1
-    do mTextList.Add(mTextList[i]);
+    do mTextList.Add(aTexte[i]);
 
     fMeldungFn(mTextList);
   finally
@@ -1907,6 +1905,7 @@ end;
 
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
+  fParameterData.Free;
   fProbeManager.Free;
   fProbenAnalysenListe.Free;
   fKundeEx.Free;
@@ -2052,7 +2051,6 @@ end;
 
 procedure TPruefEinzel.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
-  fParameterData.Free;
   if fPruefSatzNr > 0 then
     NetUnlock(fPruef, fPruefSatzNr, NetJobNr);
 
@@ -3820,6 +3818,7 @@ begin
         mEvalData.Probe.PruefsatzListe.Add(TPruefsatz.create(PSatz,TAnalyse.create(AnSatz)));
         mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,TAnalyse.create(AnSatz), TKunde.create(KuSatz)));
         // Daten für DB-Synchronisation per Thread
+
         TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         // Nachricht an Mainform zur DB-Synchronisation senden.
         PostMessage(Application.MainFormHandle,
@@ -3833,8 +3832,10 @@ begin
         ActiveControl := OkButton;
         Load;
         Merk := PSatz;
-      finally
-//        mEvalData.Free;
+      except
+        // Speicher wird normalerweise von TMain.OnEvalDB_Call freigegeben
+        FreeAndNil(mEvalData);
+        raise;
       end;
     end;
   finally
