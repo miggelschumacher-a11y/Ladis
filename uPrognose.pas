@@ -37,7 +37,7 @@ implementation
 
 uses
   Calls, Sonstig, NetzIO, dPerformanceInfo, uEmail, JclAnsiStrings, DateUtils, uKunde,
-  JvProgressDialog, uEvalDB, uPruefsatz, Bemerkung, uDatei, Inifiles, dDB;
+  JvProgressDialog, uEvalDB, uPruefsatz, Bemerkung, uDatei, Inifiles, dDB, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPrognose ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -73,7 +73,6 @@ var
   mLadisDatum : Integer;
   mPiLfdNr : Integer;
   s,mPiStr : String;
-  I: Integer;
   mKusatz : KundenType;
   mInfoWin : TJvProgressDialog;
   mTagNr : integer;
@@ -136,12 +135,20 @@ begin
 
           if mProbe.LoadProbe(mPiStr)
           then begin
+            FillChar(mKusatz,SizeOf(mKusatz),0);
             GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
-            mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+            if(mKusatz.Nummer > 0) then
+              mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+
+            FillChar(mKusatz,SizeOf(mKusatz),0);
             GetKunde(mProbe.LadisProbe.KundenNummer1, mKusatz);
-            mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+            if(mKusatz.Nummer > 0) then
+              mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+
+            FillChar(mKusatz,SizeOf(mKusatz),0);
             GetKunde(mProbe.LadisProbe.KundenNummer2, mKusatz);
-            mProbe.KundenListe.Add(TKunde.Create(mKusatz));
+            if(mKusatz.Nummer > 0) then
+              mProbe.KundenListe.Add(TKunde.Create(mKusatz));
 
             if Application.Terminated
             then exit;
@@ -205,56 +212,73 @@ var
   mPerformanceInfo : TPerformanceInfo;
   I: Integer;
   mPI64: int64;
+  mFehlerList: TStringlist;
 begin
-  for I := 0 to aErgebnisse.Count - 1
-  do begin
-    try
-      mPerformanceInfo := TPerformanceInfo.Create;
+  mFehlerList:= TStringlist.Create;
+  try
+    mFehlerList.Sorted := true;
+    mFehlerList.Duplicates := TDuplicates.dupIgnore;
+    for I := 0 to aErgebnisse.Count - 1
+    do begin
       try
-        mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
-        TryStrToInt64(aErgebnisse[i],mPI64);
-        mPerformanceInfo.PI := mPI64;
-        mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
-        mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cAnalysename];
-        mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
-        mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
-        mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
-        mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
-        mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
-        mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
-        mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
-        mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
-        mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
-        mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
-        mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
-        mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
+        mPerformanceInfo := TPerformanceInfo.Create;
+        try
+          mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
 
-        PrognoseDB.SavePrognose(mPerformanceInfo.PI,
-                                mPerformanceInfo.AnalyseNr,
-                                mPerformanceInfo.Bezeichnung,
-                                mPerformanceInfo.Einzelpreis,
-                                mPerformanceInfo.GesamtBrutto,
-                                mPerformanceInfo.GesamtNetto,
-                                mPerformanceInfo.Menge,
-                                mPerformanceInfo.MwstKz,
-                                mPerformanceInfo.RabattPreis,
-                                mPerformanceInfo.RabattPrz,
-                                mPerformanceInfo.ULfdnr,
-                                mPerformanceInfo.PaketNr,
-                                mPerformanceInfo.PaketSubNr,
-                                mPerformanceInfo.KundeNr,
-                                mPerformanceInfo.MitarbeiterNr);
+          if not TryStrToInt64(aErgebnisse[i],mPI64) then
+            mFehlerList.Add('Konnte PI nicht finden');
 
-        if aDoProtokoll
-        then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[aErgebnisse[i],mBuchungsZeile.Values[cAnalysename]]));
-      finally
-        mPerformanceInfo.Free;
+          mPerformanceInfo.PI := mPI64;
+          mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
+          mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cAnalysename];
+          mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
+          mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
+          mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
+          mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
+          mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
+          mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
+          mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
+          mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
+          mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
+          mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
+          mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
+          mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
+
+          PrognoseDB.SavePrognose(mPerformanceInfo.PI,
+                                  mPerformanceInfo.AnalyseNr,
+                                  mPerformanceInfo.Bezeichnung,
+                                  mPerformanceInfo.Einzelpreis,
+                                  mPerformanceInfo.GesamtBrutto,
+                                  mPerformanceInfo.GesamtNetto,
+                                  mPerformanceInfo.Menge,
+                                  mPerformanceInfo.MwstKz,
+                                  mPerformanceInfo.RabattPreis,
+                                  mPerformanceInfo.RabattPrz,
+                                  mPerformanceInfo.ULfdnr,
+                                  mPerformanceInfo.PaketNr,
+                                  mPerformanceInfo.PaketSubNr,
+                                  mPerformanceInfo.KundeNr,
+                                  mPerformanceInfo.MitarbeiterNr);
+
+          if aDoProtokoll
+          then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[aErgebnisse[i],mBuchungsZeile.Values[cAnalysename]]));
+        finally
+          mPerformanceInfo.Free;
+        end;
+      except
+        on E: Exception
+        do Protokoll.AddFehlerEintrag(Format('PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mBuchungsZeile.Values[cAnalysename],E.Message]));
       end;
-    except
-      on E: Exception
-      do Protokoll.AddFehlerEintrag(Format('PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mBuchungsZeile.Values[cAnalysename],E.Message]));
+    end;//for
+
+    if (mFehlerList.Count > 0) then
+    begin
+      mFehlerList.Add(Format('TPrognose.ResultsToDB -> %s',[self.ClassName]));
+      raise ELadisException.Create(mFehlerList.Text);
     end;
-  end;//for
+  finally
+    mFehlerList.Free;
+  end;
 end;
 
 class procedure TPrognose.StaticDoPrognose(aLadisProbe: ProbenType; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean);
@@ -265,28 +289,31 @@ var
 begin
   try
     mPrognose := TPrognose.Create();
-    mProbe:= TProbe.Create;
     try
-      mProbe.LadisProbe := aLadisProbe;
-      mPrognose.MitProtokoll := aMitProtokoll;
+      mProbe:= TProbe.Create;
+      try
+        mProbe.LadisProbe := aLadisProbe;
+        mPrognose.MitProtokoll := aMitProtokoll;
 
-      if aMitProtokoll
-      then mPrognose.Protokoll.ProtokollStart;
+        if aMitProtokoll
+        then mPrognose.Protokoll.ProtokollStart;
 
-      mProbe.AlleKundenInKundenListe;
+        mProbe.AlleKundenInKundenListe;
 
-      if (mProbe.KundenListe.Count = 0)
-      then exit;
+        if (mProbe.KundenListe.Count = 0)
+        then exit;
 
-      mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
-      mPrognose.Execute(mProbe,
-                        aMitProtokoll
-                        );
+        mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
+        mPrognose.Execute(mProbe,
+                          aMitProtokoll
+                          );
+      finally
+        mProbe.Free;
+
+        if aMitProtokoll
+        then mPrognose.Protokoll.ProtokollEnde;
+      end;
     finally
-      if aMitProtokoll
-      then mPrognose.Protokoll.ProtokollEnde;
-
-      mProbe.Free;
       mPrognose.Free;
     end;
   except
@@ -394,38 +421,42 @@ var
   mKusatz: KundenType;
 begin
   mProbe := TProbe.Create();
-  mPrognose := TPrognose.Create();
   try
-    mPrognose.MitProtokoll := aMitProtokoll;
+    mPrognose := TPrognose.Create();
+    try
+      mPrognose.MitProtokoll := aMitProtokoll;
 
-    if aMitProtokoll
-    then mPrognose.Protokoll.ProtokollStart;
+      if aMitProtokoll
+      then mPrognose.Protokoll.ProtokollStart;
 
-    mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
+      mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
 
-    for I := 0 to aPI_List.Count - 1
-    do begin
-      if mProbe.LoadProbe(aPI_List[i],
-                          true // PruefSaetze laden
-                          )
-      then begin
-        mProbe.AlleKundenInKundenListe;
+      for I := 0 to aPI_List.Count - 1
+      do begin
+        if mProbe.LoadProbe(aPI_List[i],
+                            true // PruefSaetze laden
+                            )
+        then begin
+          mProbe.AlleKundenInKundenListe;
 
-        if (mProbe.KundenListe.Count = 0)
-        then exit;
+          if (mProbe.KundenListe.Count = 0)
+          then exit;
 
-        mPrognose.Execute(mProbe,
-                          aMitProtokoll
-                          );
-      end;//if
-    end;//for
+          mPrognose.Execute(mProbe,
+                            aMitProtokoll
+                            );
+        end;//if
+      end;//for
+    finally
+      try
+        if aMitProtokoll
+        then mPrognose.Protokoll.ProtokollEnde;
+      finally
+        mPrognose.Free;
+      end;
+    end;
   finally
     mProbe.Free;
-
-    if aMitProtokoll
-    then mPrognose.Protokoll.ProtokollEnde;
-
-    mPrognose.Free;
   end;
 end;
 
