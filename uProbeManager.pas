@@ -383,7 +383,7 @@ var
   mPBDatumListe: TStringList;
   mAnalyseNrListe: TStringList;
   mAnalyseNameListe: TStringList;
-  mLoeschListe: TStringList;
+  mLoeschListe: TObjectDictionary<string,TStringList>;
   mPiText: string;
   mPI: Int64;
   mPB: Int64;
@@ -400,52 +400,52 @@ begin
   if LadisDB.mtPruef.IsEmpty
   then exit;
 
-  mLoeschListe:= TStringList.Create;
-
-  mPiListe:= TStringList.Create;
-  mPiListe.Duplicates := TDuplicates.dupIgnore;
-  mPiListe.Sorted := true;
-  mLoeschListe.AddObject('PI', mPiListe);
-
-  mPbListe:= TStringList.Create;
-  mPbListe.Duplicates := TDuplicates.dupIgnore;
-  mPbListe.Sorted := true;
-  mLoeschListe.AddObject('PB', mPbListe);
-
-  mPBDatumListe:= TStringList.Create;
-  mPBDatumListe.Duplicates := TDuplicates.dupIgnore;
-  mPBDatumListe.Sorted := true;
-  mLoeschListe.AddObject('PB-Datum', mPBDatumListe);
-
-  mKundeNrListe:= TStringList.Create;
-  mKundeNrListe.Duplicates := TDuplicates.dupIgnore;
-  mKundeNrListe.Sorted := true;
-  mLoeschListe.AddObject('Kunde-Nr', mKundeNrListe);
-
+  mLoeschListe:= TObjectDictionary<string,TStringList>.Create;
   mKundeNameListe:= TStringList.Create;
-  mKundeNameListe.Duplicates := TDuplicates.dupIgnore;
-  mKundeNameListe.Sorted := true;
-  mLoeschListe.AddObject('Kunde-Name', mKundeNameListe);
-
+  mPiListe:= TStringList.Create;
+  mPbListe:= TStringList.Create;
+  mPBDatumListe:= TStringList.Create;
+  mKundeNrListe:= TStringList.Create;
   mPaNrListe:= TStringList.Create;
-  mPaNrListe.Duplicates := TDuplicates.dupIgnore;
-  mPaNrListe.Sorted := true;
-  mLoeschListe.AddObject('PA', mPaNrListe);
-
   mAnalyseNrListe:= TStringList.Create;
-  mAnalyseNrListe.Duplicates := TDuplicates.dupIgnore;
-  mAnalyseNrListe.Sorted := true;
-  mLoeschListe.AddObject('Analyse-Nr', mAnalyseNrListe);
-
   mAnalyseNameListe:= TStringList.Create;
-  mAnalyseNameListe.Duplicates := TDuplicates.dupIgnore;
-  mAnalyseNameListe.Sorted := true;
-  mLoeschListe.AddObject('Analyse-Name', mAnalyseNameListe);
-
-  PruefsatzListe.SortPI_ULfd;
-  mProcLevelID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
-  LadisDB.mtPruef.DisableControls;
   try
+    mPiListe.Duplicates := TDuplicates.dupIgnore;
+    mPiListe.Sorted := true;
+    mLoeschListe.Add('PI', mPiListe);
+
+    mPbListe.Duplicates := TDuplicates.dupIgnore;
+    mPbListe.Sorted := true;
+    mLoeschListe.Add('PB', mPbListe);
+
+    mPBDatumListe.Duplicates := TDuplicates.dupIgnore;
+    mPBDatumListe.Sorted := true;
+    mLoeschListe.Add('PB-Datum', mPBDatumListe);
+
+    mKundeNrListe.Duplicates := TDuplicates.dupIgnore;
+    mKundeNrListe.Sorted := true;
+    mLoeschListe.Add('Kunde-Nr', mKundeNrListe);
+
+    mKundeNameListe.Duplicates := TDuplicates.dupIgnore;
+    mKundeNameListe.Sorted := true;
+    mLoeschListe.Add('Kunde-Name', mKundeNameListe);
+
+    mPaNrListe.Duplicates := TDuplicates.dupIgnore;
+    mPaNrListe.Sorted := true;
+    mLoeschListe.Add('PA', mPaNrListe);
+
+    mAnalyseNrListe.Duplicates := TDuplicates.dupIgnore;
+    mAnalyseNrListe.Sorted := true;
+    mLoeschListe.Add('Analyse-Nr', mAnalyseNrListe);
+
+    mAnalyseNameListe.Duplicates := TDuplicates.dupIgnore;
+    mAnalyseNameListe.Sorted := true;
+    mLoeschListe.Add('Analyse-Name', mAnalyseNameListe);
+
+    PruefsatzListe.SortPI_ULfd;
+    mProcLevelID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
+    LadisDB.mtPruef.DisableControls;
+
     LadisDB.mtPruef.First;
     while not LadisDB.mtPruef.Eof
     do begin
@@ -506,6 +506,7 @@ begin
       end
       else LadisDB.mtPruef.Next;
     end;//while
+
     LadisDB.mtPruef.Locate('ID',mProcLevelID,[]);
     PostMessage(MsgWin, cOnPruefauftragGeloescht, Integer(mLoeschListe),0);
     Application.ProcessMessages;
