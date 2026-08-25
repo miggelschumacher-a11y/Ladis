@@ -700,6 +700,7 @@ end;
 
 destructor TEvalDB.Destroy;
 begin
+  Application.ProcessMessages;
   FreeAndNil(fProbeData);
   FreeAndNil(fPA_ProbenAnalyseListe);
   fPerformanceInfoData.Free;
@@ -712,8 +713,6 @@ begin
   then fPbVersandManager.Free;
 
   fPbVersandDB.Free;
-//  ClearListe(fProbenliste);
-//  fProbenliste.Free;
   FreeAndNil(fEvalDataList);
   ClearListe(fPruefsatzliste);
   fPruefsatzliste.Free;
