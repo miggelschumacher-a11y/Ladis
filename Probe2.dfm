@@ -1458,13 +1458,11 @@
       Caption = 'Auftragsbest'#228'tigung (alt) drucken'
       Enabled = False
       Visible = False
-      OnClick = AuftragsbestaetigungClick_Alt
     end
     object AuftragsbesttigungaltalsPDF1: TMenuItem
       Caption = 'Auftragsbest'#228'tigung (alt) als PDF'
       Enabled = False
       Visible = False
-      OnClick = AuftragsbestaetigungClick_Alt
     end
     object Abschliessen1: TMenuItem
       Caption = 'abschlie'#223'en'
