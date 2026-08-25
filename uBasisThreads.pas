@@ -1,4 +1,4 @@
-unit uBasisThreads;
+ï»¿unit uBasisThreads;
 
 interface
 
@@ -11,7 +11,7 @@ type
   /// Laut Delphi-Hersteller sind die Methoden "Suspend" und "Resume" deprecated.
   /// Daher wird in dieser Klasse das "Anhalten" und das "Weitermachen"
   /// per Event gesteuert.
-  /// Das Event wird über die Methoden "SuspendWork" und "ContinueWork" gesetzt.
+  /// Das Event wird ï¿½ber die Methoden "SuspendWork" und "ContinueWork" gesetzt.
   TBasisThread = class(TThread)
   private
     fEvent: THandle;
@@ -39,7 +39,7 @@ constructor TBasisThread.Create;
 begin
   inherited Create(true);
   Priority := tpIdle;
-  // Zum Anhalten (SuspendWork) bzw. zum Fortführen (ContinueWork)
+  // Zum Anhalten (SuspendWork) bzw. zum Fortfï¿½hren (ContinueWork)
   fEvent := CreateEvent(nil,true,true,nil);
   SuspendWork;
   // Wird NUR hier verwendet. (Laut Delphi-Hersteller deprecated!)
@@ -48,11 +48,11 @@ end;
 
 destructor TBasisThread.Destroy;
 begin
-  if not Terminated then
-  begin
-    Terminate;
-    WaitFor;
-  end;
+  Terminate;
+  SetEvent(fEvent); // Thread aus WaitForSingleObject aufwecken, sonst haengt WaitFor unbegrenzt
+  WaitFor;
+  CloseHandle(fEvent);
+  inherited;
 end;
 
 procedure TBasisThread.ContinueWork;

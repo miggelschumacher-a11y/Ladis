@@ -4003,24 +4003,7 @@ end;
 
 procedure TMain.ThreadBeenden(aThread : TBasisThread);
 begin
-//  if(aThread.Status = TThreadStatus.thrAngehalten) then
-  // Auf höchste Priorität setzen
-//  try
-    aThread.Priority := TThreadPriority.tpTimeCritical;
-    // Thread terminieren
-    aThread.Terminate;
-    // Der Thread kann im Wartezustand sein.
-    // Dann bewirkt das Terminieren nichts.
-    // Daher Wartezustand auf jedenfall beenden
-    aThread.ContinueWork;
-    // Jetzt warten, bis endgueltig terminiert ist.
-    aThread.WaitFor;
-    FreeAndNil(aThread);
-//  except
-{ TODO : TMain.ThreadBeenden }
-//    on E:Exception
-//    do raise Exception.Create()
-//  end;
+  FreeAndNil(aThread);
 end;
 
 

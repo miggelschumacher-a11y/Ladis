@@ -726,6 +726,7 @@ begin
   fqProbePruefauftrag.Free;
   fprcMesswert.Free;
   fprcPruef.Free;
+  inherited Destroy;
 end;
 
 procedure TEvalDB.AddProbe(aEvalData: TEvalData);
@@ -1762,7 +1763,7 @@ begin
       then begin
         fInfo.Add('TEvalDB.EvalEinenDatensatz');
         fInfo.Add(E.Message);
-        SendMessage(fMessageWin, fMessageType, Integer(fInfo), 0);
+        PostMessage(fMessageWin, fMessageType, Integer(fInfo), 0);
       end;
     end;
   end; // try except
@@ -1796,11 +1797,11 @@ begin
           mAnzahl := Math.Max(fEvalDataList.Count,fPruefsatzliste.Count);
 
           if(mAnzahl = 1)
-          then SendMessage(Application.MainFormHandle,
+          then PostMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
                            Integer(PChar(cHintergrundProzess +' -> Eine Analyse muss noch geprüft werden!')),
                            0)
-          else SendMessage(Application.MainFormHandle,
+          else PostMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
                            Integer(PChar(Format(cHintergrundProzess +' -> %d Analysen müssen noch geprüft werden!',[mAnzahl]))),
                            0);
@@ -1893,7 +1894,7 @@ begin
 
       if Terminated
       then begin
-        SendMessage(Application.MainFormHandle,
+        PostMessage(Application.MainFormHandle,
                     cWaitForThreadEnd,
                     Integer(PChar('')),
                     1);
@@ -1901,7 +1902,7 @@ begin
     end;//finally
   except
     on E : Exception
-    do SendMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TEvalDB -> '+E.Message)),0);
+    do PostMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TEvalDB -> '+E.Message)),0);
   end;
 end;
 
@@ -2043,16 +2044,11 @@ begin
 end;
 
 procedure TEvalDB.FuelleVersandListe(aVersandList: TPbVersandListe);
-//var
-//  i: integer;
 begin
-  if not Assigned(aVersandList)
+  if not Assigned(aVersandList) or (aVersandList.Count = 0)
   then exit;
 
   PbVersandListe.AddRange(aVersandList.toArray);
-
-//  for I := 0 to aVersandList.Count - 1
-//  do PbVersandListe.Add(aVersandList[i].Copy);
 end;
 
 class function TEvalDB.GetPI(aProbe: ProbenType): string;

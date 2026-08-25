@@ -10183,6 +10183,7 @@ begin
           mEvalData.Probe.LadisProbe := Data;
           mEvalData.MessageWin := Handle;
           // PostMessage sendet die Daten "mEvalData" fÃ¼r die Synchronisation der DB
+          // Der Speicher beim Aufruf von der Methode -> cOnEvalDB_Call freigegeben
           PostMessage(Application.MainFormHandle,
                       cOnEvalDB_Call,
                       integer(mEvalData),
@@ -10195,7 +10196,7 @@ begin
     finally
       mAnalysenCheckListe.Free;
 
-      // Wenn die Druckernummer 4 oder 5 ist, wird der Speicher beim Aufruf von PostMessage (siehe oben) freigegeben
+      // Wenn die Druckernummer 4 oder 5 ist, wird der Speicher beim Aufruf von PostMessage bzw. von der Methode -> cOnEvalDB_Call (siehe oben) freigegeben
       if Assigned(mEvalData)and not (mPrNr in [4, 5])
       then mEvalData.Free;
 
