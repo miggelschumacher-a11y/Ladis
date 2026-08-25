@@ -10068,7 +10068,7 @@ begin
           mDrucker.Sprachen := mSprachenListePB;
           mDrucker.Preview;
         end;
-        mDrucker.Free;
+        FreeAndNil(mDrucker);
       end;
       //
       for i := 1 to MaxPruefAuftrag do
@@ -10102,32 +10102,8 @@ begin
               fRead(fArPruef, mLadisPruefSatz);
             end;
 
-            if not(mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i])
-            then begin
+            if not(mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i]) then
               b := CheckPruefsatzAI(mLadisPruefSatz, mAnSatz);
-//              b := false;
-//
-//              for k := 1 to AnSatz.AnzahlWerte do
-//              begin
-//                if PSatz.Messwert[k].Eingetragen <> 2
-//                then begin
-//                  if PSatz.BestGrenzen[k].Eingetragen <> 27
-//                  then begin
-//                    if (PSatz.Messwert[k].Wert > 0)
-//                    and (PSatz.Messwert[k].Wert < AnSatz.Teil[k].MaxWertNbV)
-//                    then b := true;
-//                  end
-//                  else begin
-//                    if (PSatz.Messwert[k].Wert > 0)
-//                    and (PSatz.Messwert[k].Wert < PSatz.BestGrenzen[k].MaxWertNb)
-//                    then b := true;
-//                  end;
-//
-//                  if b
-//                  then break;
-//                end;
-//              end; // for
-            end; // if
 
             if b or mHatZusatzInfoC13[i] or mHatStandardZusatzInfo[i] then
             // noch einmal nachsehen, ob Kunde einen AI haben will
@@ -10207,7 +10183,7 @@ begin
           mEvalData.Probe.LadisProbe := Data;
           mEvalData.MessageWin := Handle;
           // PostMessage sendet die Daten "mEvalData" fÃ¼r die Synchronisation der DB
-          SendMessage(Application.MainFormHandle,
+          PostMessage(Application.MainFormHandle,
                       cOnEvalDB_Call,
                       integer(mEvalData),
                       integer(cEvalDataFreeMem));
@@ -10219,7 +10195,8 @@ begin
     finally
       mAnalysenCheckListe.Free;
 
-      if Assigned(mEvalData) and not(mPrNr in [4, 5])
+      // Wenn die Druckernummer 4 oder 5 ist, wird der Speicher beim Aufruf von PostMessage (siehe oben) freigegeben
+      if Assigned(mEvalData)and not (mPrNr in [4, 5])
       then mEvalData.Free;
 
       if Assigned(mDrucker4)
@@ -10260,7 +10237,7 @@ begin
     // MS 11.03.2020
     // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
     // Im Moment allerdings nur für Kunde "Apisol", der die Daten in seiner Software "Nevis" einliest
-      // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
+    // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
     for mExportToExcelNevis in fKundenToExcelPB do
       mExportToExcelNevis.Value.MakeExcel(Main.CurrentConString, mExcelDateiname);
 
@@ -10275,6 +10252,9 @@ begin
 
     if Assigned(F_Heristo)
     then FreeAndNil(F_Heristo);
+
+    if Assigned(mDrucker) then
+      FreeAndNil(mDrucker);
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);
