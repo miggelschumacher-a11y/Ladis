@@ -7,10 +7,8 @@ uses
   SyncObjs, uPbVersandManager, uPbVersandDB, Data.DB, Data.Win.ADODB;
 
 type
-  /// Thread zum Verschieben der Dateien aus QuellOrdner
   /// zu ZielOrdner.
   /// Quell-Ordner ist normalerweise der OUT-Ordner, der in der Regel im Netzwerk ist, und
-  /// Ziel-Ordner ist lokal auf dem PC/Laptop des angemeldeten Anwenders.
   TPbVersandOrdner = class(TBasisThread)
   private
       fZielOrdner: string;
@@ -93,18 +91,21 @@ begin
     then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar(Format('TPbVersandOrdner -> Kein Zugriff auf Ziel-Ordner: "%s"!', [ZielOrdner]))),0);
 
     StaticLock.Acquire;
-    mInfoListe := TStringList.Create();
     try
+      mInfoListe := TStringList.Create();
       try
-        OrdnerDurchsuchen;
-      except
-        on E : EPbVersandAbbruch
-        do exit;
-        on E : Exception
-        do raise
+        try
+          OrdnerDurchsuchen;
+        except
+          on E : EPbVersandAbbruch
+          do exit;
+          on E : Exception
+          do raise
+        end;
+      finally
+        mInfoListe.Free;
       end;
     finally
-      mInfoListe.Free;
       StaticLock.Release;
     end;
   finally
