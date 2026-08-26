@@ -1,4 +1,4 @@
-unit uProbenAnalyse;
+ï»¿unit uProbenAnalyse;
 
 interface
 
@@ -518,11 +518,6 @@ type
     function GetLadisPruef: PruefType; stdcall;
     procedure SetLadisPruef(Value: PruefType); stdcall;
   public
-    const
-      cFixBezeichnung = 'Bezeichnung';
-      cFixMethodeNr = 'MethodeNr';
-      cFixFixListeNr = 'FixListeNr';
-      cFixParaNr = 'Bezeichnung';
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string; aTerminDatum: TDateTime); reintroduce; overload;
     constructor Create; reintroduce; overload;
     destructor Destroy; override;
@@ -723,14 +718,14 @@ type
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
     function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
-    /// Prüft, ob in den List-Items der gesamten Liste
+    /// Prï¿½ft, ob in den List-Items der gesamten Liste
     /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     function CheckHoneytraceErzeugen: Boolean; overload;
-    /// Prüft, ob in den List-Items der gesamten Liste
+    /// Prï¿½ft, ob in den List-Items der gesamten Liste
     /// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
     /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     function CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean; overload;
-    /// Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+    /// Prï¿½ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
     /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     function CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean; overload;
     /// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
@@ -781,7 +776,7 @@ begin
   fDataRowID := ADataRowID;
   fULfd := aULfd;
   fGenehmigt := Integer(aGenehmigt);
-  fPB_PDF := TStream.Create();
+  fPB_PDF := TMemoryStream.Create;
   TerminDatum := aTerminDatum;
   fFixListe := TStringlist.Create();
 end;
@@ -795,8 +790,11 @@ begin
 end;
 
 function TProbenAnalyse.Copy: IProbenAnalyse;
+var
+  mCopy: TProbenAnalyse;
+  i: Integer;
 begin
-  result := TProbenAnalyse.Create(PB,
+  mCopy := TProbenAnalyse.Create(PB,
                                   PbVersion,
                                   PI,
                                   Analyse,
@@ -809,7 +807,89 @@ begin
                                   Boolean(Genehmigt),
                                   PortalNotizen,
                                   Termindatum);
-  result.RefVersionText := RefVersionText;
+
+  mCopy.AltPA                   := AltPA;
+  mCopy.AltKundeNr               := AltKundeNr;
+  mCopy.FehlerInfo               := FehlerInfo;
+  mCopy.PA_Bemerkung             := PA_Bemerkung;
+  mCopy.PA_Version                := PA_Version;
+  mCopy.HoneytraceModus            := HoneytraceModus;
+  mCopy.PIPABemerkung             := PIPABemerkung;
+  mCopy.AngelegtVon               := AngelegtVon;
+  mCopy.HoneytraceID              := HoneytraceID;
+  mCopy.HoneytraceJsonName        := HoneytraceJsonName;
+  mCopy.PB_PDF_Name                := PB_PDF_Name;
+  mCopy.HontraceJsonData           := HontraceJsonData;
+  mCopy.JsonPfad                   := JsonPfad;
+  mCopy.HoneytraceBatch            := HoneytraceBatch;
+  mCopy.PDF_DB_ID                  := PDF_DB_ID;
+  mCopy.PA_Datum                   := PA_Datum;
+  mCopy.Abgesendet                 := Abgesendet;
+  mCopy.ABSent                     := ABSent;
+  mCopy.FibuAusgegeben             := FibuAusgegeben;
+  mCopy.FuerKunde                  := FuerKunde;
+  mCopy.FuerKundeZ1                := FuerKundeZ1;
+  mCopy.FuerKundeZ2                := FuerKundeZ2;
+  mCopy.Gesamtergebnis             := Gesamtergebnis;
+  mCopy.isActive                   := isActive;
+  mCopy.NachuntersuchNr            := NachuntersuchNr;
+  mCopy.Produkt                    := Produkt;
+  mCopy.Status                     := Status;
+  mCopy.StatusLabor                := StatusLabor;
+  mCopy.TempSnr                    := TempSnr;
+  mCopy.TerminZeit                 := TerminZeit;
+  mCopy.WennDannTabNr              := WennDannTabNr;
+  mCopy.PruefErgebnis              := PruefErgebnis;
+  mCopy.ZusatzPB4KundNr            := ZusatzPB4KundNr;
+  mCopy.AbschlussDatum             := AbschlussDatum;
+  mCopy.Akkreditiert               := Akkreditiert;
+  mCopy.BeginnDatum                := BeginnDatum;
+  mCopy.BeginnWer                  := BeginnWer;
+  mCopy.Beurteilung                := Beurteilung;
+  mCopy.EndeDatum                  := EndeDatum;
+  mCopy.EndeWer                    := EndeWer;
+  mCopy.Ende_Zeit                  := Ende_Zeit;
+  mCopy.ErfassKz                   := ErfassKz;
+  mCopy.Historie                   := Historie;
+  mCopy.KundenAuftrag              := KundenAuftrag;
+  mCopy.PBGenehmigung_Datum        := PBGenehmigung_Datum;
+  mCopy.PBGenehmigung_Genehmigt    := PBGenehmigung_Genehmigt;
+  mCopy.PBGenehmigung_Wer          := PBGenehmigung_Wer;
+  mCopy.PBGenehmigung_Zeit         := PBGenehmigung_Zeit;
+  mCopy.PiInLabor_DatumAus         := PiInLabor_DatumAus;
+  mCopy.PiInLabor_DatumIn          := PiInLabor_DatumIn;
+  mCopy.PiInLabor_Status           := PiInLabor_Status;
+  mCopy.PiInLabor_WerAus           := PiInLabor_WerAus;
+  mCopy.PiInLabor_WerIn            := PiInLabor_WerIn;
+  mCopy.PiInLabor_ZeitAus          := PiInLabor_ZeitAus;
+  mCopy.PiInLabor_ZeitIn           := PiInLabor_ZeitIn;
+  mCopy.PI_Lfd                     := PI_Lfd;
+  mCopy.POA                        := POA;
+  mCopy.PruefauftragKategorie      := PruefauftragKategorie;
+  mCopy.StandardTextVerwenden      := StandardTextVerwenden;
+  mCopy.Unterauftrag               := Unterauftrag;
+  mCopy.UnterauftragWer            := UnterauftragWer;
+  mCopy.UnterschriftNr             := UnterschriftNr;
+  mCopy.VersandDatum               := VersandDatum;
+  mCopy.BeginnZeit                 := BeginnZeit;
+  mCopy.LadisPruef                 := LadisPruef;
+  mCopy.RefVersionText             := RefVersionText;
+
+  for i := 1 to 5 do
+    mCopy.ErgebnisTextNr[i] := ErgebnisTextNr[i];
+
+  // TStringlist ist ein eigenstÃ¤ndiges Objekt je Instanz -> Inhalt kopieren, nicht referenzieren
+  mCopy.FixListe.Assign(FixListe);
+
+  // eigener Stream je Instanz -> Bytes in den vom Konstruktor angelegten Stream kopieren, nicht referenzieren
+  if Assigned(PB_PDF) and (PB_PDF.Size > 0) then begin
+    PB_PDF.Position := 0;
+    mCopy.fPB_PDF.CopyFrom(PB_PDF, PB_PDF.Size);
+    mCopy.fPB_PDF.Position := 0;
+    PB_PDF.Position := 0;
+  end;
+
+  result := mCopy;
 end;
 
 function TProbenAnalyse.GetAbgesendet: Integer;
@@ -851,6 +931,7 @@ function TProbenAnalyse.GetAnalyseAsInt: Integer;
 var
   mAnalyseNr: Integer;
 begin
+  mAnalyseNr := 0;
   TryStrToInt(Analyse,mAnalyseNr);
   result := mAnalyseNr;
 end;
@@ -912,6 +993,8 @@ end;
 
 function TProbenAnalyse.GetErgebnisTextNr(Index: Integer): Integer;
 begin
+  if (Index < Low(fErgebnisTextNummern)) or (Index > High(fErgebnisTextNummern))
+  then raise Exception.CreateFmt('ErgebnisTextNr: Index %d auÃŸerhalb des gÃ¼ltigen Bereichs [%d..%d]', [Index, Low(fErgebnisTextNummern), High(fErgebnisTextNummern)]);
   result := fErgebnisTextNummern[Index];
 end;
 
@@ -1327,6 +1410,8 @@ end;
 
 procedure TProbenAnalyse.SetErgebnisTextNr(Index: Integer; Value: Integer);
 begin
+  if (Index < Low(fErgebnisTextNummern)) or (Index > High(fErgebnisTextNummern))
+  then raise Exception.CreateFmt('ErgebnisTextNr: Index %d auÃŸerhalb des gÃ¼ltigen Bereichs [%d..%d]', [Index, Low(fErgebnisTextNummern), High(fErgebnisTextNummern)]);
   fErgebnisTextNummern[index] := value;
 end;
 
@@ -1773,16 +1858,16 @@ begin
   end;
 end;
 
-/// Prüft, ob in den List-Items der gesamten Liste
+/// Prï¿½ft, ob in den List-Items der gesamten Liste
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 function TProbenAnalysenListe.CheckHoneytraceErzeugen: Boolean;
 var
   I: Integer;
 begin
   result := false;
+  SortPI_Ulfd;
   for I := 0 to Count - 1
   do begin
-    SortPI_Ulfd;
     if (Items[i].HoneytraceModus in [htmCreateProduction, htmCreateTest])
     then begin
       result := true;
@@ -1791,7 +1876,7 @@ begin
   end;//for
 end;
 
-/// Prüft, ob in den List-Items der gesamten Liste
+/// Prï¿½ft, ob in den List-Items der gesamten Liste
 /// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean;
@@ -1813,7 +1898,7 @@ begin
   end;
 end;
 
-/// Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+/// Prï¿½ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean;
 var
@@ -1922,7 +2007,7 @@ begin
     result := Find(mProbenAnalyse,
                    aFindList,
                    mSortPiAnalyse,
-                   false,
+                   aSorted,
                    aStartIndex);
   finally
     mSortPiAnalyse.Free;
@@ -1983,16 +2068,18 @@ end;
 function TProbenAnalysenListe.FindMinTerminPI(aPI: int64; aSorted: Boolean = false; aStartIndex: Integer = 0): TDatetime;
 var
   mFindList: TProbenAnalysenListe;
+  i: Integer;
 begin
+  result := 0;
   mFindList:= TProbenAnalysenListe.Create;
   try
     if FindPI(aPI,mFindlist,aSorted,aStartIndex)
     then begin
-      mFindlist.SortPI_Termin();
       result := mFindlist.First.TerminDatum;
-    end
-    else
-
+      for i := 1 to mFindlist.Count - 1 do
+        if mFindlist[i].TerminDatum < result
+        then result := mFindlist[i].TerminDatum;
+    end;
   finally
     mFindList.Free;
   end;
@@ -2063,7 +2150,7 @@ begin
     result := Find(mProbenAnalyse,
                    aFindList,
                    mSortPB_MitVersion,
-                   false,
+                   aSorted,
                    aStartIndex);
   finally
     mSortPB_MitVersion.Free;
@@ -2392,7 +2479,8 @@ begin
    then begin
      mIndex := IndexOf(mFindList[0]);
 
-     Items[mIndex].LadisPruef := aLadisPruefSatz;
+     if (mIndex > -1)
+     then Items[mIndex].LadisPruef := aLadisPruefSatz;
    end;//if
   finally
     mFindList.Free;
@@ -2705,7 +2793,7 @@ begin
 
 
   TryStrToInt(aProbenAnalyse1.Analyse,mAnalyse1);
-  TryStrToInt(aProbenAnalyse1.Analyse,mAnalyse2);
+  TryStrToInt(aProbenAnalyse2.Analyse,mAnalyse2);
   result := TAnalyse.StaticNurAnalyseNr(mAnalyse1) - TAnalyse.StaticNurAnalyseNr(mAnalyse2);
 end;
 
@@ -2741,27 +2829,27 @@ begin
 end;
 
 /// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
-/// Prüft, ob in den List-Items der gesamten Liste
+/// Prï¿½ft, ob in den List-Items der gesamten Liste
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-/// Prüft, ob in den List-Items der gesamten Liste
+/// Prï¿½ft, ob in den List-Items der gesamten Liste
 /// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-/// Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+/// Prï¿½ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 {{
 Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
 }
 {{
-Prüft, ob in den List-Items der gesamten Liste
+Prï¿½ft, ob in den List-Items der gesamten Liste
 mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 }
 {{
-Prüft, ob in den List-Items der gesamten Liste
+Prï¿½ft, ob in den List-Items der gesamten Liste
 oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
 mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 }
 {{
-Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+Prï¿½ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
 mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 }
 { TProbenAnalysenListe.TSortPI_Termin }
