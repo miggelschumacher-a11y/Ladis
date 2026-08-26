@@ -190,7 +190,6 @@ type
     procedure ErstelleOrdnerDateiliste(const aOrdner: string; aDateiliste: TStringList);
     procedure EvalVersion;
     procedure onInfoTimer(sender: TObject);
-    function CheckPiPerPbNummer(aAllePruefen: Boolean): Boolean;
     procedure onFehlerGridUpdateData(aSender: TObject);
     procedure onAllePruefenClick(aSender: TObject);
     procedure onAlleNichtPruefen(aSender: TObject);
@@ -616,7 +615,8 @@ begin
                 fProgressbarData.Info := 'Proben-Analysen abschliessen';
                 fProgressbarData.UntenText := '';
                 fProgressbarData.Max := mPbListe.Count;
-                SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+                PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+                Application.ProcessMessages;
               end);
 
       mPbUndKunde.Delimiter := ';';
@@ -687,11 +687,10 @@ begin
                 fVersandData.mtVersandMst.Delete;
                 // Abgeschlossene auch aus Versandliste entfernen.
                 mPbSuchListe.Clear;
-                if fVersandData.PbVersandListe.FindDatei(
-                    TPath.GetFileName(mPbDateiListe[j]),
-                    mPbSuchListe,
-                    true// fVersandData.PbVersandListe ist weiter oben nach Datei sortiert
-                ) then
+                if fVersandData.PbVersandListe.FindDatei(TPath.GetFileName(mPbDateiListe[j]),
+                                                         mPbSuchListe,
+                                                         true// fVersandData.PbVersandListe ist weiter oben nach Datei sortiert
+                                                         ) then
                 begin
                   for k := 0 to mPbSuchListe.Count - 1
                   do fVersandData.PbVersandListe.Remove(TPbVersand(mPbSuchListe[k]));
@@ -732,7 +731,8 @@ begin
           DoInfo( procedure
                   begin
                     fProgressbarData.UntenText := Format('PB%s abgeschlossen',[mPB]);
-                    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                    PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                    Application.ProcessMessages;
                   end);
         except
           on E: EPbVersandManager do
@@ -740,7 +740,7 @@ begin
         end;
       end; // for
       // Sync Out-Ordner
-      SendMessage(Application.MainFormHandle, cOnSyncOutOrdner, 0, 0);
+      PostMessage(Application.MainFormHandle, cOnSyncOutOrdner, 0, 0);
     finally
       mProbe.Free;
       mPbSuchListe.Free;
@@ -752,7 +752,8 @@ begin
               begin
                 fProgressbarData.Info := '';
                 fProgressbarData.UntenText := '';
-                SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                Application.ProcessMessages;
               end);
     end;
     // PruefeStatus(TPbVersandStatus.pbvsAbgeschlossen);
@@ -1359,123 +1360,6 @@ begin
       mDatenFindListeDB.Free;
     end;
   end; //if
-end;
-
-function TPbVersandManager.CheckPiPerPbNummer(aAllePruefen: Boolean): Boolean;
-var
-  i,j,mOrgMstID,
-  mAnalyseNr : integer;
-  mOrgDtlFiltered : Boolean;
-  mOrgDtlFilter : string;
-  mOrgMstFiltered : Boolean;
-  mOrgMstFilter : string;
-  mPbNummernListe: TStringlist;
-  mPbSuchListe: TPbVersandListe;
-  mPbVersand : TPbVersand;
-  mNichtPruefenListe : TList<String>;
-  mDataSetPos : string;
-  // Hier nur Dummy
-  mProbe: TProbe;
-begin
-  result := true;
-//  mNichtPruefenListe := TList<String>.Create;
-//  mPbNummernListe := TStringlist.Create;
-//  mPbSuchListe := TPbVersandListe.Create;
-//  mProbe:= TProbe.Create;
-//  try
-//    mDataSetPos := fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('PB').AsString;
-//    fPbVersandFehler.FehlerMemData.mtFehler.DisableControls;
-//    fPbVersandFehler.FehlerMemData.mtFehler.First;
-//    while not fPbVersandFehler.FehlerMemData.mtFehler.Eof
-//    do begin
-//      // Hat das OK-Feld den Wert 1?
-//      // Wenn ja, in Liste merken
-//      if(fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('OK').AsInteger = 1)
-//      then mNichtPruefenListe.Add(fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('PB').AsString);
-//
-//      fPbVersandFehler.FehlerMemData.mtFehler.Next;
-//    end;//while
-//
-//    fPbVersandFehler.Clear;
-//    ErstellePbNummernListe(mPbNummernListe,VersandListe);
-//    VersandListe.SortPB_MitVersion;
-//    DoInfo(procedure
-//           begin
-//             fProgressbarData.Info := 'Prüfe Daten';
-//             fProgressbarData.UntenText := '';
-//             fProgressbarData.Max := mPbNummernListe.Count;
-//             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
-//           end);
-//    try
-//      for I := 0 to mPbNummernListe.Count - 1
-//      do begin
-//        mPbSuchListe.Clear;
-//        if VersandListe.FindPB(mPbNummernListe[i],mPbSuchListe,true)
-//        then begin
-//          for j := 0 to mPbSuchListe.Count - 1
-//          do begin
-//            mPbVersand := TPbVersand(mPbSuchListe[j]);
-//            DoInfo(procedure
-//                   begin
-//                     fProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
-//                     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-//                   end);
-//            //
-//            if not aAllePruefen
-//            and (fPB_NichtmehrPruefenListe.IndexOf(mPbVersand.PbMitVersion) > -1)
-//            then continue;
-//
-//            TryStrToInt(mPbVersand.Analyse,mAnalyseNr);
-//            if not CheckEinenVersand(mPbVersand.PI,
-//                                     IntToStr(mPbVersand.PB),
-//                                     mPbVersand.PbMitVersion,
-//                                     mAnalyseNr,
-//                                     mPbVersand.AnalyseName,
-//                                     mPbVersand.KundeNr,
-//                                     mPbVersand.KundeName,
-//                                     mPbVersand.Datei,
-//                                     mPbVersand.DbID,
-//                                     mPbVersand.ULfd,
-//                                     mPbVersand.BrukerFehlt,
-//                                     mProbe
-//                                     )
-//            then result := false;
-//          end;//for
-//        end;//if
-//      end;//for
-//    finally
-//      DoInfo(procedure
-//             begin
-//               fProgressbarData.Info := '';
-//               fProgressbarData.UntenText := '';
-//               SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
-//               Application.ProcessMessages;
-//             end);
-//    end;
-//
-//    for I := 0 to mNichtPruefenListe.Count - 1
-//    do begin
-//      // Ist der Eintrag aus "mNichtPruefenListe" im Dataset vorhanden?
-//      if fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mNichtPruefenListe[i],[])
-//      then begin
-//        // Der Eintrag aus "mNichtPruefenListe" ist im Dataset vorhanden.
-//        // Daher das Datensatz-Feld im Dataeset entsprechend setzen.
-//        fPbVersandFehler.FehlerMemData.mtFehler.Edit;
-//        fPbVersandFehler.FehlerMemData.mtFehler['Ok'] := 1;
-//        fPbVersandFehler.FehlerMemData.mtFehler.Post;
-//      end;//if
-//    end;//for
-//
-//    if not fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mDataSetPos,[])
-//    then fPbVersandFehler.FehlerMemData.mtFehler.First;
-//
-//    fPbVersandFehler.FehlerMemData.mtFehler.EnableControls;
-//  finally
-//    mProbe.Free;
-//    mNichtPruefenListe.Free;
-//    mPbSuchListe.Free;
-//    mPbNummernListe.Free;
-//  end;
 end;
 
 //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
@@ -2260,7 +2144,8 @@ begin
              fProgressbarData.Max := VersandListe.Count;
              fProgressbarData.Info:= 'Suche Notizen';
              fProgressbarData.UntenText := '';
-             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData))
+             PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+             Application.ProcessMessages;
            end);
 
     mKunde := TKunde.CreateSimple;
@@ -2276,7 +2161,8 @@ begin
         do begin
           DoInfo(procedure
                  begin
-                   SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData))
+                   PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                   Application.ProcessMessages;
                  end);
 
           if mKunde.LoadKunde(fVersandData.mtVersandDtl.FieldByName('KundeNr').AsInteger)
@@ -2309,6 +2195,7 @@ begin
           fVersandData.mtVersandMst.post;
         end;//if
 
+        Application.ProcessMessages;
         fVersandData.mtVersandMst.Next;
       end;//while
     finally
@@ -2322,7 +2209,8 @@ begin
            begin
              fProgressbarData.Info := '';
              fProgressbarData.UntenText := '';
-             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+             PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+             Application.ProcessMessages;
            end);
 
   finally
@@ -2347,7 +2235,8 @@ begin
   DoInfo(procedure
          begin
            fProgressbarData.UntenText := 'Durchsuche Ordner ' + mSuchOrdner;
-           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData))
+           PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+           Application.ProcessMessages;
          end);
 
   mDateiHandle := FindFirst(mSuchOrdner + aSuchPrefix + '.' + Trim(aDateiTyp), faAnyFile,mSuchRec);
@@ -2386,7 +2275,8 @@ begin
       DoInfo(procedure
        begin
          fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
-         SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         Application.ProcessMessages;
        end);
     finally
       mDateiHandle := FindNext(mSuchRec);
@@ -2397,13 +2287,14 @@ begin
          begin
            fProgressbarData.Info := '';
            fProgressbarData.UntenText := '';
-           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+           PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+           Application.ProcessMessages;
          end);
 end;
 
 /// Wenn ja, wird geprueft, ob er in einer Einzel-Email versendet werden soll.
 /// Falls auch das zutrifft, wird ein Eintrag in EinzelEmailVersandListe erzeugt.
-/// 
+///
 /// Das Zusammenstellen der Dateinamen erfolgt über drei Stringlisten, die hierarchisch miteinander verbunden sind.
 /// Die erste enthält die Kundennummern -> EinzelEmailVersandListe.
 procedure TPbVersandManager.ErstelleEinzelEmailVersandListe;
@@ -2834,13 +2725,15 @@ begin
            begin
              fProgressbarData.UntenText := '';
              fProgressbarData.Info := '';
-             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+             PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+             Application.ProcessMessages;
            end);
 
     DoInfo(procedure
            begin
              fProgressbarData.Max := aDateiListe.Count;
-             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+             PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+             Application.ProcessMessages;
            end);
 
     for k := 0 to aDateiListe.Count - 1
@@ -2852,7 +2745,8 @@ begin
         DoInfo(procedure
                begin
                  fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d', [aDateiListe[k], k + 1, aDateiListe.Count]);
-                 SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                 PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                 Application.ProcessMessages;
                end);
 
         ExtractDateiData(mOrdner + aDateiListe[k], k, aDateiListe.Count, aExtractFn, aFormularTyp, aZusatzDatenCheckFn);
@@ -2870,7 +2764,8 @@ begin
            begin
              fProgressbarData.Info := '';
              fProgressbarData.UntenText := '';
-             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+             PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+             Application.ProcessMessages;
            end);
 
     fVersandData.mtVersandMst.EnableControls;
@@ -2956,7 +2851,8 @@ begin
   DoInfo(procedure
          begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-           SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           Application.ProcessMessages;
          end);
 end;
 
@@ -2978,7 +2874,8 @@ begin
   DoInfo(procedure
          begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           Application.ProcessMessages;
          end);
 
   mCsvReader := TCsvReader.Create(nil);
@@ -3095,7 +2992,8 @@ begin
   DoInfo(procedure
          begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           Application.ProcessMessages;
          end);
 
   mJson:= TStringList.Create;
@@ -3205,7 +3103,8 @@ begin
   DoInfo(procedure
          begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           Application.ProcessMessages;
          end);
 
   mCsvReader := TCsvReader.Create(nil);
@@ -3239,7 +3138,8 @@ begin
     DoInfo(procedure
            begin
              fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+             PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+             Application.ProcessMessages;
            end);
 
     // Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
@@ -3279,57 +3179,61 @@ begin
   DoInfo(procedure
          begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           Application.ProcessMessages;
          end);
 
   mXML := TXMLDocument.Create(nil);
-  StaticLockFile.Acquire;
   try
-    mXML.LoadFromFile(aDatei);
-    mXML.Active := true;
+    StaticLockFile.Acquire;
+    try
+      mXML.LoadFromFile(aDatei);
+      mXML.Active := true;
 
-    for I := 0 to mXML.ChildNodes.Count - 1 do
-    begin
-      //In den Stammdaten des Kunden kann hinterlegt werden, ob die XML-Dateien einzeln für jeden Prüfbericht
-      // oder eine XML-Datei für alle Prüfberichte, die beim Drucken ausgewählt sind, erzeugt wird.
-      // Das Ausgabeformat ist nicht gleich. Deswegen muss hier an dieser Stelle unterschieden werden.
+      for I := 0 to mXML.ChildNodes.Count - 1 do
+      begin
+        //In den Stammdaten des Kunden kann hinterlegt werden, ob die XML-Dateien einzeln für jeden Prüfbericht
+        // oder eine XML-Datei für alle Prüfberichte, die beim Drucken ausgewählt sind, erzeugt wird.
+        // Das Ausgabeformat ist nicht gleich. Deswegen muss hier an dieser Stelle unterschieden werden.
 
-      // Handelt es sich um eine Sammel-PB-XML-Datei?
-      if (mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PI')
-      then begin
-        mPI_Node := mXML.ChildNodes[I];
-        // PI-Nummer in Liste aufnehmen
-        aPiListe.Add(Trim(mPI_Node.Attributes['ID']));
-        // Jetzt ausgehend vom PI-Node alle Brust berichtsnummern suchen.
-        for j := 0 to mPI_Node.ChildNodes.Count - 1
-        do begin
-          if mPI_Node.ChildNodes[j].NodeName = 'INTERTEKBREMEN_PB'
-          then begin
-            mIntertekBremenNodePB := mPI_Node.ChildNodes[j];
-            // PB-Nummer in Liste aufnehmen
-            aPbListe.Add(Trim(mIntertekBremenNodePB.Attributes['ID']));
-          end;//if
-        end;//for
-      end
-      // oder handelt es sich um eine Einzel-PB-XML-Datei?
-      else if (mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB')
-      then begin
-        mIntertekBremenNodePB := mXML.ChildNodes[I];
-        mPB_Node := mIntertekBremenNodePB;
-        // PB-Nummer in Liste aufnehmen
-        aPbListe.Add(Trim(mPB_Node.Attributes['ID']));
+        // Handelt es sich um eine Sammel-PB-XML-Datei?
+        if (mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PI')
+        then begin
+          mPI_Node := mXML.ChildNodes[I];
+          // PI-Nummer in Liste aufnehmen
+          aPiListe.Add(Trim(mPI_Node.Attributes['ID']));
+          // Jetzt ausgehend vom PI-Node alle Brust berichtsnummern suchen.
+          for j := 0 to mPI_Node.ChildNodes.Count - 1
+          do begin
+            if mPI_Node.ChildNodes[j].NodeName = 'INTERTEKBREMEN_PB'
+            then begin
+              mIntertekBremenNodePB := mPI_Node.ChildNodes[j];
+              // PB-Nummer in Liste aufnehmen
+              aPbListe.Add(Trim(mIntertekBremenNodePB.Attributes['ID']));
+            end;//if
+          end;//for
+        end
+        // oder handelt es sich um eine Einzel-PB-XML-Datei?
+        else if (mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB')
+        then begin
+          mIntertekBremenNodePB := mXML.ChildNodes[I];
+          mPB_Node := mIntertekBremenNodePB;
+          // PB-Nummer in Liste aufnehmen
+          aPbListe.Add(Trim(mPB_Node.Attributes['ID']));
+          mPI_Node := mPB_Node.ChildNodes.FindNode('PINUMBER');
 
-        mPI_Node := mPB_Node.ChildNodes.FindNode('PINUMBER');
+          if not Assigned(mPI_Node)
+          then exit;
 
-        if not Assigned(mPI_Node)
-        then exit;
-
-        // PI-Nummer in Liste aufnehmen
-        aPiListe.Add(Trim(mPI_Node.Attributes['ID']));
-      end; // if
-    end; // for
+          // PI-Nummer in Liste aufnehmen
+          aPiListe.Add(Trim(mPI_Node.Attributes['ID']));
+        end; // if
+      end; // for
+    finally
+      StaticLockFile.Release;
+    end;
   finally
-    StaticLockFile.Release;
+    mXML := nil;
   end;
 end;
 
@@ -3956,7 +3860,8 @@ end;
 
 procedure TPbVersandManager.onInfoTimer(sender: TObject);
 begin
-  SendMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(KomplettTimeInfo)), 0);
+  PostMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(KomplettTimeInfo)), 0);
+  Application.ProcessMessages;
 end;
 
 procedure TPbVersandManager.OnMailClose(Sender: TObject; var Cancel: WordBool);
@@ -4208,8 +4113,8 @@ begin
     fInfoTimer.Enabled := false;
     Application.ProcessMessages;
     s := 'Durchsuchen des OUT-Ordners abgeschlossen um ' + FormatDateTime('hh:nn:ss',now);
-    SendMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(s)), Integer(True));
-
+    PostMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(s)), Integer(True));
+    Application.ProcessMessages;
     StaticLockDurchsuchen.Enter;
     try
       // Das Ausfuehren dieser Routine wieder zulassen.
@@ -4857,7 +4762,8 @@ begin
           DoInfo( procedure
                   begin
                     fProgressbarData.UntenText := Format('Sende Mail %d von %d',[mMailNr, aAnzMails]);
-                    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                    PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                    Application.ProcessMessages;
                   end);
         end
         else begin
@@ -4869,11 +4775,9 @@ begin
                 begin
                   fProgressbarData.UntenText := '';
                   fProgressbarData.Info := '';
-                  SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                  PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                  Application.ProcessMessages;
                 end);
-
-//        PostMessage(MsgWin, cEmailVersandPB, 0, 0);
-        Application.ProcessMessages;
       end; //if
     end; // for
   finally
@@ -5387,7 +5291,8 @@ begin
     DoInfo(procedure
     begin
       fProgressbarData.UntenText := 'Durchsuche Ordner ' + mSuchOrdner;
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+      PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+      Application.ProcessMessages;
     end);
 
     mPbLoeschListe := TPbVersandListe.Create;
@@ -5432,13 +5337,15 @@ begin
           DoInfo(procedure
           begin
             fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
-            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+            PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+            Application.ProcessMessages;
           end);
         end;
 
         DoInfo( procedure
                 begin
-                  SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                  PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                  Application.ProcessMessages;
                 end);
       finally
         mDateiHandle := FindNext(mSuchRec);
@@ -5449,7 +5356,8 @@ begin
             begin
               fProgressbarData.Info := '';
               fProgressbarData.UntenText := '';
-              SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+              PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+              Application.ProcessMessages;
             end);
 
     if (aInfoListe.Count = 0) and (aDateiListe.Count = 0) then
@@ -5696,7 +5604,8 @@ begin
           begin
             fProgressbarData.Info := 'Sende E-Mails';
             fProgressbarData.UntenText := '';
-            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+            PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+            Application.ProcessMessages;
           end);
 
 
@@ -5754,7 +5663,8 @@ begin
             begin
               fProgressbarData.Info := '';
               fProgressbarData.UntenText := '';
-              SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+              PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+              Application.ProcessMessages;
             end);
   end;
 end;
