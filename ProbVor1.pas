@@ -1747,7 +1747,7 @@ begin
               fWrite(fPruef,PrSatz);
               PruefVz.InsertStrTemp(GetPruefKey(PrSatz.PiDat,PrSatz.PiLfd,PrSatz.ULfd),sn);
 
-              TEvalDB.AddPruefsatz(PrSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+              TEvalDB.StaticAddPruefsatz(PrSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
               mProbenAnalysenListe.AddProbenAnalyse(GetPIKey(Data.PIDat,Data.PILfd),
                                                     i, // ulfd
                                                     KuSatz.Nummer,

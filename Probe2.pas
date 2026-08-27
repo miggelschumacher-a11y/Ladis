@@ -1248,7 +1248,7 @@ begin
         then mProbe.KundenListe.Add(TKunde.create(mKuSatz));
         // Methode TEvalDB.AddPruefsatz ist statisch.
         // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
-        TEvalDB.AddPruefsatz(PrSatz,
+        TEvalDB.StaticAddPruefsatz(PrSatz,
                              mEvalData.PruefListe,
                              TAktion.akKeine,
                              Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
@@ -8865,7 +8865,7 @@ begin
 
           ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
           ProbenAnalysenListe.SetzePIPA_Bemerkung(fPI64, PSatz.ULfd, '');
-          TEvalDB.AddPruefsatz(PSatz,
+          TEvalDB.StaticAddPruefsatz(PSatz,
                                mEvalData.PruefListe,
                                TAktion.akKeine,
                                Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
@@ -9802,7 +9802,7 @@ begin
                                                                          TKunde.create(mKundeInZeile)));
                           // Methode TEvalDB.AddPruefsatz ist statisch.
                           // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
-                          TEvalDB.AddPruefsatz(mLadisPruefSatz,
+                          TEvalDB.StaticAddPruefsatz(mLadisPruefSatz,
                                                mEvalData.PruefListe,
                                                TAktion.akKeine,
                                                Trim(Strip(Zugriff.Vorname) + ' ' +
@@ -9923,7 +9923,7 @@ begin
                                                                            TKunde.create(mKundeInZeile)));
                             // Methode TEvalDB.AddPruefsatz ist statisch.
                             // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
-                            TEvalDB.AddPruefsatz(mLadisPruefSatz,
+                            TEvalDB.StaticAddPruefsatz(mLadisPruefSatz,
                                                  mEvalData.PruefListe,
                                                  TAktion.akKeine,
                                                  Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
@@ -12209,11 +12209,11 @@ begin
               // Methode TEvalDB.AddPruefsatz ist statisch.
               // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
               if (Sender = PiProbenbegleitschein1)
-              then TEvalDB.AddPruefsatz( mPruefSatz,
+              then TEvalDB.StaticAddPruefsatz( mPruefSatz,
                                          mEvalData.PruefListe,
                                          TAktion.akPBSgedruckt,
                                          Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)))
-              else TEvalDB.AddPruefsatz( mPruefSatz,
+              else TEvalDB.StaticAddPruefsatz( mPruefSatz,
                                          mEvalData.PruefListe,
                                          TAktion.akKeine,
                                          Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));

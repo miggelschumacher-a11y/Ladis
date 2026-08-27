@@ -3854,7 +3854,7 @@ begin
         mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,TAnalyse.create(AnSatz), TKunde.create(KuSatz)));
         // Daten für DB-Synchronisation per Thread
 
-        TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
+        TEvalDB.StaticAddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         // Nachricht an Mainform zur DB-Synchronisation senden.
         PostMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
