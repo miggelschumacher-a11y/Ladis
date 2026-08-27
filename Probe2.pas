@@ -8901,6 +8901,10 @@ begin
                  Data,
                  ProbenAnalysenListe);
 
+  TPrognose.StaticDoPrognose(Data,
+                             Zugriff.Nummer,
+                             false (*Ohne Prognose-Protokoll *));
+
   DoMemTablePA;
   Merk := Data;
   Load;
@@ -12031,6 +12035,11 @@ begin
       // Speicher wird in TMain.OnEvalDB_Call freigegeben
       mEvalData := TEvalData.create;
       try
+        mProbe.LadisProbe := Data;
+        TPrognose.StaticDoPrognose( mProbe,
+                                    Zugriff.Nummer,
+                                    false // false ->  // Ohne Prognose-Protokoll
+                                  );
         for I := 0 to ProbenAnalysenListe.Count - 1
         do begin
           mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[i]);
