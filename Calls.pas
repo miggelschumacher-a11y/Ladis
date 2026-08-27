@@ -3817,31 +3817,34 @@ end;
 procedure SaveProbe(Nr : integer; var Satz : ProbenType; aProbenAnalysenListe: TProbenAnalysenListe = nil);
 var
   mProbeManager: TProbeManager;
-  mDummy: TProbe;
+//  mDummy: TProbe;
 begin
   TraceEx('SaveProbe -> Start',gTraceNummern);
   mProbeManager:= TProbeManager.Create;
   try
-    mProbeManager.SpeicherProbeDB(Satz);
-    mDummy:= TProbe.Create;
     try
-      mDummy.LadisProbe := Satz;
-      TPrognose.StaticDoPrognose(mDummy,
-                                 Zugriff.Nummer,
-                                 false //Ohne Prognose-Protokoll
-                                 );
-    finally
-      mDummy.Free;
-    end;
+      mProbeManager.SpeicherProbeDB(Satz);
+  //    mDummy:= TProbe.Create;
+  //    try
+  //      mDummy.LadisProbe := Satz;
+  //      TPrognose.StaticDoPrognose(mDummy,
+  //                                 Zugriff.Nummer,
+  //                                 false //Ohne Prognose-Protokoll
+  //                                 );
+  //    finally
+  //      mDummy.Free;
+  //    end;
 
-    if Assigned(aProbenAnalysenListe)
-    then mProbeManager.SpeicherProbenAnalyse(aProbenAnalysenListe)
+      if Assigned(aProbenAnalysenListe)
+      then mProbeManager.SpeicherProbenAnalyse(aProbenAnalysenListe)
+    finally
+      WriteDatenSatz(fProben,Nr,Satz);
+      //XF 29.09.2016 Beginn
+      AuditTraceProbe(Satz);
+      //XF 29.09.2016 Ende
+    end;
   finally
     mProbeManager.Free;
-    WriteDatenSatz(fProben,Nr,Satz);
-    //XF 29.09.2016 Beginn
-    AuditTraceProbe(Satz);
-    //XF 29.09.2016 Ende
   end;
   TraceEx('SaveProbe -> End',gTraceNummern);
 end;
