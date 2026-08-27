@@ -7848,14 +7848,10 @@ begin
             // MD 19.06.2013 Alle Kennzeichen außer "Label gedruckt" zurücksetzen
             Data.DruckKz := ((Data.DruckKz and cEtikettDruckKz) and $07);
             SaveButtonClick(Sender);
-
-            if (fArchivMj > 0)
-            then // SaveButtonClick wurde nicht ausgeführt.
-                 // Prognose auf jeden Fall ausführen.
-                 TPrognose.StaticDoPrognose(Data,
-                                            Zugriff.Nummer,
-                                            false // Kein Protokoll
-                                            );
+            TPrognose.StaticDoPrognose(Data,
+                                       Zugriff.Nummer,
+                                       false // Kein Protokoll
+                                       );
 
             AddAuftraege(mAnalysartenList);
             exit;
@@ -10340,14 +10336,10 @@ var
   mPruefArr: PPruefArrayType;
 begin
   SaveButtonClick(Sender);
-
-  if (fArchivMj > 0) then
-    // SaveButtonClick wurde nicht ausgeführt.
-    // Prognose auf jeden Fall ausführen.
-    TPrognose.StaticDoPrognose(Data,
-                               Zugriff.Nummer,
-                               false // Kein Protokoll
-                               );
+  TPrognose.StaticDoPrognose(Data,
+                             Zugriff.Nummer,
+                             false // Kein Protokoll
+                             );
   Stl := nil;
   PaNrVergeben(Stl); // ohne Rückgabe der Liste
   Drucker := TDru.create();
