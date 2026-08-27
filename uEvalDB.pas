@@ -759,12 +759,18 @@ end;
 class procedure TEvalDB.StaticAddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TDictionary<string,TLadisPruefSatz>; aAktion: TAktion; const aAnwender: string);
 var
   mPruefsatzObj:TLadisPruefSatz;
+  mKey: string;
 begin
   mPruefsatzObj := TLadisPruefSatz.Create;
   mPruefsatzObj.LadisPruefsatz := aPruefsatz;
   mPruefsatzObj.Aktion := aAktion;
   mPruefsatzObj.Anwender := aAnwender;
-  aPruefsatzListe.Add(StaticMakePruefsatzIndex(aPruefsatz),mPruefsatzObj);
+  mKey := StaticMakePruefsatzIndex(aPruefsatz);
+
+  if aPruefsatzListe.ContainsKey(mKey) then
+    aPruefsatzListe.Remove(mKey);
+
+  aPruefsatzListe.Add(mKey,mPruefsatzObj);
 end;
 
 procedure TEvalDB.AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
