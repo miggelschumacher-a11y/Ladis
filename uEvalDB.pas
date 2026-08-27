@@ -334,6 +334,10 @@ begin
         mMemLadisPruefSatz.WriteData(mPair.Value);
         mMemLadisPruefSatz.Position := 0;
         mMemLadisPruefSatz.ReadData(mLadisPruefSatz);
+
+        if result.fPruefListe.ContainsKey(mPair.Key) then
+          result.fPruefListe.Remove(mPair.Key);
+
         result.fPruefListe.Add(mPair.Key,mLadisPruefSatz);
         mMemLadisPruefSatz.Clear;
     end;
@@ -736,7 +740,6 @@ end;
 
 procedure TEvalDB.AddProbe(aEvalData: TEvalData);
 begin
-//  fProbenliste.AddObject(GetPI(aEvalData.Probe.LadisProbe), aEvalData.Probe.Copy);
   EvalDataList.Add(aEvalData.Copy);
 end;
 
@@ -758,19 +761,19 @@ end;
 
 class procedure TEvalDB.StaticAddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TDictionary<string,TLadisPruefSatz>; aAktion: TAktion; const aAnwender: string);
 var
-  mPruefsatzObj:TLadisPruefSatz;
+  mLadisPruefObj:TLadisPruefSatz;
   mKey: string;
 begin
-  mPruefsatzObj := TLadisPruefSatz.Create;
-  mPruefsatzObj.LadisPruefsatz := aPruefsatz;
-  mPruefsatzObj.Aktion := aAktion;
-  mPruefsatzObj.Anwender := aAnwender;
+  mLadisPruefObj := TLadisPruefSatz.Create;
+  mLadisPruefObj.LadisPruefsatz := aPruefsatz;
+  mLadisPruefObj.Aktion := aAktion;
+  mLadisPruefObj.Anwender := aAnwender;
   mKey := StaticMakePruefsatzIndex(aPruefsatz);
 
   if aPruefsatzListe.ContainsKey(mKey) then
     aPruefsatzListe.Remove(mKey);
 
-  aPruefsatzListe.Add(mKey,mPruefsatzObj);
+  aPruefsatzListe.Add(mKey,mLadisPruefObj);
 end;
 
 procedure TEvalDB.AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -1843,7 +1846,7 @@ begin
               // Speicher fuer ersten Pruefsatz freigeben
               // Ersten Pruefsatz aus "fPruefsatzliste" löschen.
               fPruefsatzliste.Remove(fPruefsatzliste.ToArray[0].Key);
-            end; // if
+            end; //if
           finally
             StaticLock.Release;
           end;
