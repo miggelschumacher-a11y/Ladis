@@ -805,6 +805,7 @@
         <DCCReference Include="uA_VersionProbenAnalyseForm.pas">
             <Form>A_VersionProbenAnalyseForm</Form>
         </DCCReference>
+        <DCCReference Include="uCloner.pas"/>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
@@ -1040,7 +1041,6 @@
                         <Overwrite>true</Overwrite>
                     </Platform>
                 </DeployFile>
-                <DeployFile LocalName="Ladis.rsm" Configuration="Debug" Class="DebugSymbols"/>
                 <DeployFile LocalName="LadisProjectGroup.groupproj" Configuration="Debug" Class="ProjectFile">
                     <Platform Name="Win32">
                         <RemoteDir>.\</RemoteDir>

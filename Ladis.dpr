@@ -326,7 +326,8 @@ uses
   dA_Version in 'dA_Version.pas' {A_VersionData: TDataModule},
   uA_VersionManager in 'uA_VersionManager.pas',
   uA_VersionTextForm in 'uA_VersionTextForm.pas' {A_VersionTextForm},
-  uA_VersionProbenAnalyseForm in 'uA_VersionProbenAnalyseForm.pas' {A_VersionProbenAnalyseForm};
+  uA_VersionProbenAnalyseForm in 'uA_VersionProbenAnalyseForm.pas' {A_VersionProbenAnalyseForm},
+  uCloner in 'uCloner.pas';
 
 //  uBasisThreads in 'uBasisThreads.pas';
 //  uTcpClientManager in 'TCP-Server\uTcpClientManager.pas',
