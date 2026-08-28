@@ -274,7 +274,7 @@ type
 implementation
 
 uses
-  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math, dKonfig, uException;
+  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math, dKonfig, uException, uCloner;
 
 { TEvalDB }
 
@@ -318,7 +318,6 @@ var
   i : integer;
   mLadisPruefSatz: TLadisPruefSatz;
   mPair: TPair<string,TLadisPruefSatz>;
-  mMemLadisPruefSatz: TMemoryStream;
 begin
   result := TEvalData.Create;
   result.fProbe := self.fProbe.Copy;
@@ -327,22 +326,14 @@ begin
   result.MessageWin:= self.MessageWin;
   result.MessageWinPA:= self.MessageWinPA;
 
-  mMemLadisPruefSatz:= TMemoryStream.Create;
-  try
-    for mPair in self.fPruefListe do
-    begin
-        mMemLadisPruefSatz.WriteData(mPair.Value);
-        mMemLadisPruefSatz.Position := 0;
-        mMemLadisPruefSatz.ReadData(mLadisPruefSatz);
+  for mPair in self.fPruefListe do
+  begin
+    TCloner.StaticClone(mPair.Value, mLadisPruefSatz);
 
-        if result.fPruefListe.ContainsKey(mPair.Key) then
-          result.fPruefListe.Remove(mPair.Key);
+    if result.fPruefListe.ContainsKey(mPair.Key) then
+      result.fPruefListe.Remove(mPair.Key);
 
-        result.fPruefListe.Add(mPair.Key,mLadisPruefSatz);
-        mMemLadisPruefSatz.Clear;
-    end;
-  finally
-    mMemLadisPruefSatz.Free;
+    result.fPruefListe.Add(mPair.Key,mLadisPruefSatz);
   end;
 
   if Assigned(fBarcode)
