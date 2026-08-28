@@ -1,23 +1,22 @@
-﻿﻿﻿{
-  Fachliches Datenmodell für eine einzelne "Probenanalyse" (ein Analyse-/Prüfergebnis
-  zu einer Probe) sowie die Listenklasse zur Verwaltung mehrerer Probenanalysen.
+﻿//  Fachliches Datenmodell für eine einzelne "Probenanalyse" (ein Analyse-/Prüfergebnis
+//  zu einer Probe) sowie die Listenklasse zur Verwaltung mehrerer Probenanalysen.
+//
+//  Zentrale Schlüsselfelder, die in fast allen Methoden wiederkehren:
+//    PI    - Kennung des Probeneingangs/Prüfauftrags (zusammengesetzt aus Datum und
+//            laufender Nummer, siehe GetPiKey in Probe4.pas). Mehrere Probenanalysen
+//            (unterschiedliche ULfd) können zum selben PI gehören.
+//    ULfd  - laufende Nummer der einzelnen Analysezeile innerhalb eines PI.
+//    PA    - Kennung/Nummer des Prüfauftrags dieser Analysezeile (kann sich im Laufe
+//            der Bearbeitung ändern, der vorherige Wert wird in AltPA gesichert).
+//    PB    - Nummer des Prüfberichts (inkl. Version über PbVersion/PbMitVersion),
+//            zu dem diese Probenanalyse gehört; PB_PDF ist das erzeugte Berichts-PDF.
+//    KundeNr / AltKundeNr - aktuelle bzw. vorherige Kundennummer (siehe SyncAltKundeNrZuKundeNr).
+//
+//  IBasisProbenAnalyse/IProbenAnalyse deklarieren die Properties (Get/Set-Paare) einer
+//  einzelnen Probenanalyse; TProbenAnalyse implementiert sie. TProbenAnalysenListe
+//  verwaltet eine Liste solcher Probenanalysen inkl. Such- (Find*), Sortier- (Sort*)
+//  und gezielter Änderungs-Methoden (Setze*), die jeweils über PI+ULfd adressieren.
 
-  Zentrale Schlüsselfelder, die in fast allen Methoden wiederkehren:
-    PI    - Kennung des Probeneingangs/Prüfauftrags (zusammengesetzt aus Datum und
-            laufender Nummer, siehe GetPiKey in Probe4.pas). Mehrere Probenanalysen
-            (unterschiedliche ULfd) können zum selben PI gehören.
-    ULfd  - laufende Nummer der einzelnen Analysezeile innerhalb eines PI.
-    PA    - Kennung/Nummer des Prüfauftrags dieser Analysezeile (kann sich im Laufe
-            der Bearbeitung ändern, der vorherige Wert wird in AltPA gesichert).
-    PB    - Nummer des Prüfberichts (inkl. Version über PbVersion/PbMitVersion),
-            zu dem diese Probenanalyse gehört; PB_PDF ist das erzeugte Berichts-PDF.
-    KundeNr / AltKundeNr - aktuelle bzw. vorherige Kundennummer (siehe SyncAltKundeNrZuKundeNr).
-
-  IBasisProbenAnalyse/IProbenAnalyse deklarieren die Properties (Get/Set-Paare) einer
-  einzelnen Probenanalyse; TProbenAnalyse implementiert sie. TProbenAnalysenListe
-  verwaltet eine Liste solcher Probenanalysen inkl. Such- (Find*), Sortier- (Sort*)
-  und gezielter Änderungs-Methoden (Setze*), die jeweils über PI+ULfd adressieren.
-}
 unit uProbenAnalyse;
 
 interface
@@ -25,7 +24,6 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, VCL.Graphics, VCL.Controls, VCL.Forms, VCL.Dialogs, uHoneytrace,
   System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen, uPruefsatz;
-
 
 type
   IProbenAnalyse = interface;
