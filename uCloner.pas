@@ -45,7 +45,7 @@ type
     /// </remarks>
     /// <exception cref="EStreamError">
     /// </summary>
-    class procedure StaticClone<T>(aQuelle, aZiel: T); static;
+    class procedure StaticClone<T>(aQuelle: T; out aZiel: T); static;
   end;
 
 
@@ -95,7 +95,7 @@ implementation
 /// </remarks>
 /// <exception cref="EStreamError">
 /// </summary>
-class procedure TCloner.StaticClone<T>(aQuelle, aZiel: T);
+class procedure TCloner.StaticClone<T>(aQuelle: T; out aZiel: T);
 var
   mMemStream: TMemoryStream;
 begin
