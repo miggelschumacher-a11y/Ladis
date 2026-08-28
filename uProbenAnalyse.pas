@@ -1,4 +1,24 @@
-﻿unit uProbenAnalyse;
+﻿﻿﻿{
+  Fachliches Datenmodell für eine einzelne "Probenanalyse" (ein Analyse-/Prüfergebnis
+  zu einer Probe) sowie die Listenklasse zur Verwaltung mehrerer Probenanalysen.
+
+  Zentrale Schlüsselfelder, die in fast allen Methoden wiederkehren:
+    PI    - Kennung des Probeneingangs/Prüfauftrags (zusammengesetzt aus Datum und
+            laufender Nummer, siehe GetPiKey in Probe4.pas). Mehrere Probenanalysen
+            (unterschiedliche ULfd) können zum selben PI gehören.
+    ULfd  - laufende Nummer der einzelnen Analysezeile innerhalb eines PI.
+    PA    - Kennung/Nummer des Prüfauftrags dieser Analysezeile (kann sich im Laufe
+            der Bearbeitung ändern, der vorherige Wert wird in AltPA gesichert).
+    PB    - Nummer des Prüfberichts (inkl. Version über PbVersion/PbMitVersion),
+            zu dem diese Probenanalyse gehört; PB_PDF ist das erzeugte Berichts-PDF.
+    KundeNr / AltKundeNr - aktuelle bzw. vorherige Kundennummer (siehe SyncAltKundeNrZuKundeNr).
+
+  IBasisProbenAnalyse/IProbenAnalyse deklarieren die Properties (Get/Set-Paare) einer
+  einzelnen Probenanalyse; TProbenAnalyse implementiert sie. TProbenAnalysenListe
+  verwaltet eine Liste solcher Probenanalysen inkl. Such- (Find*), Sortier- (Sort*)
+  und gezielter Änderungs-Methoden (Setze*), die jeweils über PI+ULfd adressieren.
+}
+unit uProbenAnalyse;
 
 interface
 
@@ -9,9 +29,18 @@ uses
 
 type
   IProbenAnalyse = interface;
+  /// <summary>
+  /// Signatur für die "Setze-Wert"-Closures, mit denen TProbenAnalysenListe.SetzeProbenAnalyseWert
+  /// generisch genau ein Feld einer gefundenen Probenanalyse setzt (siehe SetzeAltPA, SetzePA, ... unten).
+  /// </summary>
   TSetzeWertProbenAnalyse = reference to procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant);
   TProbenAnalyseFields = (pafPB_PDF, pafJson);
 
+  /// <summary>
+  /// Properties einer einzelnen Probenanalyse ohne die abgeleiteten/berechneten Felder
+  /// (die kommen erst in IProbenAnalyse dazu). stdcall, da diese Interfaces auch aus
+  /// anderen (COM-artig gebundenen) Modulen heraus verwendet werden.
+  /// </summary>
   IBasisProbenAnalyse = interface(IInterface)
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -173,88 +202,332 @@ type
     procedure SetLadisPruef(Value: PruefType); stdcall;
     function GetRefVersionText: Integer; stdcall;
     procedure SetRefVersionText(Value: Integer); stdcall;
+    /// <summary>
+    /// Freitext-Bemerkung zur PI/PA-Zuordnung dieser Analysezeile.
+    /// </summary>
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
+    /// <summary>
+    /// vorherige PA-Nummer, bevor sie zuletzt geändert wurde (siehe SyncAltPAzuPA).
+    /// </summary>
     property AltPA: Integer read GetAltPA write SetAltPA;
+    /// <summary>
+    /// Kennung/Nummer der durchgeführten Analyse bzw. Prüfmethode (siehe GetAnalyseAsInt).
+    /// </summary>
     property Analyse: string read GetAnalyse write SetAnalyse;
+    /// <summary>
+    /// Nummer des Prüfberichts (Prüfberichts-Nr., "PB"), zu dem diese Analysezeile gehört.
+    /// </summary>
     property PB: Int64 read GetPB write SetPB;
+    /// <summary>
+    /// Kennung des Probeneingangs/Prüfauftrags ("PI"), zu dem diese Analysezeile gehört.
+    /// </summary>
     property PI: Int64 read GetPI write SetPI;
+    /// <summary>
+    /// Klartextbezeichnung der Analyse/Prüfmethode.
+    /// </summary>
     property AnalyseName: string read GetAnalyseName write SetAnalyseName;
+    /// <summary>
+    /// Name des Kunden.
+    /// </summary>
     property KundeName: string read GetKundeName write SetKundeName;
+    /// <summary>
+    /// aktuelle Kundennummer.
+    /// </summary>
     property KundeNr: Integer read GetKundeNr write SetKundeNr;
+    /// <summary>
+    /// laufende Nummer dieser Analysezeile innerhalb des PI.
+    /// </summary>
     property ULfd: Integer read GetULfd write SetULfd;
+    /// <summary>
+    /// technischer Primärschlüssel des Datensatzes.
+    /// </summary>
     property ID: Integer read GetID write SetID;
+    /// <summary>
+    /// aktuelle Prüfauftrags-Nummer.
+    /// </summary>
     property PA: Integer read GetPA write SetPA;
+    /// <summary>
+    /// Bemerkung zum Prüfauftrag.
+    /// </summary>
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
+    /// <summary>
+    /// Versionsnummer des Prüfauftrags.
+    /// </summary>
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
+    /// <summary>
+    /// Status der Anbindung an die externe "Honeytrace"-Schnittstelle.
+    /// </summary>
     property HoneytraceModus: THoneytraceModus read GetHoneytraceModus write SetHoneytraceModus;
+    /// <summary>
+    /// Kürzel/Name der Person, die den Datensatz angelegt hat.
+    /// </summary>
     property AngelegtVon: string read GetAngelegtVon write SetAngelegtVon;
+    /// <summary>
+    /// externe Kennung im Honeytrace-System.
+    /// </summary>
     property HoneytraceID: string read GetHoneytraceID write SetHoneytraceID;
+    /// <summary>
+    /// Dateiname der zugehörigen Honeytrace-JSON-Datei.
+    /// </summary>
     property HoneytraceJsonName: string read GetHoneytraceJsonName write SetHoneytraceJsonName;
+    /// <summary>
+    /// erzeugtes Prüfbericht-PDF als Datenstrom.
+    /// </summary>
     property PB_PDF: TStream read GetPB_PDF write SetPB_PDF;
+    /// <summary>
+    /// Dateiname des Prüfbericht-PDFs.
+    /// </summary>
     property PB_PDF_Name: string read GetPB_PDF_Name write SetPB_PDF_Name;
+    /// <summary>
+    /// Rohinhalt der Honeytrace-JSON-Daten.
+    /// </summary>
     property HontraceJsonData: string read GetHontraceJsonData write SetHontraceJsonData;
+    /// <summary>
+    /// Dateisystempfad zur JSON-Datei.
+    /// </summary>
     property JsonPfad: string read GetJsonPfad write SetJsonPfad;
+    /// <summary>
+    /// Batch-/Stapelkennung für die Honeytrace-Übertragung.
+    /// </summary>
     property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
+    /// <summary>
+    /// Datenbank-ID des gespeicherten PDF-Dokuments.
+    /// </summary>
     property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
+    /// <summary>
+    /// vorherige Kundennummer, bevor sie zuletzt geändert wurde (siehe SyncAltKundeNrZuKundeNr).
+    /// </summary>
     property AltKundeNr: Integer read GetAltKundeNr write SetAltKundeNr;
+    /// <summary>
+    /// Flag: Prüfbericht wurde versendet.
+    /// </summary>
     property Abgesendet: Integer read GetAbgesendet write SetAbgesendet;
+    /// <summary>
+    /// Flag: per Autobericht/E-Mail versendet.
+    /// </summary>
     property ABSent: Integer read GetABSent write SetABSent;
+    /// <summary>
+    /// Flag: an die Finanzbuchhaltung ausgegeben/abgerechnet.
+    /// </summary>
     property FibuAusgegeben: Integer read GetFibuAusgegeben write SetFibuAusgegeben;
+    /// <summary>
+    /// legt fest, für welchen der (bis zu drei) Kunden dieser Datensatz bestimmt ist (0/1/2, vgl. FuerKundeZ1/Z2).
+    /// </summary>
     property FuerKunde: Integer read GetFuerKunde write SetFuerKunde;
+    /// <summary>
+    /// wie FuerKunde, für Zusatzkunde 1.
+    /// </summary>
     property FuerKundeZ1: Integer read GetFuerKundeZ1 write SetFuerKundeZ1;
+    /// <summary>
+    /// wie FuerKunde, für Zusatzkunde 2.
+    /// </summary>
     property FuerKundeZ2: Integer read GetFuerKundeZ2 write SetFuerKundeZ2;
+    /// <summary>
+    /// Flag: Ergebnis wurde genehmigt (0/1).
+    /// </summary>
     property Genehmigt: Integer read GetGenehmigt write SetGenehmigt;
+    /// <summary>
+    /// Gesamtbewertung/-ergebnis der Analyse.
+    /// </summary>
     property Gesamtergebnis: Integer read GetGesamtergebnis write SetGesamtergebnis;
+    /// <summary>
+    /// Flag: Datensatz ist aktiv (nicht storniert/archiviert).
+    /// </summary>
     property isActive: Integer read GetisActive write SetisActive;
+    /// <summary>
+    /// Nummer der Nachuntersuchung, falls diese Analyse eine Nachuntersuchung ist.
+    /// </summary>
     property NachuntersuchNr: Integer read GetNachuntersuchNr write SetNachuntersuchNr;
+    /// <summary>
+    /// Produktbezeichnung der Probe.
+    /// </summary>
     property Produkt: string read GetProdukt write SetProdukt;
+    /// <summary>
+    /// Bearbeitungsstatus der Analyse.
+    /// </summary>
     property Status: Integer read GetStatus write SetStatus;
+    /// <summary>
+    /// Status im Labor-Workflow (z. B. in Bearbeitung, abgeschlossen).
+    /// </summary>
     property StatusLabor: Integer read GetStatusLabor write SetStatusLabor;
+    /// <summary>
+    /// interne/temporäre Sortiernummer.
+    /// </summary>
     property TempSnr: Integer read GetTempSnr write SetTempSnr;
+    /// <summary>
+    /// geplantes Bearbeitungs-/Fertigstellungsdatum.
+    /// </summary>
     property TerminDatum: TDateTime read GetTerminDatum write SetTerminDatum;
+    /// <summary>
+    /// Uhrzeit zu TerminDatum.
+    /// </summary>
     property TerminZeit: string read GetTerminZeit write SetTerminZeit;
+    /// <summary>
+    /// Verweis auf eine "Wenn-Dann"-Regeltabelle (bedingte Prüfregeln).
+    /// </summary>
     property WennDannTabNr: Integer read GetWennDannTabNr write SetWennDannTabNr;
+    /// <summary>
+    /// codiertes Prüfergebnis.
+    /// </summary>
     property PruefErgebnis: Integer read GetPruefErgebnis write SetPruefErgebnis;
+    /// <summary>
+    /// Kundennummer für einen zusätzlichen Prüfbericht.
+    /// </summary>
     property ZusatzPB4KundNr: Integer read GetZusatzPB4KundNr write SetZusatzPB4KundNr;
+    /// <summary>
+    /// Datum, an dem die Analyse abgeschlossen wurde.
+    /// </summary>
     property AbschlussDatum: TDateTime read GetAbschlussDatum write SetAbschlussDatum;
+    /// <summary>
+    /// Flag: akkreditierte (zertifizierte) Prüfung.
+    /// </summary>
     property Akkreditiert: Integer read GetAkkreditiert write SetAkkreditiert;
+    /// <summary>
+    /// Datum, an dem die Analyse begonnen wurde.
+    /// </summary>
     property BeginnDatum: TDateTime read GetBeginnDatum write SetBeginnDatum;
+    /// <summary>
+    /// Kürzel/ID der Person, die die Analyse begonnen hat.
+    /// </summary>
     property BeginnWer: Integer read GetBeginnWer write SetBeginnWer;
+    /// <summary>
+    /// textliche Beurteilung des Ergebnisses.
+    /// </summary>
     property Beurteilung: string read GetBeurteilung write SetBeurteilung;
+    /// <summary>
+    /// Datum, an dem die Analyse beendet wurde.
+    /// </summary>
     property EndeDatum: TDateTime read GetEndeDatum write SetEndeDatum;
+    /// <summary>
+    /// Kürzel/ID der Person, die die Analyse beendet hat.
+    /// </summary>
     property EndeWer: Integer read GetEndeWer write SetEndeWer;
+    /// <summary>
+    /// Uhrzeit zu EndeDatum.
+    /// </summary>
     property Ende_Zeit: string read GetEnde_Zeit write SetEnde_Zeit;
+    /// <summary>
+    /// Erfassungskennzeichen (wie/von wem die Werte erfasst wurden).
+    /// </summary>
     property ErfassKz: Integer read GetErfassKz write SetErfassKz;
+    /// <summary>
+    /// bis zu 5 Verweise auf hinterlegte Ergebnistexte, indiziert 1..5 (siehe fErgebnisTextNummern).
+    /// </summary>
     property ErgebnisTextNr[Index: Integer]: Integer read GetErgebnisTextNr write SetErgebnisTextNr;
+    /// <summary>
+    /// Änderungshistorie/Protokoll dieser Analysezeile.
+    /// </summary>
     property Historie: string read GetHistorie write SetHistorie;
+    /// <summary>
+    /// Auftragsnummer/-referenz des Kunden.
+    /// </summary>
     property KundenAuftrag: string read GetKundenAuftrag write SetKundenAuftrag;
+    /// <summary>
+    /// Datum der Prüfbericht-Genehmigung.
+    /// </summary>
     property PBGenehmigung_Datum: TDateTime read GetPBGenehmigung_Datum write SetPBGenehmigung_Datum;
+    /// <summary>
+    /// Flag: Prüfbericht wurde genehmigt.
+    /// </summary>
     property PBGenehmigung_Genehmigt: Integer read GetPBGenehmigung_Genehmigt write SetPBGenehmigung_Genehmigt;
+    /// <summary>
+    /// Kürzel/ID des Genehmigenden.
+    /// </summary>
     property PBGenehmigung_Wer: Integer read GetPBGenehmigung_Wer write SetPBGenehmigung_Wer;
+    /// <summary>
+    /// Uhrzeit der Prüfbericht-Genehmigung.
+    /// </summary>
     property PBGenehmigung_Zeit: string read GetPBGenehmigung_Zeit write SetPBGenehmigung_Zeit;
+    /// <summary>
+    /// Datum, an dem die Probe (PI) im Labor ausgebucht wurde.
+    /// </summary>
     property PiInLabor_DatumAus: TDateTime read GetPiInLabor_DatumAus write SetPiInLabor_DatumAus;
+    /// <summary>
+    /// Datum, an dem die Probe (PI) im Labor eingebucht wurde.
+    /// </summary>
     property PiInLabor_DatumIn: TDateTime read GetPiInLabor_DatumIn write SetPiInLabor_DatumIn;
+    /// <summary>
+    /// Status der Probe bezüglich Ein-/Ausbuchung im Labor.
+    /// </summary>
     property PiInLabor_Status: Integer read GetPiInLabor_Status write SetPiInLabor_Status;
+    /// <summary>
+    /// Kürzel/ID, wer die Probe im Labor ausgebucht hat.
+    /// </summary>
     property PiInLabor_WerAus: Integer read GetPiInLabor_WerAus write SetPiInLabor_WerAus;
+    /// <summary>
+    /// Kürzel/ID, wer die Probe im Labor eingebucht hat.
+    /// </summary>
     property PiInLabor_WerIn: Integer read GetPiInLabor_WerIn write SetPiInLabor_WerIn;
+    /// <summary>
+    /// Uhrzeit zu PiInLabor_DatumAus.
+    /// </summary>
     property PiInLabor_ZeitAus: string read GetPiInLabor_ZeitAus write SetPiInLabor_ZeitAus;
+    /// <summary>
+    /// Uhrzeit zu PiInLabor_DatumIn.
+    /// </summary>
     property PiInLabor_ZeitIn: string read GetPiInLabor_ZeitIn write SetPiInLabor_ZeitIn;
+    /// <summary>
+    /// laufende Nummer auf PI-Ebene (analog zu ULfd auf Analyseebene).
+    /// </summary>
     property PI_Lfd: Integer read GetPI_Lfd write SetPI_Lfd;
+    /// <summary>
+    /// Kennung eines übergeordneten Auftrags/Vorgangs (siehe Verwendung an den Aufrufstellen).
+    /// </summary>
     property POA: Int64 read GetPOA write SetPOA;
+    /// <summary>
+    /// Kategorie/Klassifizierung des Prüfauftrags.
+    /// </summary>
     property PruefauftragKategorie: Integer read GetPruefauftragKategorie write SetPruefauftragKategorie;
+    /// <summary>
+    /// Flag: Standardtext statt individuellem Text auf dem Prüfbericht verwenden.
+    /// </summary>
     property StandardTextVerwenden: Integer read GetStandardTextVerwenden write SetStandardTextVerwenden;
+    /// <summary>
+    /// Flag: es handelt sich um einen Unterauftrag.
+    /// </summary>
     property Unterauftrag: Integer read GetUnterauftrag write SetUnterauftrag;
+    /// <summary>
+    /// Kürzel/ID, wer den Unterauftrag vergeben hat.
+    /// </summary>
     property UnterauftragWer: Integer read GetUnterauftragWer write SetUnterauftragWer;
+    /// <summary>
+    /// Verweis auf die auf dem Prüfbericht zu verwendende Unterschrift.
+    /// </summary>
     property UnterschriftNr: Integer read GetUnterschriftNr write SetUnterschriftNr;
+    /// <summary>
+    /// Datum des Versands.
+    /// </summary>
     property VersandDatum: TDateTime read GetVersandDatum write SetVersandDatum;
+    /// <summary>
+    /// Uhrzeit zu BeginnDatum.
+    /// </summary>
     property BeginnZeit: string read GetBeginnZeit write SetBeginnZeit;
+    /// <summary>
+    /// PbVersion als Zahl interpretiert (siehe TVersion.PbVersionInt).
+    /// </summary>
     property PbVersionAsInt: Integer read GetPbVersionAsInt write SetPbVersionAsInt;
+    /// <summary>
+    /// Versionskennzeichen des Prüfberichts (z. B. Buchstaben-/Zahlensuffix zu PB).
+    /// </summary>
     property PbVersion: string read GetPbVersion write SetPbVersion;
+    /// <summary>
+    /// Liste fester Zusatzwerte je Probenanalyse.
+    /// </summary>
     property FixListe: TStringlist read GetFixListe write SetFixListe;
+    /// <summary>
+    /// der zugrunde liegende (Legacy-)Prüfsatz-Record.
+    /// </summary>
     property LadisPruef: PruefType read GetLadisPruef write SetLadisPruef;
+    /// <summary>
+    /// Verweis auf einen Referenz-/Versionstext.
+    /// </summary>
     property RefVersionText: Integer read GetRefVersionText write SetRefVersionText;
   end;
 
+  /// <summary>
+  /// Erweitert IBasisProbenAnalyse um abgeleitete/berechnete Properties sowie Copy
+  /// (liefert eine vollständig unabhängige Kopie dieser Probenanalyse, siehe TProbenAnalyse.Copy).
+  /// </summary>
   IProbenAnalyse = interface(IBasisProbenAnalyse)
     function GetPbMitVersion: string;
     function Copy: IProbenAnalyse;
@@ -262,9 +535,17 @@ type
     procedure SetDataRowID(Value: Integer); stdcall;
     function GetFehlerInfo: string; stdcall;
     procedure SetFehlerInfo(const Value: string); stdcall;
-    //1 Die ID eines Clientdatasets
+    /// <summary>
+    /// Die ID eines Clientdatasets
+    /// </summary>
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
+    /// <summary>
+    /// PB (Prüfberichtsnummer) und PbVersion zu einem Anzeigestring zusammengefasst, z. B. "12345A".
+    /// </summary>
     property PbMitVersion: string read GetPbMitVersion;
+    /// <summary>
+    /// Freitext einer zuletzt aufgetretenen Fehlermeldung zu dieser Probenanalyse.
+    /// </summary>
     property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
   end;
 
@@ -530,8 +811,14 @@ type
     procedure SetFixListe(Value: TStringlist); stdcall;
     function GetRefVersionText: Integer; stdcall;
     procedure SetRefVersionText(Value: Integer); stdcall;
+    /// <summary>
+    /// Implementierung der in IBasisProbenAnalyse/IProbenAnalyse dokumentierten Properties;
+    /// Beschreibung der einzelnen Properties siehe dort.
+    /// </summary>
     property AltPA: Integer read GetAltPA write SetAltPA;
-    //1 Die ID eines Clientdatasets
+    /// <summary>
+    /// Die ID eines Clientdatasets
+    /// </summary>
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property Analyse: string read GetAnalyse write SetAnalyse;
     property PB: Int64 read GetPB write SetPB;
@@ -619,78 +906,181 @@ type
     property RefVersionText: Integer read GetRefVersionText write SetRefVersionText;
   end;
 
+  /// <summary>
+  /// Liste von Probenanalysen (IProbenAnalyse) mit Such- (Find*), Sortier- (Sort*) und
+  /// gezielten Änderungs-Methoden (Setze*), die eine Zeile über PI (+ ggf. weitere
+  /// Schlüssel wie ULfd/PA/KundeNr) finden und genau ein Feld darauf setzen.
+  /// Die meisten Find*/Setze*-Methoden nehmen einen aSorted/aIsSorted-Parameter entgegen:
+  /// ist die Liste bereits passend sortiert, wird intern binär statt linear gesucht.
+  /// </summary>
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
   private
+    /// <summary>
+    /// Generischer Baustein für alle Setze*-Methoden: sucht die Zeile zu (aPI, aUlfd)
+    /// und wendet die Closure aSetzeWertPrim darauf an, um genau ein Feld zu setzen.
+    /// </summary>
     procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean); overload;
   public
     type
+      /// <summary>
+      /// Comparer-Klassen für TList<T>.Sort; jede definiert die Sortierreihenfolge (den
+      /// Schlüssel bzw. die Schlüsselkombination), nach der die jeweilige Sort*-Methode sortiert.
+      /// </summary>
+
+      /// <summary>
+      /// sortiert nach PB (Prüfbericht-Nr.) inkl. Version (PbVersion).
+      /// </summary>
       TSortPB_MitVersion = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PB (Prüfbericht-Nr.) ohne Berücksichtigung der Version.
+      /// </summary>
       TSortPB_OhneVersion = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach KundeNr.
+      /// </summary>
       TSortKundeNr = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PI.
+      /// </summary>
       TSortPI = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PA.
+      /// </summary>
       TSortPA = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach AltPA.
+      /// </summary>
       TSortAltPA = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PA, dann KundeNr.
+      /// </summary>
       TSort_PA_KundeNr = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PA, dann PI, dann KundeNr, dann ULfd, dann Analyse-Nr. (Tiebreak).
+      /// </summary>
       TSort_PA_PI_KundeNr_AnalyseNr_Ulfd = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PI, dann PA.
+      /// </summary>
       TSort_PI_PA = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PI, dann PA, dann KundeNr.
+      /// </summary>
       TSort_PI_PA_Kunde = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PI, dann Analyse.
+      /// </summary>
       TSortPiAnalyse = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PI, dann ULfd.
+      /// </summary>
       TSortPIundULfd = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      /// <summary>
+      /// sortiert nach PI, dann PA, dann TerminDatum.
+      /// </summary>
       TSortPI_Termin = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+    /// <summary>
+    /// gleicht AltKundeNr an KundeNr an für alle Zeilen der Liste (siehe Property AltKundeNr).
+    /// </summary>
     procedure SyncAltKundeNrZuKundeNr;
+    /// <summary>
+    /// gleicht AltPA an PA an für alle Zeilen der Liste (siehe Property AltPA).
+    /// </summary>
     procedure SyncAltPAzuPA;
+    /// <summary>
+    /// sucht Zeilen mit gegebenem PI und Analyse-Nr., Treffer in aFindList.
+    /// </summary>
     function FindAnalyseInPI(aPI: LongWord; aAnalyse: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebenem PI und ULfd (über die Analyse-sortierte Reihenfolge), Treffer in aFindList.
+    /// </summary>
     function FindAnalysePI_Ulfd(aPI: LongWord; aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebenem PB (Prüfbericht-Nr. inkl. Version), Treffer in aFindList.
+    /// </summary>
     function FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebener KundeNr, Treffer in aFindList.
+    /// </summary>
     function FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebenem PI und PA, Treffer in aFindList.
+    /// </summary>
     function FindPI_PA(aPI: int64; aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebenem PI, PA und KundeNr, Treffer in aFindList.
+    /// </summary>
     function FindPI_PA_Kunde(aPI: int64; aPA: LongWord; aKundeNr: integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebener AltPA, Treffer in aFindList.
+    /// </summary>
     function FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebener PA, Treffer in aFindList.
+    /// </summary>
     function FindPA(aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebener PA und KundeNr, Treffer in aFindList.
+    /// </summary>
     function FindPA_Kunde(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht Zeilen mit gegebenem PI, PA, KundeNr, Analyseart und ULfd (kombinierter Schlüssel), Treffer in aFindList.
+    /// </summary>
     function Find_PPKAU(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// sucht alle Zeilen mit gegebenem PI, Treffer in aFindList.
+    /// </summary>
     function FindPI(aPI: int64; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    /// <summary>
+    /// liefert das früheste TerminDatum unter allen Zeilen mit gegebenem PI (0, falls PI nicht gefunden).
+    /// </summary>
     function FindMinTerminPI(aPI: int64; aSorted: Boolean = false; aStartIndex: Integer = 0): TDatetime;
+    /// <summary>
+    /// sucht die Zeile mit gegebenem PI+ULfd und liefert sie direkt als TProbenAnalyse (nil, falls nicht gefunden).
+    /// </summary>
     function ExistPI_Ulfd(aPI: int64; aUlfd: Integer; aSorted: Boolean = false): TProbenAnalyse;
+    /// <summary>
+    /// sucht die Zeile mit gegebenem PI+ULfd, Treffer in aFindList. Basis für die meisten Setze*-Methoden.
+    /// </summary>
     function FindPI_Ulfd(aPI: int64; aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortPB_MitVersion;
     procedure SortPI_Ulfd;
@@ -703,32 +1093,85 @@ type
     procedure SortPB_OhneVersion;
     procedure SortPI;
     procedure SortPI_Termin;
+    /// <summary>
+    /// entfernt die Zeile mit gegebenem PI+ULfd aus der Liste.
+    /// </summary>
     procedure Loesche(aPI: int64; aUlfd: Integer);
+    /// <summary>
+    /// setzt AltKundeNr der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzeAltKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt AltPA der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt LadisPruef (den Legacy-Prüfsatz-Record) der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzePruefSatz(aPI: int64; aUlfd: Integer; aLadisPruefSatz: PruefType; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt HoneytraceModus der Zeile mit gegebenem PI+ULfd; aForce erzwingt das Setzen auch bei bereits gesetztem Modus.
+    /// </summary>
     procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aHoneytraceModus: THoneytraceModus; aForce: Boolean; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt FuerKunde der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzeKunde0(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt FuerKundeZ1 der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzeKunde1(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt FuerKundeZ2 der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzeKunde2(aPI: int64; aUlfd, aNummer: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt KundeNr der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzeKundeNr(aPI: int64; aUlfd, aKundeNr: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt PA der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt PB der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzePB(aPI: int64; aUlfd: Integer; aPB: int64; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt PbVersionAsInt der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzeVersion(aPI: int64; aUlfd, aVersion: Integer; aIsSorted: Boolean = false);
+    /// <summary>
+    /// setzt PIPABemerkung der Zeile mit gegebenem PI+ULfd.
+    /// </summary>
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
+    /// <summary>
+    /// legt eine neue Probenanalyse-Zeile für den gegebenen Prüfauftrag an und fügt sie der Liste hinzu; liefert den neuen ID/Index.
+    /// </summary>
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
+    /// <summary>
+    /// prüft, ob irgendeine Zeile mit gegebenem PI den Honeytrace-Status aStatus hat.
+    /// </summary>
     function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
-    /// Pr�ft, ob in den List-Items der gesamten Liste
+    /// <summary>
+    /// Prüft, ob in den List-Items der gesamten Liste
     /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    /// </summary>
     function CheckHoneytraceErzeugen: Boolean; overload;
-    /// Pr�ft, ob in den List-Items der gesamten Liste
+    /// <summary>
+    /// Prüft, ob in den List-Items der gesamten Liste
     /// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
     /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    /// </summary>
     function CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean; overload;
-    /// Pr�ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+    /// <summary>
+    /// Prüft, ob in den List-Items, die der Parameter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
     /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    /// </summary>
     function CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean; overload;
+    /// <summary>
     /// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
+    /// </summary>
     procedure AddPruefSaetze(aLadisProbe: ProbenType);
   end;
 
@@ -878,10 +1321,14 @@ begin
   for i := 1 to 5 do
     mCopy.ErgebnisTextNr[i] := ErgebnisTextNr[i];
 
-  // TStringlist ist ein eigenständiges Objekt je Instanz -> Inhalt kopieren, nicht referenzieren
+  /// <summary>
+  /// TStringlist ist ein eigenständiges Objekt je Instanz -> Inhalt kopieren, nicht referenzieren
+  /// </summary>
   mCopy.FixListe.Assign(FixListe);
 
-  // eigener Stream je Instanz -> Bytes in den vom Konstruktor angelegten Stream kopieren, nicht referenzieren
+  /// <summary>
+  /// eigener Stream je Instanz -> Bytes in den vom Konstruktor angelegten Stream kopieren, nicht referenzieren
+  /// </summary>
   if Assigned(PB_PDF) and (PB_PDF.Size > 0) then begin
     PB_PDF.Position := 0;
     mCopy.fPB_PDF.CopyFrom(PB_PDF, PB_PDF.Size);
@@ -1801,7 +2248,9 @@ begin
   result := Add(mProbenAnalyse);
 end;
 
+/// <summary>
 /// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
+/// </summary>
 procedure TProbenAnalysenListe.AddPruefSaetze(aLadisProbe: ProbenType);
 var
   i: integer;
@@ -1858,8 +2307,10 @@ begin
   end;
 end;
 
-/// Pr�ft, ob in den List-Items der gesamten Liste
+/// <summary>
+/// Prüft, ob in den List-Items der gesamten Liste
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+/// </summary>
 function TProbenAnalysenListe.CheckHoneytraceErzeugen: Boolean;
 var
   I: Integer;
@@ -1876,9 +2327,11 @@ begin
   end;//for
 end;
 
-/// Pr�ft, ob in den List-Items der gesamten Liste
+/// <summary>
+/// Prüft, ob in den List-Items der gesamten Liste
 /// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+/// </summary>
 function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean;
 var
   mSuchListe: TProbenAnalysenListe;
@@ -1898,8 +2351,10 @@ begin
   end;
 end;
 
-/// Pr�ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+/// <summary>
+/// Prüft, ob in den List-Items, die der Parameter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
 /// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+/// </summary>
 function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean;
 var
   I: Integer;
@@ -1933,7 +2388,9 @@ var
 begin
   mSortPIundULfd:= TSortPIundULfd.Create;
   mFindList:= TProbenAnalysenListe.Create();
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse := TProbenAnalyse.Create( 0, // aPB
                                            '', // aPbVersion
                                            aPI, // aPI,
@@ -1968,7 +2425,9 @@ var
   mSortAltPA: TSortAltPA;
 begin
   mSortAltPA:= TSortAltPA.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse := TProbenAnalyse.Create( 0, // aPB
                                            '', // aPbVersion
                                            0, // aPI,
@@ -2001,7 +2460,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSortPiAnalyse:= TSortPiAnalyse.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse := TProbenAnalyse.Create(0,'',aPI,IntToStr(aAnalyse),'', 0, '', 0, 0, 0, false,'', 0);
   try
     result := Find(mProbenAnalyse,
@@ -2020,7 +2481,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSortPIundULfd:= TSortPIundULfd.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse := TProbenAnalyse.Create( 0, // aPB
                                            '', // aPbVersion
                                            aPI, // aPI,
@@ -2052,7 +2515,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSortKundeNr:= TSortKundeNr.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse := TProbenAnalyse.Create(0,'',0,'','',aKundeNr,'', 0, 0, 0, false,'',0);
   try
     result := Find(mProbenAnalyse,
@@ -2091,7 +2556,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSortPA:= TSortPA.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(0,'',0,'','',0,'',0, 0, aPA, false,'',0);
   try
     result := Find(mProbenAnalyse,
@@ -2109,7 +2576,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
   mSort_PA_KundeNr: TSort_PA_KundeNr;
 begin
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
                                          '', // aPbVersion
                                          0, // aPI,
@@ -2142,7 +2611,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSortPB_MitVersion:= TSortPB_MitVersion.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
                                          TProbenAnalyse.StaticGetVersion(aPB),
                                          0,'','',0,'',0,0, 0, false,'',0);
@@ -2163,7 +2634,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSortPI := TSortPI.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0, 0, false,'',0);
   try
     result := Find(mProbenAnalyse,
@@ -2182,7 +2655,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSort_PI_PA:= TSort_PI_PA.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
                                          '', // aPbVersion
                                          aPI, // aPI,
@@ -2214,7 +2689,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSort_PI_PA_Kunde := TSort_PI_PA_Kunde.Create();
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
                                          '', // aPbVersion
                                          aPI, // aPI,
@@ -2246,7 +2723,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSortPIundULfd := TSortPIundULfd.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
                                          '', // aPbVersion
                                          aPI, // aPI,
@@ -2278,7 +2757,9 @@ var
   mProbenAnalyse: TProbenAnalyse;
 begin
   mSort_PA_PI_KundeNr_AnalyseNr_Ulfd:= TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Create;
-  // Speicher wir automatisch freigegeben
+  /// <summary>
+  /// Speicher wir automatisch freigegeben
+  /// </summary>
   mProbenAnalyse:= TProbenAnalyse.Create(0, // aPB
                                          '', // aPbVersion
                                          aPI,
@@ -2827,31 +3308,5 @@ begin
 
   result := aProbenAnalyse1.KundeNr - aProbenAnalyse2.KundeNr;
 end;
-
-/// Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
-/// Pr�ft, ob in den List-Items der gesamten Liste
-/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-/// Pr�ft, ob in den List-Items der gesamten Liste
-/// oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
-/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-/// Pr�ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
-/// mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-{{
-Liste muss vor Aufruf nach PI und Ulfd sortiert sein!
-}
-{{
-Pr�ft, ob in den List-Items der gesamten Liste
-mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-}
-{{
-Pr�ft, ob in den List-Items der gesamten Liste
-oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
-mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-}
-{{
-Pr�ft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
-mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-}
-{ TProbenAnalysenListe.TSortPI_Termin }
 
 end.
