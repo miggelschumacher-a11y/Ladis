@@ -148,7 +148,6 @@ type
       fStaticLock: TCriticalSection;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
-    procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
     procedure ClearListe(aPruefsatzListe: TStringList);
     procedure CopyDbMesswerte(var aPruefsatzDB: PruefType);
     procedure CopyDbProben(var aProbe: ProbenType);
@@ -318,6 +317,7 @@ var
   i : integer;
   mLadisPruefSatz: TLadisPruefSatz;
   mPair: TPair<string,TLadisPruefSatz>;
+  mKey:string;
 begin
   result := TEvalData.Create;
   result.fProbe := self.fProbe.Copy;
@@ -330,8 +330,13 @@ begin
   begin
     TCloner.StaticClone(mPair.Value, mLadisPruefSatz);
 
-    if result.fPruefListe.ContainsKey(mPair.Key) then
-      result.fPruefListe.Remove(mPair.Key);
+    i := 0;
+    mKey := mPair.Key;
+    while result.fPruefListe.ContainsKey(mKey) do
+    begin
+      Inc(i);
+      mKey := mKey + IntToStr(i);
+    end;
 
     result.fPruefListe.Add(mPair.Key,mLadisPruefSatz);
   end;
@@ -754,6 +759,7 @@ class procedure TEvalDB.StaticAddPruefsatz(aPruefsatz: PruefType; aPruefsatzList
 var
   mLadisPruefObj:TLadisPruefSatz;
   mKey: string;
+  i: integer;
 begin
   mLadisPruefObj := TLadisPruefSatz.Create;
   mLadisPruefObj.LadisPruefsatz := aPruefsatz;
@@ -761,15 +767,14 @@ begin
   mLadisPruefObj.Anwender := aAnwender;
   mKey := StaticMakePruefsatzIndex(aPruefsatz);
 
-  if aPruefsatzListe.ContainsKey(mKey) then
-    aPruefsatzListe.Remove(mKey);
+  i := 0;
+  while aPruefsatzListe.ContainsKey(mKey) do
+  begin
+    Inc(i);
+    mKey := mKey + IntToStr(i);
+  end;
 
   aPruefsatzListe.Add(mKey,mLadisPruefObj);
-end;
-
-procedure TEvalDB.AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
-begin
-  StaticAddPruefsatz(aPruefsatz, fPruefsatzliste, aAktion, aAnwender);
 end;
 
 procedure TEvalDB.ClearListe(aPruefsatzListe: TStringList);
@@ -1997,9 +2002,10 @@ begin
   begin
     // Den Pr�fsatz aus der Liste an die Bearbeitungliste h�ngen.
     // Die Liste wird vom Thread dann abgearbeitet.
-    AddPruefsatzZuBearbeitungsListe(mPruefSatzPair.Value.LadisPruefsatz,
-                                    mPruefSatzPair.Value.Aktion,
-                                    mPruefSatzPair.Value.Anwender);
+    StaticAddPruefsatz(mPruefSatzPair.Value.LadisPruefsatz,
+                      fPruefsatzliste,
+                      mPruefSatzPair.Value.Aktion,
+                      mPruefSatzPair.Value.Anwender);
   end;//for
 end;
 
