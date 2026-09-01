@@ -32,15 +32,16 @@ implementation
 {
 ***************************************************************************************************************************************************************************************************************************************************** TBarcode *****************************************************************************************************************************************************************************************************************************************************
 }
+
+uses uCloner;
+
 function TBarcode.Copy: TBarcode;
+var
+  mNeuBarcode: TBarcode;
 begin
-  result := TBarcode.Create;
-  result.ID := ID;
-  result.PcName := PcName;
-  result.Name := Name;
-  result.DruckTyp := DruckTyp;
+  mNeuBarcode := TBarcode.Create;
+  TCloner.StaticClone<TBarcode>(self, mNeuBarcode);
+  result := mNeuBarcode;
 end;
-
-
 
 end.
