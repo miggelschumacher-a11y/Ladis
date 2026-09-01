@@ -75,6 +75,7 @@ type
     fAnwender: string;
     fLadisPruefsatz: PruefType;
   public
+    function Copy: TLadisPruefSatz;
     property Aktion: TAktion read fAktion write fAktion;
     property Anwender: string read fAnwender write fAnwender;
     property LadisPruefsatz: PruefType read fLadisPruefsatz write fLadisPruefsatz;
@@ -315,7 +316,6 @@ end;
 function TEvalData.Copy: TEvalData;
 var
   i : integer;
-  mLadisPruefSatz: TLadisPruefSatz;
   mPair: TPair<string,TLadisPruefSatz>;
   mKey:string;
 begin
@@ -328,8 +328,6 @@ begin
 
   for mPair in self.fPruefListe do
   begin
-    TCloner.StaticClone(mPair.Value, mLadisPruefSatz);
-
     i := 0;
     mKey := mPair.Key;
     while result.fPruefListe.ContainsKey(mKey) do
@@ -338,7 +336,8 @@ begin
       mKey := mKey + IntToStr(i);
     end;
 
-    result.fPruefListe.Add(mPair.Key,mLadisPruefSatz);
+    // mPair.Value ist vom Typ TLadisPruefSatz
+    result.fPruefListe.Add(mPair.Key,mPair.Value.Copy);
   end;
 
   if Assigned(fBarcode)
@@ -395,6 +394,18 @@ end;
 function TEvalDataList.TSortPI.Compare(const aEvalData1, aEvalData2: TEvalData): Integer;
 begin
   result := CompareStr(aEvalData1.Probe.GetPI,aEvalData2.Probe.GetPI);
+end;
+
+{
+*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TLadisPruefSatz ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TLadisPruefSatz.Copy: TLadisPruefSatz;
+var
+  mLadisPruefSatz: TLadisPruefSatz;
+begin
+  mLadisPruefSatz:= TLadisPruefSatz.Create;
+  TCloner.StaticClone(self, mLadisPruefSatz);
+  result := mLadisPruefSatz;
 end;
 
 {
@@ -753,28 +764,6 @@ begin
 
   DoppelteProbenEntfernen(GetPI(aEvalData.Probe.LadisProbe));
   AddProbe(aEvalData);
-end;
-
-class procedure TEvalDB.StaticAddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TDictionary<string,TLadisPruefSatz>; aAktion: TAktion; const aAnwender: string);
-var
-  mLadisPruefObj:TLadisPruefSatz;
-  mKey: string;
-  i: integer;
-begin
-  mLadisPruefObj := TLadisPruefSatz.Create;
-  mLadisPruefObj.LadisPruefsatz := aPruefsatz;
-  mLadisPruefObj.Aktion := aAktion;
-  mLadisPruefObj.Anwender := aAnwender;
-  mKey := StaticMakePruefsatzIndex(aPruefsatz);
-
-  i := 0;
-  while aPruefsatzListe.ContainsKey(mKey) do
-  begin
-    Inc(i);
-    mKey := mKey + IntToStr(i);
-  end;
-
-  aPruefsatzListe.Add(mKey,mLadisPruefObj);
 end;
 
 procedure TEvalDB.ClearListe(aPruefsatzListe: TStringList);
@@ -2253,11 +2242,6 @@ begin
   result := GetPI(aProbe) + '-' + IntToStr(aProbe.PruefAuftrag[aIndex].Art) + '-' + IntToStr(aIndex);
 end;
 
-class function TEvalDB.StaticMakePruefsatzIndex(aPruefsatz: PruefType): string;
-begin
-  result := GetPI(aPruefsatz) + '-' + IntToStr(aPruefSatz.Analyseart) + '-' + IntToStr(aPruefSatz.Ulfd);
-end;
-
 function TEvalDB.ProbeGeaendert(aProbe, aProbeDB: ProbenType): Boolean;
 begin
   result :=
@@ -2389,6 +2373,33 @@ procedure TEvalDB.PruefeProbe;
 begin
   fPerformanceInfoData.PruefeProbe(fArbeitsProbe);
   //TPerformanceInfoData.StaticPruefeProbe(fArbeitsProbe,fConnection);
+end;
+
+class procedure TEvalDB.StaticAddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TDictionary<string,TLadisPruefSatz>; aAktion: TAktion; const aAnwender: string);
+var
+  mLadisPruefObj:TLadisPruefSatz;
+  mKey: string;
+  i: integer;
+begin
+  mLadisPruefObj := TLadisPruefSatz.Create;
+  mLadisPruefObj.LadisPruefsatz := aPruefsatz;
+  mLadisPruefObj.Aktion := aAktion;
+  mLadisPruefObj.Anwender := aAnwender;
+  mKey := StaticMakePruefsatzIndex(aPruefsatz);
+
+  i := 0;
+  while aPruefsatzListe.ContainsKey(mKey) do
+  begin
+    Inc(i);
+    mKey := mKey + IntToStr(i);
+  end;
+
+  aPruefsatzListe.Add(mKey,mLadisPruefObj);
+end;
+
+class function TEvalDB.StaticMakePruefsatzIndex(aPruefsatz: PruefType): string;
+begin
+  result := GetPI(aPruefsatz) + '-' + IntToStr(aPruefSatz.Analyseart) + '-' + IntToStr(aPruefSatz.Ulfd);
 end;
 
 procedure TEvalDB.SyncDB(aEvalData: TEvalData);
