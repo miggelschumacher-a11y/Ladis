@@ -3357,6 +3357,14 @@ begin
 //                                   Strip(Zugriff.Vorname),
 //                                   Strip(Zugriff.Nachname),
 //                                   pcnr);
+
+        if (Trim(Calls.ZugriffKomplettName) <> '')
+        and (not SameText(WFix.UserName,StrLeft(Calls.ZugriffKomplettName,SizeOf(WFix.UserName)))) then
+        begin
+          SetStr(StrLeft(Calls.ZugriffKomplettName,SizeOf(WFix.UserName)),WFix.UserName,SizeOf(WFix.UserName));
+          SaveWFix;
+        end;
+
         TMitarbeiterOrdnerData.StaticInitMitarbeiterOrdner(Zugriff.Nummer,
                                                            Strip(Zugriff.Email));
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer,
