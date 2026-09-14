@@ -1783,6 +1783,7 @@ begin
     prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@Ulfd'] := aUlfd;
     prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@AnalyseNr'] := aAnalyseNr;
     prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@DruckZeitpunktPDF'] := Trunc(aDruckZeitpunktPDF);
+    prcU_DruckZeitpunktPDF_PerformanceInfo.Parameters.ParamValues['@DruckZeitpunktPDF_Wer'] := aBenutzer;
     prcU_DruckZeitpunktPDF_PerformanceInfo.ExecProc;
   except on E: Exception do
     raise ELadisException.Create('TPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo'+#13#10+E.Message)
