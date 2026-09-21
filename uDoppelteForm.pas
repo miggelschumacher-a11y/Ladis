@@ -254,6 +254,7 @@ begin
   try
     Application.ProcessMessages;
     mStartDatum:= now - 365 div 2;
+    mStartDatum:= now - 365;
     fProbeManager.DoLadisProbenDuplikate(mStartDatum,
                                          procedure(aProbe: TProbe; aLadisActionContext: TLadisActionContext)
                                          var
