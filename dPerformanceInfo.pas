@@ -27,6 +27,7 @@ type
     qrDelete: TADOQuery;
     qrPI_DruckPBS: TADOQuery;
     prcU_DruckZeitpunktPDF_PerformanceInfo: TADOStoredProc;
+    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB: TADOStoredProc;
     procedure ConnectionBeforeConnect(Sender: TObject);
   private
     fSelectSql: TStringlist;
@@ -94,6 +95,16 @@ type
     class function StaticCheckDruckPBS(aPI: Int64): Boolean; static;
     class procedure Static_U_DruckZeitpunktPDF_PerformanceInfo(const aBenutzer: string; aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime); static;
     procedure U_DruckZeitpunktPDF_PerformanceInfo(const aBenutzer, aPI: string; aUlfd, aAnalyseNr: Integer; aDruckZeitpunktPDF: TDateTime);
+    /// <summary>
+    /// Füllt in StandortInfo.dbo.PerformanceInfo (über die View dbo.PerformanceInfo_V)
+    /// das Feld ErstellZeitpunktPB mit dem
+    /// Wert aus DruckZeitpunktPDF – aber nur, wenn
+    /// - ErstellZeitpunktPB noch leer (NULL) ist und
+    /// - DruckZeitpunktPDF gefüllt (nicht NULL) ist.
+    /// Dabei wird auch ErstellZeitpunktPB_Wer aus
+    /// DruckZeitpunktPDF_Wer übernommen, sofern es noch leer ist.
+    /// </summary>
+    function U_PerformanceInfo_Patch_ErstellZeitpunktPB(const aPI: string; aUlfd, aAnalyseNr: Integer): Boolean;
     property DB: TAdoConnection read GetDB;
   end;
 
@@ -1721,6 +1732,7 @@ begin
   mPerformanceInfoData := TPerformanceInfoData.CreatePerf();
   try
     mPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo(aBenutzer, aPI, aUlfd, aAnalyseNr, aDruckZeitpunktPDF);
+    mPerformanceInfoData.U_PerformanceInfo_Patch_ErstellZeitpunktPB(aPI, aUlfd, aAnalyseNr);
   finally
     mPerformanceInfoData.Free;
   end;
@@ -1787,6 +1799,29 @@ begin
     prcU_DruckZeitpunktPDF_PerformanceInfo.ExecProc;
   except on E: Exception do
     raise ELadisException.Create('TPerformanceInfoData.U_DruckZeitpunktPDF_PerformanceInfo'+#13#10+E.Message)
+  end;
+end;
+
+/// <summary>
+/// Füllt in StandortInfo.dbo.PerformanceInfo (über die View dbo.PerformanceInfo_V)
+/// das Feld ErstellZeitpunktPB mit dem
+/// Wert aus DruckZeitpunktPDF – aber nur, wenn
+/// - ErstellZeitpunktPB noch leer (NULL) ist und
+/// - DruckZeitpunktPDF gefüllt (nicht NULL) ist.
+/// Dabei wird auch ErstellZeitpunktPB_Wer aus
+/// DruckZeitpunktPDF_Wer übernommen, sofern es noch leer ist.
+/// </summary>
+function TPerformanceInfoData.U_PerformanceInfo_Patch_ErstellZeitpunktPB(const aPI: string; aUlfd, aAnalyseNr: Integer): Boolean;
+begin
+  try
+    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.Refresh;
+    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@PI'] := aPI;
+    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@Ulfd'] := aUlfd;
+    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@AnalyseNr'] := aAnalyseNr;
+    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.ExecProc;
+    result := (prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@Geaendert'].value > 0);
+  except on E: Exception do
+    raise ELadisException.Create('TPerformanceInfoData.U_PerformanceInfo_Patch_ErstellZeitpunktPB'+#13#10+E.Message)
   end;
 end;
 

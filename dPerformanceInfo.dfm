@@ -158,4 +158,11 @@ object PerformanceInfoData: TPerformanceInfoData
     Left = 392
     Top = 240
   end
+  object prcU_PerformanceInfo_Patch_ErstellZeitpunktPB: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_PerformanceInfo_Patch_ErstellZeitpunktPB'
+    Parameters = <>
+    Left = 448
+    Top = 320
+  end
 end
