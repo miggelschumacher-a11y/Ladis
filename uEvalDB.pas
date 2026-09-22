@@ -2374,7 +2374,6 @@ end;
 class procedure TEvalDB.StaticAddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TDictionary<string,TLadisPruefSatz>; aAktion: TAktion; const aAnwender: string);
 var
   mLadisPruefObj:TLadisPruefSatz;
-  i: integer;
 begin
   mLadisPruefObj := TLadisPruefSatz.Create;
   mLadisPruefObj.LadisPruefsatz := aPruefsatz;
