@@ -1999,8 +1999,6 @@ begin
 end;
 
 procedure TEvalDB.FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
-//var
-//  i : integer;
 begin
   if not Assigned(aPruefSatzListe)
   then exit;
@@ -2008,8 +2006,6 @@ begin
   StaticLock.Acquire;
   try
     fPruefsatzListeEx.AddRange(aPruefSatzListe.ToArray);
-//    for i := 0 to aPruefSatzListe.Count-1
-//    do fPruefsatzListeEx.Add(aPruefSatzListe[i].Copy);
   finally
     StaticLock.Release;
   end;
@@ -2378,23 +2374,13 @@ end;
 class procedure TEvalDB.StaticAddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TDictionary<string,TLadisPruefSatz>; aAktion: TAktion; const aAnwender: string);
 var
   mLadisPruefObj:TLadisPruefSatz;
-  mKey: string;
   i: integer;
 begin
   mLadisPruefObj := TLadisPruefSatz.Create;
   mLadisPruefObj.LadisPruefsatz := aPruefsatz;
   mLadisPruefObj.Aktion := aAktion;
   mLadisPruefObj.Anwender := aAnwender;
-  mKey := StaticMakePruefsatzIndex(aPruefsatz);
-
-  i := 0;
-  while aPruefsatzListe.ContainsKey(mKey) do
-  begin
-    Inc(i);
-    mKey := mKey + IntToStr(i);
-  end;
-
-  aPruefsatzListe.Add(mKey,mLadisPruefObj);
+  aPruefsatzListe.Add(IntToStr(aPruefsatzListe.Count), mLadisPruefObj);
 end;
 
 class function TEvalDB.StaticMakePruefsatzIndex(aPruefsatz: PruefType): string;
