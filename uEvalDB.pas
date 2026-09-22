@@ -2379,7 +2379,7 @@ begin
   mLadisPruefObj.LadisPruefsatz := aPruefsatz;
   mLadisPruefObj.Aktion := aAktion;
   mLadisPruefObj.Anwender := aAnwender;
-  aPruefsatzListe.Add(IntToStr(aPruefsatzListe.Count), mLadisPruefObj);
+  aPruefsatzListe.Add(GUIDToString(TGUID.NewGuid), mLadisPruefObj);
 end;
 
 class function TEvalDB.StaticMakePruefsatzIndex(aPruefsatz: PruefType): string;
