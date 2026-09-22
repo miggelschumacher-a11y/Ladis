@@ -1836,90 +1836,81 @@ var i,knr,m,z : integer;
     n,n1,n5 : TTreeNode;
     ms : TMemorystream;
     Stl : TStringlist;
-    //mStl,Stl : TStringlist;
     Info : TInfoTextanzeige;
+    mItems : TTreeNodes;
 begin
   AnzeigeArt:=SortArt;
-  TreeView.Items.BeginUpdate;
+  mItems:=TreeView.Items;
   Application.CreateForm(TInfoTextanzeige,Info);
-  Info.SetMax(0,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
+  try
+    Info.SetMax(0,'');
+    TreeView.ReadOnly:=true;
+    TreeView.Indent:=12;
+    TreeView.RightClickSelect:=true;
 
-  n1:=TreeView.Items.AddObjectFirst(nil,gx('2463:Proben: PI+PB pro Kunde'),Ptr(0));
-  //n4:=TreeView.Items.AddChildObject(n1,'<Adressen ohne Kundenstatus>',Ptr(0));
-  //{evtl raus, viel schneller
-  //n5:=TreeView.Items.AddChildObject(n1,'<Kunden ohne Proben>',Ptr(0));
-  {}
-  n1.Expand(true);      // alle bisherigen Stufen anzeigen
-  Info.SetMax(KundenNrVz.Anzahl div 16,'');
-  ms:=TMemorystream.Create;
-  //mStl:=TStringlist.Create;
-  {Stl:=TStringlist.Create;
-  ProbenVz.GetStlListe(Stl);
-  l:=0;
-  for i:=0 to Stl.Count-1 do
-    if ValNr(Copy(Stl[i],1,8))<>l
-      then
-        begin
-          l:=ValNr(Copy(Stl[i],1,8));  // nur die KuNr herausnehmen
-          mStl.Add(Stri(l));
+    mItems.BeginUpdate;
+    try
+      mItems.Clear;
+
+      n1:=mItems.AddObjectFirst(nil,gx('2463:Proben: PI+PB pro Kunde'),Ptr(0));
+      n1.Expand(true);      // alle bisherigen Stufen anzeigen
+      Info.SetMax(KundenNrVz.Anzahl div 16,'');
+
+      ms:=TMemorystream.Create;
+      try
+        case SortArt of
+          0 : KundenNrVz.GetSatznrListe(ms);
+          1 : KundenSuVz.GetSatznrListe(ms);
         end;
-  Stl.Free;}
-  //Application.ProcessMessages;  // versuchen, ob es schneller wird
 
-  case SortArt of
-    0 : KundenNrVz.GetSatznrListe(ms);
-    1 : KundenSuVz.GetSatznrListe(ms);
-  end;
-
-  Stl:=TStringlist.Create;
-  z:=0;
-  for m:=ms.Size div 4 downto 1 do
-    begin
-      ms.Position:=(m-1)*4;
-      ms.Read(knr,4);
-      z:=z+1;
-      if (z and $0f)=$0f then Info.Up;
-      LoadKunde(knr,KuSatz);
-      if KuSatz.Sperrflag=2
-        then      // noch kein Kunde, 15.11.2007
-        else
-          begin
-            //st:=GetProbenKey(KuSatz.Nummer,0,0);
-            //ProbenVz.SearchStr(st,snr,found);  // sucht einen Satz >= Suchschlüssel
-            //if Vali(Copy(st,1,8))=KuSatz.Nummer
-            if KuSatz.Deaktiviert=0
-            //if true //mStl.IndexOf(Stri(KuSatz.Nummer))>=0
-              then
+        Stl:=TStringlist.Create;
+        try
+          z:=0;
+          for m:=ms.Size div 4 downto 1 do
+            begin
+              ms.Position:=(m-1)*4;
+              ms.Read(knr,4);
+              Inc(z);
+              if (z and $0f)=$0f then Info.Up;
+              LoadKunde(knr,KuSatz);
+              if KuSatz.Sperrflag=2
+                then      // noch kein Kunde, 15.11.2007
+                else if KuSatz.Deaktiviert=0 then
                 begin
-                  if KuSatz.Sperrflag=1 then st:='  (-)' else st:='';
-                  n:=TreeView.Items.AddChildObjectFirst(n1,Stri(KuSatz.Nummer)+' '+
-                              Strip(KuSatz.KKuerzel)+st,Ptr(-4));  // -4=Kunde mit Proben
-                  TreeView.Items.AddChildObjectFirst(n,gx('2465:<Proben durchsuchen>'),Ptr(0));
+                  if KuSatz.Sperrflag=1 then
+                    st:='  (-)' else st:='';
+
+                  n:=mItems.AddChildObjectFirst(n1,Stri(KuSatz.Nummer)+' '+
+                                                   Strip(KuSatz.KKuerzel)+st,Ptr(-4));  // -4=Kunde mit Proben
+                  mItems.AddChildObjectFirst(n,gx('2465:<Proben durchsuchen>'),Ptr(0));
                 end
               else
                 Stl.Add(Stri(KuSatz.Nummer)+' '+Strip(KuSatz.KKuerzel));
-          end;
+            end;
+
+          n5:=mItems.AddChildObjectFirst(n1,gx('2466:<deaktivierte Kunden>'),Ptr(0));
+          for i:=0 to Stl.Count-1 do
+            begin
+              mItems.AddChildObjectFirst(n5,Stl[i],Ptr(-5));  // -5=deaktivierte Kunden, vormals Ku ohne Proben
+            end;
+        finally
+          Stl.Free;
+        end;
+      finally
+        ms.Free;
+      end;
+
+      mItems.AddChildObjectFirst(n1,gx('2467:<Neue Probe erfassen>'),Ptr(-1));
+      n1.Expand(false);
+      mItems.Item[0].Expand(false);
+      mItems.Item[0].Selected:=true;
+      TreeView.TopItem:=mItems.Item[0];
+    finally
+      mItems.EndUpdate;
     end;
-  //mStl.Free;
-  ms.Free;
-  n5:=TreeView.Items.AddChildObjectFirst(n1,gx('2466:<deaktivierte Kunden>'),Ptr(0));
-  //n5.MoveTo(n1,naAddChildFirst);
-  for i:=0 to Stl.Count-1 do
-    begin
-      TreeView.Items.AddChildObjectFirst(n5,Stl[i],Ptr(-5));  // -5=deaktivierte Kunden, vormals Ku ohne Proben
-    end;
-  Stl.Free;
-  TreeView.Items.AddChildObjectFirst(n1,gx('2467:<Neue Probe erfassen>'),Ptr(-1));
-  n1.Expand(false);
-  Info.Close;
-  TreeView.Items.Item[0].Expand(false);
-  TreeView.Items.Item[0].Selected:=true;
-  TreeView.TopItem:=TreeView.Items.Item[0];
-  TreeView.Items.EndUpdate;
+  finally
+    Info.Close;
+  end;
   Application.ProcessMessages;
 end;
 
