@@ -1816,10 +1816,10 @@ begin
   try
     prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.Refresh;
     prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@PI'] := aPI;
-    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@Ulfd'] := aUlfd;
+    prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@ULfdnr'] := aUlfd;
     prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@AnalyseNr'] := aAnalyseNr;
     prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.ExecProc;
-    result := (prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamValues['@Geaendert'].value > 0);
+    result := (prcU_PerformanceInfo_Patch_ErstellZeitpunktPB.Parameters.ParamByName('@Geaendert').value > 0);
   except on E: Exception do
     raise ELadisException.Create('TPerformanceInfoData.U_PerformanceInfo_Patch_ErstellZeitpunktPB'+#13#10+E.Message)
   end;
