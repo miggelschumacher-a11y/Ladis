@@ -1353,15 +1353,14 @@ var
 begin
   StaticLock.Acquire;
   try
--   for i := 0 to fEvalDataList.Count-1 do
+    for i := 0 to fEvalDataList.Count-1 do
     begin
       mEvalData := fEvalDataList[i];
       TerminateInfo(fEvalDataList.Count - i);
       // Lade alle ProbePruefauftraege, die bereits für die aktuelle PI in der DB sind.
       LadeProbePruefauftraege(GetPI(mEvalData.Probe.LadisProbe));
       PruefeProbe(mEvalData.Probe.LadisProbe);
-      Exe
-      cuteProbe(mEvalData);
+      ExecuteProbe(mEvalData);
       DoPruefGeloeschte(mEvalData.LoeschPruefsatzListe);
     end; //for
     fEvalDataList.Clear;
