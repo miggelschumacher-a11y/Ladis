@@ -4175,7 +4175,10 @@ begin
     //              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
     //            end;
               end;//if
-              TEvalDB.StaticAddPruefsatz(mPruefSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+              TEvalDB.StaticAddPruefsatz(mPruefSatz,
+                                         mEvalData.PruefListe,
+                                         TAktion.akKeine,
+                                         Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
             end;//if
           end;//if
         end;//for

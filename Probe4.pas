@@ -1661,11 +1661,10 @@ begin
           //Jetzt müssen noch die DB-Daten mit denen aus den Ladis-Strukturen synchronisiert werden.
           //Das erledigt die Klasse TEvalDB, die normalerweise als Thread ausgeführt wird, was aber hier nicht nötig ist,
           //da der Code hier als Task auf dem Server ausgeführt wird.
-          mEvalDB.ArbeitsProbe := Data;
-          mEvalDB.ArbeitPruefSatz := PSatz;
-          mEvalDB.PruefeProbe;
-          mEvalDB.DoEvalProbe;
-          mEvalDB.DoEvalPruefSatz;
+          //mEvalDB.ArbeitsProbe := Data;
+          //mEvalDB.ArbeitPruefSatz := PSatz;
+          mEvalDB.PruefeProbe(Data);
+          mEvalDB.ExecutePruefsatz(PSatz);
           mEvalDB.DoVersand;
           aOkListe.Add(Format('Prüfsatz auf "%d" gesetzt!',[PSatz.Status]));
         finally
