@@ -83,7 +83,7 @@ type
     property LadisPruefsatz: PruefType read fLadisPruefsatz write fLadisPruefsatz;
   end;
 
-  TLadisPruefSatzListe = class (TBasisList<TLadisPruefSatz>)
+  TLadisPruefSatzListe = class(TBasisList<TLadisPruefSatz>)
   end;
 
   TLadisProbenPruefauftrag = class(TObject)
@@ -1350,22 +1350,30 @@ procedure TEvalDB.DoProbenPrim;
 var
   mEvalData: TEvalData;
   i: integer;
+  mTmpEvalDataList: TEvalDataList;
 begin
-  StaticLock.Acquire;
+  mTmpEvalDataList := TEvalDataList.Create();
   try
-    for i := 0 to fEvalDataList.Count-1 do
+    StaticLock.Acquire;
+    try
+      mTmpEvalDataList.AddRange(fEvalDataList);
+      fEvalDataList.Clear;
+    finally
+      StaticLock.Release
+    end;
+
+    for i := 0 to mTmpEvalDataList.Count-1 do
     begin
-      mEvalData := fEvalDataList[i];
-      TerminateInfo(fEvalDataList.Count - i);
+      mEvalData := mTmpEvalDataList[i];
+      TerminateInfo(mTmpEvalDataList.Count - i);
       // Lade alle ProbePruefauftraege, die bereits für die aktuelle PI in der DB sind.
       LadeProbePruefauftraege(GetPI(mEvalData.Probe.LadisProbe));
       PruefeProbe(mEvalData.Probe.LadisProbe);
       ExecuteProbe(mEvalData);
       DoPruefGeloeschte(mEvalData.LoeschPruefsatzListe);
     end; //for
-    fEvalDataList.Clear;
   finally
-    StaticLock.Release
+    mTmpEvalDataList.Free;
   end;
 end;
 
@@ -1453,15 +1461,23 @@ end;
 procedure TEvalDB.DoPruefPrim;
 var
   mLadisPruefsatzItem: TLadisPruefsatz;
+  mTmpPruefsatzliste: TLadisPruefSatzListe;
 begin
-  StaticLock.Acquire;
+  mTmpPruefsatzliste := TLadisPruefSatzListe.Create();
   try
-    for mLadisPruefsatzItem in fPruefsatzliste do
+    StaticLock.Acquire;
+    try
+      mTmpPruefsatzliste.AddRange(fPruefsatzliste);
+      // Liste leeren
+      fPruefsatzliste.Clear;
+    finally
+      StaticLock.Release;
+    end;
+
+    for mLadisPruefsatzItem in mTmpPruefsatzliste do
       ExecutePruefsatz(mLadisPruefsatzItem.LadisPruefsatz);
-    // Liste leeren
-    fPruefsatzliste.Clear;
   finally
-    StaticLock.Release;
+    mTmpPruefsatzliste.Free;
   end;
 end;
 
@@ -1732,7 +1748,7 @@ begin
       then begin
         fInfo.Add('TEvalDB.EvalEinenDatensatz');
         fInfo.Add(E.Message);
-        PostMessage(fMessageWin, fMessageType, Integer(fInfo), 0);
+//        PostMessage(fMessageWin, fMessageType, Integer(fInfo), 0);
       end;
     end;
   end; // try except
@@ -1754,15 +1770,15 @@ begin
 
       if Terminated
       then begin
-        PostMessage(Application.MainFormHandle,
-                    cWaitForThreadEnd,
-                    Integer(PChar('')),
-                    1);
+//        PostMessage(Application.MainFormHandle,
+//                    cWaitForThreadEnd,
+//                    Integer(PChar('')),
+//                    1);
       end;//if
     end;//finally
   except
     on E : Exception
-    do PostMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TEvalDB -> '+E.Message)),0);
+    do; // PostMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TEvalDB -> '+E.Message)),0);
   end;
 end;
 
@@ -1776,11 +1792,11 @@ begin
   then begin
     DelProbe(GetPI(aEvalData.Probe.LadisProbe),fBenutzer);
     // Ladis über die Beendigung des Löschvorgangs informieren.
-    if(aEvalData.MessageType = cOnGanzePI_Geloescht)
-    then PostMessage(aEvalData.MessageWin,
-                     aEvalData.MessageType,
-                     aEvalData.Probe.SatzNr,
-                     0);
+    if(aEvalData.MessageType = cOnGanzePI_Geloescht)then;
+//       PostMessage(aEvalData.MessageWin,
+//                   aEvalData.MessageType,
+//                   aEvalData.Probe.SatzNr,
+//                   0);
   end
   else begin
     // Daten-Struktur intialisieren.
@@ -2315,18 +2331,18 @@ end;
 
 procedure TEvalDB.TerminateInfo(aAnzahl: Integer);
 begin
-  if aAnzahl > 0 then
-  begin
-    if(aAnzahl = 1)
-    then PostMessage(Application.MainFormHandle,
-                     cWaitForThreadEnd,
-                     Integer(PChar(cHintergrundProzess +' -> Eine Analyse muss noch geprüft werden!')),
-                     0)
-    else PostMessage(Application.MainFormHandle,
-                     cWaitForThreadEnd,
-                     Integer(PChar(Format(cHintergrundProzess +' -> %d Analysen müssen noch geprüft werden!',[aAnzahl]))),
-                     0);
-  end;
+//  if aAnzahl > 0 then
+//  begin
+//    if(aAnzahl = 1)
+//    then PostMessage(Application.MainFormHandle,
+//                     cWaitForThreadEnd,
+//                     Integer(PChar(cHintergrundProzess +' -> Eine Analyse muss noch geprüft werden!')),
+//                     0)
+//    else PostMessage(Application.MainFormHandle,
+//                     cWaitForThreadEnd,
+//                     Integer(PChar(Format(cHintergrundProzess +' -> %d Analysen müssen noch geprüft werden!',[aAnzahl]))),
+//                     0);
+//  end;
 end;
 
 function TEvalDB.WertGeaendert(const aWert1, aWert2: variant): Boolean;
