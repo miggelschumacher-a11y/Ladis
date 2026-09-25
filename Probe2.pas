@@ -1261,15 +1261,11 @@ begin
 
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        try
-          PostMessage(Application.MainFormHandle,
-                      cOnEvalDB_Call,
-                      integer(mEvalData),
-                      Integer(cEvalDataFreeMem));
-        except
-          FreeAndNil(mEvalData);
-          raise;
-        end;
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    0);
+        Application.ProcessMessages;
         InitProbenAnalysen(mKuSatz);
 
         mx := 0;
@@ -1319,7 +1315,11 @@ begin
       Match.Free;
     end;
   finally
-    mProbe.Free;
+    if Assigned(mProbe) then
+      FreeAndNil(mProbe);
+
+    if Assigned(mProbe) then
+      FreeAndNil(mEvalData);
   end;
   PostMessage(Handle, cProbeGridRefresh, 0, 0);
 end;
@@ -1523,16 +1523,13 @@ begin
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.Probe.KundenListe.Add(TKunde.create(mKuSatz));
     mEvalData.MessageWin := Handle;
-    try
-      PostMessage(Application.MainFormHandle,
-                  cOnEvalDB_Call,
-                  integer(mEvalData),
-                  integer(cEvalDataFreeMem));
-    except
-      FreeAndNil(mEvalData);
-      raise;
-    end;
+    PostMessage(Application.MainFormHandle,
+                cOnEvalDB_Call,
+                integer(mEvalData),
+                0);
+    Application.ProcessMessages;
   finally
+    FreeAndNil(mEvalData);
     ErgebnisGrid.Selection := cNoSelection;
   end;
 end;
@@ -7622,17 +7619,17 @@ begin
   Merk := Data;
   // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
-  mEvalData.Probe.LadisProbe := Data;
-  mEvalData.MessageWin := Handle;
-  // Sendet die Daten "mEvalData" für die Synchronisation der DB
   try
+    mEvalData.Probe.LadisProbe := Data;
+    mEvalData.MessageWin := Handle;
+    // Sendet die Daten "mEvalData" für die Synchronisation der DB
     PostMessage(Application.MainFormHandle,
                 cOnEvalDB_Call,
                 integer(mEvalData),
-                Integer(cEvalDataFreeMem));
-  except
+                0);
+    Application.ProcessMessages;
+  finally
     FreeAndNil(mEvalData);
-    raise;
   end;
   DoMemTablePA;
   Load;
@@ -8820,74 +8817,77 @@ begin
   // Speicher wird in TMain.OnEvalDB_Call freigegeben.
   mEvalData := TEvalData.create;
   try
-    for i := 1 to MaxPruefAuftrag
-    do begin
-      if (Data.PruefAuftrag[i].Art > 0) and (i >= von) and (i <= bis) then
-      begin
-        // sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-        if (Data.Abgeschlossen = 1) then
-          sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i))
-        else
-          sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
-        if sn > 0 then
+    try
+      for i := 1 to MaxPruefAuftrag
+      do begin
+        if (Data.PruefAuftrag[i].Art > 0) and (i >= von) and (i <= bis) then
         begin
-          if (Data.Abgeschlossen = 1)
-          then begin
-            fSeek(fArPruef, sn);
-            fRead(fArPruef, PSatz);
-            PSatz.PaNr := nr;
-            fSeek(fArPruef, sn);
-            fWrite(fArPruef, PSatz);
-            Data.PruefAuftrag[i].PaNr := nr;
-            if Assigned(FUniLabSql) then
-            begin
-              mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
-            end;
-          end
-          else begin
-            fSeek(fPruef, sn);
-            fRead(fPruef, PSatz);
-            PSatz.PaNr := nr;
-            fSeek(fPruef, sn);
-            fWrite(fPruef, PSatz);
-            Data.PruefAuftrag[i].PaNr := nr;
-            if Assigned(FUniLabSql) then
-            begin
-              mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
-            end;
-          end;//if
+          // sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+          if (Data.Abgeschlossen = 1) then
+            sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i))
+          else
+            sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
+          if sn > 0 then
+          begin
+            if (Data.Abgeschlossen = 1)
+            then begin
+              fSeek(fArPruef, sn);
+              fRead(fArPruef, PSatz);
+              PSatz.PaNr := nr;
+              fSeek(fArPruef, sn);
+              fWrite(fArPruef, PSatz);
+              Data.PruefAuftrag[i].PaNr := nr;
+              if Assigned(FUniLabSql) then
+              begin
+                mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
+                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
+              end;
+            end
+            else begin
+              fSeek(fPruef, sn);
+              fRead(fPruef, PSatz);
+              PSatz.PaNr := nr;
+              fSeek(fPruef, sn);
+              fWrite(fPruef, PSatz);
+              Data.PruefAuftrag[i].PaNr := nr;
+              if Assigned(FUniLabSql) then
+              begin
+                mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
+                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
+              end;
+            end;//if
 
-          ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
-          ProbenAnalysenListe.SetzePIPA_Bemerkung(fPI64, PSatz.ULfd, '');
-          TEvalDB.StaticAddPruefsatz(PSatz,
-                               mEvalData.PruefListe,
-                               TAktion.akKeine,
-                               Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
-        end;
-      end;//if
-    end;//for
+            ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
+            ProbenAnalysenListe.SetzePIPA_Bemerkung(fPI64, PSatz.ULfd, '');
+            TEvalDB.StaticAddPruefsatz(PSatz,
+                                 mEvalData.PruefListe,
+                                 TAktion.akKeine,
+                                 Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
+          end;
+        end;//if
+      end;//for
 
-    ResetPruefauftragGedruckt;
+      ResetPruefauftragGedruckt;
 
-    if (mEvalData.PruefListe.Count > 0) then
-    begin
-      mEvalData.Probe.LadisProbe := Data;
-      mEvalData.MessageWin := Handle;
-      PostMessage(Application.MainFormHandle,
-                  cOnEvalDB_Call,
-                  integer(mEvalData),
-                  integer(cEvalDataFreeMem));
-    end; // if
-  except
-    on E:Exception
-    do begin
-      FreeAndNil(mEvalData);
-      raise ELadisException.Create('TProbeEin.PANummerndern1Click'+#13#10+E.Message);
+      if (mEvalData.PruefListe.Count > 0) then
+      begin
+        mEvalData.Probe.LadisProbe := Data;
+        mEvalData.MessageWin := Handle;
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    0);
+        Application.ProcessMessages;
+      end; // if
+    except
+      on E:Exception
+      do begin
+        raise ELadisException.Create('TProbeEin.PANummerndern1Click'+#13#10+E.Message);
+      end;
     end;
+  finally
+    FreeAndNil(mEvalData);
   end;
-
   // SaveProbe(snr,Data);
   if (Data.Abgeschlossen = 1)
   then SaveArProbe(fSatzNr,
@@ -8957,262 +8957,262 @@ begin
   mProbe := TProbe.create;
   // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;;
-  mSprachenListePB := TStringlist.create;
-  mPapierDrucker := TDru.create();
-  mPruefSatzListe := TStringListEx.create();
-  mNeuErstelltePB:= TPBneuErstelltList.Create;
   try
-    mPapierDrucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
-    mPapierDrucker.Reset(DrNr);
-    mPapierDrucker.Titel := gx('2526:Prüfberichte');
-    mPDF_Drucker := nil;
+    mSprachenListePB := TStringlist.create;
+    mPapierDrucker := TDru.create();
+    mPruefSatzListe := TStringListEx.create();
+    mNeuErstelltePB:= TPBneuErstelltList.Create;
+    try
+      mPapierDrucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
+      mPapierDrucker.Reset(DrNr);
+      mPapierDrucker.Titel := gx('2526:Prüfberichte');
+      mPDF_Drucker := nil;
 
-    if DrNr = 2 then
-    begin
-      if (Length(Strip(WFix.DruckerAnschluss[4])) > 0)
-      and (Strip(WFix.DruckerAnschluss[4]) <> Strip(WFix.DruckerAnschluss[2]))
-      then begin
-        mPDF_Drucker := TDru.create();
-        mPDF_Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
-        mPDF_Drucker.Reset(cPDF_DruckerNr);
-      end;
-
-      HoleSprachen(mSprachenListePB, mAndererKunde.PBSprache);
-
-      if (mSprachenListePB.Count <= 0)
-      then raise ELadisException.Create('PBaufanderenKundendrucken1Click'+#13#10+'Sprache ist nicht gesetzt!');
-
-      mSeitenZaehler01 := 0;
-      mSeitenZaehler02 := 0;
-
-      for i := von to bis
-      do begin
-        if (Data.PruefAuftrag[i].Art > 0)
-        and (Data.PruefAuftrag[i].Status > 0)
-        // and (Data.PruefAuftrag[i].FuerKunde = mKundeIndex)
+      if DrNr = 2 then
+      begin
+        if (Length(Strip(WFix.DruckerAnschluss[4])) > 0)
+        and (Strip(WFix.DruckerAnschluss[4]) <> Strip(WFix.DruckerAnschluss[2]))
         then begin
-          if fArchivMj > 0
-          then sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i))
-          else sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
+          mPDF_Drucker := TDru.create();
+          mPDF_Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
+          mPDF_Drucker.Reset(cPDF_DruckerNr);
+        end;
 
-          if sn > 0 then
-          begin
-            if fArchivMj > 0 then
+        HoleSprachen(mSprachenListePB, mAndererKunde.PBSprache);
+
+        if (mSprachenListePB.Count <= 0)
+        then raise ELadisException.Create('PBaufanderenKundendrucken1Click'+#13#10+'Sprache ist nicht gesetzt!');
+
+        mSeitenZaehler01 := 0;
+        mSeitenZaehler02 := 0;
+
+        for i := von to bis
+        do begin
+          if (Data.PruefAuftrag[i].Art > 0)
+          and (Data.PruefAuftrag[i].Status > 0)
+          // and (Data.PruefAuftrag[i].FuerKunde = mKundeIndex)
+          then begin
+            if fArchivMj > 0
+            then sn := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i))
+            else sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
+
+            if sn > 0 then
             begin
-              fSeek(fArPruef, sn);
-              fRead(fArPruef, PSatz);
-            end
-            else
-            begin
-              fSeek(fPruef, sn);
-              fRead(fPruef, PSatz);
-              CheckPruefNummer(fSatzNr, i, Data);
-              // falls noch keine Nr, dann jetzt zuteilen
-              fSeek(fPruef, sn);
-              fRead(fPruef, PSatz);
-            end;
+              if fArchivMj > 0 then
+              begin
+                fSeek(fArPruef, sn);
+                fRead(fArPruef, PSatz);
+              end
+              else
+              begin
+                fSeek(fPruef, sn);
+                fRead(fPruef, PSatz);
+                CheckPruefNummer(fSatzNr, i, Data);
+                // falls noch keine Nr, dann jetzt zuteilen
+                fSeek(fPruef, sn);
+                fRead(fPruef, PSatz);
+              end;
 
-            fPruefSatz := PSatz;
-            GetAnalyseart(Data.PruefAuftrag[i].Art, AnSatz);
-            // MS 24.01.2019
-            PSatz.POA := Data.PruefAuftrag[i].POA;
-
-            if not EvalPoa(i,
-                           mSprachenListePB,
-                           mPapierDrucker,
-                           PSatz,
-                           mSeitenZaehler02,
-                           [TPollenanalyseSuchResult.poaMussVorhandenSein,
-                            TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-                            TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
-                            TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-                            TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier])
-            then exit;
-
-            if (PSatz.PbKorrNr > 0)
-            and not fProbeManager.CheckA_Version(PSatz,
-                                                 AnSatz,
-                                                 mSprachenListePB[0])
-            then exit;
-
-            mPapierDrucker.Sprachen := mSprachenListePB;
-            // MS 10.03.2021
-            mPapierDrucker.ZielTyp := TZielTyp.ztDrucker;
-            mPapierDrucker.KundeNr := KuSatz.Nummer;
-            mPapierDrucker.PI := getPI_Nr;
-            mPapierDrucker.PB_Nr := GetPiKey(PSatz.PBDat, PSatz.PBLfd);
-            mPapierDrucker.AnalyseNr := PSatz.Analyseart;
-            mPapierDrucker.KundenIndex := cDruckAufAnderenKunden;
-            // Drucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-            mPapierDrucker.Titel := cxPI + GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-            mProbe.KundenListe.Add(TKunde.create(mAndererKunde));
-            mPapierDrucker.Sprachen := mSprachenListePB;
-            // Freigabe erfolgt mit Aufruf mWirkStoffPruefSatzListe.Free
-            mPruefSatz := TPruefsatz.create(PSatz, TAnalyse.create(AnSatz));
-            mPruefSatzListe.AddObject(IntToStr(i), mPruefSatz);
-            // Alte Formulare löschen
-            CheckFormulare(PSatz,
-                           mAndererKunde.Nummer,
-                           mNeuErstelltePB);
-
-            mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-                                                           TAnalyse.create(AnSatz),
-                                                           TKunde.create(KuSatz)));
-            DruckePruefBericht(false, // Ohne Logo
-                               false, // AI-Flag
-                               mAndererKunde.Nummer,
-                               Data,
-                               PSatz,
-                               AnSatz,
-                               mPapierDrucker,
-                               (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
-                               nil, // aSprachen
-                               mSeitenZaehler02);
-            TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(Calls.ZugriffKomplettName,
-                                                                            getPI_Nr,
-                                                                            PSatz.ULfd,
-                                                                            PSatz.Analyseart,
-                                                                            mDruckZeitpunktPDF);
-            if mPDF_Drucker <> nil then
-            begin
-              fKundenToExcelPB.Clear;
-              mExportParameterList := CheckKundeToCsvList(mAndererKunde.Nummer);
-              // MS 28.03.2018
-              // Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
+              fPruefSatz := PSatz;
+              GetAnalyseart(Data.PruefAuftrag[i].Art, AnSatz);
               // MS 24.01.2019
-              mPDF_Drucker.Sprachen := mSprachenListePB;
-              mPDF_Drucker.ZielTyp := TZielTyp.ztDrucker;
+              PSatz.POA := Data.PruefAuftrag[i].POA;
+
+              if not EvalPoa(i,
+                             mSprachenListePB,
+                             mPapierDrucker,
+                             PSatz,
+                             mSeitenZaehler02,
+                             [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                              TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
+                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
+                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier])
+              then exit;
+
+              if (PSatz.PbKorrNr > 0)
+              and not fProbeManager.CheckA_Version(PSatz,
+                                                   AnSatz,
+                                                   mSprachenListePB[0])
+              then exit;
+
+              mPapierDrucker.Sprachen := mSprachenListePB;
               // MS 10.03.2021
-              mPDF_Drucker.KundeNr := KuSatz.Nummer;
-              mPDF_Drucker.KundenIndex := cDruckAufAnderenKunden;
-              mPDF_Drucker.PI := getPI_Nr;
-              mPDF_Drucker.PB_Nr := GetPiKey(PSatz.PBDat, PSatz.PBLfd);
-              mPDF_Drucker.AnalyseNr := PSatz.Analyseart;
-              mPDF_Drucker.ArchivierungsDoppel := true;
-              mPDF_Drucker.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
-              mPDF_Drucker.PDF_Erstellen := true;
-              mPDF_Drucker.Titel := cxPI + getPI_Nr;
-              // Jetzt den PB drucken
-              DruckePruefBericht(true,
+              mPapierDrucker.ZielTyp := TZielTyp.ztDrucker;
+              mPapierDrucker.KundeNr := KuSatz.Nummer;
+              mPapierDrucker.PI := getPI_Nr;
+              mPapierDrucker.PB_Nr := GetPiKey(PSatz.PBDat, PSatz.PBLfd);
+              mPapierDrucker.AnalyseNr := PSatz.Analyseart;
+              mPapierDrucker.KundenIndex := cDruckAufAnderenKunden;
+              // Drucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+              mPapierDrucker.Titel := cxPI + GetPiKey(PSatz.PiDat, PSatz.PiLfd);
+              mProbe.KundenListe.Add(TKunde.create(mAndererKunde));
+              mPapierDrucker.Sprachen := mSprachenListePB;
+              // Freigabe erfolgt mit Aufruf mWirkStoffPruefSatzListe.Free
+              mPruefSatz := TPruefsatz.create(PSatz, TAnalyse.create(AnSatz));
+              mPruefSatzListe.AddObject(IntToStr(i), mPruefSatz);
+              // Alte Formulare löschen
+              CheckFormulare(PSatz,
+                             mAndererKunde.Nummer,
+                             mNeuErstelltePB);
+
+              mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
+                                                             TAnalyse.create(AnSatz),
+                                                             TKunde.create(KuSatz)));
+              DruckePruefBericht(false, // Ohne Logo
                                  false, // AI-Flag
                                  mAndererKunde.Nummer,
                                  Data,
                                  PSatz,
                                  AnSatz,
-                                 mPDF_Drucker,
-                                 (Sender = PbDruckButton),
-                                 mSprachenListePB,
+                                 mPapierDrucker,
+                                 (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
+                                 nil, // aSprachen
                                  mSeitenZaehler02);
-              // Wirkstoff -> Drucker4
-              CheckWirkstoff(mEvalData,
-                             PSatz,
-                             mPDF_Drucker.WirkstoffListPDF,
-                             KuSatz,
-                             AnSatz,
-                             mWirkstoffeEinbindeninPB);
-              // Bruker -Drucker4
-              CheckBruker(mEvalData, PSatz, mPDF_Drucker, KuSatz, AnSatz);
+              TPerformanceInfoData.Static_U_DruckZeitpunktPDF_PerformanceInfo(Calls.ZugriffKomplettName,
+                                                                              getPI_Nr,
+                                                                              PSatz.ULfd,
+                                                                              PSatz.Analyseart,
+                                                                              mDruckZeitpunktPDF);
+              if mPDF_Drucker <> nil then
+              begin
+                fKundenToExcelPB.Clear;
+                mExportParameterList := CheckKundeToCsvList(mAndererKunde.Nummer);
+                // MS 28.03.2018
+                // Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
+                // MS 24.01.2019
+                mPDF_Drucker.Sprachen := mSprachenListePB;
+                mPDF_Drucker.ZielTyp := TZielTyp.ztDrucker;
+                // MS 10.03.2021
+                mPDF_Drucker.KundeNr := KuSatz.Nummer;
+                mPDF_Drucker.KundenIndex := cDruckAufAnderenKunden;
+                mPDF_Drucker.PI := getPI_Nr;
+                mPDF_Drucker.PB_Nr := GetPiKey(PSatz.PBDat, PSatz.PBLfd);
+                mPDF_Drucker.AnalyseNr := PSatz.Analyseart;
+                mPDF_Drucker.ArchivierungsDoppel := true;
+                mPDF_Drucker.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
+                mPDF_Drucker.PDF_Erstellen := true;
+                mPDF_Drucker.Titel := cxPI + getPI_Nr;
+                // Jetzt den PB drucken
+                DruckePruefBericht(true,
+                                   false, // AI-Flag
+                                   mAndererKunde.Nummer,
+                                   Data,
+                                   PSatz,
+                                   AnSatz,
+                                   mPDF_Drucker,
+                                   (Sender = PbDruckButton),
+                                   mSprachenListePB,
+                                   mSeitenZaehler02);
+                // Wirkstoff -> Drucker4
+                CheckWirkstoff(mEvalData,
+                               PSatz,
+                               mPDF_Drucker.WirkstoffListPDF,
+                               KuSatz,
+                               AnSatz,
+                               mWirkstoffeEinbindeninPB);
+                // Bruker -Drucker4
+                CheckBruker(mEvalData, PSatz, mPDF_Drucker, KuSatz, AnSatz);
+              end; // if
             end; // if
           end; // if
-        end; // if
-      end; // for
+        end; // for
 
-      // Prognose
-      mProbe.LadisProbe := Data;
-      if (mProbe.KundenListe.Count > 0)
-      then TPrognose.StaticDoPrognose(mProbe,
-                                      Zugriff.Nummer,
-                                      false // false ->  // Ohne Prognose-Protokoll
-                                      );
+        // Prognose
+        mProbe.LadisProbe := Data;
+        if (mProbe.KundenListe.Count > 0)
+        then TPrognose.StaticDoPrognose(mProbe,
+                                        Zugriff.Nummer,
+                                        false // false ->  // Ohne Prognose-Protokoll
+                                        );
 
-      mEvalData.Probe.LadisProbe := Data;
-      mEvalData.MessageWin := Handle;
-      // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      try
+        mEvalData.Probe.LadisProbe := Data;
+        mEvalData.MessageWin := Handle;
+        // PostMessage sendet die Daten "mEvalData" für die Synchronisation der DB
         PostMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
                     integer(mEvalData),
-                    integer(cEvalDataFreeMem));
-      except
-        FreeAndNil(mEvalData);
-        raise;
-      end;
-    end; // if
+                    0);
+        Application.ProcessMessages;
+      end; // if
 
-    if Assigned(mPDF_Drucker) then
-    begin
-      if (mPDF_Drucker.PrintPageNr > 0)
-      then mPDF_Drucker.Print;
-    end; // if
+      if Assigned(mPDF_Drucker) then
+      begin
+        if (mPDF_Drucker.PrintPageNr > 0)
+        then mPDF_Drucker.Print;
+      end; // if
 
-    if (mPruefSatzListe.Count > 0)
-    then begin
-      for i := 0 to mPruefSatzListe.Count - 1
-      do begin
-        GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart, AnSatz);
-        mDruckeAI := TDru.create();
-        try
-          mDruckeAI.ProbenAnalysenListePtr := ProbenAnalysenListe;
-          mDruckeAI.Reset(cPDF_DruckerNr);
-          mDruckeAI.Sprachen := mSprachenListePB;
-          mDruckeAI.ZielTyp := TZielTyp.ztPDF;
-          mDruckeAI.KundeNr := KuSatz.Nummer;
-          mDruckeAI.KundenIndex := cDruckAufAnderenKunden;
-          mDruckeAI.PI := getPI_Nr;
-          mDruckeAI.PB_Nr := GetPiKey(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBDat,
-                                      TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBLfd);
-          mDruckeAI.AnalyseNr := TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart;
-          mDruckeAI.ArchivierungsDoppel := false;
-          mDruckeAI.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
-          mDruckeAI.PDF_Erstellen := false;
-          DruckeAI(KuSatz,
-                   AnSatz,
-                   mDruckeAI,
-                   TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
-                   (Sender = PbDruckButton) // aEinBerichtWennMehrsprachig
-                  );
-          if (mDruckeAI.PrintPageNr > 0)
-          then mDruckeAI.Print;
-        finally
-          mDruckeAI.Free;
-        end;
-      end; // for
-    end; // if
+      if (mPruefSatzListe.Count > 0)
+      then begin
+        for i := 0 to mPruefSatzListe.Count - 1
+        do begin
+          GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart, AnSatz);
+          mDruckeAI := TDru.create();
+          try
+            mDruckeAI.ProbenAnalysenListePtr := ProbenAnalysenListe;
+            mDruckeAI.Reset(cPDF_DruckerNr);
+            mDruckeAI.Sprachen := mSprachenListePB;
+            mDruckeAI.ZielTyp := TZielTyp.ztPDF;
+            mDruckeAI.KundeNr := KuSatz.Nummer;
+            mDruckeAI.KundenIndex := cDruckAufAnderenKunden;
+            mDruckeAI.PI := getPI_Nr;
+            mDruckeAI.PB_Nr := GetPiKey(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBDat,
+                                        TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBLfd);
+            mDruckeAI.AnalyseNr := TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart;
+            mDruckeAI.ArchivierungsDoppel := false;
+            mDruckeAI.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
+            mDruckeAI.PDF_Erstellen := false;
+            DruckeAI(KuSatz,
+                     AnSatz,
+                     mDruckeAI,
+                     TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
+                     (Sender = PbDruckButton) // aEinBerichtWennMehrsprachig
+                    );
+            if (mDruckeAI.PrintPageNr > 0)
+            then mDruckeAI.Print;
+          finally
+            mDruckeAI.Free;
+          end;
+        end; // for
+      end; // if
 
-    if (mPapierDrucker.PrintPageNr > 0)
-    then mPapierDrucker.Preview;
+      if (mPapierDrucker.PrintPageNr > 0)
+      then mPapierDrucker.Preview;
 
-    CheckEmailPB_Aenderung(mNeuErstelltePB,
-                           TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
-  finally
-    mNeuErstelltePB.Free;
-    mPruefSatzListe.Free;
-
-    if Assigned(mPapierDrucker)
-    then mPapierDrucker.Free;
-
-    if Assigned(mPDF_Drucker)
-    then mPDF_Drucker.Free;
-
-    mSprachenListePB.Free;
-    mProbe.Free;
-  end;
-  // MS 11.07.2021
-  // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
-  // Im Moment allerdings nur für Kunde "Apisol", der die Daten in seiner Software "Nevis" einliest
-  if fKundenToExcelPB.Count > 0
-  then begin
-    try
-      // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
-      for mExportToExcelNevis in fKundenToExcelPB do
-        mExportToExcelNevis.Value.MakeExcel(Main.CurrentConString, mExcelDateiname);
+      CheckEmailPB_Aenderung(mNeuErstelltePB,
+                             TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
     finally
-      FreeAndNil(fKundenToExcelPB);
-    end;
-  end;//if
+      mNeuErstelltePB.Free;
+      mPruefSatzListe.Free;
 
-  DoCsvDatei(fKundeEx);
-  DoPollenCsvDatei(fKundeEx);
+      if Assigned(mPapierDrucker)
+      then mPapierDrucker.Free;
+
+      if Assigned(mPDF_Drucker)
+      then mPDF_Drucker.Free;
+
+      mSprachenListePB.Free;
+      mProbe.Free;
+    end;
+    // MS 11.07.2021
+    // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
+    // Im Moment allerdings nur für Kunde "Apisol", der die Daten in seiner Software "Nevis" einliest
+    if fKundenToExcelPB.Count > 0
+    then begin
+      try
+        // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
+        for mExportToExcelNevis in fKundenToExcelPB do
+          mExportToExcelNevis.Value.MakeExcel(Main.CurrentConString, mExcelDateiname);
+      finally
+        FreeAndNil(fKundenToExcelPB);
+      end;
+    end;//if
+
+    DoCsvDatei(fKundeEx);
+    DoPollenCsvDatei(fKundeEx);
+  finally
+    FreeAndNil(mEvalData);
+  end;
 end;
 
 procedure TProbeEin.PbDruckButtonClick(Sender: TObject);
@@ -10177,22 +10177,18 @@ begin
         fHoneytraceSammelList.Clear;
       end;//if
 
-      try
-        if (mPrNr in [4, 5])
-        then begin
-          mEvalData.Probe.LadisProbe := Data;
-          mEvalData.MessageWin := Handle;
-          // PostMessage sendet die Daten "mEvalData" fÃ¼r die Synchronisation der DB
-          // Der Speicher beim Aufruf von der Methode -> cOnEvalDB_Call freigegeben
-          PostMessage(Application.MainFormHandle,
-                      cOnEvalDB_Call,
-                      integer(mEvalData),
-                      integer(cEvalDataFreeMem));
-        end; // if
-      except
-        FreeAndNil(mEvalData);
-        raise;
-      end;
+      if (mPrNr in [4, 5])
+      then begin
+        mEvalData.Probe.LadisProbe := Data;
+        mEvalData.MessageWin := Handle;
+        // PostMessage sendet die Daten "mEvalData" fÃ¼r die Synchronisation der DB
+        // Der Speicher beim Aufruf von der Methode -> cOnEvalDB_Call freigegeben
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    0);
+        Application.ProcessMessages;
+      end; // if
     finally
       mAnalysenCheckListe.Free;
 
@@ -10247,18 +10243,30 @@ begin
     CheckEmailPB_Aenderung(mNeuErstelltePB,
                            TPruefSatz.StaticGetPB(mLadisPruefSatz.PbDat,mLadisPruefSatz.PbLfd));
   finally
-    mNeuErstelltePB.Free;
-    mCheckedKomplettPDF.Free;
-    mWirkstoff_PDF_List.Free;
+    if Assigned(mEvalData) then
+      FreeAndNil(mEvalData);
 
-    if Assigned(F_Heristo)
-    then FreeAndNil(F_Heristo);
+    if Assigned(mNeuErstelltePB) then
+      FreeAndNil(mNeuErstelltePB);
+
+    if Assigned(mCheckedKomplettPDF) then
+      FreeAndNil(mCheckedKomplettPDF);
+
+    if Assigned(mWirkstoff_PDF_List) then
+      FreeAndNil(mWirkstoff_PDF_List);
+
+    if Assigned(F_Heristo) then
+      FreeAndNil(F_Heristo);
 
     if Assigned(mDrucker) then
       FreeAndNil(mDrucker);
 
-    F_PB_PruefenInXML.Free;
-    FreeAndNil(FPI_XML_Data);
+    if Assigned(F_PB_PruefenInXML) then
+      FreeAndNil(F_PB_PruefenInXML);
+
+    if Assigned(FPI_XML_Data) then
+      FreeAndNil(FPI_XML_Data);
+
     PdfDruckButton.Enabled := true;
     PbPdfDruckButton.Enabled := true;
     PbDruckButton.Enabled := true;
@@ -12237,18 +12245,17 @@ begin
 
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
-        try
-          PostMessage(Application.MainFormHandle,
-                      cOnEvalDB_Call,
-                      integer(mEvalData),
-                      Integer(cEvalDataFreeMem));
-        except
-          FreeAndNil(mEvalData);
-          raise;
-        end;
+        PostMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData),
+                    0);
+        Application.ProcessMessages;
       finally
         if Assigned(mProbe)
         then FreeAndNil(mProbe);
+
+        if Assigned(mEvalData) then
+          FreeAndNil(mEvalData);
       end;
     except
       on E: Exception
