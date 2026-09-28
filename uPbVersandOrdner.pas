@@ -17,6 +17,7 @@ type
       fMitarbeiterNr: Integer;
       fMitInfo: Boolean;
       fQuellOrdner: string;
+      fMainFormHandle: HWND;
     class var
       fStaticLockZielOrdner: TCriticalSection;
       fStaticLockQuellOrdner: TCriticalSection;
@@ -28,6 +29,7 @@ type
     procedure SetMitInfo(const Value: Boolean);
     function GetQuellOrdner: string;
     function GetZielOrdner: string;
+    procedure MeldeOrdnerFehler(const aText: string);
   protected
     procedure ExecutePrim; override;
   public
@@ -47,7 +49,7 @@ type
 implementation
 
 
-uses Typen, System.IOUtils, uPbVersand, dDB;
+uses Typen, System.IOUtils, uPbVersand, dDB, ActiveX;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandOrdner ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -56,57 +58,97 @@ constructor TPbVersandOrdner.Create(const aQuellOrdner, aZielOrdner: string; aMi
 begin
   inherited Create;
   Priority := tpLowest;
-  ZielOrdner := IncludeTrailingBackslash(aZielOrdner);
-  QuellOrdner := IncludeTrailingBackslash(aQuellOrdner);
+
+  // Handle hier holen: Create laeuft im Hauptthread, ExecutePrim nicht.
+  if Assigned(Application.MainForm)
+  then fMainFormHandle := Application.MainForm.Handle
+  else fMainFormHandle := 0;
+
+  ZielOrdner  := aZielOrdner;    // Setter haengt den Backslash bereits an
+  QuellOrdner := aQuellOrdner;
   fPbVersandDB := TPbVersandDB.Create(DataDB.VersandCon);
   fMitarbeiterNr := aMitarbeiterNr;
   fPbVersandManager := aPbVersandManager;
 
   if DirectoryExists(aQuellOrdner)
   and DirectoryExists(aZielOrdner)
-  then ContinueWork;
+  then ContinueWork
+  else MeldeOrdnerFehler(Format('TPbVersandOrdner -> Ordner nicht erreichbar, Thread wird nicht gestartet (Quelle: "%s", Ziel: "%s")!',[aQuellOrdner, aZielOrdner]));
 end;
 
 destructor TPbVersandOrdner.Destroy;
 begin
-  FreeAndNil(fPbVersandDB);
+  // Erst den Thread auslaufen lassen (inherited macht Terminate + WaitFor),
+  // danach erst die Ressourcen freigeben, die ExecutePrim noch benutzt.
   inherited Destroy;
+  FreeAndNil(fPbVersandDB);
 end;
+
+{ Postet eine Fehlermeldung an das Hauptfenster.
+
+  ACHTUNG: Der String wird auf dem Heap angelegt, weil PostMessage asynchron ist
+  und ein lokaler (z.B. per Format erzeugter) String beim Verlassen der Methode
+  bereits freigegeben waere. Der Handler von cOnOrdnerNotExists MUSS den Zeiger
+  nach dem Auslesen mit StrDispose freigeben. }
+procedure TPbVersandOrdner.MeldeOrdnerFehler(const aText: string);
+var
+  mText: PChar;
+begin
+  if (fMainFormHandle = 0) then
+    exit;
+
+  mText := StrNew(PChar(aText));
+  if not PostMessage(fMainFormHandle, cOnOrdnerNotExists, WPARAM(mText), 0) then
+    StrDispose(mText);   // Message-Queue voll / Fenster weg -> kein Empfaenger, der freigibt
+end;
+
 
 procedure TPbVersandOrdner.ExecutePrim;
 var
-  mInfoListe: TStringList;
+  mQuelle, mZiel: string;
+  mCoInit: HRESULT;
 begin
   try
-    if (Trim(QuellOrdner) = '')
-    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar('TPbVersandOrdner -> Quell-Ordner ist nicht gesetzt!')),0);
-
-    if not (DirectoryExists(QuellOrdner))
-    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar(Format('TPbVersandOrdner -> Kein Zugriff auf Quell-Ordner: "%s"!', [QuellOrdner]))),0);
-
-    if (Trim(ZielOrdner) = '')
-    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar('TPbVersandOrdner -> Ziel-Ordner ist nicht gesetzt!')),0);
-
-    if not (DirectoryExists(ZielOrdner))
-    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar(Format('TPbVersandOrdner -> Kein Zugriff auf Ziel-Ordner: "%s"!', [ZielOrdner]))),0);
-
-    StaticLock.Acquire;
+    // ADO ist COM: jeder Thread braucht seine eigene Initialisierung.
+    mCoInit := CoInitializeEx(nil, COINIT_APARTMENTTHREADED);
     try
-      mInfoListe := TStringList.Create();
+      mQuelle := QuellOrdner;
+      mZiel   := ZielOrdner;
+
+      if (Trim(mQuelle) = '') then begin
+        MeldeOrdnerFehler('TPbVersandOrdner -> Quell-Ordner ist nicht gesetzt!');
+        exit;
+      end;
+
+      if not DirectoryExists(mQuelle) then begin
+        MeldeOrdnerFehler(Format('TPbVersandOrdner -> Kein Zugriff auf Quell-Ordner: "%s"!', [mQuelle]));
+        exit;
+      end;
+
+      if (Trim(mZiel) = '') then begin
+        MeldeOrdnerFehler('TPbVersandOrdner -> Ziel-Ordner ist nicht gesetzt!');
+        exit;
+      end;
+
+      if not DirectoryExists(mZiel) then begin
+        MeldeOrdnerFehler(Format('TPbVersandOrdner -> Kein Zugriff auf Ziel-Ordner: "%s"!', [mZiel]));
+        exit;
+      end;
+
+      StaticLock.Acquire;
       try
         try
           OrdnerDurchsuchen;
         except
-          on E : EPbVersandAbbruch
+          on E: EPbVersandAbbruch
           do exit;
-          on E : Exception
-          do raise
         end;
       finally
-        mInfoListe.Free;
+        StaticLock.Release;
       end;
     finally
-      StaticLock.Release;
+      if Succeeded(mCoInit) then
+        CoUninitialize;   // nicht bei RPC_E_CHANGED_MODE
     end;
   finally
     // Thread anhalten.
@@ -136,39 +178,48 @@ end;
 
 procedure TPbVersandOrdner.KopiereDateien;
 const
-  cDateiTypen : array[0..2] of string[10] = ('PDF',cExelExtension,'XML');
+  cDateiTypen : array[0..2] of string = ('PDF', cExelExtension, 'XML');
+  // FAT/SMB liefert Zeitstempel nur im 2-Sekunden-Raster -> Toleranz statt exaktem Vergleich
+  cZeitToleranz = 2 / (24 * 60 * 60);
 var
-  mQuellRec , mZielRec:TSearchRec;
-  mNurDateiname : string;
-  mDateiHandle : THandle;
-  mQuellFileTime: TFileTime;
-  mZielFileTime: TFileTime;
+  mQuellRec: TSearchRec;
+  mQuelle, mZiel: string;
+  mQuellDatei, mZielDatei: string;
+  mZielZeit: TDateTime;
   I: Integer;
 begin
   StaticLock.Acquire;
   try
-    for I := 0 to Length(cDateiTypen)-1 do begin
-      FillChar(mQuellRec,SizeOf(mQuellRec),0);
-      mDateiHandle := FindFirst(QuellOrdner + '*.' + cDateiTypen[i],faAnyFile, mQuellRec);
-      while (mDateiHandle = 0) do begin
-        try
-          if (mQuellRec.Attr = faDirectory) then
+    mQuelle := QuellOrdner;   // Getter nehmen Locks -> nicht in der Schleife aufrufen
+    mZiel   := ZielOrdner;
+
+    for I := Low(cDateiTypen) to High(cDateiTypen) do
+    begin
+      // Kein FillChar auf TSearchRec: Name ist ein managed string, FillChar
+      // wuerde den Refcount umgehen und Speicher lecken.
+      if (FindFirst(mQuelle + '*.' + cDateiTypen[I], faAnyFile, mQuellRec) <> 0) then
+        continue;
+      try
+        // Continue springt in einer repeat-Schleife auf die until-Bedingung,
+        // FindNext wird also in jedem Fall ausgefuehrt.
+        repeat
+          if ((mQuellRec.Attr and faDirectory) <> 0) then
             continue;
 
-          mNurDateiname := TPath.GetFileName(mQuellRec.Name);
-          if (FileExists(ZielOrdner + mNurDateiname))
-          then begin
-            FindFirst(ZielOrdner + mNurDateiname,faAnyFile, mZielRec);
-            FileTimeToLocalFileTime(mQuellRec.FindData.ftLastWriteTime, mQuellFileTime);
-            if(mZielRec.TimeStamp = mQuellRec.TimeStamp)
-            then continue;
-          end; //if
+          mQuellDatei := mQuelle + mQuellRec.Name;
+          mZielDatei  := mZiel + mQuellRec.Name;
 
-          CopyFile(Pchar(QuellOrdner + mQuellRec.Name),Pchar(ZielOrdner + mNurDateiname),false);
-        finally
-          mDateiHandle  := FindNext(mQuellRec);
-        end;
-      end; //while
+          // FileAge statt FindFirst: kein Suchhandle, keine Exception, kein Leck.
+          if FileAge(mZielDatei, mZielZeit)
+          and (Abs(mZielZeit - mQuellRec.TimeStamp) < cZeitToleranz) then
+            continue;
+
+          if not CopyFile(PChar(mQuellDatei), PChar(mZielDatei), False) then
+            MeldeOrdnerFehler(Format('TPbVersandOrdner -> Kopieren von "%s" nach "%s" fehlgeschlagen (Fehler %d)!',[mQuellDatei, mZielDatei, GetLastError]));
+        until (FindNext(mQuellRec) <> 0);
+      finally
+        SysUtils.FindClose(mQuellRec);   // qualifiziert wegen Windows.FindClose
+      end;
     end;//for
   finally
     StaticLock.Release;
@@ -213,29 +264,33 @@ end;
 //1 Loesche Dateien aus dem Ziel-Ordner, die nicht (mehr) im Quell-Ordner sind.
 procedure TPbVersandOrdner.SyncZielOrdner;
 var
-  mZielRec :TSearchRec;
-  mNurDateiname : string;
-  mDateiHandle : THandle;
-  mQuellFileTime: TFileTime;
-  mZielFileTime: TFileTime;
+  mZielRec: TSearchRec;
+  mQuelle, mZiel: string;
+  mZielDatei: string;
 begin
   StaticLock.Acquire;
   try
-    FillChar(mZielRec,SizeOf(mZielRec),0);
-    mDateiHandle := FindFirst(ZielOrdner + '*',faAnyFile, mZielRec);
-    while (mDateiHandle = 0) do begin
-      try
-        if (mZielRec.Attr = faDirectory) then
+    mQuelle := QuellOrdner;
+    mZiel   := ZielOrdner;
+
+    if (FindFirst(mZiel + '*', faAnyFile, mZielRec) <> 0) then
+      exit;
+    try
+      repeat
+        // Maske '*' liefert auch '.' und '..' -> Bitmaske pruefen, nicht auf Gleichheit
+        if ((mZielRec.Attr and faDirectory) <> 0) then
           continue;
 
-        mNurDateiname := TPath.GetFileName(mZielRec.Name);
-        if not (FileExists(QuellOrdner + mNurDateiname)) then
-          DeleteFile(PWideChar(ZielOrdner + mNurDateiname));
+        if FileExists(mQuelle + mZielRec.Name) then
+          continue;
 
-      finally
-        mDateiHandle  := FindNext(mZielRec);
-      end;
-    end; //while
+        mZielDatei := mZiel + mZielRec.Name;
+        if not SysUtils.DeleteFile(mZielDatei) then   // qualifiziert wegen Windows.DeleteFile
+          MeldeOrdnerFehler(Format('TPbVersandOrdner -> Loeschen von "%s" fehlgeschlagen (Fehler %d)!', [mZielDatei, GetLastError]));
+      until (FindNext(mZielRec) <> 0);
+    finally
+      SysUtils.FindClose(mZielRec);
+    end;
   finally
     StaticLock.Release;
   end;
