@@ -982,7 +982,6 @@ end;
 
 procedure TEvalDB.DoBarcode;
 begin
-  StaticLock.Acquire;
   try
     if Assigned(BarCode)
     then TKonfigData.StaticSaveBarcode( BarCode.Name,
@@ -992,8 +991,6 @@ begin
   finally
     if Assigned(BarCode)
     then FreeAndNil(fBarCode);
-
-    StaticLock.Release;
   end;
 end;
 
@@ -1331,13 +1328,8 @@ var
 begin
   mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
   try
-    StaticLock.Acquire;
-    try
-      mPA_ProbenAnalyseListe.AddRange(fPA_ProbenanalyseListe.toArray);
-      fPA_ProbenAnalyseListe.Clear;
-    finally
-      StaticLock.Release;
-    end;
+    mPA_ProbenAnalyseListe.AddRange(fPA_ProbenanalyseListe.toArray);
+    fPA_ProbenAnalyseListe.Clear;
   finally
     mPA_ProbenanalyseListe.Free;
   end;
@@ -1356,7 +1348,7 @@ begin
       mTmpEvalDataList.AddRange(fEvalDataList);
       fEvalDataList.Clear;
     finally
-      StaticLock.Release
+      StaticLock.Release;
     end;
 
     for i := 0 to mTmpEvalDataList.Count-1 do
@@ -1553,15 +1545,26 @@ var
   i, mDbID: Integer;
   mPI64: int64;
   mPtrVersand: TPbVersand;
+  mPruefsatzListeEx: TLadisPruefSatzListe;
+  mPbVersandListe: TPbVersandListe;
 begin
   if not Assigned(fPbVersandManager)
   then exit;
 
-  StaticLock.Acquire;
+  mPruefsatzListeEx:= TLadisPruefSatzListe.Create;
+  mPbVersandListe:= TPbVersandListe.Create;
   try
-    for I := 0 to fPbVersandListe.Count - 1
+    StaticLock.Acquire;
+    try
+      mPbVersandListe.AddRange(PbVersandListe);
+      PbVersandListe.Clear;
+    finally
+      StaticLock.Release;
+    end;
+
+    for I := 0 to mPbVersandListe.Count - 1
     do begin
-      mPtrVersand := TPbVersand(PbVersandListe[i]);
+      mPtrVersand := TPbVersand(mPbVersandListe[i]);
       fPbVersandDB.LadeVersandDaten(mPtrVersand.PbMitVersion,
                                     [pbvsNeu,
                                      pbvsNeuOhneDatei,
@@ -1586,11 +1589,19 @@ begin
                               mDbID
                               );
     end;//for
-    fPbVersandListe.Clear;
 
-    for I := 0 to fPruefsatzListeEx.Count-1
+    StaticLock.Acquire;
+    try
+      mPruefsatzListeEx.AddRange(fPruefsatzListeEx);
+      fPruefsatzListeEx.Clear;
+    finally
+      StaticLock.Release;
+    end;
+
+
+    for I := 0 to mPruefsatzListeEx.Count-1
     do begin
-      mPruefsatz := fPruefsatzListeEx[i].LadisPruefsatz;
+      mPruefsatz := mPruefsatzListeEx[i].LadisPruefsatz;
       // Pruefsaetze ohne PB-Datum nicht berücksichtigen
       if (mPruefsatz.PbDat <= 0)
       then continue;
@@ -1648,9 +1659,12 @@ begin
         fPbVersandDB.SelectQuery.Next;
       end;//while
     end;//for
-    fPruefsatzListeEx.Clear;
   finally
-    StaticLock.Release
+    if Assigned(mPruefsatzListeEx) then
+      mPruefsatzListeEx.Free;
+
+    if Assigned(mPbVersandListe) then
+      mPbVersandListe.Free;
   end;
 end;
 
@@ -1908,16 +1922,11 @@ begin
   if not Assigned(aPruefSatzListe)
   then exit;
 
-  StaticLock.Acquire;
-  try
-    for I := 0 to aPruefSatzListe.Count - 1 do
-    begin
-      mLadisPruefSatz:= TLadisPruefSatz.Create;
-      mLadisPruefSatz.LadisPruefsatz := aPruefSatzListe[i].LadisPruefsatz;
-      fPruefsatzListeEx.AddRange(mLadisPruefSatz);
-    end;
-  finally
-    StaticLock.Release;
+  for I := 0 to aPruefSatzListe.Count - 1 do
+  begin
+    mLadisPruefSatz:= TLadisPruefSatz.Create;
+    mLadisPruefSatz.LadisPruefsatz := aPruefSatzListe[i].LadisPruefsatz;
+    fPruefsatzListeEx.AddRange(mLadisPruefSatz);
   end;
 end;
 
@@ -2305,18 +2314,13 @@ begin
     // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
     // Damit keine Probleme auftreten, unbedingt sperren!
     // Siehe Methode "ExecutePrim"
-    StaticLock.Acquire;
-    try
-      // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
-      AddProbeZuBearbeitungsListe(aEvalData);
-      // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
-      FuellePruefsatzliste(aEvalData.PruefListe);
-      FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
-      FuelleVersandListe(aEvalData.PbVersandListe);
-      FuelleBarcode(aEvalData.Barcode);
-    finally
-      StaticLock.Release;
-    end;
+    // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
+    AddProbeZuBearbeitungsListe(aEvalData);
+    // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
+    FuellePruefsatzliste(aEvalData.PruefListe);
+    FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
+    FuelleVersandListe(aEvalData.PbVersandListe);
+    FuelleBarcode(aEvalData.Barcode);
 
     if (Status = TThreadStatus.thrAngehalten)
     then ContinueWork;
