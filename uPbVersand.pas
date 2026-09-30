@@ -19,6 +19,7 @@ const
 
 type
   IPbVersand = interface(IProbenAnalyse)
+    ['{9AFE4409-1C2D-4C96-931F-712DEEB825B3}']
     function GetDatei: string; stdcall;
     function GetNurDateiname: string; stdcall;
     function GetEigeneMail: Boolean; stdcall;
@@ -89,7 +90,13 @@ type
     property NurDateiname: string read GetNurDateiname;
     property Bemerkung: string read GetBemerkung write SetBemerkung;
     property BemerkungPbWesen: string read GetBemerkungPbWesen write SetBemerkungPbWesen;
-    property EmailAdressen: TStringlist read fEmailAdressen write fEmailAdressen;
+    {{
+    Die Liste wird im Konstruktor angelegt und im Destruktor freigegeben, gehoert
+    also der Klasse. Deswegen kein Schreibzugriff: eine Zuweisung von aussen wuerde
+    die vorhandene Liste verwaisen lassen (Leak) und den Destruktor zu einem
+    Double-Free machen. Inhalt aendern ueber "EmailAdressen.Assign(...)".
+    }
+    property EmailAdressen: TStringlist read fEmailAdressen;
     property UnformatedFileTimeStamp: string read fUnformatedFileTimeStamp write fUnformatedFileTimeStamp;
     property DbID: Integer read fDbID write fDbID;
     property FormatedFileTimestamp: string read GetFormatedFileTimestamp;
@@ -100,24 +107,24 @@ type
   TPbVersandListe = class(TProbenAnalysenListe)
   public
     type
-      TSortKundeNrEineMail = class(TComparer<IPbVersand>)
-        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      TSortKundeNrEineMail = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortDatei = class(TComparer<IPbVersand>)
-        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      TSortDatei = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortBrukerFehlt = class(TComparer<IPbVersand>)
-        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      TSortBrukerFehlt = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortPbKundeFormularTypDatei = class(TComparer<IPbVersand>)
-        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      TSortPbKundeFormularTypDatei = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
-      TSortPbFormularTypDatei = class(TComparer<IPbVersand>)
-        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      TSortPbFormularTypDatei = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
     function FindPB(const aPbMitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -178,11 +185,17 @@ begin
 end;
 
 function TPbVersand.Copy: IProbenAnalyse;
+var
+  mKopie: IPbVersand;
 begin
-  result := TPbVersand.Create(Datei,PbMitVersion,PI, Analyse, AnalyseName,DataRowID,
+  mKopie := TPbVersand.Create(Datei,PbMitVersion,PI, Analyse, AnalyseName,DataRowID,
                               KundeNr, KundeName, EigeneMail, Status, Ok, ULfd, Bemerkung,
                               BemerkungPbWesen, DbID, UnformatedFileTimeStamp, FormularTyp,
                               Boolean(Genehmigt), PA, PortalNotizen, Termindatum );
+  // "BrukerFehlt" wird nicht ueber den Konstruktor gesetzt und muss deswegen
+  // hier ausdruecklich uebernommen werden.
+  mKopie.BrukerFehlt := BrukerFehlt;
+  result := mKopie;
 end;
 
 function TPbVersand.GetBemerkung: string;
@@ -287,14 +300,28 @@ begin
 end;
 
 class procedure TPbVersand.StaticFuelleVersandStatusListe(aListe: TStrings; aWeglassen: TArray<TPbVersandStatus>);
+
+  // "TArray.BinarySearch" setzt ein sortiertes Array voraus. "aWeglassen" wird
+  // von den Aufrufern unsortiert uebergeben, deswegen hier lineare Suche.
+  function IstWegzulassen(aStatus: TPbVersandStatus): Boolean;
+  var
+    mWeglassen: TPbVersandStatus;
+  begin
+    result := false;
+    for mWeglassen in aWeglassen
+    do begin
+      if(mWeglassen = aStatus)
+      then Exit(true);
+    end;
+  end;
+
 var
   I: TPbVersandStatus;
-  mIndex : integer;
 begin
   aListe.Clear;
   for I := Low(TPbVersandStatus) to High(TPbVersandStatus)
   do begin
-    if not TArray.BinarySearch<TPbVersandStatus>(aWegLassen, i, mIndex)
+    if not IstWegzulassen(I)
     then aListe.Add(cPbVersandStatus[i]);
   end;
 end;
@@ -331,8 +358,8 @@ begin
                                      '',
                                      0),
                                      aFindList,
-                                     TComparer<IProbenAnalyse>(mSortDatei),
-                                     false,
+                                     mSortDatei,
+                                     aSorted,
                                      aStartIndex);
   finally
     mSortDatei.Free;
@@ -367,8 +394,8 @@ begin
                                      '',
                                      0), // <-- TPbVersand.Create
                                      aFindList,
-                                     TComparer<IProbenAnalyse>(mSortPB_MitVersion),
-                                     false,
+                                     mSortPB_MitVersion,
+                                     aSorted,
                                      aStartIndex);
   finally
     mSortPB_MitVersion.Free;
@@ -403,8 +430,8 @@ begin
                                      '',
                                      0), // <-- TPbVersand.Create
                                      aFindList,
-                                     TComparer<IProbenAnalyse>(mSortPbKundeFormularTypDatei),
-                                     false,
+                                     mSortPbKundeFormularTypDatei,
+                                     aSorted,
                                      aStartIndex);
   finally
     mSortPbKundeFormularTypDatei.Free;
@@ -417,7 +444,7 @@ var
 begin
   mSortDatei:= TPbVersandListe.TSortDatei.Create;
   try
-    Sort((TComparer<IProbenAnalyse>(mSortDatei)));
+    Sort(mSortDatei);
   finally
     mSortDatei.Free;
   end;
@@ -429,7 +456,7 @@ var
 begin
   mSortPbFormularTypDatei := TPbVersandListe.TSortPbFormularTypDatei.Create;
   try
-    Sort((TComparer<IProbenAnalyse>(mSortPbFormularTypDatei)));
+    Sort(mSortPbFormularTypDatei);
   finally
     mSortPbFormularTypDatei.Free;
   end;
@@ -441,7 +468,7 @@ var
 begin
   mSortPbKundeFormularTypDatei := TPbVersandListe.TSortPbKundeFormularTypDatei.Create;
   try
-    Sort((TComparer<IProbenAnalyse>(mSortPbKundeFormularTypDatei)));
+    Sort(mSortPbKundeFormularTypDatei);
   finally
     mSortPbKundeFormularTypDatei.Free;
   end;
@@ -450,57 +477,77 @@ end;
 {
 *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortBrukerFehlt ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPbVersandListe.TSortBrukerFehlt.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+function TPbVersandListe.TSortBrukerFehlt.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+var
+  mPbVersand1, mPbVersand2: IPbVersand;
 begin
-  result := Integer(aPbVersand1.BrukerFehlt) - Integer(aPbVersand2.BrukerFehlt);
+  mPbVersand1 := aProbenAnalyse1 as IPbVersand;
+  mPbVersand2 := aProbenAnalyse2 as IPbVersand;
+  result := Integer(mPbVersand1.BrukerFehlt) - Integer(mPbVersand2.BrukerFehlt);
 end;
 
 {
 ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortDatei ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPbVersandListe.TSortDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+function TPbVersandListe.TSortDatei.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+var
+  mPbVersand1, mPbVersand2: IPbVersand;
 begin
-  result := CompareStr(aPbVersand1.NurDateiname,aPbVersand2.NurDateiname);
+  mPbVersand1 := aProbenAnalyse1 as IPbVersand;
+  mPbVersand2 := aProbenAnalyse2 as IPbVersand;
+  result := CompareStr(mPbVersand1.NurDateiname,mPbVersand2.NurDateiname);
 end;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPbVersandListe.TSortKundeNrEineMail *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPbVersandListe.TSortKundeNrEineMail.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+function TPbVersandListe.TSortKundeNrEineMail.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+var
+  mPbVersand1, mPbVersand2: IPbVersand;
 begin
-  result := aPbVersand1.KundeNr - aPbVersand1.KundeNr;
+  mPbVersand1 := aProbenAnalyse1 as IPbVersand;
+  mPbVersand2 := aProbenAnalyse2 as IPbVersand;
+  result := mPbVersand1.KundeNr - mPbVersand2.KundeNr;
   if (result = 0)
-  then result := Integer(aPbVersand1.EigeneMail) - Integer(aPbVersand2.EigeneMail);
+  then result := Integer(mPbVersand1.EigeneMail) - Integer(mPbVersand2.EigeneMail);
 end;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortPbFormularTypDatei ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPbVersandListe.TSortPbFormularTypDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+function TPbVersandListe.TSortPbFormularTypDatei.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+var
+  mPbVersand1, mPbVersand2: IPbVersand;
 begin
-  result := CompareStr(aPbVersand1.PbMitVersion, aPbVersand2.PbMitVersion);
+  mPbVersand1 := aProbenAnalyse1 as IPbVersand;
+  mPbVersand2 := aProbenAnalyse2 as IPbVersand;
+  result := CompareStr(mPbVersand1.PbMitVersion, mPbVersand2.PbMitVersion);
   if(result = 0)
   then begin
-    result := Integer(aPbVersand1.FormularTyp) - Integer(aPbVersand2.FormularTyp);
+    result := Integer(mPbVersand1.FormularTyp) - Integer(mPbVersand2.FormularTyp);
     if(result = 0)
-    then  result := CompareStr(aPbVersand1.NurDateiname,aPbVersand2.NurDateiname);
+    then  result := CompareStr(mPbVersand1.NurDateiname,mPbVersand2.NurDateiname);
   end; //if
 end;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPbVersandListe.TSortPbKundeFormularTypDatei *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-function TPbVersandListe.TSortPbKundeFormularTypDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+function TPbVersandListe.TSortPbKundeFormularTypDatei.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+var
+  mPbVersand1, mPbVersand2: IPbVersand;
 begin
-  result := CompareStr(aPbVersand1.PbMitVersion, aPbVersand2.PbMitVersion);
+  mPbVersand1 := aProbenAnalyse1 as IPbVersand;
+  mPbVersand2 := aProbenAnalyse2 as IPbVersand;
+  result := CompareStr(mPbVersand1.PbMitVersion, mPbVersand2.PbMitVersion);
   if(result = 0)
   then begin
-    result := aPbVersand1.KundeNr - aPbVersand2.KundeNr;
+    result := mPbVersand1.KundeNr - mPbVersand2.KundeNr;
     if(result = 0)
     then begin
-      result := Integer(aPbVersand1.FormularTyp) - Integer(aPbVersand2.FormularTyp);
+      result := Integer(mPbVersand1.FormularTyp) - Integer(mPbVersand2.FormularTyp);
       if(result = 0)
-      then  result := CompareStr(aPbVersand1.NurDateiname,aPbVersand2.NurDateiname);
+      then  result := CompareStr(mPbVersand1.NurDateiname,mPbVersand2.NurDateiname);
     end; //if
   end; //if
 end;
