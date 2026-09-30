@@ -773,14 +773,14 @@ begin
 
   // Die Daten kommen aus verschiedenen Units.
   mEvalData := TEvalData(Pointer(Msg.WParam));
-  try
-    if InSendMessage
-    then ReplyMessage(1);
+  if InSendMessage
+  then ReplyMessage(1);
 
+  TEvalDB.StaticLock.Acquire;
+  try
     fEvalDB.SyncDB(mEvalData);
   finally
-    if(Boolean(Msg.LParam) = cEvalDataFreeMem)
-    then FreeAndNil(mEvalData);
+    TEvalDB.StaticLock.Release;
   end;
 end;
 
