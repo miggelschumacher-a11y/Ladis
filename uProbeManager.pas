@@ -4130,7 +4130,6 @@ begin
       else if (mNr>0)
       then FaktuAnlegen(mNr,mKundeNr,mLadisProbe.PiDat);
 
-      // Speicher wird in TMain.OnEvalDB_Call freigegeben
       mEvalData := TEvalData.Create;
       try
         for i:=0 to aULfd.Count-1
@@ -4190,10 +4189,11 @@ begin
           PostMessage(Application.MainFormHandle,
                       cOnEvalDB_Call,
                       Integer(mEvalData),
-                      Integer(cEvalDataFreeMem));
+                      0);
+          Application.ProcessMessages;
         end;//if
       finally
-//        mEvalData.Free;
+        mEvalData.Free;
       end;
 
       if (mLadisProbe.Abgeschlossen=1)

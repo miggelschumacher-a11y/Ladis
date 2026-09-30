@@ -1080,7 +1080,6 @@ var
 begin
   mMerkProbenSatz := Data;
   // j:=ErgebnisGrid.Selection.Top;
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;
   mProbe := TProbe.create;
   try
@@ -1403,7 +1402,6 @@ begin
     then exit;
   end;
 
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;
   try
     for j := mVon to mBis do
@@ -7617,7 +7615,6 @@ begin
             Data,
             ProbenAnalysenListe);
   Merk := Data;
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
   try
     mEvalData.Probe.LadisProbe := Data;
@@ -8814,7 +8811,6 @@ begin
   else if nr > 0
   then FaktuAnlegen(nr, KuNr, Data.PiDat);
 
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben.
   mEvalData := TEvalData.create;
   try
     try
@@ -8955,7 +8951,6 @@ begin
   // MS 10.03.2021
   mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mAndererKunde.Nummer);
   mProbe := TProbe.create;
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.create;;
   try
     mSprachenListePB := TStringlist.create;
@@ -9138,8 +9133,8 @@ begin
 
       if Assigned(mPDF_Drucker) then
       begin
-        if (mPDF_Drucker.PrintPageNr > 0)
-        then mPDF_Drucker.Print;
+        if (mPDF_Drucker.PrintPageNr > 0) then
+          mPDF_Drucker.Print;
       end; // if
 
       if (mPruefSatzListe.Count > 0)
@@ -9182,17 +9177,23 @@ begin
       CheckEmailPB_Aenderung(mNeuErstelltePB,
                              TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd));
     finally
-      mNeuErstelltePB.Free;
-      mPruefSatzListe.Free;
+      if Assigned(mNeuErstelltePB)then
+        mNeuErstelltePB.Free;
 
-      if Assigned(mPapierDrucker)
-      then mPapierDrucker.Free;
+      if Assigned(mPruefSatzListe)then
+        mPruefSatzListe.Free;
 
-      if Assigned(mPDF_Drucker)
-      then mPDF_Drucker.Free;
+      if Assigned(mPapierDrucker)then
+        mPapierDrucker.Free;
 
-      mSprachenListePB.Free;
-      mProbe.Free;
+      if Assigned(mPDF_Drucker)then
+        mPDF_Drucker.Free;
+
+      if Assigned(mSprachenListePB) then
+        mSprachenListePB.Free;
+
+      if Assigned(mProbe) then
+        mProbe.Free;
     end;
     // MS 11.07.2021
     // PB-Daten für Excel werden in "fKundenToExcelPB" in Message-Procedure "OnExportForNevisExcel" gesammelt.
@@ -9211,7 +9212,8 @@ begin
     DoCsvDatei(fKundeEx);
     DoPollenCsvDatei(fKundeEx);
   finally
-    FreeAndNil(mEvalData);
+    if Assigned(mEvalData)then
+      mEvalData.Free;
   end;
 end;
 
@@ -9314,7 +9316,6 @@ begin
   FillChar(mHatStandardZusatzInfo, Length(mHatStandardZusatzInfo), false);
   F_PB_PruefenInXML := TStringlist.create;
   FPI_XML_Data := TPI_XML_Data.create;
-  // Wenn (PrNr in [4, 5]) true ist, wird der Speicher in TMain.OnEvalDB_Call freigegeben sonst am Ende der Routine.
   mEvalData := TEvalData.create;
   mCheckedKomplettPDF := TStringlist.create;
   mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.create();
@@ -10182,7 +10183,6 @@ begin
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
         // PostMessage sendet die Daten "mEvalData" fÃ¼r die Synchronisation der DB
-        // Der Speicher beim Aufruf von der Methode -> cOnEvalDB_Call freigegeben
         PostMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
                     integer(mEvalData),
@@ -10192,8 +10192,7 @@ begin
     finally
       mAnalysenCheckListe.Free;
 
-      // Wenn die Druckernummer 4 oder 5 ist, wird der Speicher beim Aufruf von PostMessage bzw. von der Methode -> cOnEvalDB_Call (siehe oben) freigegeben
-      if Assigned(mEvalData)and not (mPrNr in [4, 5])
+      if Assigned(mEvalData)
       then mEvalData.Free;
 
       if Assigned(mDrucker4)
@@ -12032,7 +12031,6 @@ begin
 
       TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
       mProbe := TProbe.create;
-      // Speicher wird in TMain.OnEvalDB_Call freigegeben
       mEvalData := TEvalData.create;
       try
         mProbe.LadisProbe := Data;

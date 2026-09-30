@@ -1095,7 +1095,6 @@ begin
   if NetLock(fProben,snr,NetJobNr)=false
   then exit;
 
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.Create;
   try
     LoadSatz(snr,Data);
@@ -1110,11 +1109,13 @@ begin
     PostMessage(Application.MainFormHandle,
                 cOnEvalDB_Call,
                 Integer(mEvalData),
-                Integer(cEvalDataFreeMem));
-//    Application.ProcessMessages;
+                0);
+    Application.ProcessMessages;
   finally
+    if Assigned(mEvalData) then
+      mEvalData.Free;
+
     NetUnlock(fProben,snr,NetJobNr);
-    //mEvalData.Free;
   end;
 end;
 
@@ -1174,6 +1175,7 @@ begin
                   cDelPI,
                   Integer(mProbenListe),
                   0);
+      Application.ProcessMessages;
     except
       mProbenListe.Free;
       raise;
@@ -5156,7 +5158,6 @@ begin
 
   Stl.Sort;
   j:=0;
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
   try
     for i:=0 to Stl.Count-1 do
@@ -5210,12 +5211,15 @@ begin
       end;
 
      if (mEvalData.PA_ProbenAnalyseListe.Count > 0)
-     then PostMessage(Application.MainFormHandle,
-                      cOnEvalDB_Call,
-                      Integer(mEvalData),
-                      Integer(cEvalDataFreeMem));
+     then begin
+       PostMessage(Application.MainFormHandle,
+                   cOnEvalDB_Call,
+                   Integer(mEvalData),
+                   0);
+       Application.ProcessMessages;
+     end;
   finally
-    //mEvalData.Free;
+    mEvalData.Free;
   end;
 
   if (j>0) and (Sender=FaktuPruefauftraege1)

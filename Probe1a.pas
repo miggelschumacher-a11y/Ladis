@@ -1209,7 +1209,6 @@ begin
   Dispose(PrArr);
 
   Stl.Sort;
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData:= TEvalData.Create;
   try
     for i:=0 to Stl.Count-1 do
@@ -1269,9 +1268,9 @@ begin
     then PostMessage(Application.MainFormHandle,
                      cOnEvalDB_Call,
                      Integer(mEvalData),
-                     Integer(cEvalDataFreeMem));
+                     0);
   finally
-//    mEvalData.Free;
+    mEvalData.Free;
   end;
 
   if Drucker.PrintPageNr>0

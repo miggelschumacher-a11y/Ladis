@@ -3833,7 +3833,6 @@ begin
     //
    if CheckImport then
     begin
-      // Speicher wird in TMain.OnEvalDB_Call freigegeben
       mEvalData := TEvalData.create;
       try
         SeiteEinpacken; // mit neuer lokaler Bewertung dieser Eingabe
@@ -3858,7 +3857,8 @@ begin
         PostMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
                     integer(mEvalData),
-                    Integer(cEvalDataFreeMem));
+                    0);
+        Application.ProcessMessages;
 
         if Sender = nil
         then exit;
@@ -3866,10 +3866,8 @@ begin
         ActiveControl := OkButton;
         Load;
         Merk := PSatz;
-      except
-        // Speicher wird normalerweise von TMain.OnEvalDB_Call freigegeben
+      finally
         FreeAndNil(mEvalData);
-        raise;
       end;
     end;
   finally

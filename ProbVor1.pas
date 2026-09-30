@@ -1193,7 +1193,6 @@ begin
   mCsmPara := TStringlist.Create;
   mSatzListe := TStringlist.Create;
   mAnalysenNrListe := TStringlist.Create;
-  // Speicher wird in TMain.OnEvalDB_Call freigegeben
   mEvalData := TEvalData.Create;
   Enabled := false;
   mProbeManager := TProbeManager.Create;
@@ -1847,8 +1846,7 @@ begin
         SendMessage(Application.MainFormHandle,
                     cOnEvalDB_Call,
                     Integer(mEvalData),
-                    // Speicher von mEvalData wird nicht in Message-Ziel-Routine freigegeben
-                    Integer(not cEvalDataFreeMem));
+                    0);
         // Prüfsätze nicht nochmal versenden
         mEvalData.PruefListe.Clear;
       end;//for
@@ -1906,13 +1904,27 @@ begin
       FreeAndNil(mProbenListe);
     end;
   finally
-    FreeAndNil(mNeuPI_List);
-    FreeAndNil(mProbenAnalysenListe);
-    FreeAndNil(mProbeManager);
-    FreeAndNil(mEvalData);
-    FreeAndNil(mAnalysenNrListe);
-    FreeAndNil(mSatzListe);
-    FreeAndNil(mCsmPara);
+    if Assigned(mNeuPI_List)then
+      FreeAndNil(mNeuPI_List);
+
+    if Assigned(mProbenAnalysenListe)then
+      FreeAndNil(mProbenAnalysenListe);
+
+    if Assigned(mProbeManager)then
+      FreeAndNil(mProbeManager);
+
+    if Assigned(mEvalData)then
+      FreeAndNil(mEvalData);
+
+    if Assigned(mAnalysenNrListe)then
+      FreeAndNil(mAnalysenNrListe);
+
+    if Assigned(mSatzListe)then
+      FreeAndNil(mSatzListe);
+
+    if Assigned(mCsmPara)then
+      FreeAndNil(mCsmPara);
+
     Enabled := true;
   end;
 end;
