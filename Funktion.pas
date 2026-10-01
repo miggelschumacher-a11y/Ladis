@@ -776,12 +776,7 @@ begin
   if InSendMessage
   then ReplyMessage(1);
 
-  TEvalDB.StaticLock.Acquire;
-  try
-    fEvalDB.SyncDB(mEvalData);
-  finally
-    TEvalDB.StaticLock.Release;
-  end;
+  fEvalDB.SyncDB(mEvalData);
 end;
 
 procedure TMain.OnParaNichtGefunden(var Msg : TMessage);
