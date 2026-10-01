@@ -308,6 +308,9 @@ var
   mLadisPruefSatz: TLadisPruefSatz;
 begin
   result := TEvalData.Create;
+  // "TEvalData.Create" hat bereits eine leere Probe angelegt.
+  // Die muss freigegeben werden, bevor die Kopie zugewiesen wird.
+  FreeAndNil(result.fProbe);
   result.fProbe := self.fProbe.Copy;
   result.Anwender := self.Anwender;
   result.MessageType:= self.MessageType;
@@ -713,12 +716,20 @@ begin
   ClearListe(fProbenPruefauftragsListeDB);
   fProbenPruefauftragsListeDB.Free;
   fInfo.Free;
-  fqMesswerte.Free;
-  fqProbe.Free;
-  fqPruef.Free;
-  fqProbePruefauftrag.Free;
-  fprcMesswert.Free;
-  fprcPruef.Free;
+  FreeAndNil(fBarcode);
+  FreeAndNil(fqMesswerte);
+  FreeAndNil(fqProbe);
+  FreeAndNil(fqPruef);
+  FreeAndNil(fqProbePruefauftrag);
+  FreeAndNil(fqLoescheProbenPruefauftrag);
+  FreeAndNil(fqLoeschePruefsatz);
+  FreeAndNil(fqNU);
+  FreeAndNil(fqWD);
+  FreeAndNil(fprcMesswert);
+  FreeAndNil(fprcPruef);
+  FreeAndNil(fprcProbe);
+  FreeAndNil(fprcProbePruefauftrag);
+  FreeAndNil(fConnection);
   inherited Destroy;
 end;
 
@@ -763,6 +774,17 @@ begin
   while not fqMesswerte.Eof do
   begin
     i := fqMesswerte.FieldByName('ParaNr').AsInteger;
+
+    if ((i < 1) or (i > Length(aPruefsatzDB.Messwert))) then
+    begin
+      fInfo.Add('Fehler in "TEvalDB.CopyDbMesswerte"');
+
+      fInfo.Add(Format('PI: "%s" messwert_pruef -> ULfd(%d): Feld "ParaNr"(%d) ist ausserhalb des zulässigen Bereiches!',
+                [fqMesswerte.FieldByName('PiNr').AsString,fqMesswerte.FieldByName('ULfd').AsInteger,i]));
+
+      raise EEvalDB.Create(fInfo.Text);
+    end;
+
     aPruefsatzDB.Messwert[i].Wert := fqMesswerte.FieldByName('Wert').AsFloat;
     aPruefsatzDB.Messwert[i].Eingetragen := fqMesswerte.FieldByName('Eingetragen').AsInteger;
     aPruefsatzDB.Messwert[i].Ergebnis := fqMesswerte.FieldByName('Ergebnis').AsInteger;
@@ -842,6 +864,14 @@ begin
   SetStr(fqProbe.FieldByName('Charge2').AsString,
          aProbe.Charge2,
          SizeOf(aProbe.Charge2));
+
+  // MS 30.09.2026
+  // "Probenentnahme" wurde zwar selektiert und von "DoProbe" geschrieben,
+  // aber nie in die Ladis-Struktur zurueckkopiert.
+  // Dadurch meldete "ProbeGeaendert" bei jedem Lauf eine Aenderung.
+  SetStr(fqProbe.FieldByName('Probenentnahme').AsString,
+         aProbe.Probenentnahme,
+         SizeOf(aProbe.Probenentnahme));
 
   SetStr(fqProbe.FieldByName('IntFirma').AsString,
          aProbe.IntFirma,
@@ -981,16 +1011,32 @@ begin
 end;
 
 procedure TEvalDB.DoBarcode;
+var
+  mBarcode: TBarcode;
 begin
+  // MS 30.09.2026
+  // "fBarcode" wird von "FuelleBarcode" aus dem Aufrufer-Thread geschrieben.
+  // Wie in "DoProbenPrim"/"DoPruefPrim" den Wert unter Sperre uebernehmen
+  // und ausserhalb der Sperre abarbeiten - die DB-Operation soll die
+  // Sperre nicht halten.
+  StaticLock.Acquire;
   try
-    if Assigned(BarCode)
-    then TKonfigData.StaticSaveBarcode( BarCode.Name,
-                                        BarCode.PcName,
-                                        BarCode.DruckTyp,
-                                        BarCode.ID);
+    mBarcode := fBarcode;
+    fBarcode := nil;
   finally
-    if Assigned(BarCode)
-    then FreeAndNil(fBarCode);
+    StaticLock.Release;
+  end;
+
+  if not Assigned(mBarcode)
+  then exit;
+
+  try
+    TKonfigData.StaticSaveBarcode( mBarcode.Name,
+                                   mBarcode.PcName,
+                                   mBarcode.DruckTyp,
+                                   mBarcode.ID);
+  finally
+    mBarcode.Free;
   end;
 end;
 
@@ -1052,22 +1098,30 @@ var
   I: Integer;
 begin
   try
+    // MS 30.09.2026
+    // "Parameters.Refresh" stand bisher innerhalb der Schleife.
+    // Jeder Aufruf ist ein eigener Roundtrip zum SQL-Server, nur um die
+    // Parameter-Liste zu ermitteln. Einmal pro Aufruf reicht.
+    fprcMesswert.Parameters.Refresh;
+
     for I := 1 to Length(aPruefsatz.Messwert )do
     begin
       if ((aPruefsatz.Messwert[i].FixListItem > 0) or
           (aPruefsatz.Messwert[i].VarListItem > 0) or
           (aPruefsatz.BestGrenzen[i].Eingetragen = 27) or
           (aPruefsatz.Messwert[i].Eingetragen > 0) or
-          (aPruefsatz.Messwert[i].Wert > 0) or
+          // MS 30.09.2026: vorher "> 0".
+          // Damit wurde das Zuruecksetzen eines Wertes auf 0 und jeder
+          // negative Messwert nicht in die DB geschrieben.
+          (aPruefsatz.Messwert[i].Wert <> 0) or
           (Length(Strip(aPruefsatz.BestGrenzen[i].Einheit)) > 0)) then
       begin
-        fprcMesswert.Parameters.Refresh;
         fprcMesswert.Parameters.ParamByName('@PRMPINr').Value := aPiNr;
         fprcMesswert.Parameters.ParamByName('@PRMULfd').Value := aPruefsatz.ULfd;
         fprcMesswert.Parameters.ParamByName('@PRMParaNr').Value := i;
         fprcMesswert.Parameters.ParamByName('@PRMPANr').Value := aPruefsatz.PaNr;
         fprcMesswert.Parameters.ParamByName('@PRMEingetragen').Value := aPruefsatz.Messwert[i].Eingetragen;
-        fprcMesswert.Parameters.ParamByName('@PRMErgebnis').Value := aPruefsatz.Messwert[i].Ergebnis;;
+        fprcMesswert.Parameters.ParamByName('@PRMErgebnis').Value := aPruefsatz.Messwert[i].Ergebnis;
         fprcMesswert.Parameters.ParamByName('@PRMFixListItem').Value := aPruefsatz.Messwert[i].FixListItem;
         fprcMesswert.Parameters.ParamByName('@PRMVarListItem').Value := aPruefsatz.Messwert[i].VarListItem;
         fprcMesswert.Parameters.ParamByName('@PRMWerListItem').Value := aPruefsatz.Messwert[i].WerListItem;
@@ -1103,7 +1157,6 @@ end;
 /// Proben-Pruefauftraege abgehandelt sind!
 procedure TEvalDB.DoNachuntersuchung(aProbe: ProbenType);
 var
-  i : integer;
   mPI : string;
 begin
   mPI := GetPI(aProbe);
@@ -1117,7 +1170,7 @@ begin
    begin
      fInfo.Add('Fehler in "TEvalDB.DoNachuntersuchung"');
      fInfo.Add(E.Message);
-     raise EEvalDB.Create(fInfo.Text);  ;
+     raise EEvalDB.Create(fInfo.Text);
    end;
   end;
 end;
@@ -1126,7 +1179,7 @@ end;
 /// fqNU muss geoeffnet sein.
 procedure TEvalDB.DoNachuntersuchungDB(aProbe: ProbenType);
 var
-  I: Integer;
+  mNuNr: Integer;
   mNachAm : TDateTime;
   mTermin: TDateTime;
   mTerminZeit: TDateTime;
@@ -1142,27 +1195,50 @@ begin
     fqProbePruefauftrag.First;
     while not fqProbePruefauftrag.Eof do
     begin
-      if (fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger > 0)then
+      mNuNr := fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger;
+
+      if (mNuNr > 0)then
       begin
+        // MS 30.09.2026
+        // "NachuntersuchNr" kommt aus der DB und wurde bisher ungeprueft
+        // als Array-Index benutzt.
+        if (mNuNr > Length(aProbe.NachuntersuchTab)) then
+        begin
+          fInfo.Add('Fehler in "TEvalDB.DoNachuntersuchungDB"');
+
+          fInfo.Add(Format('PI: "%s" probe_pruefauftrag -> Feld "NachuntersuchNr"(%d) ist ausserhalb des zulässigen Bereiches!',
+                    [fqProbePruefauftrag.FieldByName('PINr').AsString,mNuNr]));
+
+          raise EEvalDB.Create(fInfo.Text);
+        end;
+
         // Gibt es einen Datensatz in "proben_nachuntersuch" mit der PI und der NU-Nr?
         if not (fqNU.Locate('PiNr;NachUntNr',
                             VarArrayOf([fqProbePruefauftrag.FieldByName('PINr').AsString,
-                                        fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger]), []))
+                                        mNuNr]), []))
         then begin
           fqNU.Insert();
-          fqNU['NachWer'] := aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachWer;
+          fqNU['NachWer'] := aProbe.NachuntersuchTab[mNuNr].NachWer;
         end
         else fqNU.Edit();
 
-        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].TerminDat), mTermin);
-        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].TerminZeit), mTerminZeit);
-        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachAm), mNachAm);
+        // MS 30.09.2026
+        // "TryStrToDateTime" laesst die Variable bei einem Fehlschlag unveraendert.
+        // Ohne die Vorbelegung stand hier beim ersten Durchlauf ein zufaelliger Wert
+        // und in allen weiteren der Wert des vorherigen Datensatzes.
+        mTermin := 0;
+        mTerminZeit := 0;
+        mNachAm := 0;
+
+        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[mNuNr].TerminDat), mTermin);
+        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[mNuNr].TerminZeit), mTerminZeit);
+        TryStrToDateTime(DatumStri(aProbe.NachuntersuchTab[mNuNr].NachAm), mNachAm);
 
         fqNU['PINr'] := fqProbePruefauftrag.FieldByName('PINr').AsString;
-        fqNU['NachUntNr'] := fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger;
+        fqNU['NachUntNr'] := mNuNr;
         fqNU['TerminDat'] := TConvertDatum.Static_DbDateToStr(mTermin);
         fqNU['TerminZeit'] := TConvertDatum.Static_DbTimeToStr(mTerminZeit);
-        fqNU['NachPer'] := aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger].NachPer;
+        fqNU['NachPer'] := aProbe.NachuntersuchTab[mNuNr].NachPer;
         fqNU['NachAm'] := TConvertDatum.Static_DbDateToStr(mNachAm);
         fqNU.Post;
       end;
@@ -1223,8 +1299,6 @@ var
   strIntFirma, strIntLandKz, strHerkunftslandKz : astring;
   strIntKopierGrund, strSiegelnummer, strHistorie : astring;
   strPaBemerkung, strProbenentnahme, strVersenderLandKz : astring;
-  keepSending : bool;
-  i : integer;
 begin
   try
     wlPidat := DatumStri(aProbe.PIDat);
@@ -1236,7 +1310,10 @@ begin
     strAnzahl := Strip(aProbe.Anzahl);
     strTemperatur := Strip(aProbe.Temperatur);
     strSichtpruefung := Strip(aProbe.Sichtpruefung);
-    SetString(strInfos, PAnsiChar(@aProbe.Infos), 200);
+    // MS 30.09.2026
+    // Hier standen feste Laengen (200/160/499) statt "SizeOf".
+    // Bei einer Strukturaenderung wird sonst ueber den Feldrand hinaus gelesen.
+    SetString(strInfos, PAnsiChar(@aProbe.Infos), SizeOf(aProbe.Infos));
     strInfos := strip(strInfos);
     strProdukt := Strip(aProbe.Produkt);
     strCharge1 := Strip(aProbe.Charge1);
@@ -1246,9 +1323,9 @@ begin
     strIntLandKz := Strip(aProbe.IntLandKz);
     strHerkunftslandKz := Strip(aProbe.HerkunftslandKz);
     strIntKopierGrund := Strip(aProbe.IntKopierGrund);
-    SetString(strPaBemerkung, PAnsiChar(@aProbe.PaBemerkung), 160);
+    SetString(strPaBemerkung, PAnsiChar(@aProbe.PaBemerkung), SizeOf(aProbe.PaBemerkung));
     strSiegelnummer := Strip(aProbe.Siegelnummer);
-    SetString(strHistorie, PAnsiChar(@aProbe.Historie), 499);
+    SetString(strHistorie, PAnsiChar(@aProbe.Historie), SizeOf(aProbe.Historie));
     strVersenderLandKz := Strip(aProbe.VersenderLandKz);
 
     fprcProbe.Parameters.Refresh;
@@ -1404,24 +1481,36 @@ var
   i: integer;
 begin
   result := false;
+
+  // MS 30.09.2026
+  // "SpeicherProbePruefauftrag" bekommt die komplette Probe, nicht den
+  // einzelnen Pruefauftrag. Der Aufruf stand bisher in der Schleife und
+  // wurde dadurch pro gueltigem Pruefauftrag identisch wiederholt.
+  // Jetzt wird nur noch geprueft, ob ueberhaupt ein gueltiger Pruefauftrag
+  // vorhanden ist, und einmal gespeichert.
   for i := 1 to Length(aProbe.PruefAuftrag) do
   begin
-    if(aProbe.PruefAuftrag[i].Art <= 0)
-    then continue;
-
-    try
-      ProbeData.SpeicherProbePruefauftrag(aProbe);
+    if(aProbe.PruefAuftrag[i].Art > 0) then
+    begin
       result := true;
-    except
-      on E : Exception do
-      begin
-        result := false;
-        fInfo.Add('Fehler in "TEvalDB.DoProbePruefauftrag"');
-        fInfo.Add(E.Message);
-        raise EEvalDB.Create(fInfo.Text);
-      end;
+      break;
     end;
   end; //for
+
+  if not result
+  then exit;
+
+  try
+    ProbeData.SpeicherProbePruefauftrag(aProbe);
+  except
+    on E : Exception do
+    begin
+      result := false;
+      fInfo.Add('Fehler in "TEvalDB.DoProbePruefauftrag"');
+      fInfo.Add(E.Message);
+      raise EEvalDB.Create(fInfo.Text);
+    end;
+  end;
 end;
 
 procedure TEvalDB.DoPruefGeloeschte(aLoeschListe: TPruefsatzListe);
@@ -1474,8 +1563,6 @@ function TEvalDB.DoPruefsatz(aPruefsatz: PruefType): Boolean;
 var
   strPINr, wlPidat, wlPBdat : astring;
   strKundenAuftrag, strPBNr, strMonat : astring;
-  strEinheit : astring;
-  Anzahlwerte, snpi : integer;
 begin
   strPINr := GetPiKey(aPruefsatz.PiDat,aPruefsatz.PiLfd);
   wlPidat := DatumStri(aPruefsatz.PIDat);
@@ -1537,13 +1624,9 @@ end;
 
 procedure TEvalDB.DoVersand;
 var
-  mKunde : TKunde;
-  mKundeNr: integer;
   mPB : string;
-  mPruefSatzIndex : integer;
   mPruefsatz: PruefType;
   i, mDbID: Integer;
-  mPI64: int64;
   mPtrVersand: TPbVersand;
   mPruefsatzListeEx: TLadisPruefSatzListe;
   mPbVersandListe: TPbVersandListe;
@@ -1608,10 +1691,11 @@ begin
 
       mPB := TPruefsatz.StaticGetPB(mPruefsatz);
 
+      // MS 30.09.2026: hier fehlte das "raise".
+      // Die Exception wurde nur erzeugt (und leckte), die Pruefung war wirkungslos.
       if (mPruefsatz.Analyseart <= 0) then
-        EEvalDB.CreateFmt('TEvalDB.DoVersand'+#13#10+'PI "%s" ULfd "%d" -> Analyse ist nicht vorhanden!', [TPruefSatz.StaticGetPI(mPruefsatz),mPruefsatz.ULfd]);
+        raise EEvalDB.CreateFmt('TEvalDB.DoVersand'+#13#10+'PI "%s" ULfd "%d" -> Analyse ist nicht vorhanden!', [TPruefSatz.StaticGetPI(mPruefsatz),mPruefsatz.ULfd]);
 
-      TryStrToInt64(TPruefSatz.StaticGetPI(mPruefsatz),mPI64);
       // Alle Datensätze des Prüfberichts laden, die den Status "neu", "neu ohne Datei" oder "fertig für Versand" haben.
       fPbVersandDB.LadeVersandDaten(mPB,
                                     [pbvsNeu,
@@ -1629,7 +1713,8 @@ begin
       // Wenn das Dataset jetzt nicht leer ist, gibt es schon mind einen Datensatz von anderen Mitarbeitern und der PB-Nummer.
       // Mit nächstem Datensatz weitermachen.
       then continue;
-      // Das DataSet ist nicht leer. Jetzt den Filter auf die eigene Mitarbeiter-Nr. setzen.
+      // Es gibt keine Datensaetze von anderen Mitarbeitern.
+      // Jetzt den Filter auf die eigene Mitarbeiter-Nr. setzen.
       fPbVersandDB.SelectQuery.Filtered := false;
       fPbVersandDB.SelectQuery.Filter := 'MitarbeiterNr = ' + IntToStr(fBenutzerNr);
       fPbVersandDB.SelectQuery.Filtered := true;
@@ -1674,7 +1759,6 @@ end;
 /// Proben-Pruefauftraege abgehandelt sind!
 procedure TEvalDB.DoWennDann(aProbe: ProbenType);
 var
-  i : integer;
   mPI : string;
 begin
   mPI := GetPI(aProbe);
@@ -1688,7 +1772,7 @@ begin
    begin
      fInfo.Add('Fehler in "TEvalDB.DoWennDann"');
      fInfo.Add(E.Message);
-     raise EEvalDB.Create(fInfo.Text);  ;
+     raise EEvalDB.Create(fInfo.Text);
    end;
   end;
 end;
@@ -1699,7 +1783,7 @@ end;
 /// Proben-Pruefauftraege abgehandelt sind!
 procedure TEvalDB.DoWennDannDB(aProbe: ProbenType);
 var
-  I: Integer;
+  mWdGrp: Integer;
   mWDAm : TDateTime;
   mTermin: TDateTime;
   mTerminZeit: TDateTime;
@@ -1714,25 +1798,57 @@ begin
     fqProbePruefauftrag.First;
     while not fqProbePruefauftrag.Eof do
     begin
-      if (fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger > 0)then
+      mWdGrp := fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger;
+
+      if (mWdGrp > 0)then
       begin
+        // MS 30.09.2026
+        // "WennDannTabNr" kommt aus der DB und wurde bisher ungeprueft
+        // als Array-Index benutzt.
+        if (mWdGrp > Length(aProbe.WennDannTab)) then
+        begin
+          fInfo.Add('Fehler in "TEvalDB.DoWennDannDB"');
+
+          fInfo.Add(Format('PI: "%s" probe_pruefauftrag -> Feld "WennDannTabNr"(%d) ist ausserhalb des zulässigen Bereiches!',
+                    [fqProbePruefauftrag.FieldByName('PINr').AsString,mWdGrp]));
+
+          raise EEvalDB.Create(fInfo.Text);
+        end;
+
         // Gibt es einen Datensatz in "proben_wenndann" mit der PI, WD-Tab-Nr und Analyse-Nr?
         if not (fqWD.Locate('PiNr;WdGrp;Art',
                             VarArrayOf([fqProbePruefauftrag.FieldByName('PINr').AsString,
-                                        fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger,
+                                        mWdGrp,
                                         fqProbePruefauftrag.FieldByName('Art').AsInteger]), []))
         then fqWD.Insert
         else fqWD.Edit;
 
-        TryStrToDateTime(DatumStri(aProbe.WennDannTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].WdDat), mWdAm);
-        TryStrToDateTime(DatumStri(aProbe.WennDannTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].TerminDat), mTermin);
+        // MS 30.09.2026
+        // "TryStrToDateTime" laesst die Variable bei einem Fehlschlag unveraendert.
+        // Ohne die Vorbelegung stand hier beim ersten Durchlauf ein zufaelliger Wert
+        // und in allen weiteren der Wert des vorherigen Datensatzes.
+        mWdAm := 0;
+        mTermin := 0;
+        mTerminZeit := 0;
+
+        TryStrToDateTime(DatumStri(aProbe.WennDannTab[mWdGrp].WdDat), mWdAm);
+        TryStrToDateTime(DatumStri(aProbe.WennDannTab[mWdGrp].TerminDat), mTermin);
+        // MS 30.09.2026
+        // Diese Zeile fehlte komplett -> "TerminZeit" wurde mit einem
+        // uninitialisierten Wert in die DB geschrieben.
+        TryStrToDateTime(DatumStri(aProbe.WennDannTab[mWdGrp].TerminZeit), mTerminZeit);
 
         fqWD['PINr'] := fqProbePruefauftrag.FieldByName('PINr').AsString;
         fqWD['Art'] := fqProbePruefauftrag.FieldByName('Art').AsInteger;
-        fqWD['WdGrp'] := fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger;
+        fqWD['WdGrp'] := mWdGrp;
         fqWD['TerminDat'] := TConvertDatum.Static_DbDateToStr(mTermin);
         fqWD['TerminZeit'] := TConvertDatum.Static_DbTimeToStr(mTerminZeit);
-        fqWD['WdWer'] := aProbe.NachuntersuchTab[fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger].NachWer;
+        // MS 30.09.2026
+        // Stand vorher auf "aProbe.NachuntersuchTab[...].NachWer".
+        // Das war das falsche Array (NachuntersuchTab hat 10, WennDannTab 20
+        // Eintraege) -> falscher Wert und ab WD-Gruppe 11 ein Zugriff
+        // ausserhalb des Arrays.
+        fqWD['WdWer'] := aProbe.WennDannTab[mWdGrp].WdWer;
         fqWD['WdDat'] := TConvertDatum.Static_DbDateToStr(mWdAm);
         fqWD.Post;
       end;
@@ -1769,6 +1885,11 @@ procedure TEvalDB.ExecutePrim;
 begin
   try
     try
+      // MS 30.09.2026
+      // "fInfo" wurde nie geleert. Da jede Exception mit "fInfo.Text"
+      // geworfen wird, hingen an jeder Meldung saemtliche frueheren.
+      fInfo.Clear;
+
       DoProbenPrim;
       DoPruefPrim;
       DoVersand();
@@ -1797,7 +1918,6 @@ procedure TEvalDB.ExecuteProbe(aEvalData: TEvalData);
 var
   mProbeDB,
   mProbe: ProbenType;
-  mPI64: Int64;
 begin
   if (aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht)
   then begin
@@ -1859,21 +1979,27 @@ end;
 procedure TEvalDB.ExecutePruefsatz(aLadisPruefSatz: PruefType);
 var
   mPruefsatzDB : PruefType;
+  mPI: string;
 begin
+  mPI := GetPI(aLadisPruefSatz);
   // Daten-Struktur intialisieren.
   Clear(mPruefsatzDB, SizeOf(mPruefsatzDB));
   // Lade alle Pruefsaetze, die bereits f�r die aktuelle fPI in der DB sind.
   // "LadePruefSatz" wirft bei einem Fehler eine Exception.
-  if LadePruefSatz(GetPI(aLadisPruefSatz), aLadisPruefSatz)
-  then begin
-    // Pruefsatz aus DB in Ladis-Struktur übertragen.
-    CopyDbPruefsatz(mPruefsatzDB);
-    // Laden der Messwerte eines Pruesatzes aus DB
-    // "LadeMesswerte" wirft bei einem Fehler eine Exception.
-    if LadeMesswerte(GetPI(aLadisPruefSatz), aLadisPruefSatz.ULfd)
-    // Alle Messwerte aus DB in Ladis-Struktur �bertragen.
-    then CopyDbMesswerte(mPruefsatzDB);
-  end;
+  if LadePruefSatz(mPI, aLadisPruefSatz)
+  // Pruefsatz aus DB in Ladis-Struktur übertragen.
+  then CopyDbPruefsatz(mPruefsatzDB);
+
+  // MS 30.09.2026
+  // "LadeMesswerte" stand bisher innerhalb des "LadePruefSatz"-Zweiges.
+  // War der Pruefsatz noch nicht in der DB, blieb in "fqMesswerte" das
+  // Ergebnis des VORHERIGEN Pruefsatzes stehen. "IstMesswertGeaendert"
+  // wertet aber "fqMesswerte.IsEmpty" aus und entschied dann anhand
+  // fremder Daten. Deshalb immer laden.
+  // "LadeMesswerte" wirft bei einem Fehler eine Exception.
+  if LadeMesswerte(mPI, aLadisPruefSatz.ULfd)
+  // Alle Messwerte aus DB in Ladis-Struktur übertragen.
+  then CopyDbMesswerte(mPruefsatzDB);
 
   // Sind Änderungen in den PruefSatz-Daten (ohne Messwerte) vorhanden?
   if IstPruefsatzGeaendert(aLadisPruefSatz, mPruefsatzDB)
@@ -1885,7 +2011,7 @@ begin
   if IstMesswertGeaendert(aLadisPruefSatz, mPruefsatzDB)
   // Es sind �nderungen in den Messwerten vorhanden.
   // "DoMesswerte" wirft bei einem Fehler eine Exception.
-  then DoMesswerte(GetPI(aLadisPruefSatz), aLadisPruefSatz);
+  then DoMesswerte(mPI, aLadisPruefSatz);
 end;
 
 procedure TEvalDB.FuelleBarcode(aBarCode: TBarcode);
@@ -1893,7 +2019,15 @@ begin
   if not Assigned(aBarCode)
   then exit;
 
-  fBarCode := aBarCode.Copy;
+  // MS 30.09.2026
+  // "fBarcode" wird vom Thread in "DoBarcode" gelesen und freigegeben.
+  StaticLock.Acquire;
+  try
+    FreeAndNil(fBarCode);
+    fBarCode := aBarCode.Copy;
+  finally
+    StaticLock.Release;
+  end;
 end;
 
 procedure TEvalDB.FuellePruefsatzliste(aQuellListe: TLadisPruefSatzListe);
@@ -1957,6 +2091,15 @@ begin
   // Ist der Messwert bereits in der DB vorhanden?
   if not fqMesswerte.IsEmpty then
   begin
+    // MS 30.09.2026
+    // Der ULfd-Vergleich stand bisher in der Messwert-Schleife, ist dort
+    // aber schleifeninvariant.
+    if WertGeaendert(aPruefsatz.ULfd,aPruefsatzDB.ULfd) then
+    begin
+      result := true;
+      exit;
+    end;
+
     // Der Messwert ist bereits in der DB vorhanden.
     // Ladis-Messwert-Daten mit DB-Messwert-Daten vergleichen.
     for i := 1 to Length(aPruefsatzDB.Messwert) do
@@ -1978,7 +2121,6 @@ begin
          or WertGeaendert(aPruefsatz.BestGrenzen[i].Eingetragen,aPruefsatzDB.BestGrenzen[i].Eingetragen)
          or WertGeaendert(Strip(aPruefsatz.BestGrenzen[i].Einheit),Strip(aPruefsatzDB.BestGrenzen[i].Einheit))
          or WertGeaendert(aPruefsatz.BestGrenzen[i].dp,aPruefsatzDB.BestGrenzen[i].dp)
-         or WertGeaendert(aPruefsatz.ULfd,aPruefsatzDB.ULfd)
         ) then
       begin
         result := true;
@@ -1994,50 +2136,47 @@ begin
 end;
 
 function TEvalDB.IstPruefsatzGeaendert(aPruefsatz, aPruefsatzDB: PruefType): Boolean;
-var
-  i : Integer;
 begin
   // Ist der Pruefsatz bereits in der DB vorhanden?
-  if not fqPruef.IsEmpty then
+  if fqPruef.IsEmpty then
   begin
-    // Der Pruefsatz ist bereits in der DB vorhanden.
-    // Pr�fe, ob es �nderungen gibt.
-    // Zun�chst von keiner ausgehen.
-    result := false;
-    // Ladis-Pruefsatz-Daten mit DB-Pruefsatz-Daten vergleichen.
-    for i := 1 to Length(aPruefsatzDB.Messwert) do
-    begin
-      if(   WertGeaendert(aPruefsatz.PaNr,aPruefsatzDB.PaNr)
-         or WertGeaendert(aPruefsatz.ULfd,aPruefsatzDB.ULfd)
-         or WertGeaendert(aPruefsatz.Analyseart,aPruefsatzDB.Analyseart)
-         or WertGeaendert(aPruefsatz.PiDat,aPruefsatzDB.PiDat)
-         or WertGeaendert(aPruefsatz.PbLfd,aPruefsatzDB.PbLfd)
-         or WertGeaendert(aPruefsatz.PbKorrNr,aPruefsatzDB.PbKorrNr)
-         or WertGeaendert(aPruefsatz.UnterschriftNr,aPruefsatzDB.UnterschriftNr)
-         or WertGeaendert(aPruefsatz.Status,aPruefsatzDB.Status)
-         or WertGeaendert(aPruefsatz.GesamtErgebnis,aPruefsatzDB.GesamtErgebnis)
-         or WertGeaendert(aPruefsatz.Akkreditiert,aPruefsatzDB.Akkreditiert)
-         or WertGeaendert(aPruefsatz.Unterauftrag,aPruefsatzDB.Unterauftrag)
-         or WertGeaendert(aPruefsatz.UnterauftragWer,aPruefsatzDB.UnterauftragWer)
-         or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[1],aPruefsatzDB.ErgebnisTextNrArr[1])
-         or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[2],aPruefsatzDB.ErgebnisTextNrArr[2])
-         or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[3],aPruefsatzDB.ErgebnisTextNrArr[3])
-         or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[4],aPruefsatzDB.ErgebnisTextNrArr[4])
-         or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[5],aPruefsatzDB.ErgebnisTextNrArr[5])
-        ) then
-      begin
-        // Es gibt mind. eine �nderung.
-        result := true;
-        // Routine abbrechen.
-        exit;
-      end;
-    end; //for
-  end
-  else
     // Der Pruefsatz ist noch nicht in der DB vorhanden.
     // Er muss also angelegt werden.
-    // Daher auf "true" zur�ckbegen.
+    // Daher auf "true" zurueckgeben.
     result := true;
+    exit;
+  end;
+
+  // Der Pruefsatz ist bereits in der DB vorhanden.
+  // Pruefe, ob es Aenderungen gibt.
+  // MS 30.09.2026
+  // Der Vergleich stand bisher in einer Schleife "for i := 1 to
+  // Length(aPruefsatzDB.Messwert)", obwohl "i" im Rumpf gar nicht vorkam.
+  // Derselbe Skalar-Vergleich lief dadurch pro Aufruf N-mal.
+  // Ausserdem fehlten "PbDat", "ErfassKz" und "KundenAuftrag", obwohl
+  // "DoPruefsatz" diese Felder schreibt -> eine Aenderung nur am PB-Datum
+  // oder am Kundenauftrag wurde nicht erkannt.
+  result :=
+      (   WertGeaendert(aPruefsatz.PaNr,aPruefsatzDB.PaNr)
+       or WertGeaendert(aPruefsatz.ULfd,aPruefsatzDB.ULfd)
+       or WertGeaendert(aPruefsatz.Analyseart,aPruefsatzDB.Analyseart)
+       or WertGeaendert(aPruefsatz.PiDat,aPruefsatzDB.PiDat)
+       or WertGeaendert(aPruefsatz.PbDat,aPruefsatzDB.PbDat)
+       or WertGeaendert(aPruefsatz.PbLfd,aPruefsatzDB.PbLfd)
+       or WertGeaendert(aPruefsatz.PbKorrNr,aPruefsatzDB.PbKorrNr)
+       or WertGeaendert(aPruefsatz.UnterschriftNr,aPruefsatzDB.UnterschriftNr)
+       or WertGeaendert(aPruefsatz.Status,aPruefsatzDB.Status)
+       or WertGeaendert(aPruefsatz.GesamtErgebnis,aPruefsatzDB.GesamtErgebnis)
+       or WertGeaendert(aPruefsatz.Akkreditiert,aPruefsatzDB.Akkreditiert)
+       or WertGeaendert(aPruefsatz.Unterauftrag,aPruefsatzDB.Unterauftrag)
+       or WertGeaendert(aPruefsatz.UnterauftragWer,aPruefsatzDB.UnterauftragWer)
+       or WertGeaendert(aPruefsatz.ErfassKz,aPruefsatzDB.ErfassKz)
+       or WertGeaendert(Strip(aPruefsatz.KundenAuftrag),Strip(aPruefsatzDB.KundenAuftrag))
+       or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[1],aPruefsatzDB.ErgebnisTextNrArr[1])
+       or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[2],aPruefsatzDB.ErgebnisTextNrArr[2])
+       or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[3],aPruefsatzDB.ErgebnisTextNrArr[3])
+       or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[4],aPruefsatzDB.ErgebnisTextNrArr[4])
+       or WertGeaendert(aPruefsatz.ErgebnisTextNrArr[5],aPruefsatzDB.ErgebnisTextNrArr[5]));
 end;
 
 function TEvalDB.LadeMesswerte(const aPiNr: string; aULfdNr: Integer): Boolean;
@@ -2072,7 +2211,7 @@ begin
     begin
      fInfo.Add('Fehler in "TEvalDB.LadeNU"');
      fInfo.Add(E.Message);
-     raise EEvalDB.Create(fInfo.Text);  ;
+     raise EEvalDB.Create(fInfo.Text);
     end;
   end;
 end;
@@ -2142,7 +2281,7 @@ begin
     begin
      fInfo.Add('Fehler in "TEvalDB.LadeWD"');
      fInfo.Add(E.Message);
-     raise EEvalDB.Create(fInfo.Text);  ;
+     raise EEvalDB.Create(fInfo.Text);
     end;
   end;
 end;
@@ -2184,7 +2323,12 @@ begin
      or WertGeaendert(Strip(aProbe.Produkt),Strip(aProbeDB.Produkt))
      or WertGeaendert(Strip(aProbe.Charge1),Strip(aProbeDB.Charge1))
      or WertGeaendert(Strip(aProbe.Charge2),Strip(aProbeDB.Charge2))
-     or WertGeaendert(Strip(aProbe.Charge3),Strip(aProbeDB.Charge3))
+     // MS 30.09.2026
+     // "Charge3" wurde hier verglichen, aber weder von "fqProbe" selektiert
+     // noch von "CopyDbProben" gefuellt noch von "DoProbe" geschrieben.
+     // "aProbeDB.Charge3" war also immer leer und der Vergleich meldete bei
+     // jedem Lauf eine Aenderung. Das Feld gehoert nicht in die Tabelle
+     // "Proben" -> aus dem Vergleich entfernt.
      or WertGeaendert(Strip(aProbe.Probenentnahme),Strip(aProbeDB.Probenentnahme))
      or WertGeaendert(aProbe.TerminDat,aProbeDB.TerminDat)
      or WertGeaendert(aProbe.TerminZeit,aProbeDB.TerminZeit)
@@ -2204,13 +2348,17 @@ end;
 function TEvalDB.ProbenPruefauftraegeGeandert(aProbe, aProbeDB: ProbenType): Boolean;
 var
   i, mIndex: Integer;
+  mLeer: Boolean;
   mLadisProbenPruefauftrag: TLadisProbenPruefauftrag;
 begin
   result := false;
+  // MS 30.09.2026: ist schleifeninvariant, wurde bisher pro Durchlauf ausgewertet.
+  mLeer := fqProbePruefauftrag.IsEmpty;
+
   for i := 1 to Length(aProbe.PruefAuftrag) do
   begin
     // Ist in fProbe.PruefAuftrag[mIndex] etwas geaendert worden?
-    if (   ((aProbe.PruefAuftrag[i].Art > 0) and fqProbePruefauftrag.IsEmpty)
+    if (   ((aProbe.PruefAuftrag[i].Art > 0) and mLeer)
          or WertGeaendert(aProbe.PruefAuftrag[i].Art,aProbeDB.PruefAuftrag[i].Art)
          or WertGeaendert(aProbe.PruefAuftrag[i].PaNr,aProbeDB.PruefAuftrag[i].PaNr)
          or WertGeaendert(aProbe.PruefAuftrag[i].PBLfd,aProbeDB.PruefAuftrag[i].PBLfd)
@@ -2232,9 +2380,20 @@ begin
       ) then
     begin
       // Es gibt Aenderungen in fProbe.PruefAuftrag[mIndex].
+      // MS 30.09.2026
+      // "IndexOf" kann -1 liefern (z.B. wenn "ProbenPruefauftraegeInListe"
+      // nicht unmittelbar vorher mit derselben Probe gelaufen ist).
+      // Das gab vorher ein "List index out of bounds".
       mIndex := fProbenPruefauftragsListeDB.IndexOf(MakeProbenPruefauftragIndex(aProbe,i));
-      mLadisProbenPruefauftrag := TLadisProbenPruefauftrag(fProbenPruefauftragsListeDB.Objects[mIndex]);
-      mLadisProbenPruefauftrag.Geaendert := true;
+
+      if (mIndex >= 0) then
+      begin
+        mLadisProbenPruefauftrag := TLadisProbenPruefauftrag(fProbenPruefauftragsListeDB.Objects[mIndex]);
+
+        if Assigned(mLadisProbenPruefauftrag)
+        then mLadisProbenPruefauftrag.Geaendert := true;
+      end;
+
       result := true;
     end;
   end;
@@ -2307,19 +2466,30 @@ begin
 end;
 
 procedure TEvalDB.SyncDB(aEvalData: TEvalData);
-var
-  mPruefsatz : PruefType;
 begin
   try
     // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
     // Damit keine Probleme auftreten, unbedingt sperren!
     // Siehe Methode "ExecutePrim"
-    // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
-    AddProbeZuBearbeitungsListe(aEvalData);
-    // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
-    FuellePruefsatzliste(aEvalData.PruefListe);
-    FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
-    FuelleVersandListe(aEvalData.PbVersandListe);
+    // MS 30.09.2026
+    // Die Sperre fehlte hier komplett. Der Thread liest die Listen in
+    // "DoProbenPrim"/"DoPruefPrim"/"DoVersand" zwar unter "StaticLock",
+    // geschrieben wurde aber ungesperrt -> die Sperre war wirkungslos.
+    // "DoppelteProbenEntfernen" sortiert dabei sogar die Liste, die der
+    // Thread parallel durchlaeuft.
+    StaticLock.Acquire;
+    try
+      // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
+      AddProbeZuBearbeitungsListe(aEvalData);
+      // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
+      FuellePruefsatzliste(aEvalData.PruefListe);
+      FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
+      FuelleVersandListe(aEvalData.PbVersandListe);
+    finally
+      StaticLock.Release;
+    end;
+
+    // "FuelleBarcode" sperrt selbst.
     FuelleBarcode(aEvalData.Barcode);
 
     if (Status = TThreadStatus.thrAngehalten)
