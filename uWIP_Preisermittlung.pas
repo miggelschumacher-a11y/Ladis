@@ -20,7 +20,7 @@ type
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
     function MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
   protected
-    procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); override;
+    procedure DoKostenstellen(aPreis: real; aKostenStellen: TKostenStellen; aPaketNr: integer); override;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
     function CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType; const aAnalyseName: string): Boolean; override;
   public
@@ -152,14 +152,14 @@ begin
   end;//if
 end;
 
-procedure TWIP_Preisermittlung.DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer);
+procedure TWIP_Preisermittlung.DoKostenstellen(aPreis: real; aKostenStellen: TKostenStellen; aPaketNr: integer);
 var
   s: string;
 begin
   s := IntToStr(aPaketNr);
 
   if((fPaketNrCmpList.IndexOf(s) < 0)or(aPaketNr = 0))
-  then inherited DoKostenstellen(aAnsatz, aPreis, aPaketNr);
+  then inherited DoKostenstellen(aPreis, aKostenStellen, aPaketNr);
 
   if(aPaketNr > 0)
   then fPaketNrCmpList.Add(s);

@@ -89,7 +89,7 @@ type
   protected
       fProtokoll: TProtokoll;
       fCancel: Boolean;
-    procedure DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer); virtual;
+    procedure DoKostenstellen(aPreis: real; aKostenstellen: TKostenstellen; aPaketNr: integer); virtual;
     procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
     function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real; virtual;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); virtual; abstract;
@@ -216,11 +216,11 @@ begin
     then mMaxRabatt := fPaketSatz.MaxRabatt // neu ab 02.03.2013
     else mMaxRabatt := fAnSatz.MaxRabatt;
 
-    if mMaxRabatt = 255
-    then mAuftragsSatz.RabattProzentNeu := 0
-    else if (mMaxRabatt > 0)
-    then if (mAuftragsSatz.RabattProzentNeu > mMaxRabatt)
-      then mAuftragsSatz.RabattProzentNeu := mMaxRabatt;
+    if mMaxRabatt = 255 then
+      mAuftragsSatz.RabattProzentNeu := 0
+    else if (mMaxRabatt > 0) then
+      if (mAuftragsSatz.RabattProzentNeu > mMaxRabatt) then
+        mAuftragsSatz.RabattProzentNeu := mMaxRabatt;
 
     mAuftragsSatz.MwstKz := aKundenSatz.MwstKz; // 0 oder 1
 
@@ -250,9 +250,10 @@ begin
 
     aPreis := Round(aPreis - mRabattBetrag);
     mAuftragsSatz.GesamtNetto := Val64(Rdm(aPreis));
-    DoKostenstellen(fAnsatz,
-                    aPreis,
-                    aPaketNr);
+    if (aPaketNr > 0) then
+      DoKostenstellen(aPreis,fPaketSatz.Kostenstellen,aPaketNr)
+    else
+      DoKostenstellen(aPreis,fAnSatz.Kostenstellen5,aPaketNr);
 
     if mAuftragsSatz.MwstKz = 0
     then mAuftragsSatz.GesamtBrutto := mAuftragsSatz.GesamtNetto
@@ -284,16 +285,11 @@ begin
     mBuchzeile.Values[cKost3] := IntToStr(fKostArr[3].Kostenstelle);
     mBuchzeile.Values[cKost4] := IntToStr(fKostArr[4].Kostenstelle);
     mBuchzeile.Values[cKost5] := IntToStr(fKostArr[5].Kostenstelle);
-    mBuchzeile.Values[cKost1Betrag] := Rdms(fKostArr[1].Betrag);
-    mBuchzeile.Values[cKost2Betrag] := Rdms(fKostArr[2].Betrag);
-    mBuchzeile.Values[cKost3Betrag] := Rdms(fKostArr[3].Betrag);
-    mBuchzeile.Values[cKost4Betrag] := Rdms(fKostArr[4].Betrag);
-    mBuchzeile.Values[cKost5Betrag] := Rdms(fKostArr[5].Betrag);
-//    mBuchzeile.Values[cKost1Betrag] := Rdms(fKostArr[1].Betrag / 100);
-//    mBuchzeile.Values[cKost2Betrag] := Rdms(fKostArr[2].Betrag / 100);
-//    mBuchzeile.Values[cKost3Betrag] := Rdms(fKostArr[3].Betrag / 100);
-//    mBuchzeile.Values[cKost4Betrag] := Rdms(fKostArr[4].Betrag / 100);
-//    mBuchzeile.Values[cKost5Betrag] := Rdms(fKostArr[5].Betrag / 100);
+    mBuchzeile.Values[cKost1Betrag] := Rdms(fKostArr[1].Betrag / 100);
+    mBuchzeile.Values[cKost2Betrag] := Rdms(fKostArr[2].Betrag / 100);
+    mBuchzeile.Values[cKost3Betrag] := Rdms(fKostArr[3].Betrag / 100);
+    mBuchzeile.Values[cKost4Betrag] := Rdms(fKostArr[4].Betrag / 100);
+    mBuchzeile.Values[cKost5Betrag] := Rdms(fKostArr[5].Betrag / 100);
     mBuchzeile.Values[cFakturDatum] := DateTimeToStr(aFaktuDatum);
 
     if mAuftragsSatz.MwstKz in [1 .. 3]
@@ -356,7 +352,7 @@ begin
   else result := mStrukturSatz.KontoSoAusland;
 end;
 
-procedure TPreisErmittlung.DoKostenstellen(aAnsatz: AnalyseType; aPreis: real; aPaketNr: integer);
+procedure TPreisErmittlung.DoKostenstellen(aPreis: real; aKostenstellen: TKostenstellen; aPaketNr: integer);
 var
   i: integer;
   mAnzKostenstellen, mAnteilSum: Integer;
@@ -369,12 +365,12 @@ begin
 
   for i:=1 to 5 do
   begin
-    if (aAnSatz.Kostenstellen5[i].Kostenstelle>0)
-    and (aAnSatz.Kostenstellen5[i].Anteil>0)
+    if (aKostenstellen[i].Kostenstelle>0)
+    and (aKostenstellen[i].Anteil>0)
     then begin
       mAnzKostenstellen := mAnzKostenstellen + 1;
-      fKostArr[mAnzKostenstellen].Kostenstelle := aAnSatz.Kostenstellen5[i].Kostenstelle;
-      fKostArr[mAnzKostenstellen].Anteil:= aAnSatz.Kostenstellen5[i].Anteil;
+      fKostArr[mAnzKostenstellen].Kostenstelle := aKostenstellen[i].Kostenstelle;
+      fKostArr[mAnzKostenstellen].Anteil:= aKostenstellen[i].Anteil;
       mAnteilSum := mAnteilSum + fKostArr[mAnzKostenstellen].Anteil;
     end;
   end;//for
@@ -388,7 +384,7 @@ begin
     fKostArr[mAnzKostenstellen].Anteil:=1;
   end; // Faktor 1 vorgeben
 
-  mKostSum := aPreis;
+  mKostSum := Val64(Rdms(aPreis));
   for i:=1 to mAnzKostenstellen do
   begin
     fKostArr[i].Betrag:=Val64(Rdms(Round(mKostSum/100*fKostArr[i].Anteil/mAnteilSum)));
