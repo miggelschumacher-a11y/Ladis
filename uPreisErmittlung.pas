@@ -284,11 +284,16 @@ begin
     mBuchzeile.Values[cKost3] := IntToStr(fKostArr[3].Kostenstelle);
     mBuchzeile.Values[cKost4] := IntToStr(fKostArr[4].Kostenstelle);
     mBuchzeile.Values[cKost5] := IntToStr(fKostArr[5].Kostenstelle);
-    mBuchzeile.Values[cKost1Betrag] := Rdms(fKostArr[1].Betrag / 100);
-    mBuchzeile.Values[cKost2Betrag] := Rdms(fKostArr[2].Betrag / 100);
-    mBuchzeile.Values[cKost3Betrag] := Rdms(fKostArr[3].Betrag / 100);
-    mBuchzeile.Values[cKost4Betrag] := Rdms(fKostArr[4].Betrag / 100);
-    mBuchzeile.Values[cKost5Betrag] := Rdms(fKostArr[5].Betrag / 100);
+    mBuchzeile.Values[cKost1Betrag] := Rdms(fKostArr[1].Betrag);
+    mBuchzeile.Values[cKost2Betrag] := Rdms(fKostArr[2].Betrag);
+    mBuchzeile.Values[cKost3Betrag] := Rdms(fKostArr[3].Betrag);
+    mBuchzeile.Values[cKost4Betrag] := Rdms(fKostArr[4].Betrag);
+    mBuchzeile.Values[cKost5Betrag] := Rdms(fKostArr[5].Betrag);
+//    mBuchzeile.Values[cKost1Betrag] := Rdms(fKostArr[1].Betrag / 100);
+//    mBuchzeile.Values[cKost2Betrag] := Rdms(fKostArr[2].Betrag / 100);
+//    mBuchzeile.Values[cKost3Betrag] := Rdms(fKostArr[3].Betrag / 100);
+//    mBuchzeile.Values[cKost4Betrag] := Rdms(fKostArr[4].Betrag / 100);
+//    mBuchzeile.Values[cKost5Betrag] := Rdms(fKostArr[5].Betrag / 100);
     mBuchzeile.Values[cFakturDatum] := DateTimeToStr(aFaktuDatum);
 
     if mAuftragsSatz.MwstKz in [1 .. 3]
