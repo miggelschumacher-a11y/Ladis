@@ -1012,6 +1012,11 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                     Reserve : array [31..50] of byte; // MD 13.10.2011   //ES 22.11.2011
                 end;
 
+  TKostenstellen =  array [1..5] of record
+     Kostenstelle:integer;
+    Anteil : word;
+  end;
+
   TAnalysePreis = array [1..cMaxPreisAnzahl] of real;
   AnalyseType = record
                     Nummer        : integer;  // FF - LLLL - VV : Fil, Lfd, Version FF=0=global
@@ -1057,10 +1062,11 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                     MaxRabatt_    : Real;        //MD 28.08.2012
                     DauerTageMin  : byte;       // XF 16.06.2014
                     ProbenscheinGanzeZeile : byte;   // 0=nein, 1=ja  //XF 07.12.2015
-                    Kostenstellen5 : array [1..5] of record  //ES ab 03.03.2016 an dieser Stelle mit 5 Eintr�gen
-                                                      Kostenstelle:integer;
-                                                      Anteil : word;
-                                                    end;
+//                    Kostenstellen5 : array [1..5] of record  //ES ab 03.03.2016 an dieser Stelle mit 5 Eintr�gen
+//                                                      Kostenstelle:integer;
+//                                                      Anteil : word;
+//                                                    end;
+                    Kostenstellen5 : TKostenstellen;
                     POA_Erlaubt : Boolean; // MS 20.08.2018 Darf oder darf nicht f�r Pollenanalyse verwendet werden.
                     // MS 01.03.2021
                     // Wenn die Analyse in einer Probe verwendet wird, muss ihr ein Wirkstoff zugwiesen werden.
@@ -1174,10 +1180,11 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
 //                                        e : array [1..10] of integer;
 //                                        Reserve : array [1..10] of integer;
 //                                    end;  // 1200 alt800
-                    Kostenstellen : array [1..5] of record  // ab 03.03.2016
-                                                      Kostenstelle:integer;
-                                                      Anteil : word;
-                                                    end;
+                    Kostenstellen : TKostenstellen;
+//                    array [1..5] of record  // ab 03.03.2016
+//                                                      Kostenstelle:integer;
+//                                                      Anteil : word;
+//                                                    end;
                     // MS 11.08.2020
                     Aktiv         : Boolean;
                     Reserve       : array [431..800
