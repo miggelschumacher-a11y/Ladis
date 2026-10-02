@@ -1059,7 +1059,7 @@ var
   begin
     for i := 0 to aNummernListe.Count - 1 do
     begin
-      if (i > Length(aLadisPruefSatz.ErgebnisTextNrArr)) then
+      if (i >= Length(aLadisPruefSatz.ErgebnisTextNrArr)) then
         exit;
 
       aLadisPruefSatz.ErgebnisTextNrArr[i + 1] := aNummernListe.Items[i];
@@ -3812,6 +3812,10 @@ var
   mKundePI: TStringlist;
   mFreeProbenAnalysenListe: Boolean;
 begin
+  // Lokale Objekt-Variablen sind nicht vorbelegt. Beide werden nur bedingt
+  // erzeugt, mNevisPara aber im finally immer freigegeben -> sonst Free auf Muell-Zeiger.
+  mNevisPara := nil;
+  mAnHeristo := nil;
   if not Assigned(Drucker.ProbenAnalysenListePtr)
   then begin
     mFreeProbenAnalysenListe := true;
@@ -6088,6 +6092,9 @@ begin
     if Assigned(mExportParameterList) then
       mExportParameterList.Free;
 
+    if Assigned(mKundeEx) then
+      mKundeEx.Free;
+
     if Assigned(mA_VersionsTextDE)
     then mA_VersionsTextDE.free;
 
@@ -6182,6 +6189,7 @@ var
   MaxSeitenzahl, FormularArt, mOrgSeite: Integer;
   hDrucker: TDru;
   mAnzSprachen: Integer;
+  mNoPrintErledigt: Boolean;
 begin
   if MitLogo then
     FormularArt := 2
@@ -6193,22 +6201,35 @@ begin
   // Zusammenfassender Prüfbericht wird für alle 3 Kunden gedruckt
   if AnSatz.WerteDarstellung = 5 then
   begin
+    MaxSeitenzahl := 0;
+    mNoPrintErledigt := false;
     hDrucker := TDru.Create();
-    hDrucker.MsgWin := Drucker.MsgWin;
-    hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
-    hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
-    hDrucker.Reset(1);
-    hDrucker.KundenIndex := Drucker.KundenIndex;
-    hDrucker.EinzelDruckPB := Drucker.EinzelDruckPB;
+    try
+      hDrucker.MsgWin := Drucker.MsgWin;
+      hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
+      hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
+      hDrucker.Reset(1);
+      hDrucker.KundenIndex := Drucker.KundenIndex;
+      hDrucker.EinzelDruckPB := Drucker.EinzelDruckPB;
 
-    DruckePruefBerichtSub(FormularArt, Data.KundenNummer0, MaxSeitenzahl, Data,
-      PSatz, AnSatz, hDrucker, ForcedKunde, true, aSprachen, aAktuelleSeite);
-    // nur als Test       //MD 17.10.2012
+      DruckePruefBerichtSub(FormularArt, Data.KundenNummer0, MaxSeitenzahl, Data,
+        PSatz, AnSatz, hDrucker, ForcedKunde, true, aSprachen, aAktuelleSeite);
+      // nur als Test       //MD 17.10.2012
 
-    MaxSeitenzahl := hDrucker.PrintPageNr; // max.Seitenzahl dieses Berichtes
-    hDrucker.NoPrint;
-    Drucker.POA_Liste.Assign(hDrucker.POA_Liste);
-    hDrucker.Free;
+      MaxSeitenzahl := hDrucker.PrintPageNr; // max.Seitenzahl dieses Berichtes
+      hDrucker.NoPrint;
+      mNoPrintErledigt := true;
+      Drucker.POA_Liste.Assign(hDrucker.POA_Liste);
+    finally
+      // Im Fehlerfall den angefangenen Druckauftrag verwerfen. Ein Folgefehler
+      // aus NoPrint darf die eigentliche Exception nicht verdecken.
+      if not mNoPrintErledigt then
+      try
+        hDrucker.NoPrint;
+      except
+      end;
+      hDrucker.Free;
+    end;
 
     if MaxSeitenzahl > 0 then
       MaxSeitenzahl := MaxSeitenzahl - 1;
@@ -6240,58 +6261,70 @@ begin
     exit;
   end;
 
+  mNoPrintErledigt := false;
   hDrucker := TDru.Create();
-  if Assigned(Drucker) then
-  begin
-    hDrucker.MsgWin := Drucker.MsgWin;
-    hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
-    hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
-    hDrucker.KundeNr := Drucker.KundeNr;
-    hDrucker.KundenIndex := Drucker.KundenIndex;
-    hDrucker.PDF_Erstellen := Drucker.PDF_Erstellen;
-    hDrucker.ZielTyp := Drucker.ZielTyp;
-    hDrucker.DocuwareTyp := Drucker.DocuwareTyp;
-    hDrucker.PI := Drucker.PI;
-    hDrucker.PB_Nr := Drucker.PB_Nr;
-    hDrucker.AnalyseNr := Drucker.AnalyseNr;
-    hDrucker.EinzelDruckPB := Drucker.EinzelDruckPB;
-  end;
-  hDrucker.Reset(1);
-  if (ForcedKunde = 0) then
-    DruckePruefBerichtSub2(FormularArt,
-                           aKundeNr,
-                           0,
-                           Data,
-                           PSatz,
-                           AnSatz,
-                           hDrucker,
-                           0,
-                           true,
-                           xmlPrint,
-                           aSprachen,
-                           aAktuelleSeite)
-    // nur als Test      //MD 17.10.2012
-  else
-    DruckePruefBerichtSub3(FormularArt,
-                          aKundeNr,
-                          0,
-                          Data,
-                          PSatz,
-                          AnSatz,
-                          hDrucker,
-                          0,
-                          true,
-                          xmlPrint,
-                          ForcedKunde,
-                          aSprachen,
-                          aAktuelleSeite);
-  // XF 20.03.2017
+  try
+    if Assigned(Drucker) then
+    begin
+      hDrucker.MsgWin := Drucker.MsgWin;
+      hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
+      hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
+      hDrucker.KundeNr := Drucker.KundeNr;
+      hDrucker.KundenIndex := Drucker.KundenIndex;
+      hDrucker.PDF_Erstellen := Drucker.PDF_Erstellen;
+      hDrucker.ZielTyp := Drucker.ZielTyp;
+      hDrucker.DocuwareTyp := Drucker.DocuwareTyp;
+      hDrucker.PI := Drucker.PI;
+      hDrucker.PB_Nr := Drucker.PB_Nr;
+      hDrucker.AnalyseNr := Drucker.AnalyseNr;
+      hDrucker.EinzelDruckPB := Drucker.EinzelDruckPB;
+    end;
+    hDrucker.Reset(1);
+    if (ForcedKunde = 0) then
+      DruckePruefBerichtSub2(FormularArt,
+                             aKundeNr,
+                             0,
+                             Data,
+                             PSatz,
+                             AnSatz,
+                             hDrucker,
+                             0,
+                             true,
+                             xmlPrint,
+                             aSprachen,
+                             aAktuelleSeite)
+      // nur als Test      //MD 17.10.2012
+    else
+      DruckePruefBerichtSub3(FormularArt,
+                            aKundeNr,
+                            0,
+                            Data,
+                            PSatz,
+                            AnSatz,
+                            hDrucker,
+                            0,
+                            true,
+                            xmlPrint,
+                            ForcedKunde,
+                            aSprachen,
+                            aAktuelleSeite);
+    // XF 20.03.2017
 
-  MaxSeitenzahl := hDrucker.PrintPageNr; // max.Seitenzahl dieses Berichtes
-  hDrucker.NoPrint;
-  if Assigned(Drucker) then
-    Drucker.POA_Liste.Assign(hDrucker.POA_Liste);
-  hDrucker.Free;
+    MaxSeitenzahl := hDrucker.PrintPageNr; // max.Seitenzahl dieses Berichtes
+    hDrucker.NoPrint;
+    mNoPrintErledigt := true;
+    if Assigned(Drucker) then
+      Drucker.POA_Liste.Assign(hDrucker.POA_Liste);
+  finally
+    // Im Fehlerfall den angefangenen Druckauftrag verwerfen. Ein Folgefehler
+    // aus NoPrint darf die eigentliche Exception nicht verdecken.
+    if not mNoPrintErledigt then
+    try
+      hDrucker.NoPrint;
+    except
+    end;
+    hDrucker.Free;
+  end;
   //
   if (isBatchJob and not MitLogo) then
     exit;
