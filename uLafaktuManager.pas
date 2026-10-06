@@ -136,7 +136,7 @@ type
 implementation
 
 uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,inifiles, dDB,
-  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, uEMail, JclStrings, uNummernliste, uStringlistEx, uBuchung, uProbe;
+  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, uEMail, JclStrings, uNummernliste, uStringlistEx, uBuchung, uProbe, uString;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TLafaktuManager ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -2731,8 +2731,7 @@ begin
   fAbbruch := false;
 
   fEqualCheck := true;
-
-  SendMessage(MsgWin,cOnLafaktuExportStart,Integer(PChar('')),0);
+  TString.StaticSendString(MsgWin,cOnLafaktuExportStart,'',0);
   DoAction(// Action-Proc
            procedure(aJahr: Integer)
            begin
@@ -2764,7 +2763,7 @@ begin
            // Info-Text
            'Lafaktu-Export');
 
-  SendMessage(MsgWin,cOnLafaktuExportEnd,Integer(PChar('')),0);
+  TString.StaticSendString(MsgWin,cOnLafaktuExportEnd,'',0);
 end;
 
 procedure TLafaktuManager.DoExportBeleg(aBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aLafaktuDoFakturRecordisLocked: TLafaktuDoFakturRecordisLocked; aLafaktuDoEFakturFileNotExists: TLafaktuDoEFakturFileNotExists; aExportInfoListe: TStringList = nil);
@@ -2963,7 +2962,7 @@ var
 //  mLadisKopfData: TLadisKopfData;
   mHilfsBelegKopf: IFakturBelegKopf;
   mExportInfoListe: TStringlist;
-  mActionStr: string;
+  s,mActionStr: string;
 begin
   case aLafaktuBelegTyp of
     laRechnung: mHilfsBelegKopf := TRechnungKopf.Create(0);
@@ -2986,19 +2985,21 @@ begin
     then begin
       fProgressbarData.Max := mBelegListe.Count;
       fProgressbarData.NeuMax := true;
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+      PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
     end;//if
 
     if (mBelegListe.Count > 0)
     then begin
       if(aLafaktuBelegTyp = laRechnung)
-      then SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar(Format('Starte Export von %d Rechnungen', [mBelegListe.Count]))), mBelegListe.Count)
-      else SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar(Format('Starte Export von %d Gutschriften', [mBelegListe.Count]))), mBelegListe.Count);
+      then s := Format('Starte Export von %d Rechnungen', [mBelegListe.Count])
+      else s :=  Format('Starte Export von %d Gutschriften', [mBelegListe.Count]);
+      TString.StaticSendString(MsgWin,cOnLafaktuBelegExportStart,s,0);
     end else
     begin
       if(aLafaktuBelegTyp = laRechnung)
-      then SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar('Keine Rechnungen gefunden')), mBelegListe.Count)
-      else SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar('Keine Gutschriften gefunden')), mBelegListe.Count);
+      then s := 'Keine Rechnungen gefunden'
+      else s := 'Keine Gutschriften gefunden';
+      TString.StaticSendString(MsgWin,cOnLafaktuBelegExportStart,s,0);
       exit;
     end;
 
@@ -3010,7 +3011,6 @@ begin
       mHilfsBelegKopf.LadisAuftrag := mBelegListe[i].LadisFakturAuftragType;
       mHilfsBelegKopf.Jahr := mBelegListe[i].Jahr;
       mHilfsBelegKopf.DbID := fLafaktuDB.LadeKopf(mHilfsBelegKopf.GetNummer);
-
       DoExportBeleg( mHilfsBelegKopf,
                      aExportBelegKopfDB,
                      aExportBelegPosFn,
@@ -3022,14 +3022,14 @@ begin
 
       if(mExportInfoListe.count mod 10 = 0)
       then begin
-        SendMessage(MsgWin,cOnLafaktuExportInfo, Integer(PChar(mExportInfoListe.Text)), mExportInfoListe.count);
+        TString.StaticSendString(MsgWin,cOnLafaktuExportInfo,mExportInfoListe.Text,mExportInfoListe.count);
         mExportInfoListe.Clear;
       end;
       Application.ProcessMessages;
     end;//for
 
     if(mExportInfoListe.count > 0)
-    then SendMessage(MsgWin,cOnLafaktuExportInfo, Integer(PChar(mExportInfoListe.Text)), mExportInfoListe.count);
+    then TString.StaticSendString(MsgWin,cOnLafaktuExportInfo,mExportInfoListe.Text,mExportInfoListe.count);
   finally
     mExportInfoListe.Free;
     mBelegListe.Free;

@@ -374,6 +374,7 @@ var
   b: Boolean;
   PrArr: PruefArraySatznrType;
 begin
+  Control := 0; // wird nur im Dialog-Zweig gesetzt; im Scanner-Modus sonst undefiniert
   if ArchivMj > 0 then
   begin
     // MS 01.12.2017
@@ -655,9 +656,14 @@ procedure TPruefEinzel.CheckGenehmigt;
 var
   mDatum: TDatetime;
   mPbNr64: int64;
+  mAutoZurueck: Boolean;
 begin
+  // Die Ausnahme fuer das automatische Zuruecknehmen der Genehmigung (ErfassBoxClick)
+  // gilt nur fuer diesen einen Aufruf, sonst bleibt die Rechtepruefung dauerhaft aus.
+  mAutoZurueck := fGenemigungAutoZurueck;
+  fGenemigungAutoZurueck := false;
   if (CheckZugriff(78) = false)
-  and(not fGenemigungAutoZurueck)
+  and(not mAutoZurueck)
   // Wenn der Anwender nicht genehmigen darf, wird hier abgebrochen.
   then exit;
 
@@ -1459,6 +1465,7 @@ begin
   fWirkstoffFehlerFn := MessageWirkstoffDoOhneBefund;
   fMeldungFn := MessageDoOhneBefund;
   PruefEinzelModus := TPruefEinzelModus.pemCheckOhneBefund;
+  mProbeLocked := false; // wird im finally gelesen, aber erst spaet gesetzt
   mProbe := TProbe.Create;
   mPruefsatz := TPruefsatz.CreateSimple;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
@@ -1483,19 +1490,20 @@ begin
       exit;
     end; //if
 
-
-//     snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd))
-    if not mProbe.LoadProbe(aPI)
-   // if mProbe.LoadProbePerPIundKunde(aPI,aKundeNr)
-    then begin
-      //Probe ist nicht in Ladis vorhanden
-      TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
-                                             Format('PI: %s -> Probe ist nicht in Ladis vorhanden!',[aPI]),
-                                             TLaborManager.TOhneBefundStatus.Probe_Existiert_Nicht);
-      exit;
-    end;//if
-
     try
+
+
+  //     snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd))
+      if not mProbe.LoadProbe(aPI)
+     // if mProbe.LoadProbePerPIundKunde(aPI,aKundeNr)
+      then begin
+        //Probe ist nicht in Ladis vorhanden
+        TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
+                                               Format('PI: %s -> Probe ist nicht in Ladis vorhanden!',[aPI]),
+                                               TLaborManager.TOhneBefundStatus.Probe_Existiert_Nicht);
+        exit;
+      end;//if
+
       Data := mProbe.LadisProbe;
 
       if (Data.Abgeschlossen > 0)
@@ -1697,6 +1705,7 @@ begin
     mMessageReveiver.Free;
     mPruefsatz.Free;
     mProbe.Free;
+    mAnalyse.Free;
   end;
 end;
 
@@ -2420,12 +2429,13 @@ var
   mPI: Int64;
   mBrukerDateiname: string;
   mOrgCursor: TCursor;
+  mErfassBoxClickHandler: TNotifyEvent;
 begin
   mOrgCursor := Cursor;
   Cursor := crHourglass;
-  Application.ProcessMessages;
   Enabled := false;
   try
+    Application.ProcessMessages;
     mSeite := 0;
     if ErfassBox.Checked = false then
     begin
@@ -2458,8 +2468,24 @@ begin
         exit;
       end;
 
-      ErfassBox.Checked := true;
-      ErfassBoxClick(nil);
+      // ErfassBox.Checked := true loest ueber OnClick bereits ErfassBoxClick aus.
+      // Danach lief ErfassBoxClick(nil) ein zweites Mal: Einpacken/Bewerten doppelt, und
+      // nach einer abgelehnten Pruefung setzte der zweite Aufruf den Status zurueck.
+      // Jetzt: Handler abhaengen, Haken setzen, ErfassBoxClick genau einmal mit Sender
+      // aufrufen (wie bisher ueber OnClick, inkl. Bruker- und A-Versions-Pruefung).
+      mErfassBoxClickHandler := ErfassBox.OnClick;
+      ErfassBox.OnClick := nil;
+      try
+        ErfassBox.Checked := true;
+      finally
+        ErfassBox.OnClick := mErfassBoxClickHandler;
+      end;
+      ErfassBoxClick(ErfassBox);
+      Enabled := false; // ErfassBoxClick gibt das Formular im finally wieder frei
+
+      // Eine Pruefung in ErfassBoxClick hat die Erfassung abgelehnt
+      if not ErfassBox.Checked then
+        exit;
     end;
 
     //
@@ -2469,7 +2495,10 @@ begin
         exit;
 
       if ArchivMj = 0 then
+      begin
         SaveButton.Click; // komplette Speicherung und Bewertung
+        Enabled := false; // SaveButtonClick gibt das Formular im finally wieder frei
+      end;
 
       if PSatz.Status = 0 then
         exit;
@@ -2615,6 +2644,10 @@ begin
   if(Abgeschlossen)
   then StatusZeile.Panels.Items[1].Text := 'Abgeschlossen';
 
+  // vor dem try vorbelegen, der finally gibt sie frei
+  fsv := nil;
+  fsw := nil;
+  fsx := nil;
   Stl := TStringlist.create;
   try
     // if PSatz.Status=0
@@ -2665,8 +2698,7 @@ begin
 
     GetZugriff(PSatz.PBGenehmigung.Wer, MitSatz);
 
-    if (PSatz.PBGenehmigung.Wer = 0)
-    then SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(MitSatz.Kuerzel));
+    SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox, Strip(MitSatz.Kuerzel));
 
     if PSatz.PBGenehmigung.Wer = 0
     then PBGenehmKuerzelBox.ItemIndex := 0;
@@ -2957,7 +2989,7 @@ begin
               FreeAndNil(fsw);
 
             OpenParaWer(AnSatz.Teil[j].WerListeNr, fsw);
-            LastVarListNr := AnSatz.Teil[j].VarListeNr;
+            LastWerListNr := AnSatz.Teil[j].WerListeNr;
           end;
 
           if PSatz.Messwert[j].WerListItem > 0 then
@@ -3787,9 +3819,9 @@ var
 begin
   mOrgCursor := Cursor;
   Cursor := crHourglass;
-  Application.ProcessMessages;
   Enabled := false;
   try
+    Application.ProcessMessages;
     if not CheckWirkstoffPflicht
     then exit;
 
@@ -4485,13 +4517,13 @@ begin
               ZusatzTextSpeichern(edZusatzInfo01);
             end;
 
-          2:
+          1:
             begin
               edZusatzInfo02.Text := IntToStr(mZusatzNrListe[I]);
               ZusatzTextSpeichern(edZusatzInfo02);
             end;
 
-          3:
+          2:
             begin
               edZusatzInfo03.Text := IntToStr(mZusatzNrListe[I]);
               ZusatzTextSpeichern(edZusatzInfo03);

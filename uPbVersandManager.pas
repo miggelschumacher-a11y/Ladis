@@ -3859,9 +3859,11 @@ begin
 end;
 
 procedure TPbVersandManager.onInfoTimer(sender: TObject);
+var
+  s: string;
 begin
-  PostMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(KomplettTimeInfo)), 0);
-  Application.ProcessMessages;
+  s := KomplettTimeInfo;;
+  TString.StaticSendString(Application.MainFormHandle, cOnPbVersandInfo,s,0);
 end;
 
 procedure TPbVersandManager.OnMailClose(Sender: TObject; var Cancel: WordBool);
@@ -4112,9 +4114,10 @@ begin
   finally
     fInfoTimer.Enabled := false;
     Application.ProcessMessages;
-    s := 'Durchsuchen des OUT-Ordners abgeschlossen um ' + FormatDateTime('hh:nn:ss',now);
-    PostMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(s)), Integer(True));
-    Application.ProcessMessages;
+    TString.StaticSendString(Application.MainFormHandle,
+                             cOnPbVersandInfo,
+                            'Durchsuchen des OUT-Ordners abgeschlossen um ' + FormatDateTime('hh:nn:ss',now),
+                            1);
     StaticLockDurchsuchen.Enter;
     try
       // Das Ausfuehren dieser Routine wieder zulassen.

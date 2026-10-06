@@ -15,6 +15,7 @@ type
     //1 Umlaute durch HTML-Codes ersetzen
     class function StaticUmlautHTML(const aText: string): string; static;
     class function StaticGetText(var aQuelle; aLaenge: integer): string;
+    class procedure StaticSendString(aTargetHandle: HWND; aMessageNr: integer; const aText: string; aLParam: LPARAM); static;
     property Text: string read fText write fText;
   end;
 
@@ -53,6 +54,20 @@ begin
   StrReplace(result,'ü','&uuml;',[rfReplaceAll]);
   StrReplace(result,'Ü','&Uuml;',[rfReplaceAll]);
   StrReplace(result,'ß','&szml;',[rfReplaceAll]);
+end;
+
+class procedure TString.StaticSendString(aTargetHandle: HWND; aMessageNr: integer; const aText: string; aLParam: LPARAM);
+var
+  S: PChar;
+begin
+  // Free at target!
+  S := StrNew(PChar(AText));
+  try
+    PostMessage(aTargetHandle, aMessageNr, WPARAM(S), aLParam);
+  except
+    StrDispose(S);
+    raise;
+  end;
 end;
 
 

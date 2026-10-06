@@ -83,7 +83,7 @@ type
 implementation
 
 uses
-  Sonstig, Calls, NetzIO, uStringlistEx;
+  Sonstig, Calls, NetzIO, uStringlistEx, uString;
 
 
 procedure TMVerz.GetIntWert(index:integer; var kyy,kynr:integer);
@@ -270,7 +270,8 @@ begin
 end;
 
 function TMVerz.OpenRead:Boolean;
-var z : integer;
+var
+  z : integer;
 begin
   result := true;
   z:=0;
@@ -292,7 +293,9 @@ begin
             if (MsgReceiver > 0) then
             begin
               result := false;
-              PostMessage(MsgReceiver, cMsgInfo, Integer(self), Integer(PChar('TMVerz.OpenRead')));
+             // s := 'TMVerz.OpenRead';
+              //TString.StaticSendString()
+            //  PostMessage(MsgReceiver, cMsgInfo, Integer(self), Integer(PChar('TMVerz.OpenRead')));
               Application.ProcessMessages;
             end
             else

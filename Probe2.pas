@@ -10190,30 +10190,29 @@ begin
         Application.ProcessMessages;
       end; // if
     finally
-      mAnalysenCheckListe.Free;
+      if Assigned(mAnalysenCheckListe) then
+        mAnalysenCheckListe.Free;
 
-      if Assigned(mEvalData)
-      then mEvalData.Free;
+      if Assigned(mDrucker4) then
+        FreeAndNil(mDrucker4);
 
-      if Assigned(mDrucker4)
-      then mDrucker4.Free;
+      if Assigned(mSprachenListePB) then
+        FreeAndNil(mSprachenListePB);
 
-      if Assigned(mSprachenListePB)
-      then mSprachenListePB.Free;
+      if Assigned(mAktuelleSprache) then
+        FreeAndNil(mAktuelleSprache);
 
-      if Assigned(mAktuelleSprache)
-      then mAktuelleSprache.Free;
+      if Assigned(mPSatzFehlerInfo) then
+        FreeAndNil(mPSatzFehlerInfo);
 
-      if Assigned(mPSatzFehlerInfo)
-      then mPSatzFehlerInfo.Free;
+      if Assigned(mHeristoFehlerListe) then
+        FreeAndNil(mHeristoFehlerListe);
 
-      if Assigned(mHeristoFehlerListe)
-      then mHeristoFehlerListe.Free;
+      if Assigned(mTmpListe) then
+        FreeAndNil(mTmpListe);
 
-      if Assigned(mTmpListe)
-      then mTmpListe.Free;
-
-      FreeAndNil(mMesswertPara);
+      if Assigned(mMesswertPara)then
+        FreeAndNil(mMesswertPara);
     end;
     //
     Load; // zeigt alles neu an

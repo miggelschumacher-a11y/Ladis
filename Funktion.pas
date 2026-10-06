@@ -1034,14 +1034,24 @@ begin
 end;
 
 procedure TMain.OnPbVersandInfo (var Msg : TMessage);
+var
+  s: PChar;
 begin
   if not Assigned(fPbVersandOrdner)
   then exit;
 
-  // Durchsuchen fertig?
-  if(Msg.LParam = 1)
-  then Statusbar1.SimpleText := PChar(Msg.WParam)
-  else Statusbar1.SimpleText := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
+  s := PChar(Msg.WParam);
+  if S <> nil then
+  begin
+    // Durchsuchen fertig?
+    try
+      if(Msg.LParam = 1)
+      then Statusbar1.SimpleText := s
+      else Statusbar1.SimpleText := 'Durchsuche OUT-Ordner - ' + s;
+    finally
+      StrDispose(S);
+    end;
+  end;
 
   if InSendMessage
   then ReplyMessage(1);
