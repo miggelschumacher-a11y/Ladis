@@ -752,7 +752,7 @@ begin
         if FErrorlist.Count > 0 then
           doFehler();
       finally
-        FindClose(searchResult);
+        SysUtils.FindClose(searchResult);   // qualifiziert wegen Windows.FindClose
         // Um zu verhindern, dass die Dateien mehrfach gelesen werden, die Fertigen je nach Ergebnis in Ordner verschieben.
         if mImportStatus = TInfoTyp.Ok then
           verschiebeDatei(IncludeTrailingPathDelimiter(prpImportDateiPfad) + searchResult.Name,
