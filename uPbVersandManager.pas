@@ -2240,48 +2240,55 @@ begin
          end);
 
   mDateiHandle := FindFirst(mSuchOrdner + aSuchPrefix + '.' + Trim(aDateiTyp), faAnyFile,mSuchRec);
-  while (mDateiHandle = 0) do
+  if(mDateiHandle = 0)then
   begin
     try
-      if fAbbruch then
-        raise EPbVersandAbbruch.Create();
+      while (mDateiHandle = 0) do
+      begin
+        try
+          if fAbbruch then
+            raise EPbVersandAbbruch.Create();
 
-      if (aDateiListe.IndexOf(mSuchRec.Name) > -1) then
-        continue;
+          if (aDateiListe.IndexOf(mSuchRec.Name) > -1) then
+            continue;
 
-      if Assigned(aIgnorFn) and aIgnorFn(mSuchRec.Name) then
-        continue;
+          if Assigned(aIgnorFn) and aIgnorFn(mSuchRec.Name) then
+            continue;
 
-      // Vergleicht den TimeStamp der letzten Aenderung der Datei mit dem aus "fBackupVersandList".
-      // Wenn sich nichts geändert hat, kann sofort an den Schleifenanfang zurückgesprungen werden.
-      // In CheckLastWriteTime wird geprüft, ob die Datei in fBackupVersandList vorhanden ist.
-      // Falls nicht gibt CheckLastWriteTime eqNotExists zurück.
-      mCheckLastWriteTimeResult := CheckLastWriteTime(mSuchOrdner + mSuchRec.Name);
-      if (mCheckLastWriteTimeResult = eqNotExists)
-      then mCheckLastWriteTimeResult := CheckLastWriteTime(LokalOut + mSuchRec.Name);
+          // Vergleicht den TimeStamp der letzten Aenderung der Datei mit dem aus "fBackupVersandList".
+          // Wenn sich nichts geändert hat, kann sofort an den Schleifenanfang zurückgesprungen werden.
+          // In CheckLastWriteTime wird geprüft, ob die Datei in fBackupVersandList vorhanden ist.
+          // Falls nicht gibt CheckLastWriteTime eqNotExists zurück.
+          mCheckLastWriteTimeResult := CheckLastWriteTime(mSuchOrdner + mSuchRec.Name);
+          if (mCheckLastWriteTimeResult = eqNotExists)
+          then mCheckLastWriteTimeResult := CheckLastWriteTime(LokalOut + mSuchRec.Name);
 
-      if (mCheckLastWriteTimeResult = eqEqual)
-      then continue;
+          if (mCheckLastWriteTimeResult = eqEqual)
+          then continue;
 
-      // MS 25.01.2022
-      // Wenn mCheckLastWriteTimeResult den Wert eqNotEqual hat, ist die Datei in der Liste und somit auch in der Datenbank vorhanden.
-      // Da die Timestamps der Datenbank und der Datei unterschiedlich sind,
-      // muss der Eintrag aus der Datenbank und fBackupVersandList gelöscht werden.
-      // Sonst werden keine neuen Einträge für die DB erzeugt!
-      if (mCheckLastWriteTimeResult = eqNotEqual)
-      then DeleteIfExists(mSuchRec.Name,fBackupVersandList);
+          // MS 25.01.2022
+          // Wenn mCheckLastWriteTimeResult den Wert eqNotEqual hat, ist die Datei in der Liste und somit auch in der Datenbank vorhanden.
+          // Da die Timestamps der Datenbank und der Datei unterschiedlich sind,
+          // muss der Eintrag aus der Datenbank und fBackupVersandList gelöscht werden.
+          // Sonst werden keine neuen Einträge für die DB erzeugt!
+          if (mCheckLastWriteTimeResult = eqNotEqual)
+          then DeleteIfExists(mSuchRec.Name,fBackupVersandList);
 
-      aDateiListe.Add(mSuchRec.Name);
-      DoInfo(procedure
-       begin
-         fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
-         PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-         Application.ProcessMessages;
-       end);
+          aDateiListe.Add(mSuchRec.Name);
+          DoInfo(procedure
+           begin
+             fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
+             PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+             Application.ProcessMessages;
+           end);
+        finally
+          mDateiHandle := FindNext(mSuchRec);
+        end;
+      end; // while
     finally
-      mDateiHandle := FindNext(mSuchRec);
+      SysUtils.FindClose(mSuchRec);   // qualifiziert wegen Windows.FindClose
     end;
-  end; // while
+  end;//if
 
   DoInfo(procedure
          begin
@@ -2429,11 +2436,19 @@ begin
   mSuchOrdner := PrepOrdner(aOrdner);
   aDateiListe.Clear;
   mDateiHandle := FindFirst(mSuchOrdner + '*.*', faAnyFile,mSuchRec);
-  while (mDateiHandle = 0) do
-  begin
-    aDateiListe.Add(mSuchRec.Name);
-    mDateiHandle := FindNext(mSuchRec);
-  end; // while
+
+  if mDateiHandle <> 0 then
+    exit;
+
+  try
+    while (mDateiHandle = 0) do
+    begin
+      aDateiListe.Add(mSuchRec.Name);
+      mDateiHandle := FindNext(mSuchRec);
+    end; // while
+  finally
+    SysUtils.FindClose(mSuchRec);   // qualifiziert wegen Windows.FindClose
+  end;
 end;
 
 procedure TPbVersandManager.ErstellePbNummernListe(aListe: TStringList; aVersandListe: TPbVersandListe; aClearList : Boolean = true);
@@ -5313,47 +5328,54 @@ begin
     end;
 
     mDateiHandle := FindFirst(mSuchOrdner + 'PI*.PDF', faAnyFile, mSuchRec);
-    while (mDateiHandle = 0) do
+    if (mDateiHandle = 0) then
     begin
       try
-        mSkip := false;
-        s1 := StrUpper(mSuchRec.Name);
-        for I := 0 to Length(aIgnorieren) - 1 do
+        while (mDateiHandle = 0) do
         begin
-          if (StrFind(StrUpper(aIgnorieren[I]), s1) > 0) then
-          begin
-            mSkip := true;
-            break;
+          try
+            mSkip := false;
+            s1 := StrUpper(mSuchRec.Name);
+            for I := 0 to Length(aIgnorieren) - 1 do
+            begin
+              if (StrFind(StrUpper(aIgnorieren[I]), s1) > 0) then
+              begin
+                mSkip := true;
+                break;
+              end;
+            end; // for
+
+            if mSkip then
+              continue;
+
+            // Kommt der Suchtext im gefundenen Dateinamen vor?
+            if (Pos(mSuchText, mSuchRec.Name) > 0) then
+            begin
+              // Der der Suchtext kommt im gefundenen Dateinamen vor.
+              // Gefundenen Dateinamen in Liste aufnehmen.
+              aDateiListe.Add(mSuchRec.Name);
+
+              DoInfo(procedure
+              begin
+                fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
+                PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+                Application.ProcessMessages;
+              end);
+            end;
+
+            DoInfo( procedure
+                    begin
+                      PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                      Application.ProcessMessages;
+                    end);
+          finally
+            mDateiHandle := FindNext(mSuchRec);
           end;
-        end; // for
-
-        if mSkip then
-          continue;
-
-        // Kommt der Suchtext im gefundenen Dateinamen vor?
-        if (Pos(mSuchText, mSuchRec.Name) > 0) then
-        begin
-          // Der der Suchtext kommt im gefundenen Dateinamen vor.
-          // Gefundenen Dateinamen in Liste aufnehmen.
-          aDateiListe.Add(mSuchRec.Name);
-
-          DoInfo(procedure
-          begin
-            fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
-            PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
-            Application.ProcessMessages;
-          end);
-        end;
-
-        DoInfo( procedure
-                begin
-                  PostMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-                  Application.ProcessMessages;
-                end);
+        end; // while
       finally
-        mDateiHandle := FindNext(mSuchRec);
+        SysUtils.FindClose(mSuchRec);   // qualifiziert wegen Windows.FindClose
       end;
-    end; // while
+    end;//if
 
     DoInfo( procedure
             begin

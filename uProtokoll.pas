@@ -281,14 +281,20 @@ begin
   mDateiListe := TDateiListe.Create;
   try
     mDateiHandle := FindFirst(Ordner + '*' + ProtExt, faAnyFile, mSuchRec);
-    while (mDateiHandle = 0)
-    do begin
-      mDatei := TDatei.Create;
-      mDatei.SearchRec := mSuchRec;
-      mDateiListe.Add(mDatei);
-      mDateiHandle  := FindNext(mSuchRec);
-    end;
-
+    if(mDateiHandle = 0)then
+    begin
+      try
+        while (mDateiHandle = 0)
+        do begin
+          mDatei := TDatei.Create;
+          mDatei.SearchRec := mSuchRec;
+          mDateiListe.Add(mDatei);
+          mDateiHandle  := FindNext(mSuchRec);
+        end;
+      finally
+        SysUtils.FindClose(mSuchRec);   // qualifiziert wegen Windows.FindClose
+      end;
+    end;//if
     mDateiListe.Sort(TDateiListe.TSortByTimeStamp.Create);
     mVergleichsZeitpunkt := IncDay(Now, -TageZurueck);
     for I := 0 to mDateiListe.Count-1
