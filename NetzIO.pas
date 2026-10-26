@@ -515,9 +515,9 @@ var i,mLock,
     // Wartezeit in Millisekunden bei Lock
     mDelayMilliSec : integer;
     mNetSub : TNetSub;
-    mInfiFile: TIniFile;
 begin
   NetLock:=true;       // diese Funktion wird bei Erfolg per exit verlassen !
+  FStatistik[5]:=FStatistik[5]+1;
   mLock:=NetLockSub(qFnr,qSatznr,qJobNr);
 
   if mLock=0 then exit;
