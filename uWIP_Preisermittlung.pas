@@ -18,7 +18,6 @@ type
       cWert = cOperator + 1;
     function IgnorKunde(aKundeNr: Integer): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
-    function MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
   protected
     procedure DoKostenstellen(aPreis: real; aKostenStellen: TKostenStellen; aPaketNr: integer); override;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
@@ -200,14 +199,6 @@ begin
                                    ,' --- WIP-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.WIP
                                    ,'Fehler bei Prüfen von "WIP"');
-end;
-
-function TWIP_Preisermittlung.MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
-begin
-  result := Format('PI%s -- Zeile %2d -- Analyse: %s -> %s',[aPI,
-                                                           aUlfd,
-                                                           StrPadRight(aAnalyseName,30,'.'),
-                                                           aText]);
 end;
 
 procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);

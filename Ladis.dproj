@@ -806,6 +806,7 @@
             <Form>A_VersionProbenAnalyseForm</Form>
         </DCCReference>
         <DCCReference Include="uCloner.pas"/>
+        <DCCReference Include="uPreisErmittlung.pas"/>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

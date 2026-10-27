@@ -327,7 +327,8 @@ uses
   uA_VersionManager in 'uA_VersionManager.pas',
   uA_VersionTextForm in 'uA_VersionTextForm.pas' {A_VersionTextForm},
   uA_VersionProbenAnalyseForm in 'uA_VersionProbenAnalyseForm.pas' {A_VersionProbenAnalyseForm},
-  uCloner in 'uCloner.pas';
+  uCloner in 'uCloner.pas',
+  uPreisErmittlung in 'uPreisErmittlung.pas';
 
 //  uBasisThreads in 'uBasisThreads.pas';
 //  uTcpClientManager in 'TCP-Server\uTcpClientManager.pas',

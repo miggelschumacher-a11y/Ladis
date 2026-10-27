@@ -707,4 +707,38 @@ object ProbeData: TProbeData
     Left = 1021
     Top = 40
   end
+  object qrDoppeltPruef: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'PI'
+        DataType = ftWideString
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'Ulfd'
+        DataType = ftInteger
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'SELECT '#9'   p.Rec_ID'
+      #9'  ,p.Analyseart'
+      #9' , p.PbDat'
+      #9' , p.PbLfd'
+      'FROM dbo.pruef p'
+      'INNER JOIN ('
+      '    SELECT PiNr, ULfd'
+      '    FROM dbo.pruef'
+      '    GROUP BY PiNr, ULfd'
+      '    HAVING COUNT(*) > 1'
+      ') d ON d.PiNr = p.PiNr'
+      '   AND d.ULfd = p.ULfd'
+      'where p.PiNr = :PI'
+      'and p.Ulfd = :Ulfd'
+      'ORDER BY p.PiNr, p.ULfd;')
+    Left = 1104
+    Top = 112
+  end
 end

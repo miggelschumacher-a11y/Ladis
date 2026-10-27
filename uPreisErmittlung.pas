@@ -89,6 +89,7 @@ type
   protected
       fProtokoll: TProtokoll;
       fCancel: Boolean;
+    function MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
     procedure DoKostenstellen(aPreis: real; aKostenstellen: TKostenstellen; aPaketNr: integer); virtual;
     procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
     function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real; virtual;
@@ -151,7 +152,8 @@ implementation
 uses
   Calls, Sonstig, NetzIO, dPerformanceInfo, uEmail, JclAnsiStrings, DateUtils,
   uKunde, JclStrings,
-  JvProgressDialog, uEvalDB, Bemerkung, uDatei, Inifiles, dDB, uConvertDatum, uException;
+  JvProgressDialog, uEvalDB, Bemerkung, uDatei, Inifiles, dDB, uConvertDatum, uException,
+  uProbeManager;
 
 {
 *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPreisErmittlung ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -522,6 +524,14 @@ begin
   // fAuftragAnalysenListe := TAuftragAnalysenListe.Create;
 end;
 
+function TPreisErmittlung.MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
+begin
+  result := Format('PI%s -- Zeile %2d -- Analyse: %s -> %s',[aPI,
+                                                           aUlfd,
+                                                           StrPadRight(aAnalyseName,30,'.'),
+                                                           aText]);
+end;
+
 function TPreisErmittlung.Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
 var
   fs: TFilestream;
@@ -890,8 +900,35 @@ begin
           // 1=erfaßt, 2=fertig, 3=deaktiviert
           if (fProbenSatz.PruefAuftrag[ze].Status in [0, 1, 2]) then
           begin
-            if not TPruefSatz.StaticLoadPruefsatz(GetPruefKey(fProbenSatz.PiDat,fProbenSatz.PiLfd, ze), fPruefSatz)
-            then continue;
+            if not TPruefSatz.StaticLoadPruefsatz(GetPruefKey(fProbenSatz.PiDat,fProbenSatz.PiLfd, ze), fPruefSatz)then
+            begin
+              if Assigned(Protokoll) then
+                Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(fProbenSatz),
+                                                                            ze, //ulfd
+                                                                            Strip(fAnsatz.Oberbegriff),
+                                                                            'PruefSatz nicht gefunden!'));
+              continue;
+            end;//if
+
+            if(fPruefSatz.PBDat = 0)or(fPruefSatz.PBLfd = 0)then
+            begin
+              if Assigned(Protokoll) then
+                Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(fProbenSatz),
+                                                                            ze, //ulfd
+                                                                            Strip(fAnsatz.Oberbegriff),
+                                                                            'PB-Nummer ist 0!'));
+              continue;
+            end;//if
+
+            if not TProbeManager.StaticDoppeltePruefsaetzeInDB(GetPruefKey(fProbenSatz.PiDat,fProbenSatz.PiLfd, ze), ze) then
+            begin
+              if Assigned(Protokoll) then
+                Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(fProbenSatz),
+                                                                            ze, //ulfd
+                                                                            Strip(fAnsatz.Oberbegriff),
+                                                                            'PruefSatz mehrfach vorhanden!'));
+              continue;
+            end;//if
 
             mPA_Datum := TConvertDatum.StaticIntDateToDateTime(mPA_Ptr.fFaktuSatz.PaDat);
             mFaktuDatum := TConvertDatum.StaticIntDateToDateTime(mPA_Ptr.fFaktuSatz.FaktuDat);

@@ -189,6 +189,14 @@ type
     function DelOneRecordFromProbe(aSatzNr: Integer; const aDatei: string; aArchive: TStringlist): Boolean;
     class function StaticGetArchivAusDatei(const aDatei: string): string; static;
     function CheckA_Version(aPruefsatz: PruefType; aAnSatz: AnalyseType; const aSprache: string): Boolean;
+    /// <summary>
+    /// Sucht Doppelte Datensätze in der Tabelle Pruef.
+    /// </summary>
+    function DoppeltePruefsaetzeInDB(const aPI: string; aUlfd: Integer): Boolean;
+    /// <summary>
+    /// Sucht Doppelte Datensätze in der Tabelle Pruef.
+    /// </summary>
+    class function StaticDoppeltePruefsaetzeInDB(const aPI: string; aUlfd: Integer): Boolean; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -2047,6 +2055,32 @@ begin
   mPA_NachtragenForm := TPA_NachtragenForm.Create(Application);
   mPA_NachtragenForm.ProbeManager := self;
   mPA_NachtragenForm.ShowModal;
+end;
+
+/// <summary>
+/// Sucht Doppelte Datensätze in der Tabelle Pruef.
+/// </summary>
+function TProbeManager.DoppeltePruefsaetzeInDB(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  result := true;
+  try
+    if ProbeData.DoppeltePruefsaetzeInDB(aPI,aUlfd) then
+    begin
+      ProbeData.qrDoppeltPruef.First;
+      while not ProbeData.qrDoppeltPruef.Eof do
+      begin
+        if(ProbeData.qrDoppeltPruef.FieldByName('PbDat').IsNull)
+        or(ProbeData.qrDoppeltPruef.FieldByName('PbLfd').AsInteger = 0)then
+        begin
+          result := false;
+          break;
+        end;//
+        ProbeData.qrDoppeltPruef.Next;
+      end;
+    end;
+  finally
+    ProbeData.qrDoppeltPruef.Close;
+  end;
 end;
 
 procedure TProbeManager.DoProbenAnalyseAbschluss(const aPI: string; aUlfd: Integer; aStatus: TPruefStatus; aAbschlussDatum: TDateTime);
@@ -5145,6 +5179,21 @@ begin
     mCheckDoppelte.DoppeltePruefsaetze;
   finally
     mCheckDoppelte.Free;
+  end;
+end;
+
+/// <summary>
+/// Sucht Doppelte Datensätze in der Tabelle Pruef.
+/// </summary>
+class function TProbeManager.StaticDoppeltePruefsaetzeInDB(const aPI: string; aUlfd: Integer): Boolean;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    result := mProbeManager.DoppeltePruefsaetzeInDB(aPI,aUlfd);
+  finally
+    mProbeManager.Free;
   end;
 end;
 

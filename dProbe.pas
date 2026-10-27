@@ -91,6 +91,7 @@ type
     mtProbenAnalysePAausFaktu: TIntegerField;
     prcU_ProbenAnalyseAbschluss: TADOStoredProc;
     prcIU_Proben: TADOStoredProc;
+    qrDoppeltPruef: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -166,6 +167,10 @@ type
     function IU_Honeytrace: Integer;
     function MakePA_FixParaSql: string;
   public
+    /// <summary>
+    /// Sucht Doppelte Datensätze in der Tabelle Pruef.
+    /// </summary>
+    function DoppeltePruefsaetzeInDB(const aPI: string; aUlfd: Integer): Boolean;
     function SpeicherProbePruefauftrag(aPruefAuftrag: TPruefAuftrag; const aPI: string; aUlfd: Integer): Boolean; overload;
     function SpeicherProbePruefauftrag(aProbe: ProbenType): Boolean; overload;
     function LadeProbePI(const aPI: string): Boolean;
@@ -205,8 +210,8 @@ type
     /// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
     /// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
     /// Es wird der Wert aus dem ersten Eintrag verwendet
-    /// Ein PA wird immer in einer Rechnung abgerechnet. 
-    /// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
+    /// Ein PA wird immer in einer Rechnung abgerechnet.
+    /// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
     /// Ansonsten liegt ein Fehler vor.
     /// </summary>
     procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
@@ -361,6 +366,23 @@ begin
   fSafePA_Master_Where.Free;
   fSafePA_Detail_Where.Free;
   fSafePA_MD_Where.Free;
+end;
+
+/// <summary>
+/// Sucht Doppelte Datensätze in der Tabelle Pruef.
+/// </summary>
+function TProbeData.DoppeltePruefsaetzeInDB(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  try
+    qrDoppeltPruef.Close;
+    qrDoppeltPruef.Parameters.ParamByName('PI').Value := aPI;
+    qrDoppeltPruef.Parameters.ParamByName('ULFD').Value := aUlfd;
+    qrDoppeltPruef.Open;
+    result := qrDoppeltPruef.RecordCount > 1;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.DoppeltePruefsaetzeInDB'+#13#10+E.Message);
+  end;
 end;
 
 procedure TProbeData.D_SafePAFixPara(aSafePAPIAnalyse_ID: Integer);
@@ -3060,8 +3082,8 @@ end;
 /// Alle Datensätzte mit @PaNr erhalten die Rechungs-Nr aus FakturPA_V.
 /// In der Abfrage für FakturPA_V wird nach @PaNr gesucht.
 /// Es wird der Wert aus dem ersten Eintrag verwendet
-/// Ein PA wird immer in einer Rechnung abgerechnet. 
-/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein. 
+/// Ein PA wird immer in einer Rechnung abgerechnet.
+/// Daher sollte für ein PA auch immer nur eine Rechnungsnummer vorhanden sein.
 /// Ansonsten liegt ein Fehler vor.
 /// </summary>
 procedure TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer);
