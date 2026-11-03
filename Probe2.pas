@@ -98,7 +98,7 @@ uses
   JvMaskEdit, JvExCheckLst, JvCheckListBox, JvDataSource, JclStrings,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
   JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton, uPBneuErstellt,
-  frCoreClasses, System.Generics.Collections;
+  frCoreClasses, System.Generics.Collections, uA_VersionProbenAnalyseForm;
 
 type
   TProbeEin = class(TForm)
@@ -298,6 +298,7 @@ type
       grpHoneytrace: TJvGroupBox;
       btnProbenCheck: TButton;
       tmProbenCheck: TTimer;
+    AVersionText1: TMenuItem;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -424,6 +425,7 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnProbenCheckClick(Sender: TObject);
     procedure tmProbenCheckTimer(Sender: TObject);
+    procedure AVersionText1Click(Sender: TObject);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -447,6 +449,7 @@ type
       fAktuelleGridZeile: Integer;
       fHoneytraceSammelList: TProbenAnalysenListe;
       fInfoForm: TInfoForm;
+      fA_VersionProbenAnalyseForm : TA_VersionProbenAnalyseForm;
     const
       cPGS_DruckKz = 1;
       cPruefauftragDruckKz = 2;
@@ -13279,6 +13282,57 @@ In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
 }
 
 
+
+procedure TProbeEin.AVersionText1Click(Sender: TObject);
+var
+  i: integer;
+  mPruefSatz: TPruefSatz;
+  mAnSatz: AnalyseType;
+begin
+  if not Math.InRange(fAktuelleGridZeile, 1, Length(Data.PruefAuftrag))
+  or(Data.PruefAuftrag[fAktuelleGridZeile].Art <= 0)
+  or not CheckZugriffT(288) then
+    exit;
+
+  mPruefSatz:= TPruefSatz.CreateSimple;
+  try
+    for I := 0 to Screen.FormCount-1 do
+    begin
+      if not mPruefSatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(Data.PIDat,Data.PILfd,fAktuelleGridZeile)) then
+      begin
+        LadisMessage(Format('PI%s -> Konnte Pruefsatz in Zeile %d nicht laden!',[getPI_Nr,fAktuelleGridZeile]));
+        exit;
+      end;//
+
+      if(mPruefSatz.LadisPruefsatz.PbKorrNr <= 0) then
+      begin
+        LadisMessage('Keine gültige Korrektur-Nr!');
+        exit;
+      end;//
+
+      if (Screen.Forms[i] is TA_VersionProbenAnalyseForm)
+      and(TA_VersionProbenAnalyseForm(Screen.Forms[i]).PI = TProbe.Static_GetPI(Data))
+      and(TA_VersionProbenAnalyseForm(Screen.Forms[i]).KorrekturNr = mPruefSatz.LadisPruefsatz.PbKorrNr)
+      then begin
+        Screen.Forms[i].BringToFront;
+        Screen.Forms[i].WindowState := wsNormal;
+        exit;
+      end;
+    end;
+
+    GetAnalyseart(Data.PruefAuftrag[fAktuelleGridZeile].Art, mAnSatz);
+    fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(TProbe.Static_GetPI(Data),
+                                                              mPruefSatz.LadisPruefsatz.PbKorrNr);
+    fA_VersionProbenAnalyseForm := TA_VersionProbenAnalyseForm.Create(self);
+    fA_VersionProbenAnalyseForm.PI := TProbe.Static_GetPI(Data);
+    fA_VersionProbenAnalyseForm.KorrekturNr := mPruefSatz.LadisPruefsatz.PbKorrNr;
+    fA_VersionProbenAnalyseForm.Probe4Handle := Handle;
+    fA_VersionProbenAnalyseForm.Caption := Format('A-Version-Text für PI%s --- Lfd-Nr: %d --- Analyse: %s',[TProbe.Static_GetPI(Data),fAktuelleGridZeile,Strip(mAnsatz.Oberbegriff)]);
+    fA_VersionProbenAnalyseForm.Show;
+  finally
+    mPruefSatz.Free;
+  end;
+end;
 
 initialization
   TProbeEin.StaticNeuPI_List:= TStringlist.Create;

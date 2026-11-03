@@ -1496,6 +1496,10 @@
         OnClick = PollenanalysenPruefenClick
       end
     end
+    object AVersionText1: TMenuItem
+      Caption = 'A-Version-Text'
+      OnClick = AVersionText1Click
+    end
     object mnKorrektur: TMenuItem
       Caption = 'Korrektur'
       OnClick = mnKorrekturClick

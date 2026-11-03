@@ -1713,7 +1713,6 @@ var
 
       if (aLadisPruefSatz.PbKorrNr > 0)
       and not TA_VersionManager.StaticLadeA_VersionProbenAnalyse(TPruefSatz.StaticGetPI(aLadisPruefSatz),
-                                                                 aLadisPruefSatz.ULfd,
                                                                  aLadisPruefSatz.PbKorrNr,
                                                                  mA_VersionsTextDE,
                                                                  mA_VersionsTextEN)

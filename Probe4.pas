@@ -44,8 +44,7 @@ uses
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
   JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,uProbenAnalyse,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
-  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse, dParameter,
-  uA_VersionProbenAnalyseForm;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse, dParameter;
 
 type
   TPruefEinzelModus = (pemNormal, pemCheckOhneBefund);
@@ -147,7 +146,6 @@ type
       cmbAkk: TJvComboBox;
       Label15: TLabel;
       chkGenehmigt: TJvCheckBox;
-    btnA_Version: TButton;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -205,7 +203,6 @@ type
     procedure PruefGridGetEditText(Sender: TObject; ACol, ARow: integer; var Value: string);
     procedure PruefGridSetEditText(Sender: TObject; ACol, ARow: integer; const Value: string);
     procedure chkGenehmigtClick(Sender: TObject);
-    procedure btnA_VersionClick(Sender: TObject);
   private
     type
       TAendereStatus = procedure (aMail: TStrings) of object;
@@ -260,7 +257,6 @@ type
       fProbenAnalysenListe: TProbenAnalysenListe;
       fParameterData: TParameterData;
       fProbeManager: TProbeManager;
-      fA_VersionProbenAnalyseForm: TA_VersionProbenAnalyseForm;
     procedure FuellUnterschriftCombo;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
@@ -564,37 +560,6 @@ begin
   EndeButtonImLabor.Enabled := false;
   BeginnPersonImLaborKuerzelBox.Enabled := false;
   EndePersonImLaborKuerzelBox.Enabled := false;
-end;
-
-procedure TPruefEinzel.btnA_VersionClick(Sender: TObject);
-var
-  I: Integer;
-begin
-  if CheckZugriffT(288)=false
-  then exit;
-
-  for I := 0 to Screen.FormCount-1 do
-  begin
-    if (Screen.Forms[i] is TA_VersionProbenAnalyseForm)
-    and(TA_VersionProbenAnalyseForm(Screen.Forms[i]).PI = TProbe.Static_GetPI(Data))
-    and(TA_VersionProbenAnalyseForm(Screen.Forms[i]).Ulfd = Ulfd)
-    then begin
-      Screen.Forms[i].BringToFront;
-      Screen.Forms[i].WindowState := wsNormal;
-      exit;
-    end;
-  end;
-
-  ProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(TProbe.Static_GetPI(Data),
-                                                           Ulfd,
-                                                           PSatz.PbKorrNr);
-  fA_VersionProbenAnalyseForm := TA_VersionProbenAnalyseForm.Create(self);
-  fA_VersionProbenAnalyseForm.PI := TProbe.Static_GetPI(Data);
-  fA_VersionProbenAnalyseForm.Ulfd := Ulfd;
-  fA_VersionProbenAnalyseForm.KorrekturNr := PSatz.PbKorrNr;
-  fA_VersionProbenAnalyseForm.Probe4Handle := Handle;
-  fA_VersionProbenAnalyseForm.Caption := Format('A-Version-Text für PI%s --- Lfd-Nr: %d --- Analyse: %s',[TProbe.Static_GetPI(Data),Ulfd,Strip(Ansatz.Oberbegriff)]);
-  fA_VersionProbenAnalyseForm.Show;
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -3520,7 +3485,6 @@ begin
       exit;
     end; // kein Zugriff möglich oder fehlerhaft
 
-    btnA_Version.Visible := PSatz.PbKorrNr > 0;
     StatusAnzeige;
     MaxIn := 0;
 

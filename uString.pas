@@ -60,6 +60,9 @@ class procedure TString.StaticSendString(aTargetHandle: HWND; aMessageNr: intege
 var
   S: PChar;
 begin
+  if aTargetHandle <= 0 then
+    exit;
+
   // Free at target!
   S := StrNew(PChar(AText));
   try

@@ -668,16 +668,6 @@ object PruefEinzel: TPruefEinzel
       Text = ''
       OnExit = edWirkstoffExit
     end
-    object btnA_Version: TButton
-      Left = 310
-      Top = 102
-      Width = 166
-      Height = 22
-      Caption = 'A-Version-Text'
-      TabOrder = 23
-      Visible = False
-      OnClick = btnA_VersionClick
-    end
   end
   object Unterauftrag: TCheckBox
     Left = 8

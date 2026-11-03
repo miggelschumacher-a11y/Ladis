@@ -126,9 +126,6 @@ object A_VersionData: TA_VersionData
     object cdsA_VersionProbenAnalyseKorrekturNr: TByteField
       FieldName = 'KorrekturNr'
     end
-    object cdsA_VersionProbenAnalyseUlfd: TByteField
-      FieldName = 'Ulfd'
-    end
     object cdsA_VersionProbenAnalyseAngelegtAm: TDateTimeField
       FieldName = 'AngelegtAm'
     end

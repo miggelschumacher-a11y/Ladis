@@ -54,7 +54,6 @@ type
   private
     fProbeManager: TProbeManager;
     fA_VersionNummer: Integer;
-    fUlfd: Integer;
     fPI: string;
     fProbe4Handle: THandle;
     fKorrekturNr: Integer;
@@ -70,7 +69,6 @@ type
     property ProbeManager: TProbeManager read fProbeManager write fProbeManager;
     property A_VersionNummer: Integer read fA_VersionNummer write fA_VersionNummer;
     property PI: string read fPI write fPI;
-    property Ulfd: Integer read fUlfd write fUlfd;
     property KorrekturNr: Integer read fKorrekturNr write fKorrekturNr;
     property Probe4Handle: THandle read fProbe4Handle write fProbe4Handle;
   end;
@@ -200,7 +198,7 @@ begin
   fProbeManager := TProbeManager.Create();
   fProbeManager.A_VersionManager.A_VersionData.MsgWin := Handle;
   fFreiText := TText.Create;
-  fVorlagetext := TText.Create;;
+  fVorlagetext := TText.Create;
 end;
 
 procedure TA_VersionProbenAnalyseForm.FormDestroy(Sender: TObject);
@@ -257,8 +255,10 @@ begin
 end;
 
 procedure TA_VersionProbenAnalyseForm.OnAftershow(var Msg: TMessage);
+var
+  I: Integer;
 begin
-  fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(PI,Ulfd, fKorrekturNr);
+  fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(PI,fKorrekturNr);
   srcA_VersionProbenAnalyse.DataSet := fProbeManager.A_VersionManager.A_VersionData.cdsA_VersionProbenAnalyse;
 
   if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
@@ -290,14 +290,14 @@ begin
              true // Post
              );
 
-   chkFreitext.OnClick := nil;
+  chkFreitext.OnClick := nil;
 
-   if (srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger <= 0)
-    and(srcA_VersionProbenAnalyse.DataSet.FieldByName('ID').AsInteger > 0)
-   then begin
-     pnVorlage.Visible := false;
-     chkFreitext.Checked := true;
-   end
+  if (srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger <= 0)
+  and(srcA_VersionProbenAnalyse.DataSet.FieldByName('ID').AsInteger > 0)
+  then begin
+    pnVorlage.Visible := false;
+    chkFreitext.Checked := true;
+  end
   else begin
      pnVorlage.Visible := true;
      chkFreitext.Checked := false;
@@ -316,7 +316,7 @@ end;
 
 procedure TA_VersionProbenAnalyseForm.OnA_VersionAfterPost(var Msg: TMessage);
 begin
-  fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(PI,Ulfd, fKorrekturNr);
+  fProbeManager.A_VersionManager.LadeA_VersionProbenAnalyse(PI,fKorrekturNr);
   srcA_VersionProbenAnalyseStateChange(nil);
 
   if(srcA_VersionProbenAnalyse.DataSet.FieldByName('Nummer').AsInteger > 0)
@@ -384,7 +384,6 @@ begin
 
   srcA_VersionProbenAnalyse.DataSetEdit;
   srcA_VersionProbenAnalyse.DataSet['PI'] := PI;
-  srcA_VersionProbenAnalyse.DataSet['Ulfd'] := Ulfd;
   srcA_VersionProbenAnalyse.DataSet['KorrekturNr'] := KorrekturNr;
   srcA_VersionProbenAnalyse.DataSet['Nummer'] := aNummer;
   srcA_VersionProbenAnalyse.DataSet['InhaltDE'] := aTextDE;

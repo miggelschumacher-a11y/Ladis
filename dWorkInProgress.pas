@@ -48,6 +48,7 @@ type
     cdsWIPVkPreis: TFloatField;
     cdsWIPKundeName: TStringField;
     cdsWIPText: TMemoField;
+    prcUebernahmeWorkInProgressBackup: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
@@ -83,6 +84,7 @@ type
     function LadeArchivNichtFakturiert(aAfterLoadPrc: TAfterLoad = nil): Boolean;
     function LadeNichtFakturiert: Boolean;
     function isEmptyWIP: Boolean;
+    procedure Backup;
   end;
 
 
@@ -98,6 +100,16 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWorkInProgressData **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TWorkInProgressData.Backup;
+begin
+  try
+    prcUebernahmeWorkInProgressBackup.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.Backup-> PI'+#13#10+E.Message);
+  end;
+end;
+
 procedure TWorkInProgressData.cdsWIPPA_DatGetText(Sender: TField; var Text: string; DisplayText: Boolean);
 begin
   if (FormatDateTime('dd.mm.yyyy',TDateTimeField(Sender).AsDateTime) = '30.12.1899')

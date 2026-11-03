@@ -39,21 +39,21 @@ object WorkInProgressData: TWorkInProgressData
   object qrArchivedWIP: TADOQuery
     Connection = Conn
     Parameters = <>
-    Left = 176
+    Left = 197
     Top = 104
   end
   object prcIU_ArchivedWIP: TADOStoredProc
     Connection = Conn
     ProcedureName = 'IU_ArchivedWIP'
     Parameters = <>
-    Left = 176
+    Left = 197
     Top = 160
   end
   object prcD_ArchivedWIP: TADOStoredProc
     Connection = Conn
     ProcedureName = 'D_ArchivedWIP'
     Parameters = <>
-    Left = 176
+    Left = 197
     Top = 216
   end
   object qrIsArchivEmpty: TADOQuery
@@ -61,22 +61,22 @@ object WorkInProgressData: TWorkInProgressData
     Parameters = <>
     SQL.Strings = (
       'select top 1 ID from WorkInProgress_V')
-    Left = 272
-    Top = 104
+    Left = 347
+    Top = 99
   end
   object prcU_ArchivedWIP_FakturDatum: TADOStoredProc
     Connection = Conn
     ProcedureName = 'U_ArchivedWIP_FakturDatum'
     Parameters = <>
-    Left = 275
-    Top = 166
+    Left = 350
+    Top = 161
   end
   object prcU_WIP_FakturDatum: TADOStoredProc
     Connection = Conn
     ProcedureName = 'U_WIP_FakturDatum'
     Parameters = <>
-    Left = 275
-    Top = 222
+    Left = 350
+    Top = 217
   end
   object cdsWIP: TClientDataSet
     Aggregates = <>
@@ -184,5 +184,12 @@ object WorkInProgressData: TWorkInProgressData
       FieldName = 'Text'
       BlobType = ftMemo
     end
+  end
+  object prcUebernahmeWorkInProgressBackup: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'usp_UebernahmeWorkInProgressBackup'
+    Parameters = <>
+    Left = 350
+    Top = 305
   end
 end
