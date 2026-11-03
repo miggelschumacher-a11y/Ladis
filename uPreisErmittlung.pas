@@ -917,7 +917,6 @@ begin
                                                                             ze, //ulfd
                                                                             Strip(fAnsatz.Oberbegriff),
                                                                             'PB-Nummer ist 0!'));
-              continue;
             end;//if
 
             if not TProbeManager.StaticDoppeltePruefsaetzeInDB(GetPruefKey(fProbenSatz.PiDat,fProbenSatz.PiLfd, ze), ze) then
@@ -927,7 +926,6 @@ begin
                                                                             ze, //ulfd
                                                                             Strip(fAnsatz.Oberbegriff),
                                                                             'PruefSatz mehrfach vorhanden!'));
-              continue;
             end;//if
 
             mPA_Datum := TConvertDatum.StaticIntDateToDateTime(mPA_Ptr.fFaktuSatz.PaDat);

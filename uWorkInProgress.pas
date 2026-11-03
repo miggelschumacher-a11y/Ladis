@@ -785,6 +785,7 @@ begin
   mPaketStl:=TStringlist.Create;
   try
     try
+      WorkInProgressData.Backup;
       WorkInProgressData.EmptyWIP;
       PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
       mInifile:= TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
