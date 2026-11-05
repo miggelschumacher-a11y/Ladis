@@ -10769,7 +10769,7 @@ begin
   try
     try
       mSatzNrList:= TStringlist.Create;
-      mSatzNrList.LoadFromFile(NormDirVz+'\Doppelte- Pruefsaetze.txt');
+      mSatzNrList.LoadFromFile(NormDirVz+'\SatzNr-Doppelte-Pruefsaetze.txt');
       for I := 0 to mSatzNrList.Count - 1 do
         mListForm.JvListBox1.AddItem(mSatzNrList[i],nil);
     finally
