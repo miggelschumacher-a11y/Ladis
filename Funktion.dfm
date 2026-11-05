@@ -652,6 +652,10 @@ object Main: TMain
           Caption = 'L'#246'schen eines Datensatzes aus der Pr'#252'fdatei (Vorsicht !)'
           OnClick = LscheneinesDatensatzesausderPrfdateiVorsicht1Click
         end
+        object MehrereDatenstzeausPruef1: TMenuItem
+          Caption = 'Mehrere Datens'#228'tze aus Pruefdatei l'#246'schen'
+          OnClick = MehrereDatenstzeausPruef1Click
+        end
         object N6: TMenuItem
           Caption = '-'
         end
@@ -721,6 +725,9 @@ object Main: TMain
         object ReorgCheck1: TMenuItem
           Caption = 'Reorg-Check'
           OnClick = ReorgCheck1Click
+        end
+        object Lsch1: TMenuItem
+          Caption = 'L'#246'sch'
         end
       end
       object PIInAusLabImport1: TMenuItem

@@ -306,6 +306,8 @@ type
     DefinitionvonAVersionsTexten1: TMenuItem;
     DoppelteProbenstzesuchen1: TMenuItem;
     ReorgCheck1: TMenuItem;
+    Lsch1: TMenuItem;
+    MehrereDatenstzeausPruef1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -479,6 +481,7 @@ type
     procedure DefinitionvonAVersionsTexten1Click(Sender: TObject);
     procedure DoppelteProbenstzesuchen1Click(Sender: TObject);
     procedure ReorgCheck1Click(Sender: TObject);
+    procedure MehrereDatenstzeausPruef1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -617,7 +620,7 @@ uses
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
   dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
   uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse,
-  uMessageReceiver, uA_VersionTextForm, uDoppelteForm;
+  uMessageReceiver, uA_VersionTextForm, uDoppelteForm, uListForm, JvListBox;
 //  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,  uMessageReceiver,
 //  uProbenAnalysePA, uWorkInProgress, uLkJSON, uPrognosePI_List, dProbe, uDatumForm, uStruktur, dStruktur, uWIP_CSVgegenDB, uProbenAnalyse;
 
@@ -10741,6 +10744,74 @@ begin
     mProbeManager.Free;
     mInfo.Free;
     mMonateReorgListe.Free;
+  end;
+end;
+
+procedure TMain.MehrereDatenstzeausPruef1Click(Sender: TObject);
+var
+  mArchivMj, i: integer;
+  mListForm: TListForm;
+  mSatzNrList: TStringlist;
+begin
+  mArchivMj:=GetMonatJahr(InputBox('Datensätze löschen','In welchem Archiv (0=lfd)?',''));
+  if (mArchivMj > 0) then
+  begin
+    if ArchivExists(mArchivMj)=false then
+    begin
+      ZurInfo('Archiv '+GiveMonatStr(mArchivMj)+' ex. nicht.');
+      exit;
+    end
+    else OpenArchiv(mArchivMj);
+  end;//if
+
+
+  mListForm:= TListForm.Create(Application);
+  try
+    try
+      mSatzNrList:= TStringlist.Create;
+      mSatzNrList.LoadFromFile(NormDirVz+'\Doppelte- Pruefsaetze.txt');
+      for I := 0 to mSatzNrList.Count - 1 do
+        mListForm.JvListBox1.AddItem(mSatzNrList[i],nil);
+    finally
+      mSatzNrList.Free;
+    end;
+
+
+    mListForm.ExecuteProc :=  procedure(aListbox: TJvListBox)
+                              var
+                                i, mSatzNr: integer;
+                              begin
+                                for I := 0 to aListbox.Count - 1 do
+                                begin
+                                  if not TryStrToInt(aListBox.Items[i], mSatzNr) then
+                                    continue;
+
+                                  if mArchivMJ=0 then
+                                  begin
+                                    if NetLock(fPruef,mSatzNr,0)=false then
+                                      continue;
+
+                                    try
+                                      Deletedatensatz(fPruef, mSatzNr);
+                                    finally
+                                      NetUnlock(fPruef,mSatzNr,0)
+                                    end;
+                                  end else
+                                  begin
+                                    if NetLock(fArPruef,mSatzNr,0)=false then
+                                      continue;
+
+                                    try
+                                      Deletedatensatz(fArPruef, mSatzNr);
+                                    finally
+                                      NetUnlock(fArPruef,mSatzNr,0)
+                                    end;
+                                  end;//if
+                                end;//for
+                              end;
+    mListForm.ShowModal;
+  finally
+    mListForm.Free;
   end;
 end;
 
