@@ -785,7 +785,6 @@ begin
   mPaketStl:=TStringlist.Create;
   try
     try
-      WorkInProgressData.Backup;
       WorkInProgressData.EmptyWIP;
       PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
       mInifile:= TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
@@ -879,6 +878,7 @@ begin
         end;
       end; //while
       Protokoll.AddProtokollEintrag('Prüfung laufende Proben abgeschlossen.');
+      WorkInProgressData.Backup;
     except
       on E: Exception
       do Protokoll.AddFehlerEintrag('DoWorkInProgress -> '+ E.Message);
