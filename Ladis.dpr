@@ -328,7 +328,8 @@ uses
   uA_VersionTextForm in 'uA_VersionTextForm.pas' {A_VersionTextForm},
   uA_VersionProbenAnalyseForm in 'uA_VersionProbenAnalyseForm.pas' {A_VersionProbenAnalyseForm},
   uCloner in 'uCloner.pas',
-  uPreisErmittlung in 'uPreisErmittlung.pas';
+  uPreisErmittlung in 'uPreisErmittlung.pas',
+  uListForm in 'uListForm.pas' {ListForm};
 
 //  uBasisThreads in 'uBasisThreads.pas';
 //  uTcpClientManager in 'TCP-Server\uTcpClientManager.pas',
