@@ -254,6 +254,7 @@ begin
                                              ,StrToDateTime(mWIP_Zeile.Values[cFakturDatum]) // TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.FaktuDat)
                                              ,mWIP_Zeile.Values[cPaketNr]
                                              ,ValI(mWIP_Zeile.Values[cULfd])
+                                             ,ValR(mWIP_Zeile.Values[cRabattProzentNeu])
                                              );
 
         if aDoProtokoll then

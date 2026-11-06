@@ -69,7 +69,7 @@ type
     function IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
     procedure U_WIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
     procedure U_ArchivedWIP_FakturDatum(aPA: Integer; aFakturDatum: TDateTime);
-    function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+    function IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer; aPabattPrz: real): Integer;
     procedure D_WorkInProgess(aID: Integer); overload;
     procedure D_WorkInProgess(const aPI: string); overload;
     procedure D_WorkInProgess(const aPI: string; aUlfd: Integer); overload;
@@ -233,7 +233,7 @@ begin
   end;
 end;
 
-function TWorkInProgressData.IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;
+function TWorkInProgressData.IU_WorkInProgress(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: Extended; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: Extended; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer; aPabattPrz: real): Integer;
 begin
   try
     prcIU_WIP.Parameters.Refresh;
@@ -270,6 +270,7 @@ begin
     prcIU_WIP.Parameters.ParamByName('@KoSt5Betrag').Value := aKostBetrag5;
     prcIU_WIP.Parameters.ParamByName('@Paket').Value := aPaket;
     prcIU_WIP.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_WIP.Parameters.ParamByName('@RabattPrz').Value := aPabattPrz;
     prcIU_WIP.ExecProc;
     result := prcIU_WIP.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -556,6 +557,7 @@ begin
     mSQL.Add(',Ulfd');
     mSQL.Add(',AngelegtAm');
     mSQL.Add(',GeaendertAm');
+    mSQL.Add(',RabattPrz');
     mSQL.Add('  FROM ' + aTable);
     mSQL.Add('where 1=1');
     result := mSQL.Text;

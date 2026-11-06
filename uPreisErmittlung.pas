@@ -270,6 +270,7 @@ begin
     mBuchzeile.Values[cAnalyseNr] := IntToStr(aArtNr);
     mBuchzeile.Values[cULfd] := IntToStr(aZeile);
     mBuchzeile.Values[cMenge] := Strr(mAuftragsSatz.Menge);
+    // mAuftragsSatz.Einzelpreis entspricht dem Wert von aPreis vor Abzug von Rabatten.
     mBuchzeile.Values[cEinzelpreis] := Rdms(mAuftragsSatz.Einzelpreis);
     mBuchzeile.Values[cRabattBetrag] := Rdm(mRabattBetrag);
     mBuchzeile.Values[cGesamtNetto] := Rdm64(mAuftragsSatz.GesamtNetto);

@@ -695,35 +695,35 @@ exit;
               else mID := 0;
 
               try
-                WorkInProgressData.IU_WorkInProgress( mID
-                                                     ,mPI_Str
-                                                     ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
-                                                     ,mFaktuSatz.PaNr
-                                                     ,TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.PaDat)
-                                                     ,mFaktuSatz.KuNr
-                                                     ,Strip(mKuSatz.KKuerzel)
-                                                     ,AnSatz.Nummer
-                                                     ,Strip(AnSatz.Oberbegriff)
-                                                     ,TempPreis / 100  // VK_Preis
-                                                     ,mRabatt
-                                                     ,TempPreis / 100 - mRabatt // Endpreis
-                                                     ,IntToStr(Konto)
-                                                     ,mPB_Status
-                                                     ,mPA_Status
-                                                     ,fKostArr[1].Kostenstelle
-                                                     ,fKostArr[2].Kostenstelle
-                                                     ,fKostArr[3].Kostenstelle
-                                                     ,fKostArr[4].Kostenstelle
-                                                     ,fKostArr[5].Kostenstelle
-                                                     ,fKostArr[1].Betrag / 100
-                                                     ,fKostArr[2].Betrag / 100
-                                                     ,fKostArr[3].Betrag / 100
-                                                     ,fKostArr[4].Betrag / 100
-                                                     ,fKostArr[5].Betrag / 100
-                                                     ,TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.FaktuDat) //aFaktuDatum
-                                                     ,mPaket
-                                                     ,k // aUlfd
-                                                     );
+//                WorkInProgressData.IU_WorkInProgress( mID
+//                                                     ,mPI_Str
+//                                                     ,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)
+//                                                     ,mFaktuSatz.PaNr
+//                                                     ,TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.PaDat)
+//                                                     ,mFaktuSatz.KuNr
+//                                                     ,Strip(mKuSatz.KKuerzel)
+//                                                     ,AnSatz.Nummer
+//                                                     ,Strip(AnSatz.Oberbegriff)
+//                                                     ,TempPreis / 100  // VK_Preis
+//                                                     ,mRabatt
+//                                                     ,TempPreis / 100 - mRabatt // Endpreis
+//                                                     ,IntToStr(Konto)
+//                                                     ,mPB_Status
+//                                                     ,mPA_Status
+//                                                     ,fKostArr[1].Kostenstelle
+//                                                     ,fKostArr[2].Kostenstelle
+//                                                     ,fKostArr[3].Kostenstelle
+//                                                     ,fKostArr[4].Kostenstelle
+//                                                     ,fKostArr[5].Kostenstelle
+//                                                     ,fKostArr[1].Betrag / 100
+//                                                     ,fKostArr[2].Betrag / 100
+//                                                     ,fKostArr[3].Betrag / 100
+//                                                     ,fKostArr[4].Betrag / 100
+//                                                     ,fKostArr[5].Betrag / 100
+//                                                     ,TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.FaktuDat) //aFaktuDatum
+//                                                     ,mPaket
+//                                                     ,k // aUlfd
+//                                                     );
               except
                 on E: Exception
                 do raise Exception.CreateFmt('TWIP_Manager.ExtractWorkInProgress'+#13#10+
