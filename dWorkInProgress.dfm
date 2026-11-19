@@ -192,4 +192,28 @@ object WorkInProgressData: TWorkInProgressData
     Left = 350
     Top = 305
   end
+  object qrSageTest: TADOQuery
+    Connection = Conn
+    Parameters = <>
+    SQL.Strings = (
+      'select top 1 SageTest from Konfig')
+    Left = 523
+    Top = 187
+  end
+  object qrBelegExists: TADOQuery
+    Connection = Conn
+    Parameters = <
+      item
+        Name = 'PA'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select top 1 SB.BelegNummer'
+      'from SageBelegEx SB'
+      'where SB.PA = :PA'
+      'and SB.BelegNummer is not null')
+    Left = 523
+    Top = 243
+  end
 end

@@ -3,7 +3,8 @@ unit dWorkInProgress;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.ObjectScope, Data.Bind.Components, Data.Bind.DBScope, Data.Bind.EngExt, Vcl.Bind.DBEngExt, Datasnap.Provider, Datasnap.DBClient;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Data.FmtBCD, uPruefsatz, dDB, Data.Bind.ObjectScope, Data.Bind.Components,
+  Data.Bind.DBScope, Data.Bind.EngExt, Vcl.Bind.DBEngExt, Datasnap.Provider, Datasnap.DBClient, Typen;
 
 
 type
@@ -49,6 +50,8 @@ type
     cdsWIPKundeName: TStringField;
     cdsWIPText: TMemoField;
     prcUebernahmeWorkInProgressBackup: TADOStoredProc;
+    qrSageTest: TADOQuery;
+    qrBelegExists: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnBeforeConnect(Sender: TObject);
@@ -85,6 +88,15 @@ type
     function LadeNichtFakturiert: Boolean;
     function isEmptyWIP: Boolean;
     procedure Backup;
+    /// <summary>
+    /// Prüft, ob der PA bereits abgerechnet wurde.
+    /// Im Rückgabeparameter wird die Belegnummer gesetzt.
+    /// </summary>
+    function BelegExists(aPA: Integer; var aBelegNummer: Integer): Boolean;
+    /// <summary>
+    /// Prüft, ob das Flag für SageTest in der Konfig-Tabelle gesetzt ist.
+    /// </summary>
+    function isSageTest: Boolean;
   end;
 
 
@@ -107,6 +119,25 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TWorkInProgressData.Backup-> PI'+#13#10+E.Message);
+  end;
+end;
+
+/// <summary>
+/// Prüft, ob der PA bereits abgerechnet wurde.
+/// Im Rückgabeparameter wird die Belegnummer gesetzt.
+/// </summary>
+function TWorkInProgressData.BelegExists(aPA: Integer; var aBelegNummer: Integer): Boolean;
+begin
+  try
+    qrBelegExists.Close;
+    qrBelegExists.Parameters.ParamValues['PA'] := aPA;
+    qrBelegExists.Open;
+    aBelegNummer := qrBelegExists.FieldByName('Belegnummer').AsInteger;
+    qrBelegExists.Close;
+    result := (aBelegNummer > 0);
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.BelegExists'+#13#10+E.Message);
   end;
 end;
 
@@ -186,6 +217,22 @@ begin
   qrIsArchivEmpty.Open;
   result := qrWIP.IsEmpty;
   qrIsArchivEmpty.Close;
+end;
+
+/// <summary>
+/// Prüft, ob das Flag für SageTest in der Konfig-Tabelle gesetzt ist.
+/// </summary>
+function TWorkInProgressData.isSageTest: Boolean;
+begin
+  try
+    qrSageTest.Close;
+    qrSageTest.Open;
+    result := qrSageTest.FieldByName('SageTest').AsInteger = 0;
+    qrSageTest.Close;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TWorkInProgressData.isSageTest'+#13#10+E.Message);
+  end;
 end;
 
 function TWorkInProgressData.IU_ArchivedWIP(aID: Integer; const aPI, aPB: string; aPA: Integer; aPA_Datum: TDateTime; aKundeNr: Integer; const aKundeName: string; aAnalyseNr: Integer; const aAnalyseName: string; aVK_Preis, aRabatt, aEndPreis: TBCD; const aKonto: string; aPB_Status: TPruefStatus; aPA_Status: TPA_Status; aKostenstelle1, aKostenstelle2, aKostenstelle3, aKostenstelle4, aKostenstelle5: Integer; aKostBetrag1, aKostBetrag2, aKostBetrag3, aKostBetrag4, aKostBetrag5: TBCD; aFaktuDatum: TDateTime; const aPaket: string; aUlfd: Integer): Integer;

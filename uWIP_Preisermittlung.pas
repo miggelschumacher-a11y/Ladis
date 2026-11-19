@@ -9,6 +9,9 @@ uses
 type
   TWIP_Preisermittlung = class(TPreisErmittlung)
   private
+    type
+      TAbgerechneteSucheIn = (Ladis, DB);
+  private
       fWorkInProgressData: TWorkInProgressData;
       fPaketNrCmpList: TStringlist;
       fDatum: TTag;
@@ -16,8 +19,11 @@ type
     const
       cOperator = 0;
       cWert = cOperator + 1;
+    var
+      fAbgerechneteSuchIn: TAbgerechneteSucheIn;
     function IgnorKunde(aKundeNr: Integer): Boolean;
     function CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
+    property AbgerechneteSuchIn: TAbgerechneteSucheIn read fAbgerechneteSuchIn;
   protected
     procedure DoKostenstellen(aPreis: real; aKostenStellen: TKostenStellen; aPaketNr: integer); override;
     procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean); override;
@@ -27,6 +33,7 @@ type
     destructor Destroy; override;
     procedure InitProtokoll; override;
     procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx); override;
+    function istSchonAbgrechnet(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer): Boolean;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property Datum: TTag read fDatum write fDatum;
     property DieseKundenNicht: TStringlist read fDieseKundenNicht write fDieseKundenNicht;
@@ -36,18 +43,27 @@ type
 implementation
 
 uses
-  uEmail, uDatei, uProtokoll, Sonstig, Calls, uPruefSatz, uException, uConvertDatum, JclStrings;
+  uEmail, uDatei, uProtokoll, Sonstig, Calls, uPruefSatz, uException, uConvertDatum, JclStrings, IniFiles;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TWIP_Preisermittlung *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TWIP_Preisermittlung.Create(aWorkInProgressData: TWorkInProgressData = nil);
+var
+  mIniFile: TIniFile;
 begin
   inherited Create;
   fPaketNrCmpList := TStringlist.Create();
   fPaketNrCmpList.Sorted := true;
   fPaketNrCmpList.Duplicates := TDuplicates.dupIgnore;
   fWorkInProgressData := aWorkInProgressData;
+
+  mIniFile:= TIniFile.Create(IncludeTrailingPathDelimiter(NormDirVz) + 'Ladis.ini');
+  try
+    fAbgerechneteSuchIn := TAbgerechneteSucheIn(mIniFile.ReadInteger('WIP','AbgerechneteSuchIn', Integer(TAbgerechneteSucheIn.Ladis)));
+  finally
+    mIniFile.Free;
+  end;
 end;
 
 destructor TWIP_Preisermittlung.Destroy;
@@ -94,8 +110,8 @@ begin
 end;
 
 function TWIP_Preisermittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType; const aAnalyseName: string): Boolean;
-//var
-//  s: string;
+var
+  mBelegNr: integer;
 begin
   result := false;
 
@@ -139,13 +155,13 @@ begin
 
   if (aFaktuSatz.PaNr = aLadisProbe.PruefAuftrag[aUlfd].PaNr)
   then begin
-    if ((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum))
+    if not istSchonAbgrechnet(aFaktuSatz, fDatum, mBelegNr)
     then result := result and true
     else begin
       Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                               aUlfd,
                                               aAnalyseName,
-                                              Format('Ist schon in Rechnung %d abgerechnet!',[aFaktuSatz.RechNr])));
+                                              Format('Ist schon in Rechnung %d abgerechnet!',[mBelegNr])));
       result := false;
     end;//if
   end;//if
@@ -199,6 +215,18 @@ begin
                                    ,' --- WIP-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.WIP
                                    ,'Fehler bei Prüfen von "WIP"');
+end;
+
+function TWIP_Preisermittlung.istSchonAbgrechnet(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer): Boolean;
+begin
+  if (AbgerechneteSuchIn = DB) then
+    // Der PA wird in der Tabelle SageBelegEx gesucht. Wenn er gefunden wurde, muss es auch die Belegnummer geben, weil diese nicht null sein darf.
+    // Wenn es sie gibt, ist der PA schon abgerechnet und die Beleg-Nummer wird in aBelegNummer eingetragen
+    result := fWorkInProgressData.BelegExists(aFaktuSatz.PaNr, aBelegNummer)
+  else begin
+    aBelegNummer := aFaktuSatz.RechNr;
+    result := not((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum));
+  end;
 end;
 
 procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);
