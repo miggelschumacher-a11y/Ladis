@@ -12,7 +12,6 @@ type
   private
       fProbeData: TProbeData;
       fProbenListe: TProbenListe;
-      fWorkProbenListe: TProbenListe;
     class var
       fStaticExecuteLock: TCriticalSection;
       fStaticListLock: TCriticalSection;
@@ -51,12 +50,10 @@ begin
   inherited Create;
   fProbeData := TProbeData.Create(nil);
   fProbenListe := TProbenListe.Create;
-  fWorkProbenListe := TProbenListe.Create();
 end;
 
 destructor TProbeDelThread.Destroy;
 begin
-  FreeAndNil(fWorkProbenListe);
   FreeAndNil(fProbenListe);
   FreeAndNil(fProbeData);
   inherited Destroy;
@@ -77,11 +74,13 @@ end;
 
 procedure TProbeDelThread.ExecutePrim;
 var
-  i: integer;
+  i,j: integer;
   mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
   mPI64: Int64;
   mProbe: TProbe;
+  mWorkProbenListe: TProbenListe;
 begin
+  mWorkProbenListe := TProbenListe.Create();
   try
     try
       // Probenliste sperren.
@@ -89,7 +88,7 @@ begin
       StaticListLock.Acquire;
       try
         // Probenliste in Arbeitsliste übertragen.
-        fWorkProbenListe.AddRange(ProbenListe);
+        mWorkProbenListe.AddRange(ProbenListe);
         ProbenListe.Clear;
       finally
         StaticListLock.Release;
@@ -97,51 +96,40 @@ begin
       // Es können wieder neue Proben in Probenliste eingetragen werden.
 
       // Arbeitsliste abarbeiten.
-      while (fWorkProbenListe.Count > 0)
-      do begin
+      for j := 0 to mWorkProbenListe.Count-1 do
+      begin
+        mProbe:= mWorkProbenListe[j];
         // Während des Löschvorgangs ist die Arbeitsliste gesperrt.
-        StaticExecuteLock.Acquire;
-        try
-          // Erste Probe aus der Arbeitsliste mit der entsprechenden PI löschen.
-          ProbeData.LoescheProbeExPI(fWorkProbenListe.First.GetPI);
-          // Jetzt alle Einträge aus den SAfePA-Tabellen der Probe löschen.
-          // Speicher-Freigabe erfolgt in Message-Procedure "TMain.DelProbenAnalysePA"
-          mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
-          for I := 1 to Length(fWorkProbenListe.First.LadisProbe.PruefAuftrag)
-          do begin
-            // Wenn die PI nicht ermittelt werden kann oder die Analysen-Nummer <= 0 ist, mit dem nächsten Arrayelement fortfahren.
-            if (fWorkProbenListe.First.LadisProbe.PruefAuftrag[i].Art <= 0)
-            or not TryStrToInt64(fWorkProbenListe.First.GetPI,mPI64)
-            then Continue;
+        // Probe aus der Arbeitsliste mit der entsprechenden PI löschen.
+        ProbeData.LoescheProbeExPI(mProbe.GetPI);
+        // Jetzt alle Einträge aus den SAfePA-Tabellen der Probe löschen.
+        // Speicher-Freigabe erfolgt in Message-Procedure "TMain.DelProbenAnalysePA"
+        mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
+        for I := 1 to Length(mProbe.LadisProbe.PruefAuftrag)
+        do begin
+          // Wenn die PI nicht ermittelt werden kann oder die Analysen-Nummer <= 0 ist, mit dem nächsten Arrayelement fortfahren.
+          if (mProbe.LadisProbe.PruefAuftrag[i].Art <= 0)
+          or not TryStrToInt64(mProbe.GetPI,mPI64)
+          then Continue;
 
-            mProbe:= fWorkProbenListe.First;
-            // Proben-Analyse erzeugen und in die Liste aufnehmen
-            mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.Add(TProbenAnalysePA.Create(fWorkProbenListe.First.LadisProbe.PruefAuftrag[i].PaNr,
-                                                                                          mPI64,
-                                                                                          i, // Ulfd
-                                                                                          fWorkProbenListe.First.LadisProbe.PruefAuftrag[i].Art,
-                                                                                          fWorkProbenListe.First.KundenListe.First.LadisKunde.Nummer
-                                                                                          ));
-          end;//for
+          // Proben-Analyse erzeugen und in die Liste aufnehmen
+          mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.Add(TProbenAnalysePA.Create(mProbe.LadisProbe.PruefAuftrag[i].PaNr,
+                                                                                        mPI64,
+                                                                                        i, // Ulfd
+                                                                                        mProbe.LadisProbe.PruefAuftrag[i].Art,
+                                                                                        mProbe.KundenListe.First.LadisKunde.Nummer
+                                                                                        ));
+        end;//for
 
-          // Den Thread zum Löschen der SafePA-Daten per Message aufrufen.
-          PostMessage(Application.MainFormHandle,
-                      cDelProbenAnalysePA,
-                      integer(mProbenAnalysePA_ThreadData), 0);
-        finally
-          StaticExecuteLock.Release;;
-        end;
-        // Das Listenelement aus der Arbeitsliste ist gelöscht und kann jetzt entfernt werden.
-        // Probenliste sperren.
-        StaticListLock.Acquire;
-        try
-          // Die Listenelement aus der Arbeitsliste löschen.
-          fWorkProbenListe.Remove(fWorkProbenListe.First);
-        finally
-          StaticListLock.Release;
-        end;
-      end;//while
+        // Den Thread zum Löschen der SafePA-Daten per Message aufrufen.
+        PostMessage(Application.MainFormHandle,
+                    cDelProbenAnalysePA,
+                    integer(mProbenAnalysePA_ThreadData), 0);
+      end;//for
     finally
+      if Assigned(mWorkProbenListe) then
+        mWorkProbenListe.Free;
+
       // Thread anhalten.
       SuspendWork;
       // Sperre für andere Threads aufheben.

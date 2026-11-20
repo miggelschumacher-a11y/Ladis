@@ -1923,11 +1923,11 @@ begin
   then begin
     DelProbe(GetPI(aEvalData.Probe.LadisProbe),fBenutzer);
     // Ladis über die Beendigung des Löschvorgangs informieren.
-    if(aEvalData.MessageType = cOnGanzePI_Geloescht)then;
-//       PostMessage(aEvalData.MessageWin,
-//                   aEvalData.MessageType,
-//                   aEvalData.Probe.SatzNr,
-//                   0);
+    if(aEvalData.MessageType = cOnGanzePI_Geloescht)then
+       PostMessage(aEvalData.MessageWin,
+                   aEvalData.MessageType,
+                   aEvalData.Probe.SatzNr,
+                   0);
   end
   else begin
     // Daten-Struktur intialisieren.

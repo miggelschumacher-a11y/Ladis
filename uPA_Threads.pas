@@ -131,7 +131,7 @@ begin
 
       if Terminated
       then begin
-        SendMessage(Application.MainFormHandle,
+        PostMessage(Application.MainFormHandle,
                     cWaitForThreadEnd,
                     Integer(PChar('')),
                     1);
