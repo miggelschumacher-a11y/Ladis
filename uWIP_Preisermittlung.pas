@@ -33,6 +33,11 @@ type
     destructor Destroy; override;
     procedure InitProtokoll; override;
     procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx); override;
+    /// <summary>
+    /// Sucht in der Datenbank nach der Rechnungsnummer für den PA in aFaktuSatz. 
+    /// Gibt true zurück, wenn sie gefunden wurde.
+    /// Wenn nicht wird geprüft, ob die Rechnungsnummer in aFaktuSatz.RechNr gesetzt ist oder das Datum aFaktuSatz.FaktuDat größer als aDatum ist.
+    /// </summary>
     function istSchonAbgrechnet(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer): Boolean;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property Datum: TTag read fDatum write fDatum;
@@ -217,15 +222,30 @@ begin
                                    ,'Fehler bei Prüfen von "WIP"');
 end;
 
+/// <summary>
+/// Sucht in der Datenbank nach der Rechnungsnummer für den PA in aFaktuSatz. 
+/// Gibt true zurück, wenn sie gefunden wurde.
+/// Wenn nicht wird geprüft, ob die Rechnungsnummer in aFaktuSatz.RechNr gesetzt ist oder das Datum aFaktuSatz.FaktuDat größer als aDatum ist.
+/// </summary>
 function TWIP_Preisermittlung.istSchonAbgrechnet(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer): Boolean;
 begin
-  if (AbgerechneteSuchIn = DB) then
-    // Der PA wird in der Tabelle SageBelegEx gesucht. Wenn er gefunden wurde, muss es auch die Belegnummer geben, weil diese nicht null sein darf.
-    // Wenn es sie gibt, ist der PA schon abgerechnet und die Beleg-Nummer wird in aBelegNummer eingetragen
-    result := fWorkInProgressData.BelegExists(aFaktuSatz.PaNr, aBelegNummer)
+//  if (AbgerechneteSuchIn = DB) then
+//    // Der PA wird in der Tabelle SageBelegEx gesucht. Wenn er gefunden wurde, muss es auch die Belegnummer geben, weil diese nicht null sein darf.
+//    // Wenn es sie gibt, ist der PA schon abgerechnet und die Beleg-Nummer wird in aBelegNummer eingetragen
+//    result := fWorkInProgressData.BelegExists(aFaktuSatz.PaNr, aBelegNummer)
+//  else begin
+//    aBelegNummer := aFaktuSatz.RechNr;
+//    result := not((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum));
+//  end;
+
+  // Der PA wird in der Tabelle SageBelegEx gesucht. Wenn er gefunden wurde, muss es auch die Belegnummer geben, weil diese nicht null sein darf.
+  // Wenn es sie gibt, ist der PA schon abgerechnet und die Beleg-Nummer wird in aBelegNummer eingetragen
+  if fWorkInProgressData.BelegExists(aFaktuSatz.PaNr, aBelegNummer)then
+    result := true
   else begin
+    // In der Datenbank konnte keine Rechnungsnummer gefunden werden
     aBelegNummer := aFaktuSatz.RechNr;
-    result := not((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum));
+    result := not((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > aDatum));
   end;
 end;
 
