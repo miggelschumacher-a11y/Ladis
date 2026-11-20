@@ -7920,16 +7920,11 @@ begin
     end; // if
   end; // for
 
-  TProbeDelThread.StaticExecuteLock.Acquire;
-  try
-    if(fProbeManager.ProbeData.qrProbeEx.IsEmpty)
-    then begin
-      fProbeManager.ProbeData.qrProbeEx.Insert;
-      fProbeManager.ProbeData.qrProbeEx.Post;
-      fProbeManager.ProbeData.qrProbeEx.Edit;
-    end;
-  finally
-    TProbeDelThread.StaticExecuteLock.Release;
+  if(fProbeManager.ProbeData.qrProbeEx.IsEmpty)
+  then begin
+    fProbeManager.ProbeData.qrProbeEx.Insert;
+    fProbeManager.ProbeData.qrProbeEx.Post;
+    fProbeManager.ProbeData.qrProbeEx.Edit;
   end;
 
   cmbBarCodeExit(nil);
