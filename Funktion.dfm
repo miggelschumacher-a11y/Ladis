@@ -727,7 +727,8 @@ object Main: TMain
           OnClick = ReorgCheck1Click
         end
         object Lsch1: TMenuItem
-          Caption = 'L'#246'sch'
+          Caption = 'Deaktiviere Kunden '
+          OnClick = Lsch1Click
         end
       end
       object PIInAusLabImport1: TMenuItem

@@ -12,6 +12,7 @@ type
     qrAlleKunden: TADOQuery;
     prcIU_LadisKunde: TADOStoredProc;
     prcD_LadisKunde: TADOStoredProc;
+    qrKundenOhneAktionVorStichtag: TADOQuery;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -20,6 +21,9 @@ type
     procedure PrepKundeWhereNummer;
     procedure PrepKundeWhereREC_ID;
   public
+    /// <summary>
+    /// Löscht den Kunden mit der aNummer aus der Tabelle "Kunden"
+    /// </summary>
     procedure LoescheKunde(aNummer: Integer);
     procedure LadeAlleKunden;
     function LadeKunde(aREC_ID, aNummer: Integer): Boolean;
@@ -27,6 +31,12 @@ type
     function SpeicherKunde(aNummer, aKategorie_: integer; aLKuerzel, aFirma: string; const aZusatz1, aLStrasse, aLandKz, aPlz, aOrt, aPostfach, aPostfachPlz, aTelefon, aTelefax, aeMail, aABeMail, aRGeMail, aLieferadresse_Firma, aLieferadresse_Zusatz, aLieferadresse_Strasse, aLieferadresse_LandKz, aLieferadresse_Plz, aLieferadresse_Ort, aRechnungadresse_Firma, aRechnungadresse_Zusatz, aRechnungadresse_Strasse, aRechnungadresse_LandKz, aRechnungadresse_Plz, aRechnungadresse_Ort, aBerichtadresse_Firma, aBerichtadresse_Zusatz, aBerichtadresse_Strasse, aBerichtadresse_LandKz, aBerichtadresse_Plz, aBerichtadresse_Ort: string; aAenderungsdat: TDatetime; const aKonto, aBLZ, aBankname: string; aFormular: smallint; aKatalog, aBrief, aValoo: integer; const aVersion: string; aBinKuLiNralt, aPharmaFlag, aMailing1, aMailing2: integer; aMailDat1, aMailDat2, aAktion: TDatetime; const aSonstiges, aNotizen: string; aSonderkz1, aSonderkz2: integer; aSprache: smallint; const aInternet: string;
         aPreisKategorie, aSperrflag, aMwstkz, aRabattProzent_Alt: smallint; aSkontoTage, aSkontoProzent, aNettoTage: integer; const aLand, aRgLand, aBeLand, aLiLand, aUmstId, aFaktuNotizen, aPruefberichtNotizen, aProbeneingangNotizen, aBinKuLiNr, aZusatz2: string; aDeaktiviert: smallint; aPollenInfoDatum: TDatetime; aPBstempeln: smallint; const aKKuerzel, aKStrasse, aBerichtPdfEmail: string; aPbPdfStattPi: smallint; const aUmstIdAltern: string; aLetztesAusgabeDatum: TDatetime; aVermittler: integer; aKeinAi: smallint; const aFaktuNotizen2, aPaNotizen: string; aPartner, aProbLagerZeit: smallint; const aFTP_Verzeichnis: string; aPIistPAKz: smallint; aRabattProzent_Neu: real; const aKundeInformiert: string; aInterCompanyKz, aCreatedByUser: smallint; aCreatedOnDate: TDatetime; aUpdatedByUser: smallint; aUpdatedOnDate: TDatetime; aFibuKundenNummer: integer; aDruckPBNichtNotig, aRechnungszeit, aFixParaPreisNr, aKeineGedruckteRg: smallint; aREC_ID: integer = 0): Integer;
     function MakeKundeSql: string;
+    /// <summary>
+    /// Lädt alle Kunden, deren Nummer > 10 ist und, 
+    /// die nicht "vorläufig" und nicht deaktviert sind
+    /// und keine Probe oder Rechung ab dem 01.01.2025 haben
+    /// </summary>
+    function LadeKundenOhneAktionVorStichtag(aStichtag: TDateTime): Boolean;
   end;
 
 
@@ -106,12 +116,46 @@ begin
   end;
 end;
 
+/// <summary>
+/// Lädt alle Kunden, deren Nummer > 10 ist und, 
+/// die nicht "vorläufig" und nicht deaktviert sind
+/// und keine Probe oder Rechung ab dem 01.01.2025 haben
+/// </summary>
+function TLadisKundeData.LadeKundenOhneAktionVorStichtag(aStichtag: TDateTime): Boolean;
+begin
+  try
+    qrKundenOhneAktionVorStichtag.Close;
+    qrKundenOhneAktionVorStichtag.Parameters.ParamValues['Stichtag1'] := aStichtag;
+    qrKundenOhneAktionVorStichtag.Parameters.ParamValues['Stichtag2'] := aStichtag;
+    qrKundenOhneAktionVorStichtag.Open;
+    result := not qrKundenOhneAktionVorStichtag.IsEmpty;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TLadisKundeData.LadeKundenOhneAktionVorStichtag-> '+E.Message);
+  end;
+end;
+
 function TLadisKundeData.LadeKundeNr(aNummer: Integer): Boolean;
 begin
   fLadisKundeWhere.Clear;
   PrepKundeWhereNummer;
   result := LadeKunde(0, // Rec_ID
                       aNummer);
+end;
+
+/// <summary>
+/// Löscht den Kunden mit der aNummer aus der Tabelle "Kunden"
+/// </summary>
+procedure TLadisKundeData.LoescheKunde(aNummer: Integer);
+begin
+  try
+    prcD_LadisKunde.Parameters.Refresh;
+    prcD_LadisKunde.Parameters.ParamByName('@KundeNr').Value := aNummer;
+    prcD_LadisKunde.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TLadisKundeData.LoescheKunde-> '+E.Message);
+  end;
 end;
 
 function TLadisKundeData.MakeKundeSql: string;
@@ -229,21 +273,6 @@ begin
     result := mSQL.Text;
   finally
     mSQL.Free
-  end;
-end;
-
-/// <summary>
-/// Löscht den Kunden mit der aNummer aus der Tabelle "Kunden"
-/// </summary>
-procedure TLadisKundeData.LoescheKunde(aNummer: Integer);
-begin
-  try
-    prcD_LadisKunde.Parameters.Refresh;
-    prcD_LadisKunde.Parameters.ParamByName('@KundeNr').Value := aNummer;
-    prcD_LadisKunde.ExecProc;
-  except
-    on E:Exception
-    do raise ELadisException.Create('TLadisKundeData.LoescheKunde-> '+E.Message);
   end;
 end;
 

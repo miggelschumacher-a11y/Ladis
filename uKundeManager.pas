@@ -10,6 +10,7 @@ type
 
   TKundeManager = class(TObject)
   strict private
+    /// Alle Kundendaten aus Ladis ändern.
     procedure DoKundenDaten(aDoKundenFn: TDoKundenFn; const aTitel: string; aSaveToLadisStruktur: Boolean = true);
   private
     fLadisKundeData: TLadisKundeData;
@@ -18,7 +19,13 @@ type
     constructor Create;
     destructor Destroy; override;
     class procedure StaticInitXML(const aConnectionString: string); static;
+    /// <summary>
+    /// Deaktiviere alle Kunden, für es keine Rechnung oder Probe nach dem 01.01.2025 gibt.
+    /// </summary>
+    class procedure StaticDeaktivere; static;
+    /// Zahlziel aller Kundendaten in Ladis ändern.
     class procedure StaticInitZahlziel; static;
+    /// Exportiert alle Kunden aus Ladis in die DB 
     class procedure StaticExport; static;
     procedure SpeicherKunde(aKunde: KundenType);
     function LadeKunde(aKundeNr: Integer): Boolean;
@@ -32,7 +39,7 @@ type
 implementation
 
 
-uses InfoText, Sonstig, Calls, uProtokoll, uDatei, uEMail,  uConvertDatum, uString, Funktion;
+uses InfoText, Sonstig, Calls, uProtokoll, uDatei, uEMail,  uConvertDatum, uString, Funktion, uDatumForm;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TKundeManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -54,6 +61,7 @@ begin
   inherited Destroy;
 end;
 
+/// Alle Kundendaten aus Ladis ändern.
 procedure TKundeManager.DoKundenDaten(aDoKundenFn: TDoKundenFn; const aTitel: string; aSaveToLadisStruktur: Boolean = true);
 var
   mKunde : KundenType;
@@ -248,6 +256,46 @@ begin
                                mRecID);
 end;
 
+/// <summary>
+/// Deaktiviere alle Kunden, für es keine Rechnung oder Probe nach dem 01.01.2025 gibt.
+/// </summary>
+class procedure TKundeManager.StaticDeaktivere;
+var
+  mKundeManager: TKundeManager;
+  mStichtag: TDatetime;
+begin
+  mStichtag := StrToDateTime('01.01.2025');
+
+  if not TDatumForm.StaticSelectDatumScreenCenter(mStichtag)then
+    exit;
+
+  if not LadisJaNein(Format('Alle Kunden, die ab dem %s keine Proben oder Rechnungen haben und keine "vorläufigen" Kunden sind, deaktivieren?',[FormatDateTime('dd.mm.yyyy',mStichtag)])) then
+    exit;
+
+  mKundeManager := TKundeManager.Create();
+  try
+    if mKundeManager.LadisKundeData.LadeKundenOhneAktionVorStichtag(mStichtag) then
+      mKundeManager.DoKundenDaten(function(var aKunde: KundenType; var aInfo: string):Boolean
+                                  begin
+                                    if not (mKundeManager.LadisKundeData.qrKundenOhneAktionVorStichtag.Locate('Nummer',aKunde.Nummer,[])) then
+                                      exit;
+                                    if (aKunde.Deaktiviert <> 1)and(aKunde.Sperrflag <> 2)
+                                    then begin
+                                      aKunde.Deaktiviert := 1;
+                                      aInfo := Format('%d;Kunde-Nr: %d %s -> Deaktiviert.',[aKunde.Nummer,aKunde.Nummer, Strip(aKunde.Firma)]);
+                                      result := true;
+                                    end
+                                    else
+                                      result := false;
+                                  end,
+                                  'Prüfen Kunden-Deaktivierung'
+                                 );
+  finally
+    mKundeManager.Free;
+  end;
+end;
+
+/// Exportiert alle Kunden aus Ladis in die DB 
 class procedure TKundeManager.StaticExport;
 var
   mKundeManager: TKundeManager;
@@ -330,6 +378,7 @@ begin
   end;
 end;
 
+/// Zahlziel aller Kundendaten in Ladis ändern.
 class procedure TKundeManager.StaticInitZahlziel;
 var
   mKundeManager: TKundeManager;

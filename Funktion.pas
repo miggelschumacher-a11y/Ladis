@@ -482,6 +482,7 @@ type
     procedure DoppelteProbenstzesuchen1Click(Sender: TObject);
     procedure ReorgCheck1Click(Sender: TObject);
     procedure MehrereDatenstzeausPruef1Click(Sender: TObject);
+    procedure Lsch1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -8411,6 +8412,11 @@ begin
   ListOutNetPcFile;
 end;
 //XF 09.02.2015 Ende
+
+procedure TMain.Lsch1Click(Sender: TObject);
+begin
+  TKundeManager.StaticDeaktivere;
+end;
 
 procedure TMain.LscheneinesDatensatzesausderPrfdateiVorsicht1Click(
   Sender: TObject);
