@@ -291,7 +291,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, Calls, JclStrings, uConvertDatum, Sonstig, Variants, ActiveX;
+uses Funktion, uException, uProbe, Calls, JclStrings, uConvertDatum, Sonstig, Variants;
 
 {$R *.dfm}
 
@@ -334,7 +334,6 @@ end;
 
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
-  CoInitializeEx(nil,COINIT_MULTITHREADED);
   fProbeWhere:= TStringList.Create;
   fProbePruefauftragWhere:= TStringList.Create;
   fProbeExWhere:= TStringList.Create;
@@ -359,7 +358,6 @@ end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
 begin
-  CoUnInitialize();
   fProbeWhere.Free;
   fProbePruefauftragWhere.Free;
   fProbeExWhere.Free;
