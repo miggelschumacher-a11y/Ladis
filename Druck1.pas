@@ -665,6 +665,7 @@ var i,j,mx : integer;
     mBrukerPDF: IProbenAnalysePDF;
     mSprache : TSprache;
 begin
+  TraceEx('TDru.Print -> Start', gTraceNummern);
   if AktPageBegin>0 then PrintNewPage;
   //fStream.SetSize(Stream.Position);
   i := fMemoryStream.Size;
@@ -685,7 +686,9 @@ begin
           DruckPage.Titel:= ErstelleTitel;
           DruckPage.ZielTyp := ZielTyp;
           DruckPage.Sprachen := self.Sprachen;
+          TraceEx(Format('TDru.Print -> Before DruckPage.Ausdruck 1 (%s)',[FileName]), gTraceNummern);
           DruckPage.Ausdruck(FileName,1,mx ,true,1);
+          TraceEx(Format('TDru.Print -> After DruckPage.Ausdruck 1 (%s)',[FileName]), gTraceNummern);
         finally
           DruckPage.Free;
         end;
@@ -703,7 +706,9 @@ begin
     DruckPage.ZielTyp := ZielTyp;
     DruckPage.Sprachen := self.Sprachen;
     DruckPage.Titel:= ErstelleTitel;
+    TraceEx(Format('TDru.Print -> Before DruckPage.Ausdruck 2 (%s)',[FileName]), gTraceNummern);
     DruckPage.Ausdruck(FileName,1,mx,true,1);
+    TraceEx(Format('TDru.Print -> After DruckPage.Ausdruck 2 (%s)',[FileName]), gTraceNummern);
   finally
     DruckPage.Free;
   end;
@@ -719,7 +724,9 @@ begin
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
       DruckPage.Titel:= ErstelleTitel;
+      TraceEx(Format('TDru.Print -> Before DruckPage.Ausdruck 3 (%s)',[FileName]), gTraceNummern);
       DruckPage.Ausdruck(FileName,1,mx,true,1);
+      TraceEx(Format('TDru.Print -> After DruckPage.Ausdruck 3 (%s)',[FileName]), gTraceNummern);
     finally
       DruckPage.Free;
     end;
@@ -733,6 +740,7 @@ begin
   fStream.Free;
   DeleteFile(FileName);
   fMemoryStream.Free;
+  TraceEx('TDru.Print -> End', gTraceNummern);
 end;
 
 procedure TDru.PrintZusatzData(const aFilename: string);

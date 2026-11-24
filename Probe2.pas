@@ -1051,7 +1051,9 @@ begin
         mProbenListe[i].SaveProbe;
       end; // while
 
+      TraceEx('AlleProbenbegleitscheineeinesPA1Click -> Before Print', gTraceNummern);
       Drucker.Print;
+      TraceEx('AlleProbenbegleitscheineeinesPA1Click -> After Print', gTraceNummern);
     finally
       Drucker.Free;
     end;
@@ -1060,6 +1062,7 @@ begin
   finally
     FreeAndNil(mProbenListe);
   end;
+  TraceEx('AlleProbenbegleitscheineeinesPA1Click -> End', gTraceNummern);
 end;
 
 procedure TProbeEin.AnalyseHinzuClick(Sender: TObject);

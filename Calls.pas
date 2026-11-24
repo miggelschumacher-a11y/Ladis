@@ -7386,11 +7386,14 @@ begin
 
         PrintNewpage;
       end;
+//     TraceEx(Format('DruckeEinzelProbenBegleitschein1-> mAnzahlPBG = %d',[mAnzahlPBG]), gTraceNummern);
   finally
     mParameterData.Free;
     PStl.Free;
     Stl.Free;
   end;
+
+  TraceEx(Format('DruckeEinzelProbenBegleitschein1 Ende -> Nr. %d',[Nr]), gTraceNummern);
 end;
 
 procedure DruckeProbenBegleitscheine(var Data:ProbenType; var Drucker:TDru;
@@ -7609,11 +7612,13 @@ begin {DruckeProbenBegleitscheine}
     end;
   until ( (i>=MaxPruefAuftrag) or (found_MB and found_SK) or (found_FM and found_SK) );
 
+  TraceEx(Format('DruckeProbenBegleitscheine1 -> aProbe.PruefsatzListe.Count = %d',[aProbe.PruefsatzListe.Count]), gTraceNummern);
   // Hier ist voruebergehend nur noch ein gueltiger Pruefsatz zum Druck im Array.
   for i := 0 to aProbe.PruefsatzListe.Count-1 do
   begin
     mPruefSatz := aProbe.PruefsatzListe[i];
     mAnzahlPBG := TAnalyseDB.StaticProbenPBG(mPruefSatz.LadisPruefsatz.Analyseart);
+    TraceEx(Format('DruckeProbenBegleitscheine1 -> mAnzahlPBG = %d',[mAnzahlPBG]), gTraceNummern);
     if (mAnzahlPBG = 0)
     then continue;
 
@@ -7658,6 +7663,8 @@ begin {DruckeProbenBegleitscheine}
       TPerformanceInfoData.StaticDruckZeitpunktPBS(ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd)
     end; //if
   end;// for
+
+  TraceEx('DruckeProbenBegleitscheine-> Ende', gTraceNummern);
 end; {DruckeProbenBegleitscheine}
 
 procedure DruckeAiBericht(MitLogo:boolean; KuNr:integer;

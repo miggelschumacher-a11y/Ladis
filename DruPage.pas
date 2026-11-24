@@ -166,8 +166,13 @@ var i,Seite : integer;
       Winspool.SetPrinter(PrinterHandle,2,pi2,0);
     end;
 begin
+  TraceEx('TDruckPage.Ausdruck-> Start', gTraceNummern);
   for i:=1 to ParamCount do
-    if ParamStr(i)='/NOPRINT' then exit; //## kein Druck möglich, 22.10.2004 AFH
+    if ParamStr(i)='/NOPRINT' then
+    begin
+      TraceEx('TDruckPage.Ausdruck-> Exit', gTraceNummern);
+      exit; //## kein Druck möglich, 22.10.2004 AFH
+    end;
 
   if AnzCopy<1 then AnzCopy:=1;
   Seite:=0;
@@ -218,6 +223,8 @@ begin
     finally
       Stream.Free;
     end;
+
+  TraceEx('TDruckPage.Ausdruck-> End', gTraceNummern);
 end;
 
 function TDruckPage.BerechnePixX(CharPosX:integer): Integer;
@@ -387,6 +394,7 @@ begin
   with Stream do
   if not NurWirkstoffListPDF
   then begin
+    TraceEx(Format('TDruckPage.DruckSeite: Start %d',[Seite]), gTraceNummern);
     Seek(0,0);
     ReadBuffer(mx,SizeOf(mx));
     if Seite>mx then exit;   // Fehler: Seite gibt es nicht
@@ -569,7 +577,8 @@ begin
                   end;//if
                 end;// case $f1
         end;
-      end;
+     end;
+     TraceEx(Format('TDruckPage.DruckSeite: End %d',[Seite]), gTraceNummern);
   end; //if
 
   if (WirkstoffListPDF.Count > 0)
