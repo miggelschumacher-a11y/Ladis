@@ -31,6 +31,7 @@ type
 
 implementation
 
+uses ActiveX;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TBasisThread ***************************************************************************************************************************************************************************************************************************************************
@@ -38,6 +39,7 @@ implementation
 constructor TBasisThread.Create;
 begin
   inherited Create(true);
+  CoInitializeEx(nil,COINIT_MULTITHREADED);
   Priority := tpLowest;
   // Zum Anhalten (SuspendWork) bzw. zum Fortf�hren (ContinueWork)
   fEvent := CreateEvent(nil,true,true,nil);
@@ -52,6 +54,7 @@ begin
   SetEvent(fEvent); // Thread aus WaitForSingleObject aufwecken, sonst haengt WaitFor unbegrenzt
   WaitFor;
   CloseHandle(fEvent);
+  CoUnInitialize();
   inherited;
 end;
 
