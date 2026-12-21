@@ -811,6 +811,7 @@
             <Form>ListForm</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+        <DCCReference Include="uPDFCreator.pas"/>
         <None Include="ModelSupport_Ladis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
         <None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

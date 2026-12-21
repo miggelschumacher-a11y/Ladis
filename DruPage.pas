@@ -74,7 +74,7 @@ implementation
 
 //uses Sonstig;
 uses Sonstig, Calls, uPollenanalyse,IniFiles, System.IOUtils, uPollenanalysePDF, uWirkstoffPDF,
-  uBrukerPDF, uProtokollSharedTypes;
+  uBrukerPDF, uProtokollSharedTypes, uPdfCreator;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TDruckPage ****************************************************************************************************************************************************************************************************************************************************
@@ -194,35 +194,45 @@ begin
         exit;   // Drucker ist nicht verfügbar, Aussprung
       end;
 
-    Stream:=TFileStream.Create(fn,fmOpenRead or fmShareDenyNone);
-    try
-      FSize:=10;
-      FStyle:=[];
-      FName:='Courier New';
-      Printer.Title:= Titel;        // Titel lt. Anwendungsbereich !!
-      Printer.Copies:=AnzCopy;     // Anzahl der Kopien
-      Cap:=Printer.Capabilities;
+      PrintToPDF(Ordner? Titel,
+                 procedure
+                 var
+                   Seite: integer;
+                 begin
+                    Stream:=TFileStream.Create(fn,fmOpenRead or fmShareDenyNone);
+                    try
+                      FSize:=10;
+                      FStyle:=[];
+                      FName:='Courier New';
+                      Printer.Title:= Titel;        // Titel lt. Anwendungsbereich !!
+                      Printer.Copies:=AnzCopy;     // Anzahl der Kopien
+                      Cap:=Printer.Capabilities;
 
-      if Vorwaerts
-        then
-          begin
-            for Seite:=VonSeite to BisSeite
-            do DruckSeite(Seite,Seite=BisSeite);
-          end
-        else
-          begin
-            for Seite:=BisSeite downto VonSeite
-            do DruckSeite(Seite,Seite=VonSeite);
-          end;
+                      if Vorwaerts
+                        then
+                          begin
+                            for Seite:=VonSeite to BisSeite
+                            do DruckSeite(Seite,Seite=BisSeite);
+                          end
+                        else
+                          begin
+                            for Seite:=BisSeite downto VonSeite
+                            do DruckSeite(Seite,Seite=VonSeite);
+                          end;
 
-      if Printer.Printing then
-      begin
-        // Auf jeden Fall Printer beenden.
-        Printer.EndDoc;  // wurde per Newpage bereits gedruckt
-      end;
-    finally
-      Stream.Free;
-    end;
+                      if Printer.Printing then
+                      begin
+                        // Auf jeden Fall Printer beenden.
+                        Printer.EndDoc;  // wurde per Newpage bereits gedruckt
+                      end;
+                    finally
+                      Stream.Free;
+                    end;
+                 end,
+                 true);
+
+exit;
+
 
   TraceEx('TDruckPage.Ausdruck-> End', gTraceNummern);
 end;
