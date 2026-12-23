@@ -209,10 +209,12 @@ object WorkInProgressData: TWorkInProgressData
         Value = Null
       end>
     SQL.Strings = (
-      'select top 1 SB.BelegNummer'
-      'from SageBelegEx SB'
-      'where SB.PA = :PA'
-      'and SB.BelegNummer is not null')
+      '  select distinct BelegNummer, BelegArt'
+      'from SageBeleg'
+      'where PA_Calc = :PA'
+      
+        'and belegart in ('#39'Sammelrechnung'#39','#39'Sofortrechnung'#39','#39'Rechnung'#39','#39'L' +
+        'ieferschein'#39');')
     Left = 523
     Top = 243
   end
