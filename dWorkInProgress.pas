@@ -89,10 +89,13 @@ type
     function isEmptyWIP: Boolean;
     procedure Backup;
     /// <summary>
-    /// Prüft, ob der PA bereits abgerechnet wurde.
-    /// Im Rückgabeparameter wird die Belegnummer gesetzt.
+    /// Prüft, ob der PA in sage vorhanden ist.
+    /// Wenn ja, wird geprüft, ob eine Rechnungsnummer vorliegt.
+    /// Falls vorhanden, wird sie in dem Parameter aBelegnummer,die Rechnungsart in aBelegTyp gesetzt und die Routine wird verlassen.
+    /// Falls keine Rechnung vorhanden ist, wird geprüft, ob ein Lieferschein vorliegt.
+    /// Wenn ja, werden aBelegnummer und aBelegTyp gesetzt.
     /// </summary>
-    function BelegExists(aPA: Integer; var aBelegNummer: Integer): Boolean;
+    function BelegExists(aPA: Integer; var aBelegNummer: Integer; var aBelegTyp: string): Boolean;
     /// <summary>
     /// Prüft, ob das Flag für SageTest in der Konfig-Tabelle gesetzt ist.
     /// </summary>
@@ -123,18 +126,57 @@ begin
 end;
 
 /// <summary>
-/// Prüft, ob der PA bereits abgerechnet wurde.
-/// Im Rückgabeparameter wird die Belegnummer gesetzt.
+/// Prüft, ob der PA in sage vorhanden ist.
+/// Wenn ja, wird geprüft, ob eine Rechnungsnummer vorliegt.
+/// Falls vorhanden, wird sie in dem Parameter aBelegnummer,die Rechnungsart in aBelegTyp gesetzt und die Routine wird verlassen.
+/// Falls keine Rechnung vorhanden ist, wird geprüft, ob ein Lieferschein vorliegt.
+/// Wenn ja, werden aBelegnummer und aBelegTyp gesetzt.
 /// </summary>
-function TWorkInProgressData.BelegExists(aPA: Integer; var aBelegNummer: Integer): Boolean;
+function TWorkInProgressData.BelegExists(aPA: Integer; var aBelegNummer: Integer; var aBelegTyp: string): Boolean;
 begin
+  aBelegNummer := 0;
+  aBelegTyp := '';
   try
     qrBelegExists.Close;
     qrBelegExists.Parameters.ParamValues['PA'] := aPA;
     qrBelegExists.Open;
-    aBelegNummer := qrBelegExists.FieldByName('Belegnummer').AsInteger;
-    qrBelegExists.Close;
-    result := (aBelegNummer > 0);
+    try
+      result := not qrBelegExists.IsEmpty;
+      if(not qrBelegExists.IsEmpty)then
+      begin
+        qrBelegExists.First;
+        // Wenn eine Rechnungsart gefunden wurde, wird sie genommen und die Felder werden gesetzt.
+        // Danach wird die Routine verlassen
+        while not qrBelegExists.Eof do
+        begin
+          if(SameText(Trim(qrBelegExists.FieldByName('Belegart').AsString),'Sammelrechnung'))
+          or(SameText(Trim(qrBelegExists.FieldByName('Belegart').AsString),'Rechnung'))
+          or(SameText(Trim(qrBelegExists.FieldByName('Belegart').AsString),'Sofortrechnung')) then
+          begin
+            aBelegNummer := qrBelegExists.FieldByName('Belegnummer').AsInteger;
+            aBelegTyp := Trim(qrBelegExists.FieldByName('Belegart').AsString);
+            exit;
+          end;//if
+          qrBelegExists.Next;
+        end;//while
+
+        // Wenn keine Rechnungsart gefunden wurde, wird geprüft, ob es einen Lieferscheineintrag gibt.
+        // Sobald ein Eintrag gefunden wird, werden die Felder gesetzt und der Prüfvorgang abgebrochen.
+        qrBelegExists.First;
+        while not qrBelegExists.Eof do
+        begin
+          if(SameText(Trim(qrBelegExists.FieldByName('Belegart').AsString),'Lieferschein'))then
+          begin
+            aBelegNummer := qrBelegExists.FieldByName('Belegnummer').AsInteger;
+            aBelegTyp := Trim(qrBelegExists.FieldByName('Belegart').AsString);
+            break;
+          end;//if
+          qrBelegExists.Next;
+        end;//while
+      end;//if
+    finally
+      qrBelegExists.Close;
+    end;
   except
     on E: Exception
     do raise ELadisException.Create('TWorkInProgressData.BelegExists'+#13#10+E.Message);

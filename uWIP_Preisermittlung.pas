@@ -34,11 +34,11 @@ type
     procedure InitProtokoll; override;
     procedure PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx); override;
     /// <summary>
-    /// Sucht in der Datenbank nach der Rechnungsnummer für den PA in aFaktuSatz. 
-    /// Gibt true zurück, wenn sie gefunden wurde.
-    /// Wenn nicht wird geprüft, ob die Rechnungsnummer in aFaktuSatz.RechNr gesetzt ist oder das Datum aFaktuSatz.FaktuDat größer als aDatum ist.
+    /// Prüft, ob der PA in Sage vorhanden ist.
+    /// Wenn ja, werden aBelegNummer und der aBelegTyp gesetzt.
+    /// Wenn nicht, wird aBelegNummer mit der Rechnungsnummer aus dem Faktusatz gefüllt und aBelegTyp wird auf 'Rechnung (Lafaktu)' gesetzt.
     /// </summary>
-    function istSchonAbgrechnet(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer): Boolean;
+    function BelegExists(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer; var aBelegTyp: string; var aInSageVorhanden: Boolean): Boolean;
     property WorkInProgressData: TWorkInProgressData read fWorkInProgressData;
     property Datum: TTag read fDatum write fDatum;
     property DieseKundenNicht: TStringlist read fDieseKundenNicht write fDieseKundenNicht;
@@ -76,6 +76,32 @@ begin
   FreeAndNil(fPaketNrCmpList);
 //  FreeAndNil(fWorkInProgressData);
   inherited Destroy;
+end;
+
+/// <summary>
+/// Prüft, ob der PA in Sage vorhanden ist.
+/// Wenn ja, werden aBelegNummer und der aBelegTyp gesetzt.
+/// Wenn nicht, wird aBelegNummer mit der Rechnungsnummer aus dem Faktusatz gefüllt und aBelegTyp wird auf 'Rechnung (Lafaktu)' gesetzt.
+/// </summary>
+function TWIP_Preisermittlung.BelegExists(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer; var aBelegTyp: string; var aInSageVorhanden: Boolean): Boolean;
+begin
+  // Der PA wird in der Tabelle SageBeleg gesucht. Wenn er gefunden wurde, muss es auch die Belegnummer geben, weil diese nicht null sein darf.
+  // Wenn es sie gibt, ist der PA in Sage vorhanden und aBelegNummer und aBelegTyp werden gesetzt.
+  if fWorkInProgressData.BelegExists(aFaktuSatz.PaNr, aBelegNummer, aBelegTyp)then
+  begin
+    result := true;
+    aInSageVorhanden := true;
+  end
+  else begin
+    // In der Datenbank konnte keine Rechnungsnummer gefunden werden
+    aInSageVorhanden := false;
+    aBelegNummer := aFaktuSatz.RechNr;
+
+    if(aFaktuSatz.RechNr > 0) then
+      aBelegTyp := 'Rechnung (Lafaktu)';
+
+    result := not((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > aDatum));
+  end;
 end;
 
 function TWIP_Preisermittlung.CheckPrim(const aZeile: string; aCompWert: int64): Boolean;
@@ -117,6 +143,8 @@ end;
 function TWIP_Preisermittlung.CheckProbenAnalyse(aLadisProbe: ProbenType; aUlfd: Integer; aFaktuSatz: FaktuType; const aAnalyseName: string): Boolean;
 var
   mBelegNr: integer;
+  mBelegTyp: string;
+  mInSageVorhanden: Boolean;
 begin
   result := false;
 
@@ -160,13 +188,19 @@ begin
 
   if (aFaktuSatz.PaNr = aLadisProbe.PruefAuftrag[aUlfd].PaNr)
   then begin
-    if not istSchonAbgrechnet(aFaktuSatz, fDatum, mBelegNr)
+    if not BelegExists(aFaktuSatz, fDatum, mBelegNr,mBelegTyp, mInSageVorhanden)
     then result := result and true
     else begin
-      Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
-                                              aUlfd,
-                                              aAnalyseName,
-                                              Format('Ist schon in Rechnung %d abgerechnet!',[mBelegNr])));
+      if mInSageVorhanden then
+        Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
+                                                aUlfd,
+                                                aAnalyseName,
+                                                Format('Ist schon an Sage übergeben -> %s %d!',[mBelegTyp,mBelegNr])))
+      else
+        Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
+                                                aUlfd,
+                                                aAnalyseName,
+                                                Format('Ist schon abgerechnet -> %s %d!',[mBelegTyp,mBelegNr])));
       result := false;
     end;//if
   end;//if
@@ -220,33 +254,6 @@ begin
                                    ,' --- WIP-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.WIP
                                    ,'Fehler bei Prüfen von "WIP"');
-end;
-
-/// <summary>
-/// Sucht in der Datenbank nach der Rechnungsnummer für den PA in aFaktuSatz. 
-/// Gibt true zurück, wenn sie gefunden wurde.
-/// Wenn nicht wird geprüft, ob die Rechnungsnummer in aFaktuSatz.RechNr gesetzt ist oder das Datum aFaktuSatz.FaktuDat größer als aDatum ist.
-/// </summary>
-function TWIP_Preisermittlung.istSchonAbgrechnet(aFaktuSatz: FaktuType; aDatum: TDateTime; var aBelegNummer: Integer): Boolean;
-begin
-//  if (AbgerechneteSuchIn = DB) then
-//    // Der PA wird in der Tabelle SageBelegEx gesucht. Wenn er gefunden wurde, muss es auch die Belegnummer geben, weil diese nicht null sein darf.
-//    // Wenn es sie gibt, ist der PA schon abgerechnet und die Beleg-Nummer wird in aBelegNummer eingetragen
-//    result := fWorkInProgressData.BelegExists(aFaktuSatz.PaNr, aBelegNummer)
-//  else begin
-//    aBelegNummer := aFaktuSatz.RechNr;
-//    result := not((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > fDatum));
-//  end;
-
-  // Der PA wird in der Tabelle SageBelegEx gesucht. Wenn er gefunden wurde, muss es auch die Belegnummer geben, weil diese nicht null sein darf.
-  // Wenn es sie gibt, ist der PA schon abgerechnet und die Beleg-Nummer wird in aBelegNummer eingetragen
-  if fWorkInProgressData.BelegExists(aFaktuSatz.PaNr, aBelegNummer)then
-    result := true
-  else begin
-    // In der Datenbank konnte keine Rechnungsnummer gefunden werden
-    aBelegNummer := aFaktuSatz.RechNr;
-    result := not((aFaktuSatz.RechNr = 0)or(aFaktuSatz.FaktuDat > aDatum));
-  end;
 end;
 
 procedure TWIP_Preisermittlung.PreiseErmitteln(aProbe: ProbenType; var aBuchStl: TStringlistEx);
