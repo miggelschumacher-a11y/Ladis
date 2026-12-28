@@ -4,7 +4,7 @@
   Stand  : 07.11.2002 / 01.11.2010 International-Version
   Projekt-Datei mit dem einzigen Aufruf der Hauptdatei in Funktion.pas}
 
-program Ladis;
+program LadisExternalDebug;
 
 uses
   Forms,
