@@ -89,7 +89,7 @@ type
   protected
       fProtokoll: TProtokoll;
       fCancel: Boolean;
-    function MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
+    function MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string; aPA: integer): string;
     procedure DoKostenstellen(aPreis: real; aKostenstellen: TKostenstellen; aPaketNr: integer); virtual;
     procedure DoKostenstellenPreis(aPaketNr: Integer; aPaketCmpList: TStringList; aKostBetrag: real; var aPreis: Real); virtual;
     function DoPaketPreis(aIsZuerstGefundenePaketZeile: Boolean; aPreis: Real): Real; virtual;
@@ -134,6 +134,7 @@ type
       cKost5Betrag = 'Kost5Betrag';
       cFakturDatum = 'FakturDatum';
       cPaketname = 'Paketname';
+      cOhnePA = -1;
     constructor Create; reintroduce;
     destructor Destroy; override;
     procedure Cancel(Sender: TObject);
@@ -525,12 +526,13 @@ begin
   // fAuftragAnalysenListe := TAuftragAnalysenListe.Create;
 end;
 
-function TPreisErmittlung.MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string): string;
+function TPreisErmittlung.MakeProtText(const aPI: string; aUlfd: Integer; const aAnalyseName, aText: string; aPA: integer): string;
 begin
-  result := Format('PI%s -- Zeile %2d -- Analyse: %s -> %s',[aPI,
+  result := Format('PI%s -- Zeile %2d -- Analyse: %s -> %s PA: %d',[aPI,
                                                            aUlfd,
                                                            StrPadRight(aAnalyseName,30,'.'),
-                                                           aText]);
+                                                           aText,
+                                                           aPA]);
 end;
 
 function TPreisErmittlung.Metallpreis(aDateiNr, aMetallNr: integer; aFixParaPreisNr: byte): Real;
@@ -907,7 +909,8 @@ begin
                 Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(fProbenSatz),
                                                                             ze, //ulfd
                                                                             Strip(fAnsatz.Oberbegriff),
-                                                                            'PruefSatz nicht gefunden!'));
+                                                                            'PruefSatz nicht gefunden!',
+                                                                            mPA_Nr));
               continue;
             end;//if
 
@@ -917,7 +920,8 @@ begin
                 Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(fProbenSatz),
                                                                             ze, //ulfd
                                                                             Strip(fAnsatz.Oberbegriff),
-                                                                            'PB-Nummer ist 0!'));
+                                                                            'PB-Nummer ist 0!',
+                                                                            mPA_Nr));
             end;//if
 
             if not TProbeManager.StaticDoppeltePruefsaetzeInDB(GetPruefKey(fProbenSatz.PiDat,fProbenSatz.PiLfd, ze), ze) then
@@ -926,7 +930,8 @@ begin
                 Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(fProbenSatz),
                                                                             ze, //ulfd
                                                                             Strip(fAnsatz.Oberbegriff),
-                                                                            'PruefSatz mehrfach vorhanden!'));
+                                                                            'PruefSatz mehrfach vorhanden!',
+                                                                            mPA_Nr));
             end;//if
 
             mPA_Datum := TConvertDatum.StaticIntDateToDateTime(mPA_Ptr.fFaktuSatz.PaDat);
