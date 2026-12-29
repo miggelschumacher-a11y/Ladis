@@ -294,6 +294,8 @@ type
     procedure ErmittleNotizenPerPB;
     procedure SetGenehmigtAnalyseDataset(const aPbNr: string; aGenehmigt: Boolean);
     procedure SetGenehmigtAnalyseDatasetPrim(aGenehmigt: Integer);
+    procedure CheckVersandDaten;
+    class procedure StaticCheckVersandDaten; static;
     property VersandDtl: TDataSet read GetVersandDtl;
     property VersandMst: TDataSet read GetVersandMst;
     //1 Versandliste der PB, die jeweils in einewr eigenen Mail versendet werden
@@ -1362,6 +1364,10 @@ begin
   end; //if
 end;
 
+procedure TPbVersandManager.CheckVersandDaten;
+begin
+end;
+
 //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
 procedure TPbVersandManager.CleanLokalOut;
 var
@@ -2301,7 +2307,7 @@ end;
 
 /// Wenn ja, wird geprueft, ob er in einer Einzel-Email versendet werden soll.
 /// Falls auch das zutrifft, wird ein Eintrag in EinzelEmailVersandListe erzeugt.
-///
+/// 
 /// Das Zusammenstellen der Dateinamen erfolgt über drei Stringlisten, die hierarchisch miteinander verbunden sind.
 /// Die erste enthält die Kundennummern -> EinzelEmailVersandListe.
 procedure TPbVersandManager.ErstelleEinzelEmailVersandListe;
@@ -5147,6 +5153,18 @@ begin
                                             aMitInfo,
                                             aBrukerFehlerFn,
                                             aBrukerOkFn);
+  finally
+    mPbVersandManager.Free;
+  end;
+end;
+
+class procedure TPbVersandManager.StaticCheckVersandDaten;
+var
+  mPbVersandManager: TPbVersandManager;
+begin
+  mPbVersandManager := TPbVersandManager.Create(aConnection, aOutOrdner);
+  try
+    mPbVersandManager.CheckVersanDaten;
   finally
     mPbVersandManager.Free;
   end;

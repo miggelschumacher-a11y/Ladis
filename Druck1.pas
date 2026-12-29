@@ -73,6 +73,7 @@ type
       fEinzelDruckPB: Boolean;
       fProbenAnalysenListe: TProbenAnalysenListe;
       fMsgWin: THandle;
+    fAfterPrintProc: TProc;
   public
     { Public-Deklarationen }
     PrintPageNr : integer;
@@ -117,7 +118,8 @@ type
     //
     property ProbenAnalysenListePtr: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
     property MsgWin : THandle read fMsgWin write fMsgWin;
-
+    // Wird weitergereicht an TDruckPage, von der sie letztendlich in der Methode Ausdruck aufgerufen wird.
+    property AfterPrintProc: TProc read fAfterPrintProc write fAfterPrintProc;
   end;
 
 

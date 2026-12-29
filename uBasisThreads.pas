@@ -40,7 +40,7 @@ constructor TBasisThread.Create;
 begin
   inherited Create(true);
   CoInitializeEx(nil,COINIT_MULTITHREADED);
-  Priority := tpLowest;
+  Priority := tpLower;
   // Zum Anhalten (SuspendWork) bzw. zum Fortf�hren (ContinueWork)
   fEvent := CreateEvent(nil,true,true,nil);
   SuspendWork;
