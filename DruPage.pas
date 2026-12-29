@@ -41,6 +41,7 @@ type
     fBrukerListPDF: TDatenProbenAnalysePDF_List;
     fZielTyp: TZielTyp;
     fNurWirkstoffListPDF: Boolean;
+    fAfterPrintProc: TProc;
     function GetFarbe(Farbwert:integer): Integer;
     procedure DrawBackground(VonPixX,VonPixY,PixWidth,PixHeight,BackgroundFarbByte : integer);
     function BerechnePixX(CharPosX:integer): Integer;
@@ -67,6 +68,7 @@ type
     property WirkstoffListPDF: TDatenProbenAnalysePDF_List read fWirkstoffListPDF write fWirkstoffListPDF;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
     property NurWirkstoffListPDF: Boolean read fNurWirkstoffListPDF write fNurWirkstoffListPDF;
+    property AfterPrintProc: TProc read fAfterPrintProc write fAfterPrintProc;
   end;
 
 
@@ -183,55 +185,56 @@ begin
     if Seite=0 then i:=0;    // test, ob sauber durchlaufen
   end;
 
-  if (i=0) //or (i=-1)
-    then
-      begin
-        MessageBox(0,
-                   PChar(gx('1476:Der Drucker ist nicht verfügbar.')+#13+
-                         gx('1477:Weichen Sie auf einen anderen Drucker aus.')),
-                   PChar(gx('1478:Druckerfehler')),
-                   MB_OK);
-        exit;   // Drucker ist nicht verfügbar, Aussprung
-      end;
+  if (i=0) then
+  begin
+    MessageBox(0,
+               PChar(gx('1476:Der Drucker ist nicht verfügbar.')+#13+
+                     gx('1477:Weichen Sie auf einen anderen Drucker aus.')),
+               PChar(gx('1478:Druckerfehler')),
+               MB_OK);
+    exit;   // Drucker ist nicht verfügbar, Aussprung
+  end; //
 
-      PrintToPDF(Ordner? Titel,
-                 procedure
-                 var
-                   Seite: integer;
-                 begin
-                    Stream:=TFileStream.Create(fn,fmOpenRead or fmShareDenyNone);
-                    try
-                      FSize:=10;
-                      FStyle:=[];
-                      FName:='Courier New';
-                      Printer.Title:= Titel;        // Titel lt. Anwendungsbereich !!
-                      Printer.Copies:=AnzCopy;     // Anzahl der Kopien
-                      Cap:=Printer.Capabilities;
+  TPDFCreator.StaticPrintToPDF(
+             Titel,
+             procedure
+             var
+               Seite: integer;
+             begin
+                Stream:=TFileStream.Create(fn,fmOpenRead or fmShareDenyNone);
+                try
+                  FSize:=10;
+                  FStyle:=[];
+                  FName:='Courier New';
+                  Printer.Title:= Titel;        // Titel lt. Anwendungsbereich !!
+                  Printer.Copies:=AnzCopy;     // Anzahl der Kopien
+                  Cap:=Printer.Capabilities;
 
-                      if Vorwaerts
-                        then
-                          begin
-                            for Seite:=VonSeite to BisSeite
-                            do DruckSeite(Seite,Seite=BisSeite);
-                          end
-                        else
-                          begin
-                            for Seite:=BisSeite downto VonSeite
-                            do DruckSeite(Seite,Seite=VonSeite);
-                          end;
-
-                      if Printer.Printing then
+                  if Vorwaerts
+                    then
                       begin
-                        // Auf jeden Fall Printer beenden.
-                        Printer.EndDoc;  // wurde per Newpage bereits gedruckt
+                        for Seite:=VonSeite to BisSeite
+                        do DruckSeite(Seite,Seite=BisSeite);
+                      end
+                    else
+                      begin
+                        for Seite:=BisSeite downto VonSeite
+                        do DruckSeite(Seite,Seite=VonSeite);
                       end;
-                    finally
-                      Stream.Free;
-                    end;
-                 end,
-                 true);
 
-exit;
+                  if Printer.Printing then
+                  begin
+                    // Auf jeden Fall Printer beenden.
+                    Printer.EndDoc;  // wurde per Newpage bereits gedruckt
+                  end;
+                finally
+                  Stream.Free;
+                end;
+             end,
+             AfterPrintProc,
+             true);
+
+//exit;
 
 
   TraceEx('TDruckPage.Ausdruck-> End', gTraceNummern);

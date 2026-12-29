@@ -38,17 +38,18 @@ uses
   System.SysUtils;
 
 type
-  EPDFCreator = class(Exception);
+  EPDFCreator = class(Exception)
+  end;
 
-  TPDFCreator = class
+  TPDFCreator = class(TObject)
   private
-    FPrinterName: string;
-    FProfileGuid: string;
-    FTitle: string;
-    FAuthor: string;
-    FOverwrite: Boolean;
-    FJobTimeout: Integer;
-    FConvertTimeout: Integer;
+    fPrinterName: string;
+    fProfileGuid: string;
+    fTitle: string;
+    fAuthor: string;
+    fOverwrite: Boolean;
+    fJobTimeout: Integer;
+    fConvertTimeout: Integer;
     procedure CheckTarget(const AFileName: string);
     procedure CheckNotRunning;
     procedure RunPrintProc(const APrintProc: TProc);
@@ -56,35 +57,18 @@ type
     procedure Execute(const AFileName: string; const APrintProc: TProc);
   public
     constructor Create;
-
-    { True, wenn die COM-Schnittstelle von PDFCreator registriert ist }
     class function IsAvailable: Boolean;
-
-    { Führt APrintProc auf dem PDFCreator-Drucker aus und speichert das
-      Ergebnis als AFileName. Löst bei Fehlern EPDFCreator aus; Fehler aus
-      APrintProc werden unverändert weitergereicht. }
+    class procedure StaticPrintToPDF(const aFileName: string; const aPrintProc, aAfterPrintProc: TProc; aOverwrite: Boolean = False); static;
     procedure Print(const AFileName: string; const APrintProc: TProc);
-
-    { Name des Druckers in Windows, Standard: 'PDFCreator' }
-    property PrinterName: string read FPrinterName write FPrinterName;
-    { GUID des PDFCreator-Profils, Standard: 'DefaultGuid'.
-      Weitere: 'PdfaGuid', 'HighCompressionGuid', 'HighQualityGuid' }
-    property ProfileGuid: string read FProfileGuid write FProfileGuid;
-    { Dokumenteigenschaften im PDF; leer = von PDFCreator vorgegeben }
-    property Title: string read FTitle write FTitle;
-    property Author: string read FAuthor write FAuthor;
-    { Vorhandene Datei ersetzen? Standard: False (dann EPDFCreator) }
-    property Overwrite: Boolean read FOverwrite write FOverwrite;
-    { Maximale Wartezeit auf den Druckauftrag in Sekunden, Standard: 30 }
-    property JobTimeout: Integer read FJobTimeout write FJobTimeout;
-    { Maximale Wartezeit in Sekunden, falls die Umwandlung nach der Rückkehr
-      von ConvertTo noch läuft, Standard: 60 }
-    property ConvertTimeout: Integer read FConvertTimeout write FConvertTimeout;
+    property PrinterName: string read fPrinterName write fPrinterName;
+    property ProfileGuid: string read fProfileGuid write fProfileGuid;
+    property Title: string read fTitle write fTitle;
+    property Author: string read fAuthor write fAuthor;
+    property Overwrite: Boolean read fOverwrite write fOverwrite;
+    property JobTimeout: Integer read fJobTimeout write fJobTimeout;
+    property ConvertTimeout: Integer read fConvertTimeout write fConvertTimeout;
   end;
 
-{ Kurzform mit den Standardeinstellungen }
-procedure PrintToPDF(const AFileName: string; const APrintProc: TProc;
-  AOverwrite: Boolean = False);
 
 implementation
 
@@ -95,20 +79,6 @@ uses
 const
   PROGID_QUEUE      = 'PDFCreator.JobQueue';
   PROGID_PDFCREATOR = 'PDFCreator.PDFCreatorObj';
-
-procedure PrintToPDF(const AFileName: string; const APrintProc: TProc;
-  AOverwrite: Boolean);
-var
-  PDF: TPDFCreator;
-begin
-  PDF := TPDFCreator.Create;
-  try
-    PDF.Overwrite := AOverwrite;
-    PDF.Print(AFileName, APrintProc);
-  finally
-    PDF.Free;
-  end;
-end;
 
 { Liefert False bei Null, Unassigned und bei einem leeren IDispatch }
 function IsObject(const AValue: OleVariant): Boolean;
@@ -131,6 +101,9 @@ end;
 
 { TPDFCreator }
 
+{
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPDFCreator **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
 constructor TPDFCreator.Create;
 begin
   inherited Create;
@@ -140,54 +113,16 @@ begin
   FConvertTimeout := 60;
 end;
 
-class function TPDFCreator.IsAvailable: Boolean;
+procedure TPDFCreator.CheckNotRunning;
 var
-  ClassID: TCLSID;
+  PDFCreatorObj: OleVariant;
 begin
-  Result := Succeeded(CLSIDFromProgID(PROGID_QUEUE, ClassID));
+  PDFCreatorObj := CreateOleObject(PROGID_PDFCREATOR);
+  if PDFCreatorObj.IsInstanceRunning then
+    raise EPDFCreator.Create('PDFCreator ist bereits geöffnet. ' +
+      'Bitte PDFCreator schließen und den Vorgang wiederholen.');
 end;
 
-procedure TPDFCreator.Print(const AFileName: string; const APrintProc: TProc);
-var
-  FullName: string;
-  InitResult: HRESULT;
-begin
-  if not Assigned(APrintProc) then
-    raise EPDFCreator.Create('Es wurde keine Druckroutine übergeben.');
-  if Trim(AFileName) = '' then
-    raise EPDFCreator.Create('Es wurde kein Dateiname angegeben.');
-
-  FullName := ExpandFileName(AFileName);
-
-  InitResult := CoInitialize(nil);
-  // RPC_E_CHANGED_MODE: COM ist in diesem Thread schon anders initialisiert.
-  // Es ist dann nutzbar, darf hier aber nicht wieder freigegeben werden.
-  if Failed(InitResult) and (InitResult <> RPC_E_CHANGED_MODE) then
-    OleCheck(InitResult);
-  try
-    if not IsAvailable then
-      raise EPDFCreator.Create(
-        'Die COM-Schnittstelle von PDFCreator ist nicht registriert. ' +
-        'Bitte prüfen, ob PDFCreator installiert ist und die Edition ' +
-        'die COM-Schnittstelle enthält.');
-    CheckTarget(FullName);
-    // Eigene Methode, damit alle COM-Referenzen (auch die vom Compiler
-    // angelegten) vor CoUninitialize freigegeben sind.
-    try
-      Execute(FullName, APrintProc);
-    except
-      on E: EOleError do
-        raise EPDFCreator.Create('Fehler beim Zugriff auf PDFCreator: ' +
-          E.Message);
-    end;
-  finally
-    if Succeeded(InitResult) then
-      CoUninitialize;
-  end;
-end;
-
-{ Prüft das Ziel VOR dem Drucken, damit bei einem Problem kein Auftrag in
-  der Warteschlange liegen bleibt. }
 procedure TPDFCreator.CheckTarget(const AFileName: string);
 begin
   if not ForceDirectories(ExtractFilePath(AFileName)) then
@@ -209,50 +144,62 @@ begin
   end;
 end;
 
-procedure TPDFCreator.CheckNotRunning;
+procedure TPDFCreator.ConvertJob(const AJob: OleVariant; const AFileName: string);
 var
-  PDFCreatorObj: OleVariant;
+  Info: OleVariant;
+  StartTick: Cardinal;
 begin
-  PDFCreatorObj := CreateOleObject(PROGID_PDFCREATOR);
-  if PDFCreatorObj.IsInstanceRunning then
-    raise EPDFCreator.Create('PDFCreator ist bereits geöffnet. ' +
-      'Bitte PDFCreator schließen und den Vorgang wiederholen.');
-end;
+  AJob.SetProfileByGuid(FProfileGuid);
 
-procedure TPDFCreator.RunPrintProc(const APrintProc: TProc);
-var
-  OldIndex, NewIndex: Integer;
-begin
-  NewIndex := Printer.Printers.IndexOf(FPrinterName);
-  if NewIndex < 0 then
-    raise EPDFCreator.CreateFmt('Der Drucker "%s" wurde nicht gefunden.',
-      [FPrinterName]);
+  // Änderungen gelten nur für diesen Auftrag. Bei 'PdfaGuid' bleibt das
+  // PDF/A-Format des Profils erhalten; das Standardprofil könnte dagegen
+  // auf ein anderes Format (z. B. JPEG) umgestellt worden sein.
+  if SameText(FProfileGuid, 'DefaultGuid') then
+    AJob.SetProfileSetting('OutputFormat', 'Pdf');
+  TrySetProfileSetting(AJob, 'ShowProgress', 'false');
+  TrySetProfileSetting(AJob, 'ShowQuickActions', 'false');
+  TrySetProfileSetting(AJob, 'ShowAllNotifications', 'false');
 
-  OldIndex := Printer.PrinterIndex;
-  Printer.PrinterIndex := NewIndex;
-  try
-    try
-      APrintProc();
-    except
-      // Angefangenen Druck verwerfen, sonst lässt sich der vorherige
-      // Drucker nicht wieder einstellen.
-      if Printer.Printing then
-        Printer.Abort;
-      raise;
-    end;
-    if Printer.Printing then
-    begin
-      Printer.Abort;
-      raise EPDFCreator.Create(
-        'Die Druckroutine hat den Druck nicht mit EndDoc beendet.');
-    end;
-  finally
-    Printer.PrinterIndex := OldIndex;
+  if (FTitle <> '') or (FAuthor <> '') then
+  begin
+    Info := AJob.PrintJobInfo;
+    if FTitle <> '' then
+      Info.PrintJobName := FTitle;
+    if FAuthor <> '' then
+      Info.PrintJobAuthor := FAuthor;
   end;
+
+  // Ob PDFCreator eine vorhandene Datei überschreibt oder umbenennt, ist
+  // nicht dokumentiert. Deshalb wird sie erst jetzt, direkt vor dem
+  // Speichern, gelöscht (CheckTarget hat Overwrite schon geprüft).
+  if FileExists(AFileName) then
+    if not (FOverwrite and System.SysUtils.DeleteFile(AFileName)) then
+      raise EPDFCreator.CreateFmt('Die Datei "%s" kann nicht ersetzt werden.',
+        [AFileName]);
+
+  AJob.ConvertTo(AFileName);
+
+  // Ob ConvertTo erst nach der Umwandlung zurückkehrt, ist nicht
+  // dokumentiert. Deshalb zur Sicherheit auf das Ende warten.
+  StartTick := GetTickCount;
+  while not AJob.IsFinished do
+  begin
+    if (GetTickCount - StartTick) div 1000 >= Cardinal(FConvertTimeout) then
+      raise EPDFCreator.CreateFmt('PDFCreator hat die Umwandlung nicht ' +
+        'innerhalb von %d Sekunden abgeschlossen.', [FConvertTimeout]);
+    Sleep(50);
+  end;
+
+  if not AJob.IsSuccessful then
+    raise EPDFCreator.CreateFmt('PDFCreator konnte "%s" nicht erzeugen.',
+      [AFileName]);
+  if not FileExists(AFileName) then
+    raise EPDFCreator.CreateFmt('PDFCreator meldet Erfolg, aber die Datei ' +
+      '"%s" ist nicht vorhanden. Bitte die Dateiendung und das Profil prüfen.',
+      [AFileName]);
 end;
 
-procedure TPDFCreator.Execute(const AFileName: string;
-  const APrintProc: TProc);
+procedure TPDFCreator.Execute(const AFileName: string; const APrintProc: TProc);
 var
   Queue, Job: OleVariant;
   OldMask: TArithmeticExceptionMask;
@@ -308,60 +255,98 @@ begin
   end;
 end;
 
-procedure TPDFCreator.ConvertJob(const AJob: OleVariant;
-  const AFileName: string);
+class function TPDFCreator.IsAvailable: Boolean;
 var
-  Info: OleVariant;
-  StartTick: Cardinal;
+  ClassID: TCLSID;
 begin
-  AJob.SetProfileByGuid(FProfileGuid);
+  Result := Succeeded(CLSIDFromProgID(PROGID_QUEUE, ClassID));
+end;
 
-  // Änderungen gelten nur für diesen Auftrag. Bei 'PdfaGuid' bleibt das
-  // PDF/A-Format des Profils erhalten; das Standardprofil könnte dagegen
-  // auf ein anderes Format (z. B. JPEG) umgestellt worden sein.
-  if SameText(FProfileGuid, 'DefaultGuid') then
-    AJob.SetProfileSetting('OutputFormat', 'Pdf');
-  TrySetProfileSetting(AJob, 'ShowProgress', 'false');
-  TrySetProfileSetting(AJob, 'ShowQuickActions', 'false');
-  TrySetProfileSetting(AJob, 'ShowAllNotifications', 'false');
+procedure TPDFCreator.Print(const AFileName: string; const APrintProc: TProc);
+var
+  FullName: string;
+  InitResult: HRESULT;
+begin
+  if not Assigned(APrintProc) then
+    raise EPDFCreator.Create('Es wurde keine Druckroutine übergeben.');
+  if Trim(AFileName) = '' then
+    raise EPDFCreator.Create('Es wurde kein Dateiname angegeben.');
 
-  if (FTitle <> '') or (FAuthor <> '') then
-  begin
-    Info := AJob.PrintJobInfo;
-    if FTitle <> '' then
-      Info.PrintJobName := FTitle;
-    if FAuthor <> '' then
-      Info.PrintJobAuthor := FAuthor;
+  FullName := ExpandFileName(AFileName);
+
+  InitResult := CoInitialize(nil);
+  // RPC_E_CHANGED_MODE: COM ist in diesem Thread schon anders initialisiert.
+  // Es ist dann nutzbar, darf hier aber nicht wieder freigegeben werden.
+  if Failed(InitResult) and (InitResult <> RPC_E_CHANGED_MODE) then
+    OleCheck(InitResult);
+  try
+    if not IsAvailable then
+      raise EPDFCreator.Create(
+        'Die COM-Schnittstelle von PDFCreator ist nicht registriert. ' +
+        'Bitte prüfen, ob PDFCreator installiert ist und die Edition ' +
+        'die COM-Schnittstelle enthält.');
+    CheckTarget(FullName);
+    // Eigene Methode, damit alle COM-Referenzen (auch die vom Compiler
+    // angelegten) vor CoUninitialize freigegeben sind.
+    try
+      Execute(FullName, APrintProc);
+    except
+      on E: EOleError do
+        raise EPDFCreator.Create('Fehler beim Zugriff auf PDFCreator: ' +
+          E.Message);
+    end;
+  finally
+    if Succeeded(InitResult) then
+      CoUninitialize;
+  end;
+end;
+
+procedure TPDFCreator.RunPrintProc(const APrintProc: TProc);
+var
+  OldIndex, NewIndex: Integer;
+begin
+  NewIndex := Printer.Printers.IndexOf(FPrinterName);
+  if NewIndex < 0 then
+    raise EPDFCreator.CreateFmt('Der Drucker "%s" wurde nicht gefunden.',
+      [FPrinterName]);
+
+  OldIndex := Printer.PrinterIndex;
+  Printer.PrinterIndex := NewIndex;
+  try
+    try
+      APrintProc();
+    except
+      // Angefangenen Druck verwerfen, sonst lässt sich der vorherige
+      // Drucker nicht wieder einstellen.
+      if Printer.Printing then
+        Printer.Abort;
+      raise;
+    end;
+    if Printer.Printing then
+    begin
+      Printer.Abort;
+      raise EPDFCreator.Create(
+        'Die Druckroutine hat den Druck nicht mit EndDoc beendet.');
+    end;
+  finally
+    Printer.PrinterIndex := OldIndex;
+  end;
+end;
+
+class procedure TPDFCreator.StaticPrintToPDF(const aFileName: string; const aPrintProc, aAfterPrintProc: TProc; aOverwrite: Boolean = False);
+var
+  PDF: TPDFCreator;
+begin
+  PDF := TPDFCreator.Create;
+  try
+    PDF.Overwrite := AOverwrite;
+    PDF.Print(AFileName, APrintProc);
+  finally
+    PDF.Free;
   end;
 
-  // Ob PDFCreator eine vorhandene Datei überschreibt oder umbenennt, ist
-  // nicht dokumentiert. Deshalb wird sie erst jetzt, direkt vor dem
-  // Speichern, gelöscht (CheckTarget hat Overwrite schon geprüft).
-  if FileExists(AFileName) then
-    if not (FOverwrite and System.SysUtils.DeleteFile(AFileName)) then
-      raise EPDFCreator.CreateFmt('Die Datei "%s" kann nicht ersetzt werden.',
-        [AFileName]);
-
-  AJob.ConvertTo(AFileName);
-
-  // Ob ConvertTo erst nach der Umwandlung zurückkehrt, ist nicht
-  // dokumentiert. Deshalb zur Sicherheit auf das Ende warten.
-  StartTick := GetTickCount;
-  while not AJob.IsFinished do
-  begin
-    if (GetTickCount - StartTick) div 1000 >= Cardinal(FConvertTimeout) then
-      raise EPDFCreator.CreateFmt('PDFCreator hat die Umwandlung nicht ' +
-        'innerhalb von %d Sekunden abgeschlossen.', [FConvertTimeout]);
-    Sleep(50);
-  end;
-
-  if not AJob.IsSuccessful then
-    raise EPDFCreator.CreateFmt('PDFCreator konnte "%s" nicht erzeugen.',
-      [AFileName]);
-  if not FileExists(AFileName) then
-    raise EPDFCreator.CreateFmt('PDFCreator meldet Erfolg, aber die Datei ' +
-      '"%s" ist nicht vorhanden. Bitte die Dateiendung und das Profil prüfen.',
-      [AFileName]);
+  if Assigned(aAfterPrintProc) then
+    aAfterPrintProc;
 end;
 
 end.
