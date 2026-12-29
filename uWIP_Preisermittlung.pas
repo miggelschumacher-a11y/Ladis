@@ -160,7 +160,8 @@ begin
     Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                             aUlfd,
                                             aAnalyseName,
-                                            'PA-Nr. ist nicht gesetzt!'));
+                                            'PA-Nr. ist nicht gesetzt!',
+                                            TPreisErmittlung.cOhnePA));
     result := false;
   end
   else result := true;
@@ -171,7 +172,8 @@ begin
     Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                             aUlfd,
                                             aAnalyseName,
-                                            'PB-Datum ist nicht gesetzt!'));
+                                            'PB-Datum ist nicht gesetzt!',
+                                            aLadisProbe.PruefAuftrag[aUlfd].PaNr));
     result := false;
   end;
 
@@ -182,7 +184,8 @@ begin
                                             aUlfd,
                                             aAnalyseName,
                                             Format('PB-Datum "%s" ist größer als "%s"!',[TConvertDatum.StaticIntDateToDateTimeStr(aLadisProbe.PruefAuftrag[aUlfd].PBDat),
-                                                                                         TConvertDatum.StaticIntDateToDateTimeStr(Datum)])));
+                                                                                         TConvertDatum.StaticIntDateToDateTimeStr(Datum)]),
+                                            aLadisProbe.PruefAuftrag[aUlfd].PaNr));
     result := false;
   end;
 
@@ -195,12 +198,14 @@ begin
         Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                                 aUlfd,
                                                 aAnalyseName,
-                                                Format('Ist schon an Sage übergeben -> %s %d!',[mBelegTyp,mBelegNr])))
+                                                Format('Ist schon an Sage übergeben -> %s %d!',[mBelegTyp,mBelegNr]),
+                                                aLadisProbe.PruefAuftrag[aUlfd].PaNr))
       else
         Protokoll.AddFehlerEintrag(MakeProtText(TProbe.Static_GetPI(aLadisProbe),
                                                 aUlfd,
                                                 aAnalyseName,
-                                                Format('Ist schon abgerechnet -> %s %d!',[mBelegTyp,mBelegNr])));
+                                                Format('Ist schon abgerechnet -> %s %d!',[mBelegTyp,mBelegNr]),
+                                                aLadisProbe.PruefAuftrag[aUlfd].PaNr));
       result := false;
     end;//if
   end;//if
@@ -316,7 +321,8 @@ begin
           Protokoll.AddProtokollEintrag(MakeProtText(mPI_Str,
                                                      mUlfd,
                                                      mWIP_Zeile.Values[cAnalysename],
-                                                     'OK'));
+                                                     'OK',
+                                                     ValI(mWIP_Zeile.Values[cPA_Nummer])));
       except
         on E: Exception
         do raise ELadisException.CreateFmt('TWIP_Preisermittlung.ResultsToDB'+#13#10+
@@ -327,7 +333,8 @@ begin
       do Protokoll.AddFehlerEintrag(MakeProtText(mPI_Str,
                                                  mUlfd,
                                                  mWIP_Zeile.Values[cAnalysename],
-                                                 E.Message));
+                                                 E.Message,
+                                                 ValI(mWIP_Zeile.Values[cPA_Nummer])));
     end;
   end;//for
 end;
